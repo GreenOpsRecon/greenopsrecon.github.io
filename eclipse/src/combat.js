@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=4';
-import {H} from './world.js?v=4';
+import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=5';
+import {H} from './world.js?v=5';
 // Sistema de daño, zonas de peligro telegrafiadas y proyectiles.
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 
@@ -70,7 +70,7 @@ function coneG(half){ const k=half.toFixed(2); if(coneCache[k])return coneCache[
 export class Zones {
   constructor(g){this.g=g;this.list=[];}
   // z: {shape,x,z,dir,r|range+half|len+width,delay,dmg,element,owner,follow,lock,onFire}
-  add(z){ z.t=0; z.element=z.element||'physical';
+  add(z){ z.t=0; z.element=z.element||'physical'; const od=z.owner&&z.owner.def_; if(od&&od.region>0&&od.el&&!z.friendly)z.element=od.el;
     const geo=z.shape==='circle'?circG:z.shape==='cone'?coneG(z.half):lineG;
     if(z.friendly){ const cc=ELEMENTS[z.element].color, mk=o=>new THREE.MeshBasicMaterial({color:cc,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}); z.base=new THREE.Mesh(geo,mk(.2)); z.fill=new THREE.Mesh(geo,mk(.4)); } else { z.base=new THREE.Mesh(geo,flat); z.fill=new THREE.Mesh(geo,fillM); } z.base.renderOrder=2; z.fill.renderOrder=3; this.g.scene.add(z.base,z.fill); this.place(z,0); this.list.push(z); return z; }
   place(z,p){ const y=H(z.x,z.z)+.12; for(const m of[z.base,z.fill]){ m.position.set(z.x,y,z.z); m.rotation.y=z.dir?Math.atan2(z.dir.x,z.dir.z):0; }
@@ -85,7 +85,7 @@ export class Zones {
       if(z.follow&&!z.follow.dead&&p<(z.lock??.6)){ z.x=z.follow.pos.x;z.z=z.follow.pos.z; z.dir={x:Math.sin(z.follow.facing),z:Math.cos(z.follow.facing)}; }
       this.place(z,p); if(!z.friendly)fillM.opacity=.35+.2*Math.sin(z.t*18);
       const cancel=z.cancel||(z.owner&&z.owner.dead);
-      if(p>=1||cancel){ if(!cancel){ if(z.dmg>0&&this.hits(z,g.player.pos,.45)) g.player.hurt(z.dmg,z,z.element); z.onFire?.(z);
+      if(p>=1||cancel){ if(!cancel){ if(z.dmg>0&&this.hits(z,g.player.pos,.45)) g.player.hurt(z.dmg,z,z.element); z.onFire?.(z); if(!z.friendly)g.activity?.zoneFired?.(z);
           if(!z.friendly){ const c=ELEMENTS[z.element].color; if(z.shape==='circle'){g.fx.ring(z,0xff8060,z.r,.35);g.fx.burst({x:z.x,y:z.y??H(z.x,z.z)+.3,z:z.z},c,10,z.r*1.5,3,.5);} else g.fx.slash({x:z.x,y:H(z.x,z.z),z:z.z},z.dir||{x:0,z:1},0xff8070,(z.range||3),.25,.8); } }
         if(z.friendly){z.base.material.dispose();z.fill.material.dispose();}
         g.scene.remove(z.base,z.fill); this.list.splice(i,1); } }
@@ -104,7 +104,7 @@ export class Projectiles {
     for(let i=this.list.length-1;i>=0;i--){ const p=this.list[i]; if(!p)continue; p.life-=dt; p.x+=p.dx*p.speed*dt; p.z+=p.dz*p.speed*dt; p.mesh.position.set(p.x,p.y,p.z);
       if(Math.random()<.6) g.fx.burst(p.mesh.position,ELEMENTS[p.element||'physical'].color,1,.5,.2,.3);
       let dead=p.life<=0;
-      if(p.from==='enemy'){ const P=g.player; if(Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<p.r+.4&&Math.abs(P.pos.y+1-p.y)<1.8){ P.hurt(p.dmg,p,p.element); dead=true; } }
+      if(p.from==='enemy'){ const P=g.player; if(Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<p.r+.4&&Math.abs(P.pos.y+1-p.y)<1.8){ P.hurt(p.dmg,p,p.element); dead=true; } } if(!dead&&g.activity?.projHit?.(p))dead=true;
       else enemiesIn(g,e=>{ if(dead&&!p.pierce)return; if(p.hitSet.has(e))return; if(Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<p.r+e.rad){ p.hitSet.add(e);
         dealToEnemy(g,e,{mult:p.mult,element:p.element,crit:p.crit,ally:p.ally,kb:{x:p.dx,z:p.dz,f:5}}); if(!p.pierce)dead=true; } });
       if(dead&&p.explode&&p.from==='player'){ const X=p.explode; g.fx.ring(p,ELEMENTS[p.element||'physical'].color,X.r,.4); g.fx.shake=Math.max(g.fx.shake,.3); enemiesIn(g,e=>{ if(Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<X.r+e.rad) dealToEnemy(g,e,{mult:X.mult,element:p.element,ally:p.ally,noUlt:true}); }); }

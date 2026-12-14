@@ -27,7 +27,7 @@ export const playerStats = lvl => ({
   maxHp: 200 + 22*(lvl-1), maxEn: 100 + 5*(lvl-1), atk: 22 + 4.5*(lvl-1), armor: 15 + 3*(lvl-1), crit: .12, critMult: 1.8,
 });
 export const xpFor = lvl => Math.round(45 * Math.pow(lvl, 1.45));
-export const MAX_LVL = 20;
+export const MAX_LVL = 30;
 export const enemyScale = lvl => ({hp: 1 + .22*(lvl-1), dmg: 1 + .09*(lvl-1)});
 // utilidades
 export const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));

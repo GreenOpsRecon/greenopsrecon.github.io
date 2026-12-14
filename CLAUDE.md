@@ -22,10 +22,12 @@
 - Móvil: `setupTouch` en input.js (joystick flotante izq., arrastre der. = cámara, botón ⚔ + slots táctiles); se activa con pointer:coarse. Probado con emulación táctil de Playwright.
 
 ## Estado
-**FASE 1 (base jugable): completada y probada headless.** Hecho: tercera persona, movimiento, combo/cargado/esquiva, 4 habilidades + definitiva, energía, XP/niveles (máx 20), 3 tipos de enemigo con IA (persecución, rodeo, cuerpo a cuerpo, distancia, aturdimiento, alerta de grupo), 4 campamentos, orbes de vida/energía, jefe 3 fases (cleave, slam, carga, barrage, anillo, invocaciones, meteoros), HUD, muerte/reintento.
-Pendiente conocido: sin soporte táctil/mando; sin audio; modelos placeholder; sin guardado; balance solo estimado (ajustar con playtest humano).
+**FASES 1-5 completadas y probadas headless.** F5 (mundo y actividades): 7 regiones (`regions.js`: paletas, enemigos exclusivos generados, jefe con kit/elemento propio, materiales, nodos, planos regionales; `REGIONS_DEF`, `DIFF`), desbloqueo progresivo (jefe de la región anterior), `g.loadWorld/travel/startActivity/endActivity` (libera mundo/estación/enemigos), `world.js` por paleta + modo `instance` (arena plana r=44), 10 actividades (`activities.js`: supervivencia, exterminio, defensa, cronometrado, portal, mazmorra 5 salas, mazmorra élite, caza de jefe, infiltración, recolección) con recompensas rotativas A-D (`rewardFor`) y Extraer/Continuar (muerte = 50 %), cofres (6 min), emboscadas, misiones (`quests.js`, principal + secundarias, `P.save.q`), Mapa (M / 🗺, `worldui.js`) con dificultad Normal-Pesadilla (`P.save.diff`), nivel máx 30.
+- Ganchos de actividad: `g.activity.{targetFor,zoneFired,projHit,onAggro,onKill,onGather,points}`; enemigos usan `def.kind/el/kit/minion/region`.
+- Datos persistentes añadidos: `save.bossKills`, `save.q`, `save.diff`, `save.chestT`.
+Pendiente conocido: sin audio/mando; modelos placeholder; balance solo estimado (set épico de 4 pzas ~duplica armadura; nivel 30/jefes por playtest); viajar a la región actual reinicia el mundo (jefe incluido).
 
 ## Fases siguientes
-2 Clases/árboles/elementos · 4 Planos y fabricación (datos persistentes) · 5 Mundo/mazmorras/farmeo (activar planos/materiales de regiones 2-7) · 6 UI final/pulido.
+6 UI final/pulido/balance (menú ☰ móvil, audio, ajuste de dificultad/recompensas, cámara/rendimiento).
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 4); al publicar cambios subir N con `sed -i 's/v=4/v=5/g' eclipse/src/*.js eclipse/index.html`.
+Anti-caché: todos los imports llevan `?v=N` (ahora 5); al publicar cambios subir N con `sed -i 's/v=5/v=6/g' eclipse/src/*.js eclipse/index.html`.

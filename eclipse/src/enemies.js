@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=4';
-import {buildHumanoid, pose, newAnim} from './actors.js?v=4';
-import {collide, H} from './world.js?v=4';
-import {stun, releaseToken} from './combat.js?v=4';
-import {newStatus, tickStatus} from './status.js?v=4';
+import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=5';
+import {buildHumanoid, pose, newAnim} from './actors.js?v=5';
+import {collide, H} from './world.js?v=5';
+import {stun, releaseToken} from './combat.js?v=5';
+import {newStatus, tickStatus} from './status.js?v=5';
 
 export function spawnEnemy(g,type,x,z,level,group,opts={}){
-  const d=ENEMIES[type], sc=enemyScale(level), s=d.scale;
-  const h=buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:type!=='archer'}); g.scene.add(h.root);
-  const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:type==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp,maxHp:d.hp*sc.hp,bdmg:d.dmg*sc.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
+  const d=ENEMIES[type], sc=enemyScale(level), s=d.scale, DF=g.dm||{hp:1,dmg:1};
+  const h=buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer'}); g.scene.add(h.root);
+  const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:d.kind==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp*DF.hp,maxHp:d.hp*sc.hp*DF.hp,bdmg:d.dmg*sc.dmg*DF.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
     state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:newStatus(),poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
   e.pos.set(x,H(x,z),z); e.anim.walk=0; g.enemies.push(e); return e;
 }
@@ -20,16 +20,16 @@ function startAtk(e,g,spec){ // spec:{kind,dur,hitAt,lock,events:[{t,fn}]}
 const pv=g=>g.player.pos;
 
 function meleeAttack(e,g){ const d=e.def_, W=d.windup, dur=W+.4, hit=W/dur, P=pv(g);
-  if(e.type==='brute') startAtk(e,g,{kind:'slam',dur,hitAt:hit,lock:.5,events:[{t:0,fn:()=>{ const f={x:Math.sin(e.facing),z:Math.cos(e.facing)}; g.zones.add({shape:'circle',x:e.pos.x+f.x*2.6,z:e.pos.z+f.z*2.6,r:4.3,delay:W,dmg:e.dmg,owner:e,element:'impact'}); }}]});
+  if(d.kind==='brute') startAtk(e,g,{kind:'slam',dur,hitAt:hit,lock:.5,events:[{t:0,fn:()=>{ const f={x:Math.sin(e.facing),z:Math.cos(e.facing)}; g.zones.add({shape:'circle',x:e.pos.x+f.x*2.6,z:e.pos.z+f.z*2.6,r:4.3,delay:W,dmg:e.dmg,owner:e,element:'impact'}); }}]});
   else startAtk(e,g,{kind:'swing',dur,hitAt:hit,lock:.6,events:[{t:0,fn:()=>g.zones.add({shape:'cone',x:e.pos.x,z:e.pos.z,dir:{x:Math.sin(e.facing),z:Math.cos(e.facing)},range:d.range+.7,half:.95,delay:W,dmg:e.dmg,owner:e,follow:e,lock:.6})}]}); }
 function rangedAttack(e,g){ const d=e.def_, W=d.windup, dur=W+.4;
   startAtk(e,g,{kind:'shoot',dur,hitAt:W/dur,lock:.8,events:[
     {t:0,fn:()=>g.zones.add({shape:'line',x:e.pos.x,z:e.pos.z,dir:{x:Math.sin(e.facing),z:Math.cos(e.facing)},len:20,width:.7,delay:W,dmg:0,owner:e,follow:e,lock:.8})},
     {t:W,fn:()=>{ const P=pv(g); const dx=P.x-e.pos.x,dz=P.z-e.pos.z,l=Math.hypot(dx,dz)||1; const f={x:Math.sin(e.facing),z:Math.cos(e.facing)};
-      g.projectiles.add({x:e.pos.x+f.x,y:e.pos.y+1.5,z:e.pos.z+f.z,dx:f.x,dz:f.z,speed:17,dmg:e.dmg,element:'shadow',from:'enemy'}); }}]}); }
+      g.projectiles.add({x:e.pos.x+f.x,y:e.pos.y+1.5,z:e.pos.z+f.z,dx:f.x,dz:f.z,speed:17,dmg:e.dmg,element:d.el||'shadow',from:'enemy'}); }}]}); }
 
 export function updateEnemy(g,e,dt){
-  const d=e.def_, P=pv(g), A=e.anim;
+  const d=e.def_, P=g.activity?.targetFor?.(e)||pv(g), A=e.anim;
   if(e.dead){ e.deadT+=dt; e.root.rotation.x=Math.max(-1.5,e.root.rotation.x-dt*4); if(e.deadT>1){e.root.position.y-=dt*.8;} if(e.deadT>2.6){ g.scene.remove(e.root); e.gone=true; } return; }
   if(e.dormant) return;
   // estados alterados
@@ -40,7 +40,7 @@ export function updateEnemy(g,e,dt){
   else switch(e.state){
     case 'idle': { const w=e.wander; w.t-=dt; if(w.t<=0){ w.t=2+Math.random()*3; const a=Math.random()*6.28,r=Math.random()*4; w.x=e.home.x+Math.cos(a)*r; w.z=e.home.z+Math.sin(a)*r; }
       const wx=w.x-e.pos.x,wz=w.z-e.pos.z; if(Math.hypot(wx,wz)>.6){ turn(e,wx,wz,dt,4); move(e,g,wx,wz,d.speed*.35,dt); } else A.walk=0;
-      if(dist<d.aggro||e.aggro){ e.aggro=true; e.state='chase'; g.alertGroup(e); } break; }
+      if(dist<(e.aggroR??d.aggro)||e.aggro){ e.aggro=true; e.state='chase'; g.alertGroup(e); g.activity?.onAggro?.(e); } break; }
     case 'chase': { if(g.player.buffs.stealth>0&&dist>2.5){ A.walk=0; if(e.hasToken)releaseToken(g,e); break; } turn(e,dx,dz,dt,d.turn||8); const melee=d.range!==undefined;
       if(melee){ if(dist>d.range+.3){ if(!e.hasToken&&dist<9&&g.tokens>=g.maxTokens){ // sin ficha: rodea al jugador
               const tx=-dz*e.orbit,tz=dx*e.orbit; move(e,g,tx+dx*(dist-5)*.15,tz+dz*(dist-5)*.15,d.speed*.7,dt); } else move(e,g,dx,dz,d.speed,dt); }
@@ -51,7 +51,7 @@ export function updateEnemy(g,e,dt){
         if(dist<d.keepMin) move(e,g,-dx,-dz,d.speed*1.1,dt); else if(dist>d.keepMax) move(e,g,dx,dz,d.speed,dt); else { move(e,g,tx,tz,d.speed*.55,dt); }
         if(e.cd<=0&&dist<d.keepMax+4&&dist>3) rangedAttack(e,g); }
       break; }
-    case 'windup': { const k=e.atk; if(e.t<k.lockT) turn(e,dx,dz,dt,e.type==='brute'?2.5:7); A.walk=0; runAtk(e,k);
+    case 'windup': { const k=e.atk; if(e.t<k.lockT) turn(e,dx,dz,dt,d.kind==='brute'?2.5:7); A.walk=0; runAtk(e,k);
       if(e.t>=k.dur){ e.state='recover'; e.t=0; e.recDur=d.recover; A.atk=null; e.cd=d.recover*.8+Math.random()*.8; releaseToken(g,e); if(Math.random()<.5)e.orbit*=-1; } break; }
     case 'recover': A.walk=0; if(e.t>=(e.recDur||.4)){ e.state='chase'; } break;
     case 'stun': A.walk=0; A.stun=true; e.stunT-=dt; if(e.stunT<=0){ e.state='chase'; A.stun=false; e.cd=.5; } break;
@@ -68,7 +68,7 @@ function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if
 function bossBrain(g,e,dt,dist,dx,dz){
   const d=e.def_, A=e.anim, ph=e.phase||0, spd=d.speed*(1+.18*ph);
   e.core?0:0;
-  if(e.state==='idle'){ A.walk=0; if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg('GUARDIÁN DEL ECLIPSE'); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
+  if(e.state==='idle'){ A.walk=0; if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
   // transición de fase
   if(e.state!=='trans'&&e.state!=='intro'&&ph<2&&e.hp/e.maxHp<BOSS_PHASES[ph+1]){ e.state='trans'; e.t=0; e.invuln=2.4; e.phase=ph+1; e.atk=null; A.atk=null; g.zones.cancelOf(e); e.cd=0;
     g.ui.msg('FASE '+(e.phase+1)); g.fx.shake=1; g.fx.ring(e.pos,0xff4fa0,14,1); g.fx.burst({x:e.pos.x,y:e.pos.y+3,z:e.pos.z},0xff4fa0,70,12,8,1);
@@ -87,11 +87,10 @@ function bossBrain(g,e,dt,dist,dx,dz){
 }
 const turnRate=(e,dt,dx,dz)=>{ if(e.state==='chase'||e.state==='recover'||e.state==='intro') turn(e,dx,dz,dt,2.2+e.phase*.4); };
 function bossPick(g,e,dist,sc){
-  const ph=e.phase, opts=[]; const P=pv(g);
-  if(dist<10){ opts.push('cleave','cleave','slam'); } else { opts.push('charge','barrage'); }
-  opts.push('barrage'); if(dist>7)opts.push('charge');
-  if(ph>=1){ opts.push('ring'); if(g.minions()<3)opts.push('summon'); }
-  if(ph>=2){ opts.push('meteors','meteors'); }
+  const ph=e.phase, opts=[], d=e.def_; const P=pv(g);
+  const kit=e.def_.kit, close=dist<10; let allow=[]; for(let i=0;i<=ph;i++)allow.push(...kit[i]);
+  for(const k of allow){ const melee=k==='cleave'||k==='slam'; if(k==='summon'){ if(g.minions()<3)opts.push(k); } else if(melee===close||!melee&&true) opts.push(k); }
+  if(!opts.length)opts.push(...allow);
   let pick; do{ pick=opts[Math.floor(Math.random()*opts.length)]; }while(pick===e.lastAtk&&opts.length>1&&Math.random()<.8);
   e.lastAtk=pick; const D=e.dmg, f=()=>({x:Math.sin(e.facing),z:Math.cos(e.facing)});
   const S={
@@ -100,10 +99,10 @@ function bossPick(g,e,dist,sc){
     charge:()=>({kind:'slam',dur:1.5*sc,hitAt:.7,lock:.55,events:[{t:0,fn:()=>g.zones.add({shape:'line',x:e.pos.x,z:e.pos.z,dir:f(),len:26,width:4.5,delay:1.5*sc*.7,dmg:D*1.3,owner:e,follow:e,lock:.7})},
       {t:1.5*sc*.7,fn:()=>{ e.dashDir=f(); e.dashT=.34; e.state='dash'; e.anim.atk=null; }}]}),
     barrage:()=>{ const n=5+ph*2,ev=[]; ev.push({t:.35,fn:()=>{ const Q=pv(g); for(let i=0;i<n;i++){ const a=Math.random()*6.28,r=i?3+Math.random()*7:0; g.zones.add({shape:'circle',x:Q.x+Math.cos(a)*r,z:Q.z+Math.sin(a)*r,r:3,delay:1.3*sc,dmg:D*.8,owner:e,element:'shadow'}); } }}); return {kind:'cast',dur:1.3*sc,hitAt:.3,events:ev}; },
-    ring:()=>({kind:'slam',dur:1.5*sc,hitAt:.5,events:[{t:.75*sc,fn:()=>{ const n=16,off=Math.random()*6; for(let i=0;i<n;i++){ const a=off+i/n*6.283; g.projectiles.add({x:e.pos.x,y:e.pos.y+1.4,z:e.pos.z,dx:Math.cos(a),dz:Math.sin(a),speed:11,dmg:D*.5,element:'shadow',from:'enemy',life:4,size:1.4}); } g.fx.ring(e.pos,0x7a4ac0,5,.5); }}]}),
+    ring:()=>({kind:'slam',dur:1.5*sc,hitAt:.5,events:[{t:.75*sc,fn:()=>{ const n=16,off=Math.random()*6; for(let i=0;i<n;i++){ const a=off+i/n*6.283; g.projectiles.add({x:e.pos.x,y:e.pos.y+1.4,z:e.pos.z,dx:Math.cos(a),dz:Math.sin(a),speed:11,dmg:D*.5,element:d.el||'shadow',from:'enemy',life:4,size:1.4}); } g.fx.ring(e.pos,0x7a4ac0,5,.5); }}]}),
     summon:()=>({kind:'slam',dur:2,hitAt:.5,events:[{t:.9,fn:()=>bossSummon(g,e)}]}),
-    meteors:()=>{ const ev=[]; for(let i=0;i<9;i++) ev.push({t:.4+i*.32,fn:()=>{ const Q=pv(g),V=g.player.vel; g.zones.add({shape:'circle',x:Q.x+V.x*.7+(Math.random()-.5)*3,z:Q.z+V.z*.7+(Math.random()-.5)*3,r:2.8,delay:1.05,dmg:D*.9,owner:e,element:'fire'}); }}); return {kind:'cast',dur:3.6,hitAt:.2,events:ev}; },
+    meteors:()=>{ const ev=[]; for(let i=0;i<9;i++) ev.push({t:.4+i*.32,fn:()=>{ const Q=pv(g),V=g.player.vel; g.zones.add({shape:'circle',x:Q.x+V.x*.7+(Math.random()-.5)*3,z:Q.z+V.z*.7+(Math.random()-.5)*3,r:2.8,delay:1.05,dmg:D*.9,owner:e,element:d.el||'fire'}); }}); return {kind:'cast',dur:3.6,hitAt:.2,events:ev}; },
   }[pick]();
   startAtk(e,g,S);
 }
-function bossSummon(g,e){ const n=Math.min(2,4-g.minions()); for(let i=0;i<n;i++){ const a=Math.random()*6.28, x=e.pos.x+Math.cos(a)*6,z=e.pos.z+Math.sin(a)*6; const m=spawnEnemy(g,'grunt',x,z,3,'boss'); m.aggro=true; m.state='chase'; m.minion=true; g.fx.ring({x,z},0xc07bff,2,.5); } }
+function bossSummon(g,e){ const n=Math.min(2,4-g.minions()); for(let i=0;i<n;i++){ const a=Math.random()*6.28, x=e.pos.x+Math.cos(a)*6,z=e.pos.z+Math.sin(a)*6; const m=spawnEnemy(g,e.def_.minion||'grunt',x,z,Math.max(1,e.level-1),'boss'); m.aggro=true; m.state='chase'; m.minion=true; g.fx.ring({x,z},0xc07bff,2,.5); } }

@@ -1,5 +1,5 @@
-import {generateItem, RARITY} from './items.js?v=4';
-import {CLASSES} from './classes.js?v=4';
+import {generateItem, RARITY} from './items.js?v=5';
+import {CLASSES} from './classes.js?v=5';
 // Planos, materiales y fabricación (datos puros + lógica sobre P.save). Persistente vía P.persist().
 export const REGIONS=['Reino de las Llanuras','Bosque de los Ancestros','Desierto de las Cenizas','Tierras Heladas','Reino de las Sombras','Ciudadela Celestial','Territorio del Vacío'];
 export const MATS={
@@ -17,6 +17,7 @@ export const MATS={
   nucleo_dragon:{n:'Núcleo de Dragón',r:4,i:'🐉',reg:2,src:'Desierto de las Cenizas (próximamente)'},
   polvo_vacio:{n:'Polvo del Vacío',r:5,i:'🕳',reg:6,src:'Territorio del Vacío (próximamente)'},
 };
+export const DROPS={}; // DROPS[region][kind] = [[mat,min,max,prob]] (regiones 1-6 las registra regions.js)
 export const CATS={weapon:'Armas',armor:'Armaduras',accessory:'Accesorios',char:'Personajes',component:'Componentes',upgrade:'Mejoras',cosmetic:'Cosméticos'};
 export const NODES={mena:{n:'Veta de mineral',color:0xa0a8c0,give:[['hierro',2,4,1],['mineral_antiguo',1,1,.18]]},cristal:{n:'Cristal arcano',color:0x7fd6ff,give:[['cristal_arcano',1,2,.7],['fragmento_fuego',1,2,.4]]},hongo:{n:'Hongo corrupto',color:0xb060ff,give:[['fibra',2,4,1],['fragmento_sombra',1,2,.45]]}};
 const I=(slot,rarity,o={})=>({kind:'item',slot,rarity,...o});
@@ -45,11 +46,14 @@ export const BP=[
  {id:'cosm_estelar',n:'Capa Estelar',cat:'cosmetic',r:3,xp:14,t:20,lvl:1,mats:{cristal_arcano:4,fibra:10},out:{kind:'cosm',id:'estelar',color:0x6ad0ff},src:{gather:{cristal:.04}},desc:'Cosmético: capa de color celeste.'},
  {id:'cosm_aura',n:'Aura Dorada',cat:'cosmetic',r:4,xp:30,t:30,lvl:2,mats:{cristal_arcano:6,fragmento_fuego:4},out:{kind:'cosm',id:'aura',color:0xffd36a},src:{boss:1},desc:'Cosmético: aro dorado sobre tu personaje.'},
 ];
+DROPS[0]={grunt:[['hierro',1,2,.6],['fibra',1,1,.4]],archer:[['fibra',1,1,.4],['fragmento_sombra',1,1,.35]],brute:[['ceniza',1,3,.8],['fragmento_fuego',1,2,.5],['mineral_antiguo',1,1,.3],['cristal_arcano',1,1,.25],['esencia_sombria',1,1,.05]],
+  boss:[['nucleo_eclipse',1,1,1],['esencia_sombria',2,4,1],['cristal_arcano',2,4,1],['mineral_antiguo',3,6,1],['fragmento_fuego',3,5,1]]};
 export const BPM=Object.fromEntries(BP.map(b=>[b.id,b]));
 export const MAX_JOBS=2;
 export const craftLevel=xp=>1+Math.floor(Math.sqrt(xp/30));
-export const bpLocked=b=>Object.keys(b.mats).some(m=>MATS[m].reg>0);
-export function srcText(b){ const s=b.src, o=[]; if(s.start)o.push('Plano inicial'); if(s.boss)o.push('Jefe: Guardián del Eclipse'); if(s.enemy)o.push('Enemigos: '+Object.keys(s.enemy).map(k=>({grunt:'Esbirro del Eclipse',archer:'Acechador Sombrío',brute:'Coloso de Ceniza'})[k]).join(', ')); if(s.gather)o.push('Recolección: '+Object.keys(s.gather).map(k=>NODES[k].n).join(', ')); if(s.region!==undefined)o.push('Región: '+REGIONS[s.region]+' (próximamente)'); return o.join(' · '); }
+export const bpLocked=()=>false;
+export const KINDN={grunt:'Esbirro',archer:'Arquero',brute:'Coloso',boss:'Jefe'};
+export function srcText(b){ const s=b.src, o=[]; if(s.start)o.push('Plano inicial'); if(s.boss)o.push('Jefe: '+(s.region?window.__bossName?.(s.region):'Guardián del Eclipse')); if(s.enemy)o.push('Enemigos: '+Object.keys(s.enemy).map(k=>({grunt:'Esbirro del Eclipse',archer:'Acechador Sombrío',brute:'Coloso de Ceniza'})[k]).join(', ')); if(s.gather)o.push('Recolección: '+Object.keys(s.gather).map(k=>NODES[k].n).join(', ')); if(s.region!==undefined&&!s.boss)o.push('Región: '+REGIONS[s.region]); return o.join(' · '); }
 // ---- estado persistente (P.save) ----
 export function initCrafting(save){ save.bp=save.bp||{aleacion:1,vanguardia:1}; if(!save.mats){ save.mats={hierro:30,fibra:15,cristal_arcano:2}; } save.jobs=save.jobs||[]; save.craftXp=save.craftXp||0; save.log=save.log||[]; save.chars=save.chars||{}; save.cosm=save.cosm||{owned:{},cape:null,aura:false}; }
 export const mat=(P,id)=>P.save.mats[id]||0;
@@ -69,12 +73,14 @@ export function claim(P,ji,now=Date.now()){ const j=P.save.jobs[ji]; if(!j||!job
   const before=cl; P.save.craftXp+=b.xp; P.save.jobs.splice(ji,1); P.save.log.unshift({t:now,n:b.n,r:b.r,res:res.join(', ')}); P.save.log.length=Math.min(P.save.log.length,40); P.persist();
   if(craftLevel(P.save.craftXp)>before)P.g.ui.msg('FABRICACIÓN NIVEL '+craftLevel(P.save.craftXp)); return res; }
 // ---- drops de materiales y planos ----
-export function rollDrops(g,e){ const P=g.player, r=Math.random, lk=1+P.mods.luck, out=[], give=(id,n)=>{ addMat(P,id,n); out.push([id,n]); };
-  const T={grunt:[['hierro',1,2,.6],['fibra',1,1,.4]],archer:[['fibra',1,1,.4],['fragmento_sombra',1,1,.35]],brute:[['ceniza',1,3,.8],['fragmento_fuego',1,2,.5],['mineral_antiguo',1,1,.3],['cristal_arcano',1,1,.25],['esencia_sombria',1,1,.05]],
-    boss:[['nucleo_eclipse',1,1,1],['esencia_sombria',2,4,1],['cristal_arcano',2,4,1],['mineral_antiguo',3,6,1],['fragmento_fuego',3,5,1]]}[e.type]||[];
-  for(const [id,a,b,p] of T) if(r()<p*(p<1?lk:1))give(id,a+Math.floor(r()*(b-a+1)));
-  for(const b of BP){ if(P.save.bp[b.id])continue; const c=b.src.enemy&&b.src.enemy[e.type]; if(c&&r()<c*lk)discover(P,b.id); }
-  if(e.boss){ const un=BP.filter(b=>b.src.boss&&!P.save.bp[b.id]); let got=0; for(const b of un)if(r()<.4){discover(P,b.id);got++;} if(!got&&un.length)discover(P,un[Math.floor(r()*un.length)].id); }
+export function rollDrops(g,e){ const P=g.player, r=Math.random, lk=1+P.mods.luck, out=[], D=g.dm||{loot:0}, d=e.def_, rg=d.region||0, kind=d.kind||e.type, give=(id,n)=>{ n=Math.max(1,Math.round(n*(1+D.loot))); addMat(P,id,n); out.push([id,n]); };
+  const T=(DROPS[rg]||DROPS[0])[kind]||[];
+  for(const [id,a,b,p] of T) if(r()<p*(p<1?lk*(1+D.loot*.5):1))give(id,a+Math.floor(r()*(b-a+1)));
+  const ck={grunt:.03,archer:.03,brute:.08,boss:.3}[kind]||.03;
+  for(const b of BP){ if(P.save.bp[b.id])continue; const c=b.src.enemy&&b.src.enemy[e.type]; if(c&&r()<c*lk){ discover(P,b.id); continue; }
+    if(b.src.region===rg&&rg>0&&(b.src.onlyBoss?e.boss&&r()<.45:r()<ck*lk))discover(P,b.id); }
+  if(e.boss&&rg>0&&!(P.save.bossKills||{})[rg]&&!P.save.bp['r'+rg+'_weapon'])discover(P,'r'+rg+'_weapon');
+  if(e.boss){ const un=BP.filter(b=>b.src.boss&&(b.src.region||0)===rg&&!P.save.bp[b.id]); let got=0; for(const b of un)if(r()<.4){discover(P,b.id);got++;} if(!got&&un.length)discover(P,un[Math.floor(r()*un.length)].id); }
   if(out.length)P.g.ui.float(e.pos,out.map(([id,n])=>MATS[id].i+n).join(' '),'mat',e.h+.6,false,'#ffe9a0'); P.persist(); }
 export function gather(g,type){ const P=g.player,N=NODES[type],r=Math.random,out=[]; for(const [id,a,b,p] of N.give) if(r()<p)out.push([id,a+Math.floor(r()*(b-a+1))]); if(!out.length)out.push([N.give[0][0],1]); out.forEach(([id,n])=>addMat(P,id,n));
   g.ui.float(P.pos,out.map(([id,n])=>MATS[id].i+' +'+n+' '+MATS[id].n).join(' · '),'mat',2.6,false,'#ffe9a0');

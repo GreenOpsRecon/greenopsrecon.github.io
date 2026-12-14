@@ -1,6 +1,6 @@
-import {BP, BPM, MATS, CATS, REGIONS, srcText, bpLocked, why, startCraft, claim, jobDone, craftLevel, MAX_JOBS, mat} from './crafting.js?v=4';
-import {RARITY} from './items.js?v=4';
-import {CLASSES} from './classes.js?v=4';
+import {BP, BPM, MATS, CATS, REGIONS, srcText, bpLocked, why, startCraft, claim, jobDone, craftLevel, MAX_JOBS, mat} from './crafting.js?v=5';
+import {RARITY} from './items.js?v=5';
+import {CLASSES} from './classes.js?v=5';
 const $=id=>document.getElementById(id), CI={weapon:'⚔',armor:'🛡',accessory:'💍',char:'👤',component:'⚙',upgrade:'🧿',cosmetic:'🎨'};
 const fmt=s=>{ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 // Menú de la Forja: planos (descubiertos/desconocidos), materiales, cola de fabricación e historial.
@@ -9,7 +9,7 @@ export class CraftUI {
     $('craft').onclick=e=>{ const t=e.target.closest('[data-a]'); if(!t)return; const a=t.dataset.a,v=t.dataset.v,P=g.player;
       if(a==='close'){ g.toggleCraft(false); return; } if(a==='tab')this.tab=v; else if(a==='cat')this.cat=v; else if(a==='sel')this.sel=v;
       else if(a==='make'){ if(startCraft(P,this.sel))g.ui.float(P.pos,'⚒ '+BPM[this.sel].n,'xp',2.4); }
-      else if(a==='claim'){ const r=claim(P,+v); if(r)g.ui.float(P.pos,'✓ '+r.join(', '),'loot',2.6,false,'#ffe9a0'); }
+      else if(a==='claim'){ const r=claim(P,+v); if(r){ g.quest.emit('craft'); g.ui.float(P.pos,'✓ '+r.join(', '),'loot',2.6,false,'#ffe9a0'); } }
       else if(a==='cosm'){ const c=P.save.cosm; if(v==='aura')c.aura=!c.aura; else c.cape=c.cape===v?null:v; P.recalc(); P.persist(); }
       this.render(); g.ui.invRefresh?.(); };
     setInterval(()=>{ if(g.menu==='craft')this.render(); },1000); }
