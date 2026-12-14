@@ -17,7 +17,7 @@
 ## Arquitectura (`eclipse/src`)
 - `data.js` constantes: elementos, enemigos, campamentos, escalado, utilidades. **Datos aquí, lógica fuera.**
 - `input.js` teclado/ratón/cámara orbital · `world.js` terreno H(x,z), props, colisiones, luces/cielo · `actors.js` modelos PLACEHOLDER procedurales (toon+contorno) y animación procedural (interfaz `{root,rig,mats}` para sustituir por glTF) · `fx.js` partículas/anillos/tajos/rayos/sacudida · `combat.js` daño (crítico, resistencias, defensa, reacciones, poise/aturdimiento), `Zones` (telegrafías rojas circle/cone/line), `Projectiles` · `player.js` jugador + `SKILLS` · `enemies.js` IA (fichas de ataque melee, arqueros que mantienen distancia, bruto con super armadura) + jefe de 3 fases · `ui.js` HUD DOM · `main.js` bucle, campamentos (respawn 35 s), orbes, muerte/respawn.
-- Daño: `atk*mult*crit*resist[elemento]*100/(100+def)`; al jugador: `dmg*100/(100+armor)`, esquiva = iframes, Égida −50%.
+- Daño: `atk*mult*crit*resist[elemento]*100/(100+def)`; al jugador: `dmg*K/(K+armor)` con K=60+10·nivel, esquiva = iframes, Égida −50%.
 - Controles: WASD, ratón, clic/J ataque (combo×3; mantener = giro cargado), Espacio esquivar, 1-4 habilidades, Q definitiva.
 - Móvil: `setupTouch` en input.js (joystick flotante izq., arrastre der. = cámara, botón ⚔ + slots táctiles); se activa con pointer:coarse. Probado con emulación táctil de Playwright.
 
@@ -27,7 +27,7 @@
 - Datos persistentes añadidos: `save.bossKills`, `save.q`, `save.diff`, `save.chestT`.
 Pendiente conocido: sin audio/mando; modelos placeholder; balance solo estimado (set épico de 4 pzas ~duplica armadura; nivel 30/jefes por playtest); viajar a la región actual reinicia el mundo (jefe incluido).
 
-## Fases siguientes
-6 UI final/pulido/balance (menú ☰ móvil, audio, ajuste de dificultad/recompensas, cámara/rendimiento).
+**FASE 6 (pulido) hecha:** `audio.js` (SFX procedurales WebAudio + ambiente, sin archivos), panel ⚙ Ajustes (volumen/silencio, sensibilidad, calidad gráfica, sombras; `g.cfg` en localStorage `eclipse_cfg`), menú ☰ en móvil, balance: daño de enemigos +.13/nivel y mitigación del jugador `K=60+10·nivel`.
+Pendiente: balance real solo con playtest humano (tabla de simulación: con equipo completo el jugador sigue siendo bastante resistente), mando, modelos glTF definitivos, música.
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 5); al publicar cambios subir N con `sed -i 's/v=5/v=6/g' eclipse/src/*.js eclipse/index.html`.
+Anti-caché: todos los imports llevan `?v=N` (ahora 6); al publicar cambios subir N con `sed -i 's/v=6/v=7/g' eclipse/src/*.js eclipse/index.html`.

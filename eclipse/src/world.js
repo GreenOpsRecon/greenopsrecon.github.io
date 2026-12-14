@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=5';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=6';
 
 let FLAT=false, LIMIT=WORLD_R;
 export function H(x,z){
@@ -64,7 +64,7 @@ export function buildWorld(scene,pal=PAL0,mode='open'){
   if(!inst) for(const k of CAMPS) for(let i=0;i<5;i++){ const a=i*1.3,x=k.x+Math.cos(a)*2.2,z=k.z+Math.sin(a)*2.2; const c2=new THREE.Mesh(corG,corM); c2.position.set(x,H(x,z),z); c2.rotation.z=(R()-.5)*.5; c2.scale.setScalar(.6+R()*.9); root.add(c2); }
   const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshBasicMaterial({color:0x7fe8ff})); beacon.position.set(0,H(0,0)+2.2,-4); beacon.scale.y=1.7; beacon.visible=!inst; root.add(beacon);
   if(!inst)colliders.push({x:0,z:-4,r:.9});
-  return {colliders,root,dispose(){ root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ beacon.rotation.y=t; beacon.position.y=H(0,0)+2.2+Math.sin(t*2)*.15; corona.material.opacity=.45+Math.sin(t*.8)*.1;
+  return {colliders,root,sun,dispose(){ root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ beacon.rotation.y=t; beacon.position.y=H(0,0)+2.2+Math.sin(t*2)*.15; corona.material.opacity=.45+Math.sin(t*.8)*.1;
     sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};
 }
 // resuelve colisión círculo-vs-obstáculos y límites del mundo (muta pos)

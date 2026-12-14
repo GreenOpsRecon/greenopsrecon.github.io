@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=5';
-import {CLASSES} from './classes.js?v=5';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=5';
-import {collide, H} from './world.js?v=5';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=5';
-import {castDef} from './skills.js?v=5';
-import {initCrafting, mat} from './crafting.js?v=5';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=5';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=6';
+import {CLASSES} from './classes.js?v=6';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=6';
+import {collide, H} from './world.js?v=6';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=6';
+import {castDef} from './skills.js?v=6';
+import {initCrafting, mat} from './crafting.js?v=6';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=6';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -54,9 +54,9 @@ export class Player {
   hurt(dmg,src,el='physical'){
     if(this.dead)return false;
     if(this.iframes>0){ if(this.g.time-(this._dt||-9)>.4){this._dt=this.g.time;this.en=Math.min(this.stats.maxEn,this.en+6);this.g.ui.float(this.pos,'ESQUIVA','react',2);} return false; }
-    let d=dmg*100/(100+this.stats.armor)*(this.barrier>0?.5:1); d=Math.max(1,d); this.buffs.stealth=0;
+    const K=60+10*this.level; let d=dmg*K/(K+this.stats.armor)*(this.barrier>0?.5:1); d=Math.max(1,d); this.buffs.stealth=0;
     this.hp-=d; this.ult=Math.min(100,this.ult+d*.12*(1+this.mods.ultCharge)); this.anim.flash=.15; this.anim.hurtT=.2; this.g.ui.float(this.pos,Math.round(d),'pdmg',2); this.g.ui.hurt();
-    this.g.fx.shake=Math.max(this.g.fx.shake,Math.min(.8,d/40)); this.g.fx.burst({x:this.pos.x,y:this.pos.y+1.2,z:this.pos.z},0xff5060,10,4,3,.4); this.g.fx.hitstop=Math.max(this.g.fx.hitstop,.04);
+    this.g.sfx?.play('hurt'); this.g.fx.shake=Math.max(this.g.fx.shake,Math.min(.8,d/40)); this.g.fx.burst({x:this.pos.x,y:this.pos.y+1.2,z:this.pos.z},0xff5060,10,4,3,.4); this.g.fx.hitstop=Math.max(this.g.fx.hitstop,.04);
     if(src&&src.x!==undefined){ const dx=this.pos.x-src.x,dz=this.pos.z-src.z,l=Math.hypot(dx,dz)||1; this.vel.x+=dx/l*4; this.vel.z+=dz/l*4; }
     if(d>this.stats.maxHp*.08&&this.state!=='dodge'){ this.state='free'; this.anim.atk=null; this.stag=.22; this.combo=-1; this.chargeT=0; }
     if(this.hp<=0) this.die(); return true;
@@ -71,10 +71,10 @@ export class Player {
     P.stateT+=dt; const mv=I.moveVec(); let speedMul=1; const basic=C.basic;
     const canAct=P.state==='free'||P.state==='shoot'||(P.state==='attack'&&P.anim.atk&&P.anim.atk.t>P.anim.atk.dur*P.anim.atk.hitAt)||P.state==='charge';
     if(P.stag<=0){
-      if(I.hit('Space')&&P.dodgeCd<=0&&P.state!=='dodge'&&P.state!=='cast'){ P.startDodge(mv); }
+      if(I.hit('Space')&&P.dodgeCd<=0&&P.state!=='dodge'&&P.state!=='cast'){ P.startDodge(mv); g.sfx?.play('dodge'); }
       else if(canAct||(P.state==='cast'&&P.stateT>P.stateDur*.7)){
-        if(I.hit('KeyQ')&&P.ult>=100){ P.ult=0; castDef(g,P,C.ult,'u'); g.ui.pulse(4); }
-        else for(let i=0;i<4;i++){ const def=C.skills[i]; if(I.hit('Digit'+(i+1))&&P.cds[i]<=0&&P.en>=def.cost){ P.en-=def.cost; P.cds[i]=def.cd*cdm; castDef(g,P,def,i); g.ui.pulse(i); break; } }
+        if(I.hit('KeyQ')&&P.ult>=100){ P.ult=0; castDef(g,P,C.ult,'u'); g.sfx?.play('boss'); g.ui.pulse(4); }
+        else for(let i=0;i<4;i++){ const def=C.skills[i]; if(I.hit('Digit'+(i+1))&&P.cds[i]<=0&&P.en>=def.cost){ g.sfx?.play('skill'); P.en-=def.cost; P.cds[i]=def.cd*cdm; castDef(g,P,def,i); g.ui.pulse(i); break; } }
       }
       if(I.attackPressed&&(P.state==='free'||P.state==='attack'||P.state==='charge'||P.state==='shoot')){
         if(basic.kind==='melee'){ if(P.state==='free'||P.state==='charge') P.startAttack(); else if(P.state==='attack') P.buf=true; }

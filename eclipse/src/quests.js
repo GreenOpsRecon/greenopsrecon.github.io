@@ -1,6 +1,6 @@
-import {REGIONS_DEF, regMat} from './regions.js?v=5';
-import {ENEMIES} from './data.js?v=5';
-import {MATS, addMat} from './crafting.js?v=5';
+import {REGIONS_DEF, regMat} from './regions.js?v=6';
+import {ENEMIES} from './data.js?v=6';
+import {MATS, addMat} from './crafting.js?v=6';
 // Misiones principales (una cadena por región, termina en su jefe) y secundarias. Progreso persistente en P.save.q.
 const Q=[];
 for(const R of REGIONS_DEF){ const r=R.id, B=ENEMIES[R.boss].name, big=ENEMIES[r?`r${r}_brute`:'brute'].name, sc=r+1;
