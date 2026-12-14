@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
+import {RARITY} from './items.js?v=3';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
 const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
@@ -34,7 +35,7 @@ export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='
   else if(hd==='helm'){ body.add(part(G.helm,mW,false)); const ha=part(G.halo,mAc,false); ha.position.y=2.45; body.add(ha); }
   const core=new THREE.Mesh(G.core,mAc); core.position.set(0,1.3,.32); body.add(core); core.visible=horns||weapon==='club';
   root.scale.setScalar(scale);
-  return {root,mats,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core}};
+  return {root,mats,weapon,mW,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core}};
 }
 // pose procedural: a={walk,phase,atk:{t,dur,hitAt,kind,side}|null,stun,dead}
 const ease=x=>x*x*(3-2*x);
@@ -62,3 +63,19 @@ export function pose(a,dt){
 }
 const lerpN=(a,b,t)=>a+(b-a)*t;
 export const newAnim=h=>{ for(const m of h.mats){ if(m.userData.em===undefined){m.userData.em=m.emissive.getHex();m.userData.ei=m.emissiveIntensity;} } return ({rig:h.rig,mats:h.mats,walk:0,phase:Math.random()*6,atk:null,stun:false,hurtT:0,flash:0,tint:0,_k:0}); };
+
+// Equipo visible: cada pieza equipada añade una malla del color de su rareza (PLACEHOLDER hasta tener modelos reales).
+const PG={pauld:new THREE.SphereGeometry(.2,10,8),plate:new THREE.BoxGeometry(.64,.36,.44),crest:new THREE.ConeGeometry(.12,.45,6).translate(0,.22,0),glove:new THREE.SphereGeometry(.14,8,6),boot:new THREE.BoxGeometry(.24,.17,.36)};
+export function applyGear(model,eq){ if(!model)return; const r=model.rig, mats=model.mats;
+  for(const o of model.gear||[]){ o.parent&&o.parent.remove(o); const i=mats.indexOf(o.material); if(i>=0)mats.splice(i,1); o.material.dispose(); } model.gear=[];
+  const by={}; for(const it of eq)by[it.slot]=it; const hx=s=>by[s]?RARITY[by[s].rarity].hex:null;
+  const mk=(geo,hex,parent,x,y,z)=>{ const m=new THREE.MeshToonMaterial({color:hex,gradientMap:gm,emissive:hex,emissiveIntensity:.18}); m.userData.em=hex; m.userData.ei=.18; mats.push(m);
+    const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.castShadow=true; parent.add(o); model.gear.push(o); return o; };
+  let c=hx('chest'); if(c){ mk(PG.pauld,c,r.body,-.5,1.62,0); mk(PG.pauld,c,r.body,.5,1.62,0); mk(PG.plate,c,r.torso,0,1.3,.02); }
+  c=hx('helm'); if(c){ mk(PG.crest,c,r.head,0,2.2,0); }
+  c=hx('gloves'); if(c){ mk(PG.glove,c,r.armL,0,-.62,0); mk(PG.glove,c,r.armR,0,-.62,0); }
+  c=hx('boots'); if(c){ mk(PG.boot,c,r.legL,0,-.84,.05); mk(PG.boot,c,r.legR,0,-.84,.05); }
+  c=hx('shield'); if(c&&model.weapon!=='swordshield'){ const s=mk(G.shield,c,r.armL,-.12,-.45,.15); }
+  c=hx('accessory'); if(c){ const o=mk(G.halo,c,r.body,0,1.72,0); o.scale.setScalar(1.1); }
+  if(r.cape){ const m=r.cape.material; if(m.userData.c0===undefined)m.userData.c0=m.color.getHex(); c=hx('cape'); m.color.setHex(c??m.userData.c0); }
+  const w=by.weapon, mW=model.mW; if(mW){ const rc=w&&w.rarity>=2?RARITY[w.rarity].hex:0; mW.emissive.setHex(rc); mW.emissiveIntensity=rc?.35+.1*w.rarity:1; mW.userData.em=rc; mW.userData.ei=mW.emissiveIntensity; } }

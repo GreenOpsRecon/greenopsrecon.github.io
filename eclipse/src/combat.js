@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=2';
-import {H} from './world.js?v=2';
+import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=3';
+import {H} from './world.js?v=3';
 // Sistema de daño, zonas de peligro telegrafiadas y proyectiles.
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 
@@ -12,6 +12,7 @@ export function dealToEnemy(g,e,spec){
   const note=(t,c)=>{ g.ui.float(e.pos,t,'react',e.h+.5); if(c)g.fx.ring(e.pos,c,3,.4); };
   if(!ally&&B.stealth>0){ amount*=2; B.stealth=0; note('EMBOSCADA',0x7affc8); }
   if(!ally&&P.cls.backstab){ const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,l=Math.hypot(dx,dz)||1; if((dx*Math.sin(e.facing)+dz*Math.cos(e.facing))/l<-.3){ amount*=1+P.cls.backstab+m.backstab; if(!e._bs||g.time-e._bs>.6){e._bs=g.time;note('ESPALDA');} } }
+  amount*=1+m['el_'+el]; if(!ally&&!spec.noLegend&&P.legends.includes('glacial')&&S.chill>0)amount*=1.25;
   const res=e.def_.resist[el]??1; amount*=res; const tag=res>1.1?'weak':res<.9?'resist':'';
   if(S.vuln>0) amount*=1.2;
   // reacciones elementales
@@ -36,10 +37,18 @@ export function dealToEnemy(g,e,spec){
   e.anim.flash=.12; e.anim.hurtT=.18; g.alertGroup(e);
   if(!ally){ if(!spec.noUlt)P.ult=Math.min(100,P.ult+amount*.07*(1+m.ultCharge)); P.en=Math.min(P.stats.maxEn,P.en+(spec.energy??1.5)*(P.cls.id==='monk'?2:1));
     const ls=m.ls+(B.ls?B.ls.m:0); if(ls>0)P.hp=Math.min(st.maxHp,P.hp+amount*ls); }
+  if(!ally&&!spec.noLegend&&P.legends.length&&!e.dead)legendHit(g,e,crit);
   g.fx.burst({x:e.pos.x,y:e.pos.y+e.h*.6,z:e.pos.z},ELEMENTS[el].color,crit?18:9,5,3,.4);
   if(crit){g.fx.shake=Math.max(g.fx.shake,.25);} g.fx.hitstop=Math.max(g.fx.hitstop,crit?.07:.035);
   return amount;
 }
+// efectos de armas legendarias
+function legendHit(g,e,crit){ const P=g.player,L=P.legends,r=Math.random,at={x:e.pos.x,z:e.pos.z},sub={noLegend:true,ally:true,noUlt:true,energy:0};
+  if(L.includes('inferno')&&r()<.15){ g.fx.ring(at,0xff6a2a,3.5,.4); g.fx.burst({x:at.x,y:e.pos.y+1,z:at.z},0xff6a2a,18,6,4,.5); enemiesIn(g,o=>{ if(Math.hypot(o.pos.x-at.x,o.pos.z-at.z)<3.5+o.rad)dealToEnemy(g,o,{...sub,mult:.8,element:'fire'}); }); }
+  if(L.includes('tormenta')&&crit){ let n=0; enemiesIn(g,o=>{ if(n<2&&o!==e&&Math.hypot(o.pos.x-at.x,o.pos.z-at.z)<8){ n++; g.fx.bolt({x:at.x,y:e.pos.y+1.2,z:at.z},{x:o.pos.x,y:o.pos.y+1.2,z:o.pos.z},0xfff27a); dealToEnemy(g,o,{...sub,mult:.9,element:'lightning'}); } }); }
+  if(L.includes('vampiro')&&crit&&g.time-(P._vt||-9)>.3){ P._vt=g.time; P.heal(P.stats.maxHp*.04); }
+  if(L.includes('glacial')&&r()<.2)e.status.chill=3.5;
+  if(L.includes('vacio')&&r()<.12){ g.fx.ring(at,0x7a4ac0,4,.5); enemiesIn(g,o=>{ if(Math.hypot(o.pos.x-at.x,o.pos.z-at.z)<4+o.rad)dealToEnemy(g,o,{...sub,mult:.9,element:'shadow'}); }); } }
 export function applyHit(g,e,amount,el,crit,tag){
   e.hp-=amount; e.aggro=true; g.ui.float(e.pos,Math.round(amount),(crit?'crit ':'')+(tag||'')+' '+el,e.h,crit);
   if(e.hp<=0&&!e.dead) g.killEnemy(e);

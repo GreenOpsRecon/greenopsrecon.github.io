@@ -26,4 +26,6 @@
 Pendiente conocido: sin soporte táctil/mando; sin audio; modelos placeholder; sin guardado; balance solo estimado (ajustar con playtest humano).
 
 ## Fases siguientes
-2 Clases/árboles/elementos · 3 Inventario y botín · 4 Planos y fabricación (datos persistentes) · 5 Mundo/mazmorras/farmeo · 6 UI final/pulido.
+2 Clases/árboles/elementos · 4 Planos y fabricación (datos persistentes) · 5 Mundo/mazmorras/farmeo · 6 UI final/pulido.
+
+Anti-caché: todos los imports llevan `?v=N` (ahora 3); al publicar cambios subir N con `sed -i 's/v=3/v=4/g' eclipse/src/*.js eclipse/index.html`.
