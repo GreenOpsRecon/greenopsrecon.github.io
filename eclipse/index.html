@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>PROJECT ECLIPSE · Fase 3</title>
+<title>PROJECT ECLIPSE · Fase 4</title>
 <style>
 :root{--gold:#e8c46a;--gold2:#8a6a2a;--ink:#f4eee0;--panel:rgba(18,12,34,.78)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0818;color:var(--ink);font-family:Georgia,'Times New Roman',serif;user-select:none}
@@ -52,6 +52,13 @@
 .icard{border:2px solid;border-radius:8px;padding:10px;background:#120a28}.in{font-size:16px;font-weight:bold}.ir{font-size:12px;margin-bottom:6px}.st{font-size:13px}.st i{font-style:normal}.set,.leg{margin-top:6px;font-size:12px}.leg{color:#ffa030}.set small,.leg small{color:#bbb;font-size:11px}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.btns .btn{margin:0}.btn:disabled{opacity:.4;cursor:not-allowed}.sum{font-size:12px;color:#cfc6e8;margin-top:8px;line-height:1.5}
 .fl.loot{font-size:17px;text-shadow:0 0 6px #000}
+#prompt{display:none;position:fixed;left:50%;bottom:130px;transform:translateX(-50%);padding:6px 16px;border:2px solid var(--gold);border-radius:20px;background:rgba(18,12,34,.85);color:var(--gold);z-index:3;pointer-events:none}
+#tAct{display:none;position:fixed;right:max(36px,env(safe-area-inset-right));bottom:134px;width:64px;height:64px;border-radius:50%;border:3px solid #7fe8ff;background:radial-gradient(#2a8ac0,#0a3050);font-size:28px;text-align:center;line-height:58px;z-index:4;pointer-events:auto}
+#craft{background:rgba(5,2,16,.93);z-index:6;padding:12px}.jobs{display:flex;gap:8px;margin:8px 0}.job{flex:1;border:2px solid #3a2f5a;border-radius:6px;padding:6px 8px;background:#120a28;font-size:13px;display:flex;flex-direction:column;gap:4px}.job.empty{color:#666;justify-content:center;text-align:center}
+.pb{height:8px;background:#000a;border-radius:4px;overflow:hidden}.pb i{display:block;height:100%;background:linear-gradient(#ffe08a,#c89020)}.chips{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.chip{font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--gold2);border-radius:14px;background:#1a1236;color:#ddd;cursor:pointer}.chip.on{background:#4a2a8a;color:#fff;border-color:var(--gold)}
+.crg{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.crg{grid-template-columns:1fr}}.bpl{max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.bpr{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid #3a2f5a;border-left:4px solid;border-radius:5px;background:#1a1236;cursor:pointer}.bpr.sel{background:#2a2050;box-shadow:0 0 8px #fff4}.bpr.unk{opacity:.6}.bpr span{font-size:20px}.bpr b{font-size:13px;display:block}.bpr small{font-size:11px;color:#aaa}
+.mt{font-size:13px;margin:2px 0}.mt small{display:block;color:#aaa;font-size:10px}
 #cname{font-size:13px;color:var(--gold);letter-spacing:2px}
 #tree{background:rgba(5,2,16,.9);z-index:6;padding:12px}.trbox{width:min(980px,96vw);max-height:92vh;overflow:auto;padding:14px;text-align:left}
 .trh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}.trh h3{margin:0;color:var(--gold);font-size:22px;letter-spacing:3px}#trPts{color:#ffe45a}
@@ -76,15 +83,16 @@ body.touch #treeBtn{top:8px;right:8px}body.touch #cards{grid-template-columns:re
   <div class="bar thin" title="Experiencia"><i id="xp"></i></div><div class="bar thin" title="Eclipse (definitiva)"><i id="ult" style="width:0"></i></div></div></div></div>
  <div id="obj" class="frame"></div><button id="classBtn" class="btn sm">🔄 Clase</button><button id="invBtn" class="btn sm">🎒 Inventario</button><button id="treeBtn" class="btn sm">⚙ Habilidades</button>
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
- <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
+ <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="prompt"></div><div id="tAct" class="tb">✋</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
-<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">ELIGE TU CLASE</h2><small style="color:#8a80a8">Fase 3 · v3</small>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">ELIGE TU CLASE</h2><small style="color:#8a80a8">Fase 4 · v4</small>
  <div id="cards"></div>
  <p style="font-size:13px"><span class=pc><kbd>WASD</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic</kbd>/<kbd>J</kbd> ataque (mantener = cargado) · <kbd>Espacio</kbd> esquivar · <kbd>1-4</kbd> habilidades · <kbd>Q</kbd> definitiva · <kbd>T</kbd> árbol de habilidades</span><span class=tc style=display:none>Joystick izq. mover · arrastra a la derecha para la cámara · ⚔ ataca (mantén = cargado) · botones de habilidad · ⚙ árbol de habilidades</span></p>
  <p style="font-size:13px;color:#9a90b8">Fuego derrite hielo · Impacto quiebra hielo · Rayo sobre quemadura = Sobrecarga · Rayo sobre hielo = Electrocutar · Arcano sobre maldición = Vacío</p></div>
 <div id="tree" class="ov"><div class="trbox frame"><div class="trh"><h3 id="trTitle"></h3><span id="trPts"></span><div><button class="btn sm" id="trReset">Reiniciar puntos</button><button class="btn sm" id="trClass">Cambiar clase</button><button class="btn sm" id="trClose">Cerrar (T)</button></div></div><div id="treeBody"></div></div></div>
 <div id="inv" class="ov"><div class="trbox frame"><div class="trh"><h3>🎒 Inventario y equipo</h3><span id="invEss"></span><span id="invCount" style="color:#aaa"></span><div><button class="btn sm" data-act="bulk">Desmontar común/poco común</button><button class="btn sm" data-act="close">Cerrar (I)</button></div></div><div class="invg"><div><h4>Equipo</h4><div id="eqGrid"></div><h4>Mochila</h4><div id="bag"></div></div><div id="invDetail"></div></div></div></div>
+<div id="craft" class="ov"><div class="trbox frame"><div class="trh" id="crHead"></div><div id="crJobs" class="jobs"></div><div id="crTabs" class="chips"></div><div id="crBody"></div></div></div>
 <div id="death" class="ov"><h2>DERROTADO</h2><p>El Eclipse te consume… pero tu nivel permanece.</p><button class="btn" id="retry">REINTENTAR (R)</button></div>
 <div id="victory" class="ov"><h1>VICTORIA</h1><p>El Guardián del Eclipse ha caído. Fase 1 completada.</p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button></div>
 <script>if(matchMedia('(pointer:coarse)').matches){document.querySelectorAll('.pc').forEach(e=>e.style.display='none');document.querySelectorAll('.tc').forEach(e=>e.style.display='inline')}</script>
-<script type="module" src="src/main.js?v=3"></script></body></html>
+<script type="module" src="src/main.js?v=4"></script></body></html>

@@ -89,3 +89,7 @@ warlock:{name:'Brujo',icon:'😈',color:0x5a1a2a,accent:0xff5a3a,hair:0x300a14,w
  tree:nodes(['Invocar Demonio','Maldición Abrasadora','Sacrificio','Pacto de Sangre'],{name:'Invocador',desc:'+2 demonios, +40% daño de invocaciones',eff:{summonN:2,summonDmg:.4}},{name:'Calamidad',desc:'Quemaduras +100%, maldición +60%, +12% daño',eff:{burn:1,curse:.6,atk:.12}},{name:'Señor del Abismo',desc:'+50% daño de definitiva, +30% energía',eff:{ultDmg:.5,en:.3}})},
 };
 export const CLASS_IDS=Object.keys(CLASSES);
+// Clases especiales: se desbloquean fabricando su plano (ver crafting.js). `base` = clase cuyas armas pueden usar.
+export const SPECIAL_IDS=['sun_paladin','necro_lich'];
+CLASSES.sun_paladin={...CLASSES.paladin,base:'paladin',special:true,name:'Paladín Solar',icon:'☀',color:0xf5e6b0,accent:0xff9a30,hair:0xffd070,st:{hp:1.45,en:1.15,atk:1.15,armor:1.65,speed:1},desc:'Clase especial. Paladín ascendido por el sol: más vida, armadura y daño.'};
+CLASSES.necro_lich={...CLASSES.necromancer,base:'necromancer',special:true,name:'Nigromante Ascendido',icon:'👑',color:0x1a2a3a,accent:0xa070ff,hair:0xe0e8ff,st:{hp:1,en:1.6,atk:1.3,armor:.9,speed:1.05},desc:'Clase especial. Lich con un poder oscuro muy superior.'};

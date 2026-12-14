@@ -43,5 +43,6 @@ export function setupTouch(g){
   addEventListener('touchend',end); addEventListener('touchcancel',end);
   const bind=(el,down,up)=>{ el.classList.add('tb'); el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();down();},{passive:false}); if(up){el.addEventListener('touchend',e=>{e.preventDefault();up();});el.addEventListener('touchcancel',up);} };
   bind($('tAtk'),()=>{I.keys.add('KeyJ');I.pressed.add('KeyJ');},()=>I.keys.delete('KeyJ'));
+  bind($('tAct'),()=>g.station.interact());
   const ks=['Digit1','Digit2','Digit3','Digit4','KeyQ','Space']; g.bindSlots=()=>document.querySelectorAll('#skills .slot').forEach((s,i)=>{ if(!s._b){ s._b=1; bind(s,()=>I.pressed.add(ks[i])); } }); g.bindSlots();
 }

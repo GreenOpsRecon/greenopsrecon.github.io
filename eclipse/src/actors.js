@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {RARITY} from './items.js?v=3';
+import {RARITY} from './items.js?v=4';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
 const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
@@ -66,7 +66,7 @@ export const newAnim=h=>{ for(const m of h.mats){ if(m.userData.em===undefined){
 
 // Equipo visible: cada pieza equipada añade una malla del color de su rareza (PLACEHOLDER hasta tener modelos reales).
 const PG={pauld:new THREE.SphereGeometry(.2,10,8),plate:new THREE.BoxGeometry(.64,.36,.44),crest:new THREE.ConeGeometry(.12,.45,6).translate(0,.22,0),glove:new THREE.SphereGeometry(.14,8,6),boot:new THREE.BoxGeometry(.24,.17,.36)};
-export function applyGear(model,eq){ if(!model)return; const r=model.rig, mats=model.mats;
+export function applyGear(model,eq,cos){ if(!model)return; const r=model.rig, mats=model.mats;
   for(const o of model.gear||[]){ o.parent&&o.parent.remove(o); const i=mats.indexOf(o.material); if(i>=0)mats.splice(i,1); o.material.dispose(); } model.gear=[];
   const by={}; for(const it of eq)by[it.slot]=it; const hx=s=>by[s]?RARITY[by[s].rarity].hex:null;
   const mk=(geo,hex,parent,x,y,z)=>{ const m=new THREE.MeshToonMaterial({color:hex,gradientMap:gm,emissive:hex,emissiveIntensity:.18}); m.userData.em=hex; m.userData.ei=.18; mats.push(m);
@@ -77,5 +77,6 @@ export function applyGear(model,eq){ if(!model)return; const r=model.rig, mats=m
   c=hx('boots'); if(c){ mk(PG.boot,c,r.legL,0,-.84,.05); mk(PG.boot,c,r.legR,0,-.84,.05); }
   c=hx('shield'); if(c&&model.weapon!=='swordshield'){ const s=mk(G.shield,c,r.armL,-.12,-.45,.15); }
   c=hx('accessory'); if(c){ const o=mk(G.halo,c,r.body,0,1.72,0); o.scale.setScalar(1.1); }
-  if(r.cape){ const m=r.cape.material; if(m.userData.c0===undefined)m.userData.c0=m.color.getHex(); c=hx('cape'); m.color.setHex(c??m.userData.c0); }
+  if(r.cape){ const m=r.cape.material; if(m.userData.c0===undefined)m.userData.c0=m.color.getHex(); c=hx('cape'); const cc=cos&&cos.cape&&cos.owned[cos.cape]; m.color.setHex(cc??c??m.userData.c0); }
+  if(cos&&cos.aura){ const o=mk(G.halo,0xffd36a,r.body,0,2.55,0); o.scale.setScalar(1.35); }
   const w=by.weapon, mW=model.mW; if(mW){ const rc=w&&w.rarity>=2?RARITY[w.rarity].hex:0; mW.emissive.setHex(rc); mW.emissiveIntensity=rc?.35+.1*w.rarity:1; mW.userData.em=rc; mW.userData.ei=mW.emissiveIntensity; } }
