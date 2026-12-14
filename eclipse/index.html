@@ -44,6 +44,7 @@
 .card{border:2px solid var(--gold2);border-radius:8px;padding:10px;background:linear-gradient(#2a1c4a,#120a24);cursor:pointer;text-align:center;transition:.15s;pointer-events:auto}
 .card:hover,.card.sel{border-color:var(--c);box-shadow:0 0 16px var(--c);transform:translateY(-3px)}.card .ci{font-size:34px}.card b{display:block;color:var(--c);letter-spacing:2px;margin:2px 0}.card small{display:block;font-size:11px;color:#cfc6e8;line-height:1.3}
 .btn.sm{font-size:13px;padding:5px 12px;margin:0 0 0 6px;letter-spacing:1px}#treeBtn{position:absolute;right:18px;top:78px;pointer-events:auto}#treeBtn.hint{border-color:#ffe45a;box-shadow:0 0 12px #ffe45a}
+#classBtn{position:absolute;right:18px;top:118px;pointer-events:auto}body.touch #classBtn{top:48px;right:8px}
 #cname{font-size:13px;color:var(--gold);letter-spacing:2px}
 #tree{background:rgba(5,2,16,.9);z-index:6;padding:12px}.trbox{width:min(980px,96vw);max-height:92vh;overflow:auto;padding:14px;text-align:left}
 .trh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}.trh h3{margin:0;color:var(--gold);font-size:22px;letter-spacing:3px}#trPts{color:#ffe45a}
@@ -66,11 +67,11 @@ body.touch #treeBtn{top:8px;right:8px}body.touch #cards{grid-template-columns:re
  <div id="pl" class="frame"><div class="row"><div id="lv">NV<b id="lvl">1</b></div><div style="flex:1"><div id="cname"></div>
   <div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar"><i id="en"></i><span id="ent"></span></div>
   <div class="bar thin" title="Experiencia"><i id="xp"></i></div><div class="bar thin" title="Eclipse (definitiva)"><i id="ult" style="width:0"></i></div></div></div></div>
- <div id="obj" class="frame"></div><button id="treeBtn" class="btn sm">⚙ Habilidades</button>
+ <div id="obj" class="frame"></div><button id="classBtn" class="btn sm">🔄 Clase</button><button id="treeBtn" class="btn sm">⚙ Habilidades</button>
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
  <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
-<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">ELIGE TU CLASE</h2>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">ELIGE TU CLASE</h2><small style="color:#8a80a8">Fase 2 · v2</small>
  <div id="cards"></div>
  <p style="font-size:13px"><span class=pc><kbd>WASD</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic</kbd>/<kbd>J</kbd> ataque (mantener = cargado) · <kbd>Espacio</kbd> esquivar · <kbd>1-4</kbd> habilidades · <kbd>Q</kbd> definitiva · <kbd>T</kbd> árbol de habilidades</span><span class=tc style=display:none>Joystick izq. mover · arrastra a la derecha para la cámara · ⚔ ataca (mantén = cargado) · botones de habilidad · ⚙ árbol de habilidades</span></p>
  <p style="font-size:13px;color:#9a90b8">Fuego derrite hielo · Impacto quiebra hielo · Rayo sobre quemadura = Sobrecarga · Rayo sobre hielo = Electrocutar · Arcano sobre maldición = Vacío</p></div>
@@ -78,4 +79,4 @@ body.touch #treeBtn{top:8px;right:8px}body.touch #cards{grid-template-columns:re
 <div id="death" class="ov"><h2>DERROTADO</h2><p>El Eclipse te consume… pero tu nivel permanece.</p><button class="btn" id="retry">REINTENTAR (R)</button></div>
 <div id="victory" class="ov"><h1>VICTORIA</h1><p>El Guardián del Eclipse ha caído. Fase 1 completada.</p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button></div>
 <script>if(matchMedia('(pointer:coarse)').matches){document.querySelectorAll('.pc').forEach(e=>e.style.display='none');document.querySelectorAll('.tc').forEach(e=>e.style.display='inline')}</script>
-<script type="module" src="src/main.js"></script></body></html>
+<script type="module" src="src/main.js?v=2"></script></body></html>

@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js';
-import {CLASSES} from './classes.js';
-import {buildHumanoid, pose, newAnim} from './actors.js';
-import {collide, H} from './world.js';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js';
-import {castDef} from './skills.js';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=2';
+import {CLASSES} from './classes.js?v=2';
+import {buildHumanoid, pose, newAnim} from './actors.js?v=2';
+import {collide, H} from './world.js?v=2';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=2';
+import {castDef} from './skills.js?v=2';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {

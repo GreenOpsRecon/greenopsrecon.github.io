@@ -1,13 +1,13 @@
-import {xpFor} from './data.js';
-import {CLASSES, CLASS_IDS} from './classes.js';
-import {ELEMENTS} from './data.js';
+import {xpFor} from './data.js?v=2';
+import {CLASSES, CLASS_IDS} from './classes.js?v=2';
+import {ELEMENTS} from './data.js?v=2';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
   constructor(g){ this.g=g; this.floats=[]; this.slots=[]; this.v=new (g.THREE.Vector3)(); this.bossE=null;
     $('cards').innerHTML=CLASS_IDS.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small></div>`; }).join('');
     $('cards').onclick=e=>{ const d=e.target.closest('.card'); if(d)g.selectClass(d.dataset.id); };
-    $('treeBtn').onclick=()=>g.toggleTree(); $('trClose').onclick=()=>g.toggleTree(false);
+    $('treeBtn').onclick=()=>g.toggleTree(); $('classBtn').onclick=()=>g.showClassSelect(); $('trClose').onclick=()=>g.toggleTree(false);
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
   }
