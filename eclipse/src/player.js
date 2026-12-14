@@ -1,42 +1,47 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, ELEMENTS, angDiff, clamp} from './data.js';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js';
+import {CLASSES} from './classes.js';
 import {buildHumanoid, pose, newAnim} from './actors.js';
 import {collide, H} from './world.js';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy, stun} from './combat.js';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js';
+import {castDef} from './skills.js';
 
-const COMBO=[{dur:.36,hit:.4,mult:1,range:3.6,kb:5,side:1},{dur:.36,hit:.4,mult:1.15,range:3.6,kb:5,side:-1},{dur:.55,hit:.48,mult:1.9,range:4.2,kb:11,side:1}];
-const RUN=8.2, DODGE_CD=.65;
-// Habilidades (Guerrero provisional; en Fase 2 pasan a ser datos por clase)
-export const SKILLS=[
-  {key:'1',name:'Tajo Ígneo',icon:'🔥',cost:20,cd:3,el:'fire',fn(g,P){ const d=P.aim(); P.cast('cast',.35); g.projectiles.add({x:P.pos.x+d.x,y:P.pos.y+1.3,z:P.pos.z+d.z,dx:d.x,dz:d.z,speed:22,mult:2.3,element:'fire',from:'player',pierce:true,r:1.3,life:.6,size:2.2}); g.fx.slash(P.pos,d,0xff6a2a,3.6,.25); }},
-  {key:'2',name:'Embate Sísmico',icon:'💥',cost:25,cd:8,el:'impact',fn(g,P){ P.cast('slam',.6); g.later(.25,()=>{ if(P.dead)return; g.fx.ring(P.pos,0xffb35a,6,.5); g.fx.shake=.6; g.fx.burst(P.pos,0xffb35a,30,8,4,.6);
-      enemiesIn(g,e=>{ if(Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<6+e.rad){ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,l=Math.hypot(dx,dz)||1; dealToEnemy(g,e,{mult:2,element:'impact',stun:1.6,kb:{x:dx/l,z:dz/l,f:10}}); } }); }); }},
-  {key:'3',name:'Cadena de Rayo',icon:'⚡',cost:25,cd:5,el:'lightning',fn(g,P){ const d=P.aim(); P.cast('cast',.3); let cur=nearestEnemy(g,P.pos,16,d,1.2)||nearestEnemy(g,P.pos,10); if(!cur){ g.fx.bolt({x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},{x:P.pos.x+d.x*10,y:P.pos.y+1.5,z:P.pos.z+d.z*10},0xffe45a); return; }
-      const hit=new Set(); let from={x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z};
-      for(let i=0;i<5&&cur;i++){ hit.add(cur); const to={x:cur.pos.x,y:cur.pos.y+cur.h*.6,z:cur.pos.z}; g.fx.bolt(from,to,0xffe45a); dealToEnemy(g,cur,{mult:1.7,element:'lightning'}); from=to;
-        let nx=null,bd=8; enemiesIn(g,e=>{ if(hit.has(e))return; const dd=Math.hypot(e.pos.x-cur.pos.x,e.pos.z-cur.pos.z); if(dd<bd){bd=dd;nx=e;} }); cur=nx; } }},
-  {key:'4',name:'Égida Arcana',icon:'🛡',cost:30,cd:14,el:'arcane',fn(g,P){ P.cast('cast',.3); P.barrier=5; P.heal(P.stats.maxHp*.15); g.fx.ring(P.pos,0xc07bff,3.5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},0xc07bff,24,3,3,.7); }},
-];
+const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
   constructor(g){
-    this.g=g; this.h=buildHumanoid({color:0x2f5fa8,accent:0xffd36a,hair:0xe6e4ff,weapon:'sword',cape:true}); g.scene.add(this.h.root); // PLACEHOLDER
-    this.anim=newAnim(this.h); this.pos=this.h.root.position; this.rad=.5; this.hh=2;
-    const bm=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshBasicMaterial({color:0xc07bff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending})); bm.position.y=1.1; bm.visible=false; this.h.root.add(bm); this.bubble=bm;
-    this.level=1; this.xp=0; this.reset(true);
+    this.g=g; this.wrap=new THREE.Group(); g.scene.add(this.wrap); this.pos=this.wrap.position; this.rad=.5;
+    const bm=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshBasicMaterial({color:0xc07bff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending})); bm.position.y=1.1; bm.visible=false; this.wrap.add(bm); this.bubble=bm;
+    let sv=null; if(!g.TEST){ try{ sv=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } this.save=sv||{last:null,cls:{}};
+    this.ult=0; this.buffs={}; this.mods=new Proxy({}, {get:(t,k)=>t[k]||0});
+    this.setClass(CLASSES[this.save.last]?this.save.last:'warrior');
   }
-  reset(first){ this.stats=playerStats(this.level); this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=first?0:this.ult*0; this.pos.set(0,0,3); this.pos.y=H(0,3);
-    this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.atkT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.lock=0; this.h.root.rotation.set(0,0,0); this.h.root.visible=true; }
+  get level(){return this.prog.level} get xp(){return this.prog.xp}
+  persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }
+  setClass(id){ this.cid=id; this.cls={id,...CLASSES[id]}; this.prog=this.save.cls[id]||(this.save.cls[id]={level:1,xp:0,nodes:{}}); this.build(); this.recalc(); this.reset(); this.g.allies?.clear(); this.persist(); this.g.ui?.rebuild?.(); }
+  build(){ if(this.model)this.wrap.remove(this.model.root); const c=this.cls; const m=buildHumanoid({color:c.color,accent:c.accent,hair:c.hair,weapon:c.weapon,head:c.head,cape:true}); this.model=m; this.wrap.add(m.root); this.h={root:this.wrap,rig:m.rig,mats:m.mats}; this.anim=newAnim(this.h); this._st=1; }
+  // modificadores = suma de efectos de nodos del árbol (rango × efecto)
+  recalc(){ const m=this.mods; for(const k of Object.keys(m))delete m[k]; for(const n of this.cls.tree){ const r=this.prog.nodes[n.id]||0; if(r) for(const k in n.eff) m[k]=(m[k]||0)+n.eff[k]*r; }
+    const b=playerStats(this.level), c=this.cls, s=c.st, ratio=this.stats?this.hp/this.stats.maxHp:1;
+    this.stats={maxHp:Math.round(b.maxHp*s.hp*(1+m.hp)),maxEn:Math.round(b.maxEn*s.en*(1+m.en)),atk:b.atk*s.atk*(1+m.atk),armor:b.armor*s.armor*(1+m.armor),crit:b.crit+(c.crit||0)+m.crit,critMult:b.critMult+m.critMul,speed:RUN*s.speed*(1+m.speed),enRegen:6*(1+m.enRegen)+(c.enRegen||0)*6};
+    this.hp=Math.min(this.stats.maxHp,Math.max(1,ratio*this.stats.maxHp)); this.en=Math.min(this.en??this.stats.maxEn,this.stats.maxEn); }
+  spent(){ return this.cls.tree.reduce((s,n)=>s+(this.prog.nodes[n.id]||0)*(n.cost||1),0); }
+  points(){ return this.level-1-this.spent(); }
+  can(n){ const r=this.prog.nodes[n.id]||0; if(r>=n.max)return 'Máximo'; if(this.points()<(n.cost||1))return 'Faltan puntos'; if(n.req?.pts&&this.spent()<n.req.pts)return 'Requiere '+n.req.pts+' puntos gastados'; if(n.req?.spec&&!this.prog.nodes.A&&!this.prog.nodes.B)return 'Requiere una especialización';
+    if(n.excl&&this.prog.nodes[n.excl])return 'Excluyente'; return ''; }
+  buy(id){ const n=this.cls.tree.find(x=>x.id===id); if(!n||this.can(n))return false; this.prog.nodes[id]=(this.prog.nodes[id]||0)+1; this.recalc(); this.persist(); return true; }
+  respec(){ this.prog.nodes={}; this.recalc(); this.persist(); }
+  reset(){ this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=0; this.pos.set(this.pos.x||0,0,this.pos.z||3); this.pos.y=H(this.pos.x,this.pos.z); this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.rateT=0; this.fm=null; this.buffs={}; this.wrap.rotation.set(0,0,0); this.anim.atk=null; }
   aim(){ const g=this.g, f=g.input.fwd; const t=nearestEnemy(g,this.pos,14,f,1.0); let d=f; if(t){ const dx=t.pos.x-this.pos.x,dz=t.pos.z-this.pos.z,l=Math.hypot(dx,dz)||1; d={x:dx/l,z:dz/l}; } this.facing=Math.atan2(d.x,d.z); return d; }
   dir(){ return {x:Math.sin(this.facing),z:Math.cos(this.facing)}; }
   cast(kind,t){ this.state='cast'; this.stateT=0; this.stateDur=t; this.anim.atk={t:0,dur:t,hitAt:.3,kind,side:1}; }
   heal(n){ this.hp=Math.min(this.stats.maxHp,this.hp+n); this.g.ui.float(this.pos,'+'+Math.round(n),'heal',2); }
-  gainXp(n){ if(this.level>=MAX_LVL)return; this.xp+=n; while(this.xp>=xpFor(this.level)&&this.level<MAX_LVL){ this.xp-=xpFor(this.level); this.level++; const old=this.stats; this.stats=playerStats(this.level); this.hp=this.stats.maxHp; this.en=this.stats.maxEn;
-      this.g.ui.msg('¡NIVEL '+this.level+'!'); this.g.fx.ring(this.pos,0xffd36a,6,.8); this.g.fx.burst({x:this.pos.x,y:this.pos.y+1,z:this.pos.z},0xffd36a,40,6,6,1); } }
+  gainXp(n){ if(this.level>=MAX_LVL)return; this.prog.xp+=n; let up=false; while(this.prog.xp>=xpFor(this.level)&&this.level<MAX_LVL){ this.prog.xp-=xpFor(this.level); this.prog.level++; up=true; }
+    if(up){ this.recalc(); this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.g.ui.msg('¡NIVEL '+this.level+'!'); this.g.fx.ring(this.pos,0xffd36a,6,.8); this.g.fx.burst({x:this.pos.x,y:this.pos.y+1,z:this.pos.z},0xffd36a,40,6,6,1); this.g.ui.treeHint(); } this.persist(); }
   hurt(dmg,src,el='physical'){
     if(this.dead)return false;
-    if(this.iframes>0){ if(this.g.time-(this._dt||0)>.4){this._dt=this.g.time;this.en=Math.min(this.stats.maxEn,this.en+6);this.g.ui.float(this.pos,'ESQUIVA','react',2);} return false; }
-    let d=dmg*100/(100+this.stats.armor)*(this.barrier>0?.5:1); d=Math.max(1,d);
-    this.hp-=d; this.ult=Math.min(100,this.ult+d*.12); this.anim.flash=.15; this.anim.hurtT=.2; this.g.ui.float(this.pos,Math.round(d),'pdmg',2); this.g.ui.hurt();
+    if(this.iframes>0){ if(this.g.time-(this._dt||-9)>.4){this._dt=this.g.time;this.en=Math.min(this.stats.maxEn,this.en+6);this.g.ui.float(this.pos,'ESQUIVA','react',2);} return false; }
+    let d=dmg*100/(100+this.stats.armor)*(this.barrier>0?.5:1); d=Math.max(1,d); this.buffs.stealth=0;
+    this.hp-=d; this.ult=Math.min(100,this.ult+d*.12*(1+this.mods.ultCharge)); this.anim.flash=.15; this.anim.hurtT=.2; this.g.ui.float(this.pos,Math.round(d),'pdmg',2); this.g.ui.hurt();
     this.g.fx.shake=Math.max(this.g.fx.shake,Math.min(.8,d/40)); this.g.fx.burst({x:this.pos.x,y:this.pos.y+1.2,z:this.pos.z},0xff5060,10,4,3,.4); this.g.fx.hitstop=Math.max(this.g.fx.hitstop,.04);
     if(src&&src.x!==undefined){ const dx=this.pos.x-src.x,dz=this.pos.z-src.z,l=Math.hypot(dx,dz)||1; this.vel.x+=dx/l*4; this.vel.z+=dz/l*4; }
     if(d>this.stats.maxHp*.08&&this.state!=='dodge'){ this.state='free'; this.anim.atk=null; this.stag=.22; this.combo=-1; this.chargeT=0; }
@@ -44,59 +49,57 @@ export class Player {
   }
   die(){ this.dead=true; this.state='dead'; this.hp=0; this.anim.atk=null; this.g.onPlayerDeath(); }
   update(dt){
-    const g=this.g, I=g.input, P=this; P.anim.stun=false; if(P.dead){ P.h.root.rotation.x=Math.min(1.5,P.h.root.rotation.x+dt*3); return; }
-    P.en=Math.min(P.stats.maxEn,P.en+6*dt); P.hp=Math.min(P.stats.maxHp,P.hp+.4*dt);
-    for(let i=0;i<4;i++)P.cds[i]=Math.max(0,P.cds[i]-dt); P.dodgeCd-=dt; P.iframes-=dt; P.stag-=dt; P.comboT-=dt; P.barrier=Math.max(0,P.barrier-dt); P.bubble.visible=P.barrier>0; if(P.bubble.visible)P.bubble.material.opacity=.15+.1*Math.sin(g.time*8);
-    P.stateT+=dt; const mv=I.moveVec(); let speedMul=1;
-    // ---- entrada ----
-    const canAct=P.state==='free'||(P.state==='attack'&&P.anim.atk&&P.anim.atk.t>P.anim.atk.dur*P.anim.atk.hitAt)||P.state==='charge';
+    const g=this.g, I=g.input, P=this, C=P.cls; P.anim.stun=false; if(P.dead){ P.wrap.rotation.x=Math.min(1.5,P.wrap.rotation.x+dt*3); return; }
+    P.en=Math.min(P.stats.maxEn,P.en+P.stats.enRegen*dt); P.hp=Math.min(P.stats.maxHp,P.hp+.4*dt);
+    const cdm=1-Math.min(.5,P.mods.cdr); for(let i=0;i<4;i++)P.cds[i]=Math.max(0,P.cds[i]-dt); P.dodgeCd-=dt; P.iframes-=dt; P.stag-=dt; P.comboT-=dt; P.rateT-=dt; P.barrier=Math.max(0,P.barrier-dt); P.bubble.visible=P.barrier>0; if(P.bubble.visible)P.bubble.material.opacity=.15+.1*Math.sin(g.time*8);
+    for(const k of['speed','dmg','ls']) if(P.buffs[k]&&(P.buffs[k].t-=dt)<=0)delete P.buffs[k]; if(P.buffs.stealth>0)P.buffs.stealth-=dt;
+    const st=P.buffs.stealth>0?1:0; if(st!==P._st){ P._st=st; for(const m of P.model.mats){ m.transparent=true; m.opacity=st?.3:1; } }
+    P.stateT+=dt; const mv=I.moveVec(); let speedMul=1; const basic=C.basic;
+    const canAct=P.state==='free'||P.state==='shoot'||(P.state==='attack'&&P.anim.atk&&P.anim.atk.t>P.anim.atk.dur*P.anim.atk.hitAt)||P.state==='charge';
     if(P.stag<=0){
       if(I.hit('Space')&&P.dodgeCd<=0&&P.state!=='dodge'&&P.state!=='cast'){ P.startDodge(mv); }
-      else if(canAct||P.state==='cast'&&P.stateT>P.stateDur*.7){
-        if(I.hit('KeyQ')&&P.ult>=100){ P.ultimate(); }
-        else for(let i=0;i<4;i++) if(I.hit('Digit'+(i+1))&&P.cds[i]<=0&&P.en>=SKILLS[i].cost){ P.en-=SKILLS[i].cost; P.cds[i]=SKILLS[i].cd; SKILLS[i].fn(g,P); P.g.ui.pulse(i); break; }
+      else if(canAct||(P.state==='cast'&&P.stateT>P.stateDur*.7)){
+        if(I.hit('KeyQ')&&P.ult>=100){ P.ult=0; castDef(g,P,C.ult,'u'); g.ui.pulse(4); }
+        else for(let i=0;i<4;i++){ const def=C.skills[i]; if(I.hit('Digit'+(i+1))&&P.cds[i]<=0&&P.en>=def.cost){ P.en-=def.cost; P.cds[i]=def.cd*cdm; castDef(g,P,def,i); g.ui.pulse(i); break; } }
       }
-      if(I.attackPressed&&(P.state==='free'||P.state==='attack'||P.state==='charge')){ if(P.state==='free'||P.state==='charge') P.startAttack(); else P.buf=true; P.holdT=0; }
+      if(I.attackPressed&&(P.state==='free'||P.state==='attack'||P.state==='charge'||P.state==='shoot')){
+        if(basic.kind==='melee'){ if(P.state==='free'||P.state==='charge') P.startAttack(); else if(P.state==='attack') P.buf=true; }
+        else if(P.rateT<=0&&P.state!=='attack'){ P.fireBasic(); }
+        P.holdT=0; }
       if(I.attackDown) P.holdT+=dt; else P.holdT=0;
     }
-    // ---- estados ----
-    if(P.state==='free'){
-      if(P.holdT>.3&&I.attackDown){ P.state='charge'; P.chargeT=0; }
-    }
-    if(P.state==='charge'){ P.chargeT=Math.min(1,P.chargeT+dt/.8); speedMul=.4; if(P.chargeT>.5&&Math.random()<.5)g.fx.burst({x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},0xffe9a0,1,2,2,.4);
-      if(!I.attackDown){ if(P.chargeT>=.55) P.startSpin(); else P.state='free'; P.chargeT=0; } }
-    if(P.state==='attack'){ const k=P.anim.atk; k.t+=dt; speedMul=.25; const c=COMBO[P.combo];
+    if(P.state==='free'&&P.holdT>.3&&I.attackDown){ P.state='charge'; P.chargeT=0; }
+    if(P.state==='charge'){ P.chargeT=Math.min(1,P.chargeT+dt/(C.charge.time||.8)); speedMul=.4; if(P.chargeT>.5&&Math.random()<.5)g.fx.burst({x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},C.accent,1,2,2,.4);
+      if(!I.attackDown){ if(P.chargeT>=.55){ castDef(g,P,C.charge,'c'); } else P.state='free'; P.chargeT=0; } }
+    if(P.state==='shoot'){ speedMul=.6; if(P.stateT>=.2){ P.state='free'; P.anim.atk=null; } else if(P.anim.atk)P.anim.atk.t+=dt; }
+    if(P.state==='attack'){ const k=P.anim.atk, c=basic.combo[P.combo]; k.t+=dt; speedMul=.25;
       if(!P.hitDone&&k.t>=k.dur*k.hitAt){ P.hitDone=true; P.meleeHit(c); }
       if(k.t>=k.dur){ P.anim.atk=null; if(P.buf){P.buf=false;P.startAttack();} else {P.state='free'; P.comboT=.45;} } }
-    if(P.state==='spin'){ const k=P.anim.atk; k.t+=dt; speedMul=.3; if(!P.hitDone&&k.t>=k.dur*k.hitAt){ P.hitDone=true; P.spinHit(); } if(k.t>=k.dur){P.anim.atk=null;P.state='free';} }
     if(P.state==='cast'){ const k=P.anim.atk; if(k)k.t+=dt; speedMul=.35; if(P.stateT>=P.stateDur){P.state='free';P.anim.atk=null;} }
     if(P.state==='dodge'){ if(P.stateT>=.22){P.state='free';} }
-    // ---- movimiento ----
-    let tx=0,tz=0;
-    if(P.state==='dodge'){ tx=P.dodgeDir.x*26; tz=P.dodgeDir.z*26; P.vel.x=tx; P.vel.z=tz; if(Math.random()<.7)g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},0x8fd8ff,2,1,.5,.35); }
-    else { if(mv&&P.stag<=0&&P.state!=='dead'){ tx=mv.x*RUN*speedMul; tz=mv.z*RUN*speedMul; }
+    // movimiento
+    if(P.state==='dodge'){ P.vel.x=P.dodgeDir.x*26; P.vel.z=P.dodgeDir.z*26; if(Math.random()<.7)g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},0x8fd8ff,2,1,.5,.35); }
+    else if(P.fm){ P.vel.x=P.fm.vx; P.vel.z=P.fm.vz; P.fm.t-=dt; if(P.fm.t<=0)P.fm=null; if(Math.random()<.8)g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},C.accent,2,1,.5,.35); }
+    else { let tx=0,tz=0; const sp=P.stats.speed*(1+(P.buffs.speed?P.buffs.speed.m:0)); if(mv&&P.stag<=0){ tx=mv.x*sp*speedMul; tz=mv.z*sp*speedMul; }
       const a=Math.min(1,dt*(mv?14:10)); P.vel.x+=(tx-P.vel.x)*a; P.vel.z+=(tz-P.vel.z)*a; }
     P.pos.x+=P.vel.x*dt; P.pos.z+=P.vel.z*dt; collide(g.world,P.pos,P.rad);
-    // orientación
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
-    const cur=P.h.root.rotation.y, tgt=P.facing; P.h.root.rotation.y=cur+angDiff(cur,tgt)*Math.min(1,dt*16);
+    const cur=P.wrap.rotation.y; P.wrap.rotation.y=cur+angDiff(cur,P.facing)*Math.min(1,dt*16);
     P.anim.walk=Math.min(1,sp/RUN)*(P.state==='dodge'?0:1); pose(P.anim,dt);
     if(P.state==='charge'){ P.h.rig.armR.rotation.x=-2.4; P.h.rig.body.rotation.x=.15; }
     if(P.state==='dodge'){ P.h.rig.body.rotation.x=.7; }
   }
-  startAttack(){ const P=this; P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%3:0; const c=COMBO[P.combo];
-    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:'swing',side:c.side}; const d=P.aim(); P.vel.x+=d.x*9; P.vel.z+=d.z*9; }
-  meleeHit(c){ const g=this.g,P=this,d=P.dir(); const org={x:P.pos.x,z:P.pos.z}; let hit=0;
-    g.fx.slash({x:P.pos.x,y:P.pos.y,z:P.pos.z},d,P.combo===2?0xffd36a:0xcfe4ff,c.range*.85,.22,1.1); if(P.combo===2)g.fx.shake=Math.max(g.fx.shake,.3);
-    enemiesIn(g,e=>{ if(inCone(org,d,c.range+e.rad,1.15,e.pos,0)){ hit++; dealToEnemy(g,e,{mult:c.mult,element:'physical',kb:{x:d.x,z:d.z,f:c.kb},poise:P.combo===2?e.def_.poiseMax*.5:undefined,energy:2.5}); } });
+  startAttack(){ const P=this,cb=P.cls.basic.combo; P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo];
+    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; const d=P.aim(); P.vel.x+=d.x*c.lunge; P.vel.z+=d.z*c.lunge; }
+  fireBasic(){ const P=this; P.state='shoot'; P.stateT=0; P.rateT=P.cls.basic.rate*(1-Math.min(.4,P.mods.cdr*.5)); P.anim.atk={t:0,dur:.3,hitAt:.3,kind:P.cls.basic.pose,side:1}; P.g.fx.burst({x:P.pos.x,y:P.pos.y+1.4,z:P.pos.z},P.cls.accent,3,2,1,.3);
+    castBasic(P); }
+  meleeHit(c){ const g=this.g,P=this,d=P.dir(), el=c.el||'physical'; const org={x:P.pos.x,z:P.pos.z}; let hit=0; const last=P.combo===P.cls.basic.combo.length-1;
+    g.fx.slash({x:P.pos.x,y:P.pos.y,z:P.pos.z},d,last?P.cls.accent:0xcfe4ff,c.range*.85,.2,1.1); if(last)g.fx.shake=Math.max(g.fx.shake,.3);
+    enemiesIn(g,e=>{ if(inCone(org,d,c.range+e.rad,c.half,e.pos,0)){ hit++; dealToEnemy(g,e,{mult:c.mult*(1+P.mods.s9),element:el,kb:{x:d.x,z:d.z,f:c.kb},poise:last?e.def_.poiseMax*.5:undefined,energy:2.5}); } });
     if(hit) g.fx.hitstop=Math.max(g.fx.hitstop,.05); }
-  startSpin(){ const P=this; P.state='spin'; P.hitDone=false; P.anim.atk={t:0,dur:.6,hitAt:.45,kind:'spin',side:1}; P.vel.x*=.2;P.vel.z*=.2; }
-  spinHit(){ const g=this.g,P=this; g.fx.ring(P.pos,0xffe9a0,5,.45); g.fx.slash(P.pos,{x:1,z:0},0xffe9a0,4.8,.3,1); g.fx.slash(P.pos,{x:-1,z:0},0xffe9a0,4.8,.3,1); g.fx.shake=.5; g.fx.burst({x:P.pos.x,y:P.pos.y+.5,z:P.pos.z},0xffe9a0,26,7,3,.5);
-    enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,l=Math.hypot(dx,dz)||1; if(l<4.8+e.rad) dealToEnemy(g,e,{mult:2.9,element:'impact',kb:{x:dx/l,z:dz/l,f:12},poise:e.def_.poiseMax*.8,energy:5}); }); }
   startDodge(mv){ const P=this; P.state='dodge'; P.stateT=0; P.iframes=.3; P.dodgeCd=DODGE_CD; P.anim.atk=null; P.combo=-1; P.chargeT=0; P.buf=false;
     const d=mv||{x:-Math.sin(P.facing),z:-Math.cos(P.facing)}; P.dodgeDir=d; if(mv)P.facing=Math.atan2(d.x,d.z); P.g.ui.pulse(5); P.g.fx.ring(P.pos,0x8fd8ff,1.5,.25); }
-  ultimate(){ const g=this.g,P=this; P.ult=0; P.cast('slam',.8); P.iframes=Math.max(P.iframes,.9);
-    g.later(.45,()=>{ if(P.dead)return; g.fx.ring(P.pos,0xc07bff,12,.9); g.fx.ring(P.pos,0xffffff,8,.6); g.fx.shake=1; g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},0xc07bff,90,14,8,1.1); g.ui.flash();
-      enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,l=Math.hypot(dx,dz)||1; if(l<12+e.rad) dealToEnemy(g,e,{mult:7,element:'arcane',noUlt:true,stun:2.2,kb:{x:dx/l,z:dz/l,f:14}}); }); }); }
 }
+function castBasic(P){ const g=P.g,c=P.cls; const d=P.aim(); const f=c.basic.fx[0];
+  const el=f.el, dx=d.x,dz=d.z; g.projectiles.add({x:P.pos.x+dx*.8,y:P.pos.y+1.3,z:P.pos.z+dz*.8,dx,dz,speed:f.speed,mult:f.mult,element:el,from:'player',r:f.r,life:f.life,size:f.size}); }

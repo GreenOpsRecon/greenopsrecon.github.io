@@ -3,12 +3,13 @@ import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js
 import {buildHumanoid, pose, newAnim} from './actors.js';
 import {collide, H} from './world.js';
 import {stun, releaseToken} from './combat.js';
+import {newStatus, tickStatus} from './status.js';
 
 export function spawnEnemy(g,type,x,z,level,group,opts={}){
   const d=ENEMIES[type], sc=enemyScale(level), s=d.scale;
   const h=buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:type!=='archer'}); g.scene.add(h.root);
-  const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:type==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp,maxHp:d.hp*sc.hp,dmg:d.dmg*sc.dmg,
-    state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:{burn:0,burnDps:0,chill:0},poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
+  const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:type==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp,maxHp:d.hp*sc.hp,bdmg:d.dmg*sc.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
+    state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:newStatus(),poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
   e.pos.set(x,H(x,z),z); e.anim.walk=0; g.enemies.push(e); return e;
 }
 const turn=(e,tx,tz,dt,rate)=>{ const want=Math.atan2(tx,tz); e.facing+=clamp(angDiff(e.facing,want),-rate*dt,rate*dt); };
@@ -32,7 +33,7 @@ export function updateEnemy(g,e,dt){
   if(e.dead){ e.deadT+=dt; e.root.rotation.x=Math.max(-1.5,e.root.rotation.x-dt*4); if(e.deadT>1){e.root.position.y-=dt*.8;} if(e.deadT>2.6){ g.scene.remove(e.root); e.gone=true; } return; }
   if(e.dormant) return;
   // estados alterados
-  const S=e.status; if(S.burn>0){ S.burn-=dt; e.burnAcc=(e.burnAcc||0)+dt; if(e.burnAcc>=.5){ e.burnAcc=0; g.applyDot(e,S.burnDps*.5,'fire'); } if(e.dead)return; } S.chill=Math.max(0,S.chill-dt);
+  tickStatus(g,e,dt); if(e.dead)return;
   if(e.invuln>0)e.invuln-=dt; e.poise=Math.max(0,e.poise-8*dt); e.t+=dt; e.cd-=dt;
   const dx=P.x-e.pos.x,dz=P.z-e.pos.z,dist=Math.hypot(dx,dz);
   if(e.boss){ bossBrain(g,e,dt,dist,dx,dz); }
@@ -40,7 +41,7 @@ export function updateEnemy(g,e,dt){
     case 'idle': { const w=e.wander; w.t-=dt; if(w.t<=0){ w.t=2+Math.random()*3; const a=Math.random()*6.28,r=Math.random()*4; w.x=e.home.x+Math.cos(a)*r; w.z=e.home.z+Math.sin(a)*r; }
       const wx=w.x-e.pos.x,wz=w.z-e.pos.z; if(Math.hypot(wx,wz)>.6){ turn(e,wx,wz,dt,4); move(e,g,wx,wz,d.speed*.35,dt); } else A.walk=0;
       if(dist<d.aggro||e.aggro){ e.aggro=true; e.state='chase'; g.alertGroup(e); } break; }
-    case 'chase': { turn(e,dx,dz,dt,d.turn||8); const melee=d.range!==undefined;
+    case 'chase': { if(g.player.buffs.stealth>0&&dist>2.5){ A.walk=0; if(e.hasToken)releaseToken(g,e); break; } turn(e,dx,dz,dt,d.turn||8); const melee=d.range!==undefined;
       if(melee){ if(dist>d.range+.3){ if(!e.hasToken&&dist<9&&g.tokens>=g.maxTokens){ // sin ficha: rodea al jugador
               const tx=-dz*e.orbit,tz=dx*e.orbit; move(e,g,tx+dx*(dist-5)*.15,tz+dz*(dist-5)*.15,d.speed*.7,dt); } else move(e,g,dx,dz,d.speed,dt); }
           else A.walk=0;
@@ -60,7 +61,6 @@ export function updateEnemy(g,e,dt){
   for(const o of g.enemies){ if(o===e||o.dead||o.dormant)continue; const ox=e.pos.x-o.pos.x,oz=e.pos.z-o.pos.z,od=Math.hypot(ox,oz),m=(e.rad+o.rad)*.9; if(od<m&&od>1e-3){ const k=(m-od)*.5; e.pos.x+=ox/od*k; e.pos.z+=oz/od*k; } }
   if(!e.boss||true){ const pd=Math.hypot(e.pos.x-P.x,e.pos.z-P.z),m=e.rad+g.player.rad*.8; if(pd<m&&pd>1e-3){ e.pos.x=P.x+(e.pos.x-P.x)/pd*m; e.pos.z=P.z+(e.pos.z-P.z)/pd*m; } }
   collide(g.world,e.pos,e.rad); e.root.rotation.y=e.facing; A.mats; pose(A,dt);
-  if(e.status.chill>0) for(const m of A.mats) m.emissive.lerp(new THREE.Color(0x3a8aff),.05);
 }
 function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if(!ev.done&&e.t>=ev.t){ ev.done=true; ev.fn(); } }
 
