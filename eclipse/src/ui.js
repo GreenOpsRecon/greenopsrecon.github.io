@@ -1,12 +1,14 @@
-import {xpFor} from './data.js?v=2';
-import {CLASSES, CLASS_IDS} from './classes.js?v=2';
-import {ELEMENTS} from './data.js?v=2';
+import {xpFor} from './data.js?v=3';
+import {InvUI} from './invui.js?v=3';
+import {CLASSES, CLASS_IDS} from './classes.js?v=3';
+import {ELEMENTS} from './data.js?v=3';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
   constructor(g){ this.g=g; this.floats=[]; this.slots=[]; this.v=new (g.THREE.Vector3)(); this.bossE=null;
     $('cards').innerHTML=CLASS_IDS.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small></div>`; }).join('');
     $('cards').onclick=e=>{ const d=e.target.closest('.card'); if(d)g.selectClass(d.dataset.id); };
+    this.inv=new InvUI(g); $('invBtn').onclick=()=>g.toggleInv();
     $('treeBtn').onclick=()=>g.toggleTree(); $('classBtn').onclick=()=>g.showClassSelect(); $('trClose').onclick=()=>g.toggleTree(false);
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
@@ -14,13 +16,14 @@ export class UI {
   rebuild(){ const P=this.g.player, C=P.cls, bar=$('skills'); bar.innerHTML=''; this.slots=[];
     const add=(cls,ic,key,nm)=>{ const d=document.createElement('div'); d.className='slot '+cls; d.innerHTML=`<span class=ic>${ic}</span><i class=cd></i><b>${key}</b><em class=nm>${nm}</em>`; bar.appendChild(d); this.slots.push(d); };
     C.skills.forEach((s,i)=>add('',s.icon,i+1,s.name)); add('ult',C.ult.icon,'Q',C.ult.name); add('dodge','💨','␣','Esquiva'); this.g.bindSlots?.(); $('cname').textContent=C.icon+' '+C.name; this.treeHint(); }
+  invRefresh(){ this.inv.render(); }
   treeHint(){ $('treeBtn').classList.toggle('hint',this.g.player.points()>0); $('treeBtn').textContent='⚙ Habilidades'+(this.g.player.points()>0?' ('+this.g.player.points()+')':''); }
   tree(){ const P=this.g.player, C=P.cls; $('trTitle').textContent=`${C.icon} ${C.name} — Nivel ${P.level}`; $('trPts').textContent='Puntos disponibles: '+P.points();
     const sk=C.skills.concat([C.ult]).map((s,i)=>`<div class="sk"><span>${s.icon}</span><b>${s.name}</b><i style="color:${hex(ELEMENTS[s.el].color)}">${ELEMENTS[s.el].name}</i><small>${s.cost?s.cost+' EN · '+s.cd+'s':'Definitiva'}</small></div>`).join('');
     const node=n=>{ const r=P.prog.nodes[n.id]||0, why=P.can(n); return `<div class="node ${r?'own':''} ${why&&why!=='Máximo'?'lock':''} ${r>=n.max?'max':''}" data-id="${n.id}"><b>${n.name}</b> <em>${r}/${n.max}</em><small>${n.desc}</small><u>${n.cost||1} pt${why?' · '+why:''}</u></div>`; };
     const T=C.tree, grp=(t,f)=>`<h4>${t}</h4><div class="ng">${T.filter(f).map(node).join('')}</div>`;
     $('treeBody').innerHTML=`<div class="sks">${sk}</div>`+grp('Pasivas',n=>['vig','pot','foc'].includes(n.id))+grp('Maestrías de habilidad',n=>/^s\d$/.test(n.id))+grp('Especialización (elige una)',n=>n.id==='A'||n.id==='B')+grp('Cumbre',n=>n.id==='cap'); }
-  float(p,text,cls,h=2,crit){ const el=document.createElement('div'); el.className='fl '+(cls||''); el.textContent=text; $('floats').appendChild(el);
+  float(p,text,cls,h=2,crit,color){ const el=document.createElement('div'); el.className='fl '+(cls||''); el.textContent=text; if(color)el.style.color=color; $('floats').appendChild(el);
     this.floats.push({el,x:p.x+(Math.random()-.5)*.8,y:p.y+(h||2)*.9,z:p.z+(Math.random()-.5)*.8,t:0,vy:2.5+(crit?1:0)}); if(this.floats.length>60){const o=this.floats.shift();o.el.remove();} }
   msg(t){ const m=$('msg'); m.textContent=t; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); }
   pulse(i){ const s=this.slots[i]; if(!s)return; s.classList.remove('pulse'); void s.offsetWidth; s.classList.add('pulse'); }
