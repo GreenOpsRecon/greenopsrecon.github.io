@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=6';
-import {CLASSES} from './classes.js?v=6';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=6';
-import {collide, H} from './world.js?v=6';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=6';
-import {castDef} from './skills.js?v=6';
-import {initCrafting, mat} from './crafting.js?v=6';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=6';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=7';
+import {CLASSES} from './classes.js?v=7';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=7';
+import {collide, H} from './world.js?v=7';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=7';
+import {castDef} from './skills.js?v=7';
+import {initCrafting, mat} from './crafting.js?v=7';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=7';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {

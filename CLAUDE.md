@@ -30,4 +30,6 @@ Pendiente conocido: sin audio/mando; modelos placeholder; balance solo estimado 
 **FASE 6 (pulido) hecha:** `audio.js` (SFX procedurales WebAudio + ambiente, sin archivos), panel ⚙ Ajustes (volumen/silencio, sensibilidad, calidad gráfica, sombras; `g.cfg` en localStorage `eclipse_cfg`), menú ☰ en móvil, balance: daño de enemigos +.13/nivel y mitigación del jugador `K=60+10·nivel`.
 Pendiente: balance real solo con playtest humano (tabla de simulación: con equipo completo el jugador sigue siendo bastante resistente), mando, modelos glTF definitivos, música.
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 6); al publicar cambios subir N con `sed -i 's/v=6/v=7/g' eclipse/src/*.js eclipse/index.html`.
+**FASE 7 (modelos/animación procedurales):** `actors.js` añade cinturón, manos, botas, idle con respiración y `deco` por región (cornamenta, púas+cola, cristales, orbes, alas, halo; animados vía `rig.dec`). Sigue siendo placeholder; para glTF mantener la interfaz `{root,rig,mats}`.
+
+Anti-caché: todos los imports llevan `?v=N` (ahora 7); al publicar cambios subir N con `sed -i 's/v=7/v=8/g' eclipse/src/*.js eclipse/index.html`.
