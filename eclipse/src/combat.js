@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=5';
-import {H} from './world.js?v=5';
+import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=6';
+import {H} from './world.js?v=6';
 // Sistema de daño, zonas de peligro telegrafiadas y proyectiles.
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 
@@ -39,7 +39,7 @@ export function dealToEnemy(g,e,spec){
     const ls=m.ls+(B.ls?B.ls.m:0); if(ls>0)P.hp=Math.min(st.maxHp,P.hp+amount*ls); }
   if(!ally&&!spec.noLegend&&P.legends.length&&!e.dead)legendHit(g,e,crit);
   g.fx.burst({x:e.pos.x,y:e.pos.y+e.h*.6,z:e.pos.z},ELEMENTS[el].color,crit?18:9,5,3,.4);
-  if(crit){g.fx.shake=Math.max(g.fx.shake,.25);} g.fx.hitstop=Math.max(g.fx.hitstop,crit?.07:.035);
+  if(crit){g.fx.shake=Math.max(g.fx.shake,.25);} g.fx.hitstop=Math.max(g.fx.hitstop,crit?.07:.035); g.sfx?.play(crit?'crit':'hit');
   return amount;
 }
 // efectos de armas legendarias

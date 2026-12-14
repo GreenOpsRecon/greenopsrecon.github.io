@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H} from './world.js?v=5';
-import {generateItem, RARITY, SLOTS} from './items.js?v=5';
+import {H} from './world.js?v=6';
+import {generateItem, RARITY, SLOTS} from './items.js?v=6';
 // Botín en el suelo: haz de luz por rareza, recogida automática, tablas de drop.
 const boxG=new THREE.OctahedronGeometry(.32), beamG=new THREE.CylinderGeometry(.07,.07,7,8,1,true).translate(0,3.5,0);
 export class Loot {
@@ -18,7 +18,7 @@ export class Loot {
   update(dt){ const g=this.g,P=g.player; for(let i=this.list.length-1;i>=0;i--){ const L=this.list[i]; L.t+=dt; L.life-=dt; L.m.rotation.y+=dt*2.5; L.m.position.y=.7+Math.sin(L.t*3)*.12;
       const d=Math.hypot(P.pos.x-L.grp.position.x,P.pos.z-L.grp.position.z);
       if(!P.dead&&d<2.4){ const R=RARITY[L.it.rarity], res=P.addItem(L.it); g.ui.float(P.pos,(res==='full'?'Inventario lleno · desmontado: ':'')+L.it.name,'loot',2.6,false,R.color);
-        if(L.it.rarity>=4){ g.ui.msg((R.name+'!').toUpperCase()); g.fx.ring(P.pos,R.hex,5,.7); } g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},R.hex,14,4,4,.5); L.life=0; }
+        if(L.it.rarity>=4){ g.ui.msg((R.name+'!').toUpperCase()); g.fx.ring(P.pos,R.hex,5,.7); } g.sfx?.play('loot'); g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},R.hex,14,4,4,.5); L.life=0; }
       if(L.life<=0){ g.scene.remove(L.grp); L.m.material.dispose(); L.grp.children[1].material.dispose(); this.list.splice(i,1); } } }
   clear(){ for(const L of this.list)this.g.scene.remove(L.grp); this.list.length=0; }
 }
