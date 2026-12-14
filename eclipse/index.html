@@ -1,0 +1,59 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PROJECT ECLIPSE · Fase 1</title>
+<style>
+:root{--gold:#e8c46a;--gold2:#8a6a2a;--ink:#f4eee0;--panel:rgba(18,12,34,.78)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0818;color:var(--ink);font-family:Georgia,'Times New Roman',serif;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.frame{border:2px solid var(--gold2);box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(232,196,106,.35),0 0 18px rgba(160,90,255,.25);background:var(--panel);border-radius:6px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#pl{position:absolute;left:18px;top:16px;width:340px;padding:10px 12px}
+#pl .row{display:flex;align-items:center;gap:10px}
+#lv{width:50px;height:50px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(#4a2a8a,#1a1038);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--gold);box-shadow:0 0 10px #a050ff}
+#lv b{font-size:20px;color:#fff;line-height:1}
+.bar{height:16px;background:#0008;border:1px solid #000;border-radius:3px;position:relative;overflow:hidden;margin:3px 0}
+.bar>i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .12s}
+.bar>span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:15px;text-shadow:0 0 3px #000}
+#hp{background:linear-gradient(#ff7088,#c01f46)}#en{background:linear-gradient(#7fd8ff,#2a6fd0)}#xp{background:linear-gradient(#ffe08a,#c89020)}
+.thin{height:6px}#ult{background:linear-gradient(#e0a0ff,#8a3ad0)}
+#skills{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;padding:8px 12px;background:var(--panel);border:2px solid var(--gold2);border-radius:8px;box-shadow:0 0 20px rgba(160,90,255,.3)}
+.slot{width:62px;height:62px;border:2px solid var(--gold2);border-radius:8px;background:linear-gradient(#2a1c4a,#120a24);position:relative;overflow:hidden;text-align:center}
+.slot .ic{font-size:30px;line-height:58px}.slot .cd{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.7)}
+.slot b{position:absolute;left:3px;top:1px;font-size:12px;color:var(--gold)}.slot .nm{position:absolute;left:0;right:0;bottom:1px;font-size:9px;font-style:normal;color:#ddd;text-shadow:0 0 3px #000}
+.slot.lack .ic{opacity:.35}.slot.ult{border-color:#b070ff;margin-left:10px}.slot.ready{box-shadow:0 0 16px #c07bff,inset 0 0 12px #c07bff;border-color:#fff}.slot.dodge{border-color:#6ab8e8}
+.slot.pulse{animation:pl .25s}@keyframes pl{50%{transform:scale(1.15);filter:brightness(1.8)}}
+#obj{position:absolute;right:18px;top:16px;max-width:360px;padding:8px 12px;font-size:13px;color:var(--gold);text-align:right}
+#boss{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:min(620px,60vw);display:none;text-align:center}
+#bossname{font-size:18px;letter-spacing:3px;color:#ffb0d8;text-shadow:0 0 8px #ff4fa0}
+#boss .bar{height:20px;border:2px solid var(--gold2)}#bossbar{background:linear-gradient(#ff8ab8,#b0155a)}
+#boss .tick{position:absolute;top:0;bottom:0;width:2px;background:#000a}
+#msg{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:44px;letter-spacing:6px;color:#fff;text-shadow:0 0 18px var(--gold),0 0 4px #000;opacity:0;white-space:nowrap}
+#msg.show{animation:ms 2s}@keyframes ms{0%{opacity:0;transform:translateX(-50%) scale(.7)}12%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+#hurt{position:fixed;inset:0;box-shadow:inset 0 0 140px #f02040;opacity:0;transition:opacity .25s;pointer-events:none}
+#flash{position:fixed;inset:0;background:#e0b0ff;opacity:0;transition:opacity .3s;pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8;box-shadow:0 0 4px #000}
+#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.fl{position:absolute;left:0;top:0;font:bold 20px Georgia,serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
+.fl.crit{font-size:30px;color:#ffe45a}.fl.fire{color:#ff9060}.fl.ice{color:#9fe8ff}.fl.lightning{color:#fff27a}.fl.arcane{color:#d8a0ff}.fl.impact{color:#ffc888}
+.fl.weak{text-decoration:underline}.fl.resist{opacity:.6;font-size:16px}.fl.pdmg{color:#ff5a6a;font-size:24px}.fl.heal{color:#5dff8a}.fl.react{color:#ffd36a;font-size:17px;letter-spacing:2px}.fl.xp{color:#ffe08a;font-size:15px}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#2a1450dd,#050210f2);text-align:center;gap:10px;z-index:5}
+.ov h1,.ov h2{margin:0;letter-spacing:8px;color:var(--gold);text-shadow:0 0 20px #a050ff;font-size:46px}
+.ov p{margin:2px;color:#cfc6e8;max-width:620px;line-height:1.5}.ov kbd{background:#000a;border:1px solid var(--gold2);padding:1px 7px;border-radius:4px;color:var(--gold)}
+.btn{margin-top:14px;padding:10px 34px;font:inherit;font-size:18px;color:#fff;background:linear-gradient(#6a3ac0,#3a1a80);border:2px solid var(--gold);border-radius:6px;cursor:pointer;letter-spacing:3px}
+#start{display:flex}#death h2{color:#ff6a7a}
+</style></head><body>
+<canvas id="c"></canvas><div id="floats"></div><div id="hurt"></div><div id="flash"></div>
+<div id="hud">
+ <div id="pl" class="frame"><div class="row"><div id="lv">NV<b id="lvl">1</b></div><div style="flex:1">
+  <div class="bar"><i id="hp"></i><span id="hpt"></span></div><div class="bar"><i id="en"></i><span id="ent"></span></div>
+  <div class="bar thin" title="Experiencia"><i id="xp"></i></div><div class="bar thin" title="Eclipse (definitiva)"><i id="ult" style="width:0"></i></div></div></div></div>
+ <div id="obj" class="frame"></div>
+ <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
+ <div id="msg"></div><div id="cross"></div><div id="skills"></div>
+</div>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:20px;letter-spacing:4px;color:#cfc6e8">FASE 1 · BASE JUGABLE</h2>
+ <p><kbd>W A S D</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic izq.</kbd> / <kbd>J</kbd> ataque (combo ×3, mantener = ataque cargado)<br><kbd>Espacio</kbd> esquivar (invulnerable un instante) · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> habilidades · <kbd>Q</kbd> definitiva (barra morada al 100%)</p>
+ <p>Las zonas rojas avisan de los ataques: ¡sal de ellas! Fuego derrite el hielo, el impacto lo quiebra. Al norte te espera el Guardián del Eclipse.</p>
+ <button class="btn">JUGAR</button></div>
+<div id="death" class="ov"><h2>DERROTADO</h2><p>El Eclipse te consume… pero tu nivel permanece.</p><button class="btn" id="retry">REINTENTAR (R)</button></div>
+<div id="victory" class="ov"><h1>VICTORIA</h1><p>El Guardián del Eclipse ha caído. Fase 1 completada.</p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button></div>
+<script type="module" src="src/main.js"></script></body></html>
