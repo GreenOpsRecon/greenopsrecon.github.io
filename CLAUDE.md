@@ -19,6 +19,7 @@
 - `input.js` teclado/ratón/cámara orbital · `world.js` terreno H(x,z), props, colisiones, luces/cielo · `actors.js` modelos PLACEHOLDER procedurales (toon+contorno) y animación procedural (interfaz `{root,rig,mats}` para sustituir por glTF) · `fx.js` partículas/anillos/tajos/rayos/sacudida · `combat.js` daño (crítico, resistencias, defensa, reacciones, poise/aturdimiento), `Zones` (telegrafías rojas circle/cone/line), `Projectiles` · `player.js` jugador + `SKILLS` · `enemies.js` IA (fichas de ataque melee, arqueros que mantienen distancia, bruto con super armadura) + jefe de 3 fases · `ui.js` HUD DOM · `main.js` bucle, campamentos (respawn 35 s), orbes, muerte/respawn.
 - Daño: `atk*mult*crit*resist[elemento]*100/(100+def)`; al jugador: `dmg*100/(100+armor)`, esquiva = iframes, Égida −50%.
 - Controles: WASD, ratón, clic/J ataque (combo×3; mantener = giro cargado), Espacio esquivar, 1-4 habilidades, Q definitiva.
+- Móvil: `setupTouch` en input.js (joystick flotante izq., arrastre der. = cámara, botón ⚔ + slots táctiles); se activa con pointer:coarse. Probado con emulación táctil de Playwright.
 
 ## Estado
 **FASE 1 (base jugable): completada y probada headless.** Hecho: tercera persona, movimiento, combo/cargado/esquiva, 4 habilidades + definitiva, energía, XP/niveles (máx 20), 3 tipos de enemigo con IA (persecución, rodeo, cuerpo a cuerpo, distancia, aturdimiento, alerta de grupo), 4 campamentos, orbes de vida/energía, jefe 3 fases (cleave, slam, carga, barrage, anillo, invocaciones, meteoros), HUD, muerte/reintento.

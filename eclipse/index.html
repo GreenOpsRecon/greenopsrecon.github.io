@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PROJECT ECLIPSE · Fase 1</title>
 <style>
 :root{--gold:#e8c46a;--gold2:#8a6a2a;--ink:#f4eee0;--panel:rgba(18,12,34,.78)}
@@ -39,7 +39,16 @@
 .ov h1,.ov h2{margin:0;letter-spacing:8px;color:var(--gold);text-shadow:0 0 20px #a050ff;font-size:46px}
 .ov p{margin:2px;color:#cfc6e8;max-width:620px;line-height:1.5}.ov kbd{background:#000a;border:1px solid var(--gold2);padding:1px 7px;border-radius:4px;color:var(--gold)}
 .btn{margin-top:14px;padding:10px 34px;font:inherit;font-size:18px;color:#fff;background:linear-gradient(#6a3ac0,#3a1a80);border:2px solid var(--gold);border-radius:6px;cursor:pointer;letter-spacing:3px}
-#start{display:flex}#death h2{color:#ff6a7a}
+#start{display:flex}
+html,body{touch-action:none;-webkit-touch-callout:none}
+#stick{display:none;position:fixed;width:140px;height:140px;border-radius:50%;border:2px solid #fff6;background:#0003;pointer-events:none;z-index:3}
+#knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#fffa}
+#tAtk{display:none;pointer-events:auto;position:fixed;right:max(24px,env(safe-area-inset-right));bottom:24px;width:96px;height:96px;border-radius:50%;border:3px solid var(--gold);background:radial-gradient(#7a4ae0,#2a1060);font-size:38px;text-align:center;line-height:90px;z-index:4;box-shadow:0 0 18px #a050ff}
+body.touch #tAtk{display:block}body.touch #cross{display:none}
+body.touch #skills{left:auto;right:max(130px,calc(env(safe-area-inset-right) + 130px));bottom:14px;transform:none;display:grid;grid-template-columns:repeat(3,48px);gap:6px;padding:6px;z-index:4;pointer-events:auto}
+body.touch .slot{width:48px;height:48px}body.touch .slot .ic{font-size:22px;line-height:46px}body.touch .slot .nm{display:none}body.touch .slot.ult{margin-left:0}
+body.touch #pl{width:250px;transform:scale(.85);transform-origin:top left;left:8px;top:6px}body.touch #obj{display:none}
+@media (pointer:coarse) and (orientation:portrait){body::after{content:'Gira el móvil en horizontal ↻';position:fixed;inset:0;z-index:99;background:#0b0818;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--gold)}}#death h2{color:#ff6a7a}
 </style></head><body>
 <canvas id="c"></canvas><div id="floats"></div><div id="hurt"></div><div id="flash"></div>
 <div id="hud">
@@ -48,12 +57,13 @@
   <div class="bar thin" title="Experiencia"><i id="xp"></i></div><div class="bar thin" title="Eclipse (definitiva)"><i id="ult" style="width:0"></i></div></div></div></div>
  <div id="obj" class="frame"></div>
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
- <div id="msg"></div><div id="cross"></div><div id="skills"></div>
+ <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
 <div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:20px;letter-spacing:4px;color:#cfc6e8">FASE 1 · BASE JUGABLE</h2>
- <p><kbd>W A S D</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic izq.</kbd> / <kbd>J</kbd> ataque (combo ×3, mantener = ataque cargado)<br><kbd>Espacio</kbd> esquivar (invulnerable un instante) · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> habilidades · <kbd>Q</kbd> definitiva (barra morada al 100%)</p>
+ <p><span class=pc><kbd>W A S D</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic izq.</kbd> / <kbd>J</kbd> ataque (combo ×3, mantener = ataque cargado)<br><kbd>Espacio</kbd> esquivar (invulnerable un instante) · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> habilidades · <kbd>Q</kbd> definitiva (barra morada al 100%)</span><span class=tc style=display:none>Móvil: joystick izquierdo para moverte, arrastra a la derecha para la cámara, ⚔ ataca (mantén = cargado), botones de habilidad, 🌑 definitiva, 💨 esquiva.</span></p>
  <p>Las zonas rojas avisan de los ataques: ¡sal de ellas! Fuego derrite el hielo, el impacto lo quiebra. Al norte te espera el Guardián del Eclipse.</p>
  <button class="btn">JUGAR</button></div>
 <div id="death" class="ov"><h2>DERROTADO</h2><p>El Eclipse te consume… pero tu nivel permanece.</p><button class="btn" id="retry">REINTENTAR (R)</button></div>
 <div id="victory" class="ov"><h1>VICTORIA</h1><p>El Guardián del Eclipse ha caído. Fase 1 completada.</p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button></div>
+<script>if(matchMedia('(pointer:coarse)').matches){document.querySelectorAll('.pc').forEach(e=>e.style.display='none');document.querySelectorAll('.tc').forEach(e=>e.style.display='inline')}</script>
 <script type="module" src="src/main.js"></script></body></html>

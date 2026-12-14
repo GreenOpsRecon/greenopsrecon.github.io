@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js';
-import {Input} from './input.js';
+import {Input, setupTouch} from './input.js';
 import {buildWorld, H} from './world.js';
 import {FX} from './fx.js';
 import {Zones, Projectiles, applyHit, releaseToken} from './combat.js';
@@ -12,7 +12,7 @@ const canvas=document.getElementById('c'), TEST=location.search.includes('test')
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
-g.world=buildWorld(scene); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.player=new Player(g); g.ui=new UI(g);
+g.world=buildWorld(scene); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.player=new Player(g); g.ui=new UI(g); if(g.input.touch)setupTouch(g);
 g.timers=[]; g.later=(t,fn)=>g.timers.push({t,fn});
 g.minions=()=>g.enemies.filter(e=>e.minion&&!e.dead).length;
 g.alertGroup=e=>{ if(e.boss)return; for(const o of g.enemies) if(!o.dead&&!o.boss&&o.group===e.group&&o.state==='idle'&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<26){ o.aggro=true; } };
@@ -37,7 +37,7 @@ g.respawn=()=>{ const P=g.player; g.timers.length=0; P.level=P.level; P.reset(fa
     else if(e.minion){ e.dead=true; e.deadT=9; } else if(e.state!=='idle'){ e.state='idle'; e.aggro=false; e.atk=null; e.anim.atk=null; } } };
 // ---- bucle ----
 function resize(){ renderer.setSize(innerWidth,innerHeight,false); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } addEventListener('resize',resize); resize();
-const startEl=document.getElementById('start'); const begin=()=>{ g.started=true; startEl.style.display='none'; canvas.requestPointerLock?.(); };
+const startEl=document.getElementById('start'); const begin=()=>{ g.started=true; startEl.style.display='none'; if(g.input.touch){ document.documentElement.requestFullscreen?.().catch(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); } else canvas.requestPointerLock?.(); };
 startEl.addEventListener('click',begin); if(TEST){ g.started=true; startEl.style.display='none'; }
 addEventListener('keydown',e=>{ if(e.code==='KeyR'&&g.player.dead)g.respawn(); });
 document.getElementById('retry').onclick=()=>{ g.respawn(); canvas.requestPointerLock?.(); };
