@@ -1,15 +1,15 @@
-import {xpFor} from './data.js?v=4';
-import {InvUI} from './invui.js?v=4';
-import {CraftUI} from './craftui.js?v=4';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=4';
-import {ELEMENTS} from './data.js?v=4';
+import {xpFor, MAX_LVL} from './data.js?v=5';
+import {InvUI} from './invui.js?v=5';
+import {CraftUI} from './craftui.js?v=5';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=5';
+import {ELEMENTS} from './data.js?v=5';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
   constructor(g){ this.g=g; this.floats=[]; this.slots=[]; this.v=new (g.THREE.Vector3)(); this.bossE=null;
     this.refreshCards();
     $('cards').onclick=e=>{ const d=e.target.closest('.card'); if(d)g.selectClass(d.dataset.id); };
-    this.inv=new InvUI(g); this.craft=new CraftUI(g); $('invBtn').onclick=()=>g.toggleInv();
+    this.inv=new InvUI(g); this.craft=new CraftUI(g); $('invBtn').onclick=()=>g.toggleInv(); $('mapBtn').onclick=()=>g.toggleMap();
     $('treeBtn').onclick=()=>g.toggleTree(); $('classBtn').onclick=()=>g.showClassSelect(); $('trClose').onclick=()=>g.toggleTree(false);
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
@@ -35,15 +35,15 @@ export class UI {
   flash(){ const h=$('flash'); h.style.opacity=.85; setTimeout(()=>h.style.opacity=0,220); }
   boss(e){ this.bossE=e; $('boss').style.display='block'; $('bossname').textContent=e.def_.name; }
   death(on){ $('death').style.display=on?'flex':'none'; }
-  victory(){ $('victory').style.display='flex'; }
+  victory(t){ $('vtext').innerHTML=t; $('victory').style.display='flex'; }
   update(dt){ const g=this.g,P=g.player,cam=g.camera,C=P.cls;
     $('hp').style.width=Math.max(0,P.hp/P.stats.maxHp*100)+'%'; $('hpt').textContent=Math.ceil(P.hp)+' / '+P.stats.maxHp;
     $('en').style.width=P.en/P.stats.maxEn*100+'%'; $('ent').textContent=Math.floor(P.en);
-    $('lvl').textContent=P.level; $('xp').style.width=(P.level>=20?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';
+    $('lvl').textContent=P.level; $('xp').style.width=(P.level>=MAX_LVL?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';
     const cdm=1-Math.min(.5,P.mods.cdr); P.cds.forEach((c,i)=>{ const s=this.slots[i]; if(!s)return; s.querySelector('.cd').style.height=(c/(C.skills[i].cd*cdm)*100)+'%'; s.classList.toggle('lack',P.en<C.skills[i].cost); });
     const u=this.slots[4]; if(u){ u.classList.toggle('ready',P.ult>=100); u.querySelector('.cd').style.height=(100-P.ult)+'%'; if(this.slots[5])this.slots[5].querySelector('.cd').style.height=Math.max(0,P.dodgeCd/.65*100)+'%'; }
     const e=this.bossE; if(e){ $('bossbar').style.width=Math.max(0,e.hp/e.maxHp*100)+'%'; if(e.dead){ $('boss').style.display='none'; this.bossE=null; } }
-    const bd=Math.round(Math.hypot(P.pos.x-g.ARENA.x,P.pos.z-g.ARENA.z)); $('obj').textContent=g.bossDead?'Guardián derrotado — Fase 1 completada':(e?'Derrota al Guardián del Eclipse':`Objetivo: Arena del Guardián (${bd} m al norte) — limpia campamentos para subir de nivel`);
+    $('obj').textContent=g.quest.tracker();
     for(let i=this.floats.length-1;i>=0;i--){ const f=this.floats[i]; f.t+=dt; f.y+=f.vy*dt; f.vy*=.96; this.v.set(f.x,f.y,f.z).project(cam);
       if(f.t>1.1||this.v.z>1){ f.el.remove(); this.floats.splice(i,1); continue; }
       f.el.style.transform=`translate(${(this.v.x*.5+.5)*innerWidth}px,${(-this.v.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`; f.el.style.opacity=Math.min(1,(1.1-f.t)*2.5); }
