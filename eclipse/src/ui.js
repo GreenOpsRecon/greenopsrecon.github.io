@@ -1,18 +1,22 @@
-import {xpFor} from './data.js?v=3';
-import {InvUI} from './invui.js?v=3';
-import {CLASSES, CLASS_IDS} from './classes.js?v=3';
-import {ELEMENTS} from './data.js?v=3';
+import {xpFor} from './data.js?v=4';
+import {InvUI} from './invui.js?v=4';
+import {CraftUI} from './craftui.js?v=4';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=4';
+import {ELEMENTS} from './data.js?v=4';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
   constructor(g){ this.g=g; this.floats=[]; this.slots=[]; this.v=new (g.THREE.Vector3)(); this.bossE=null;
-    $('cards').innerHTML=CLASS_IDS.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small></div>`; }).join('');
+    this.refreshCards();
     $('cards').onclick=e=>{ const d=e.target.closest('.card'); if(d)g.selectClass(d.dataset.id); };
-    this.inv=new InvUI(g); $('invBtn').onclick=()=>g.toggleInv();
+    this.inv=new InvUI(g); this.craft=new CraftUI(g); $('invBtn').onclick=()=>g.toggleInv();
     $('treeBtn').onclick=()=>g.toggleTree(); $('classBtn').onclick=()=>g.showClassSelect(); $('trClose').onclick=()=>g.toggleTree(false);
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
   }
+  refreshCards(){ const g=this.g, ch=g.player?.save.chars||{}, ids=CLASS_IDS.concat(SPECIAL_IDS.filter(i=>ch[i]));
+    $('cards').innerHTML=ids.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small></div>`; }).join(''); }
+  craftHint(){}
   rebuild(){ const P=this.g.player, C=P.cls, bar=$('skills'); bar.innerHTML=''; this.slots=[];
     const add=(cls,ic,key,nm)=>{ const d=document.createElement('div'); d.className='slot '+cls; d.innerHTML=`<span class=ic>${ic}</span><i class=cd></i><b>${key}</b><em class=nm>${nm}</em>`; bar.appendChild(d); this.slots.push(d); };
     C.skills.forEach((s,i)=>add('',s.icon,i+1,s.name)); add('ult',C.ult.icon,'Q',C.ult.name); add('dodge','💨','␣','Esquiva'); this.g.bindSlots?.(); $('cname').textContent=C.icon+' '+C.name; this.treeHint(); }

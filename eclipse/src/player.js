@@ -1,28 +1,29 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=3';
-import {CLASSES} from './classes.js?v=3';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=3';
-import {collide, H} from './world.js?v=3';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=3';
-import {castDef} from './skills.js?v=3';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=3';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=4';
+import {CLASSES} from './classes.js?v=4';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=4';
+import {collide, H} from './world.js?v=4';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=4';
+import {castDef} from './skills.js?v=4';
+import {initCrafting, mat} from './crafting.js?v=4';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=4';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
   constructor(g){
     this.g=g; this.wrap=new THREE.Group(); g.scene.add(this.wrap); this.pos=this.wrap.position; this.rad=.5;
     const bm=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshBasicMaterial({color:0xc07bff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending})); bm.position.y=1.1; bm.visible=false; this.wrap.add(bm); this.bubble=bm;
-    let sv=null; if(!g.TEST){ try{ sv=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } this.save=sv||{last:null,cls:{}}; this.save.items=this.save.items||[]; this.save.ess=this.save.ess||0; this.save.nid=this.save.nid||1; this.legends=[]; this.sets={};
+    let sv=null; if(!g.TEST){ try{ sv=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } this.save=sv||{last:null,cls:{}}; this.save.items=this.save.items||[]; this.save.ess=this.save.ess||0; this.save.nid=this.save.nid||1; initCrafting(this.save); this.legends=[]; this.sets={};
     this.ult=0; this.buffs={}; this.mods=new Proxy({}, {get:(t,k)=>t[k]||0});
     this.setClass(CLASSES[this.save.last]?this.save.last:'warrior');
   }
   get level(){return this.prog.level} get xp(){return this.prog.xp}
   persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }
-  setClass(id){ this.cid=id; this.cls={id,...CLASSES[id]}; this.prog=this.save.cls[id]||(this.save.cls[id]={level:1,xp:0,nodes:{}}); if(!this.prog.starter){ this.prog.starter=1; this.addItem(generateItem({slot:'weapon',rarity:0,ilvl:1,cls:id}),id); } this.build(); this.recalc(); this.reset(); this.g.allies?.clear(); this.persist(); this.g.ui?.rebuild?.(); }
+  setClass(id){ this.cid=id; this.cls={id,...CLASSES[id]}; this.prog=this.save.cls[id]||(this.save.cls[id]={level:1,xp:0,nodes:{}}); if(!this.prog.starter){ this.prog.starter=1; this.addItem(generateItem({slot:'weapon',rarity:0,ilvl:1,cls:CLASSES[id].base||id}),id); } this.build(); this.recalc(); this.reset(); this.g.allies?.clear(); this.persist(); this.g.ui?.rebuild?.(); }
   build(){ if(this.model)this.wrap.remove(this.model.root); const c=this.cls; const m=buildHumanoid({color:c.color,accent:c.accent,hair:c.hair,weapon:c.weapon,head:c.head,cape:true}); this.model=m; this.wrap.add(m.root); this.h={root:this.wrap,rig:m.rig,mats:m.mats}; this.anim=newAnim(this.h); this._st=1; }
   // modificadores = suma de efectos de nodos del árbol (rango × efecto)
   recalc(){ const m=this.mods; for(const k of Object.keys(m))delete m[k]; for(const n of this.cls.tree){ const r=this.prog.nodes[n.id]||0; if(r) for(const k in n.eff) m[k]=(m[k]||0)+n.eff[k]*r; }
-    const eq=this.equipped(), T=gearTotals(eq); for(const k in T.m)m[k]=(m[k]||0)+T.m[k]; this.legends=T.legends; this.sets=T.sets; applyGear(this.model,eq);
+    const eq=this.equipped(), T=gearTotals(eq); for(const k in T.m)m[k]=(m[k]||0)+T.m[k]; this.legends=T.legends; this.sets=T.sets; applyGear(this.model,eq,this.save.cosm);
     const b=playerStats(this.level), c=this.cls, s=c.st, ratio=this.stats?this.hp/this.stats.maxHp:1;
     this.stats={maxHp:Math.round((b.maxHp*s.hp+m.hpFlat)*(1+m.hp)),maxEn:Math.round(b.maxEn*s.en*(1+m.en)),atk:(b.atk*s.atk+m.atkFlat)*(1+m.atk),armor:(b.armor*s.armor+m.armorFlat)*(1+m.armor),crit:b.crit+(c.crit||0)+m.crit,critMult:b.critMult+m.critMul,speed:RUN*s.speed*(1+m.speed),enRegen:6*(1+m.enRegen)+(c.enRegen||0)*6};
     this.hp=Math.min(this.stats.maxHp,Math.max(1,ratio*this.stats.maxHp)); this.en=Math.min(this.en??this.stats.maxEn,this.stats.maxEn); }
@@ -30,7 +31,9 @@ export class Player {
   get items(){return this.save.items} get ess(){return this.save.ess}
   equipped(){ return this.save.items.filter(i=>i.eq===this.cid); }
   addItem(it,eqFor){ if(this.save.items.length>=60){ this.save.ess+=dismantleValue(it); this.persist(); return 'full'; } it.id=this.save.nid++; if(eqFor){ it.eq=eqFor; } this.save.items.push(it); if(this.g.ui&&this.g.ui.invRefresh)this.g.ui.invRefresh(); this.persist(); return 'ok'; }
-  equip(it){ if(it.slot==='weapon'&&it.cls!==this.cid)return false; for(const o of this.save.items)if(o.eq===this.cid&&o.slot===it.slot)o.eq=null; it.eq=this.cid; this.recalc(); this.persist(); return true; }
+  canWield(it){ return it.slot!=='weapon'||it.cls===this.cid||it.cls===this.cls.base; }
+  upgradeStone(it){ if(it.upg>=MAX_UPG||mat(this,'piedra_refuerzo')<1)return false; this.save.mats.piedra_refuerzo--; it.upg++; this.recalc(); this.persist(); return true; }
+  equip(it){ if(!this.canWield(it))return false; for(const o of this.save.items)if(o.eq===this.cid&&o.slot===it.slot)o.eq=null; it.eq=this.cid; this.recalc(); this.persist(); return true; }
   unequip(it){ it.eq=null; this.recalc(); this.persist(); }
   upgrade(it){ const c=upgCost(it); if(it.upg>=MAX_UPG||this.save.ess<c)return false; this.save.ess-=c; it.upg++; this.recalc(); this.persist(); return true; }
   dismantle(it){ if(it.eq)return 0; const v=dismantleValue(it); this.save.ess+=v; this.save.items.splice(this.save.items.indexOf(it),1); this.persist(); return v; }

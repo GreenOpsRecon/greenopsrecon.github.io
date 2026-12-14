@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H} from './world.js?v=3';
-import {generateItem, RARITY, SLOTS} from './items.js?v=3';
+import {H} from './world.js?v=4';
+import {generateItem, RARITY, SLOTS} from './items.js?v=4';
 // Botín en el suelo: haz de luz por rareza, recogida automática, tablas de drop.
 const boxG=new THREE.OctahedronGeometry(.32), beamG=new THREE.CylinderGeometry(.07,.07,7,8,1,true).translate(0,3.5,0);
 export class Loot {
@@ -10,9 +10,9 @@ export class Loot {
     const b=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.22+it.rarity*.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); b.scale.set(1+it.rarity*.25,it.rarity>=3?1.6:1,1+it.rarity*.25); grp.add(b);
     g.scene.add(grp); this.list.push({it,grp,m,life:150,t:0}); g.fx.burst({x,y:grp.position.y+.8,z},c,10+it.rarity*6,4,4,.6); }
   // tabla de drops por enemigo
-  dropFrom(e){ const g=this.g,P=g.player, r=Math.random, base={ilvl:P.level+(e.boss?2:0),cls:r()<.7?P.cid:undefined}; const items=[];
+  dropFrom(e){ const g=this.g,P=g.player, r=Math.random, base={ilvl:P.level+(e.boss?2:0),cls:r()<.7?(P.cls.base||P.cid):undefined}; const items=[];
     if(e.boss){ items.push(generateItem({...base,min:3,bonus:1.5}),generateItem({...base,min:2,bonus:1}),generateItem({...base,min:2,bonus:1}));
-      if(r()<.5)items.push(generateItem({...base,slot:'weapon',cls:P.cid,rarity:r()<.08?5:4})); }
+      if(r()<.5)items.push(generateItem({...base,slot:'weapon',cls:P.cls.base||P.cid,rarity:r()<.08?5:4})); }
     else { const ch={grunt:.1,archer:.1,brute:.45}[e.type]??.1; if(r()<ch*(1+P.mods.luck))items.push(generateItem({...base,bonus:e.type==='brute'?.8:0})); }
     for(const it of items)this.drop(e.pos,it); }
   update(dt){ const g=this.g,P=g.player; for(let i=this.list.length-1;i>=0;i--){ const L=this.list[i]; L.t+=dt; L.life-=dt; L.m.rotation.y+=dt*2.5; L.m.position.y=.7+Math.sin(L.t*3)*.12;
