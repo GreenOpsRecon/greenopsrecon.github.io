@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=2';
 
 export function H(x,z){
   let h = Math.sin(x*.07)*Math.cos(z*.06)*2.4 + Math.sin(x*.15+z*.11)*.8 + Math.cos(z*.05+x*.03)*1.6;
