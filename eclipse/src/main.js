@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js';
-import {Input, setupTouch} from './input.js';
-import {buildWorld, H} from './world.js';
-import {FX} from './fx.js';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js';
-import {Player} from './player.js';
-import {spawnEnemy, updateEnemy} from './enemies.js';
-import {UI} from './ui.js';
-import {Allies} from './allies.js';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=2';
+import {Input, setupTouch} from './input.js?v=2';
+import {buildWorld, H} from './world.js?v=2';
+import {FX} from './fx.js?v=2';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=2';
+import {Player} from './player.js?v=2';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=2';
+import {UI} from './ui.js?v=2';
+import {Allies} from './allies.js?v=2';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
