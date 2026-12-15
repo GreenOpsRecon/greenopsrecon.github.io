@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=17';
-import {CLASSES} from './classes.js?v=17';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=17';
-import {glbReady, buildNecro} from './glbmodel.js?v=17';
-import {collide, H} from './world.js?v=17';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=17';
-import {castDef} from './skills.js?v=17';
-import {initCrafting, mat} from './crafting.js?v=17';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=17';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=18';
+import {CLASSES} from './classes.js?v=18';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=18';
+import {glbReady, buildNecro} from './glbmodel.js?v=18';
+import {collide, H} from './world.js?v=18';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=18';
+import {castDef} from './skills.js?v=18';
+import {initCrafting, mat} from './crafting.js?v=18';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=18';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -21,6 +21,7 @@ export class Player {
   get level(){return this.prog.level} get xp(){return this.prog.xp}
   persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }
   setClass(id){ this.cid=id; this.cls={id,...CLASSES[id]}; this.prog=this.save.cls[id]||(this.save.cls[id]={level:1,xp:0,nodes:{}}); if(!this.prog.starter){ this.prog.starter=1; this.addItem(generateItem({slot:'weapon',rarity:0,ilvl:1,cls:CLASSES[id].base||id}),id); } this.build(); this.recalc(); this.reset(); this.g.allies?.clear(); this.persist(); this.g.ui?.rebuild?.(); }
+  evilModel(){ const c=this.cls, m=c.glb&&glbReady()?buildNecro({accent:0xff2a55}):buildHumanoid({color:0x1a0a22,accent:0xff2a55,hair:0x15101c,weapon:c.weapon,head:c.head,look:c.look,cape:true}); if(c.glb)m.mats[0].color.setHex(0xc06070); return m; }   // reflejo maligno (Ascensión)
   build(){ if(this.model)this.wrap.remove(this.model.root); const c=this.cls; const m=c.glb&&glbReady()?buildNecro({accent:c.accent}):buildHumanoid({color:c.color,accent:c.accent,hair:c.hair,weapon:c.weapon,head:c.head,look:c.look,cape:true}); this.model=m; this.wrap.add(m.root); this.h={root:this.wrap,rig:m.rig,mats:m.mats}; this.anim=newAnim(this.h); this._st=1; }
   // modificadores = suma de efectos de nodos del árbol (rango × efecto)
   recalc(){ const m=this.mods; for(const k of Object.keys(m))delete m[k]; for(const n of this.cls.tree){ const r=this.prog.nodes[n.id]||0; if(r) for(const k in n.eff) m[k]=(m[k]||0)+n.eff[k]*r; }

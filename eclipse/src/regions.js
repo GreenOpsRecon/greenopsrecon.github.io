@@ -1,5 +1,5 @@
-import {ENEMIES, CAMPS} from './data.js?v=17';
-import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=17';
+import {ENEMIES, CAMPS} from './data.js?v=18';
+import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=18';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
@@ -31,7 +31,7 @@ const WEAPON_NAMES=[null,'Báculo del Ent','Fauces del Wyrm','Hoja de la Reina',
 export const regMat=(r,k)=>r?matId(r,k):({a:'hierro',b:'fibra',c:'fragmento_fuego',d:'cristal_arcano',core:'nucleo_eclipse'})[k];
 export const regionOf=id=>REGIONS_DEF[id];
 export const bossType=r=>REGIONS_DEF[r].boss;
-export const mobType=(r,kind)=>r===0?kind:`r${r}_${kind}`;
+export const mobType=(r,kind,z=0)=>r===0?(z?`z${z}_${kind}`:kind):`r${r}_${kind}`;
 export function registerRegions(){
   // enemigos base: tipo/ elemento
   const B={grunt:['physical'],archer:['shadow'],brute:['impact'],boss:[null]};

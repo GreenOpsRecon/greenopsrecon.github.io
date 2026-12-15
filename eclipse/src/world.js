@@ -1,22 +1,24 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=17';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=18';
+import {applyLayout} from './zones.js?v=18';
 
-let FLAT=false, LIMIT=WORLD_R;
+let GRAIN=null; function grainTex(){ if(GRAIN)return GRAIN; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), d=x.createImageData(64,64), R=rng(5); for(let i=0;i<4096;i++){ const v=90+R()*120; d.data.set([v,v,v,255],i*4); } x.putImageData(d,0,0); const c2=document.createElement('canvas'); c2.width=c2.height=128; const x2=c2.getContext('2d'); x2.imageSmoothingEnabled=true; x2.drawImage(c,0,0,128,128); GRAIN=new THREE.CanvasTexture(c2); GRAIN.wrapS=GRAIN.wrapT=THREE.RepeatWrapping; GRAIN.colorSpace=THREE.NoColorSpace; GRAIN.anisotropy=4; return GRAIN; }
+let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export function H(x,z){
-  if(FLAT)return 0;
+  if(FLAT)return 0; if(FIELD)return FIELD.h(x,z);
   let h = Math.sin(x*.07)*Math.cos(z*.06)*2.4 + Math.sin(x*.15+z*.11)*.8 + Math.cos(z*.05+x*.03)*1.6;
   const d0=Math.hypot(x,z), da=Math.hypot(x-ARENA.x,z-ARENA.z);
   return h*smooth(7,18,d0)*smooth(ARENA.r+2,ARENA.r+12,da);
 }
 export const PAL0={g:[.28,.45,.3],fog:0xb890b8,sky:['#1b1642','#7a5aa8','#f0b6a0'],leaf:[.33,.5,.22],trunk:0x4a3328,rock:0x7a7088,accent:0xff4fa0,prop:'tree',trees:170,rocks:50};
 // mode 'open' = región completa; 'instance' = arena plana (actividades). Todo cuelga de root para poder liberarlo al viajar.
-export function buildWorld(scene,pal=PAL0,mode='open'){
-  const colliders=[]; const R=rng(7+(pal.trees|0)), inst=mode==='instance'; FLAT=inst; LIMIT=inst?44:WORLD_R; const root=new THREE.Group(); scene.add(root);
-  if(inst)Object.assign(ARENA,{x:0,z:0,r:44}); else Object.assign(ARENA,{x:0,z:-78,r:24});
+export function buildWorld(scene,pal=PAL0,mode='open',Z=null){
+  const colliders=[]; const R=rng(7+(pal.trees|0)), inst=mode==='instance'; if(inst)Z=null; FLAT=inst; FIELD=Z?Z.field:null; LIMIT=WORLD_R; applyLayout(Z?Z.layout:null); const root=new THREE.Group(); scene.add(root);
+  if(inst)Object.assign(ARENA,{x:0,z:0,r:44}); else Object.assign(ARENA,Z?Z.layout.arena:{x:0,z:-78,r:24});
   const sky=document.createElement('canvas'); sky.width=2; sky.height=256; const sc=sky.getContext('2d');
   const g=sc.createLinearGradient(0,0,0,256); g.addColorStop(0,pal.sky[0]); g.addColorStop(.55,pal.sky[1]); g.addColorStop(1,pal.sky[2]); sc.fillStyle=g; sc.fillRect(0,0,2,256);
-  const skyTex=new THREE.CanvasTexture(sky); scene.background=skyTex; scene.fog=new THREE.Fog(pal.fog,60,210);
-  const ecl=new THREE.Group();
+  const skyTex=new THREE.CanvasTexture(sky); scene.background=skyTex; scene.fog=new THREE.Fog(pal.fog,Z?110:60,Z?460:210);
+  let seaM=null; const ecl=new THREE.Group();
   ecl.add(new THREE.Mesh(new THREE.CircleGeometry(26,48),new THREE.MeshBasicMaterial({color:0x07040f,fog:false})));
   const corona=new THREE.Mesh(new THREE.RingGeometry(26,36,48),new THREE.MeshBasicMaterial({color:pal.accent,fog:false,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
   corona.position.z=-.1; ecl.add(corona); ecl.position.set(40,95,-300); ecl.lookAt(0,20,0); root.add(ecl);
@@ -25,6 +27,11 @@ export function buildWorld(scene,pal=PAL0,mode='open'){
   sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048); const sh=sun.shadow.camera; sh.left=sh.bottom=-26; sh.right=sh.top=26; sh.near=1; sh.far=160; sun.shadow.bias=-.0004; sun.shadow.normalBias=.04; sun.shadow.radius=2;
   root.add(sun); root.add(sun.target);
   const fill=new THREE.DirectionalLight(0x8fb4ff,.65); fill.position.set(-30,22,-34); root.add(fill);   // contraluz fría: separa al personaje del fondo y aclara sombras
+  if(Z){ const gmat=new THREE.MeshLambertMaterial({map:Z.tex}), dt=grainTex(); gmat.onBeforeCompile=sh=>{ sh.uniforms.dMap={value:dt};   // grano de pincel a dos escalas: más detalle «HD» de cerca sin subir la textura
+      sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D dMap;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float gr=texture2D(dMap,vMapUv*95.).r*.6+texture2D(dMap,vMapUv*21.).r*.4; diffuseColor.rgb*=.8+.4*gr;'); };
+    const gm=new THREE.Mesh(Z.geo,gmat); gm.receiveShadow=true; gm.frustumCulled=false; gm.userData.keep=1; root.add(gm);
+    const sea=new THREE.Mesh(new THREE.CircleGeometry(1400,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:pal.fog})); sea.position.y=Z.field.minY-30; sea.userData.sea=1; root.add(sea); seaM=sea; }
+  else {
   // terreno (instancia: disco plano con anillo de muros)
   const N=inst?60:110, SZ=inst?120:WORLD_R*2.4, geo=new THREE.PlaneGeometry(SZ,SZ,N,N); geo.rotateX(-Math.PI/2);
   const p=geo.attributes.position, col=new Float32Array(p.count*3), c=new THREE.Color();
@@ -54,23 +61,28 @@ export function buildWorld(scene,pal=PAL0,mode='open'){
   while(ri<NR){ const a=R()*Math.PI*2,r=12+R()*(inst?30:WORLD_R-8),x=Math.cos(a)*r,z=Math.sin(a)*r; if(!free(x,z))continue; const k=.8+R()*1.6;
     m.compose(new THREE.Vector3(x,H(x,z)+k*.3,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(R(),R()*6,R())),s.set(k,k*.8,k)); rocks.setMatrixAt(ri++,m); colliders.push({x,z,r:k*.85}); }
   rocks.castShadow=true; root.add(rocks);
+  }
   // pilares y cristales del anillo de la arena (en instancias: muro perimetral)
   const pillarG=new THREE.BoxGeometry(2,9,2).translate(0,4.5,0), pm=new THREE.MeshLambertMaterial({color:pal.rock}), crystalG=new THREE.OctahedronGeometry(.9), crystalM=new THREE.MeshBasicMaterial({color:pal.accent});
   const NP=inst?24:12, PR=inst?44:ARENA.r+1;
   for(let i=0;i<NP;i++){ const a=i/NP*Math.PI*2, x=ARENA.x+Math.cos(a)*PR, z=ARENA.z+Math.sin(a)*PR;
     if(!inst&&i===3)continue; // entrada
+    if(Z&&!Z.field.walk(x,z))continue;
     const pl=new THREE.Mesh(pillarG,pm); pl.position.set(x,H(x,z),z); pl.castShadow=true; root.add(pl);
     const cr=new THREE.Mesh(crystalG,crystalM); cr.position.set(x,H(x,z)+10.2,z); cr.scale.y=1.6; root.add(cr); colliders.push({x,z,r:1.5}); }
   const corG=new THREE.ConeGeometry(.6,3,5).translate(0,1.5,0), corM=new THREE.MeshBasicMaterial({color:pal.accent});
   if(!inst) for(const k of CAMPS) for(let i=0;i<5;i++){ const a=i*1.3,x=k.x+Math.cos(a)*2.2,z=k.z+Math.sin(a)*2.2; const c2=new THREE.Mesh(corG,corM); c2.position.set(x,H(x,z),z); c2.rotation.z=(R()-.5)*.5; c2.scale.setScalar(.6+R()*.9); root.add(c2); }
-  const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshBasicMaterial({color:0x7fe8ff})); beacon.position.set(0,H(0,0)+2.2,-4); beacon.scale.y=1.7; beacon.visible=!inst; root.add(beacon);
-  if(!inst)colliders.push({x:0,z:-4,r:.9});
-  return {colliders,root,sun,dispose(){ root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ beacon.rotation.y=t; beacon.position.y=H(0,0)+2.2+Math.sin(t*2)*.15; corona.material.opacity=.45+Math.sin(t*.8)*.1;
+  const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshBasicMaterial({color:0x7fe8ff})); const bx=Z?Z.layout.beacon.x:0, bz=Z?Z.layout.beacon.z:-4; beacon.position.set(bx,H(bx,bz)+2.2,bz); beacon.scale.y=1.7; beacon.visible=!inst; root.add(beacon);
+  if(!inst)colliders.push({x:bx,z:bz,r:.9});
+  return {colliders,root,sun,field:Z?Z.field:null,layout:Z?Z.layout:null,dispose(){ FIELD=null; root.traverse(o=>{ if(o.userData.keep)return; o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>{ if(x.map&&Z&&x.map===Z.tex)x.map=null; x.dispose(); }); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ beacon.rotation.y=t; beacon.position.y=H(bx,bz)+2.2+Math.sin(t*2)*.15; if(Z){ ecl.position.set(playerPos.x+40,playerPos.y+95,playerPos.z-300); ecl.lookAt(playerPos.x,playerPos.y+20,playerPos.z); seaM.position.x=playerPos.x; seaM.position.z=playerPos.z; } corona.material.opacity=.45+Math.sin(t*.8)*.1;
     sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};
 }
 // resuelve colisión círculo-vs-obstáculos y límites del mundo (muta pos)
 export function collide(world,pos,rad){
   for(const c of world.colliders){ const dx=pos.x-c.x,dz=pos.z-c.z,d=Math.hypot(dx,dz),m=c.r+rad; if(d<m&&d>1e-4){pos.x=c.x+dx/d*m;pos.z=c.z+dz/d*m;} }
-  const d=Math.hypot(pos.x,pos.z); if(d>LIMIT){pos.x*=LIMIT/d;pos.z*=LIMIT/d;}
+  if(world.field){ const F=world.field, o=pos._ok; if(F.walk(pos.x,pos.z)){ if(o){ o.x=pos.x; o.z=pos.z; } else pos._ok={x:pos.x,z:pos.z}; }
+    else if(o){ if(F.walk(pos.x,o.z))pos.z=o.z; else if(F.walk(o.x,pos.z))pos.x=o.x; else { pos.x=o.x; pos.z=o.z; } }   // choca con agua/árboles/acantilados: desliza por el eje libre
+    else { const [nx,nz]=F.nearest(pos.x,pos.z); pos.x=nx; pos.z=nz; pos._ok={x:nx,z:nz}; } }
+  else { const d=Math.hypot(pos.x,pos.z); if(d>LIMIT){pos.x*=LIMIT/d;pos.z*=LIMIT/d;} }
   pos.y=H(pos.x,pos.z);
 }

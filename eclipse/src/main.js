@@ -1,23 +1,24 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=17';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=17';
-import {Activity, grant, updateEvents} from './activities.js?v=17';
-import {Quests} from './quests.js?v=17';
-import {WorldUI} from './worldui.js?v=17';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=17';
-import {Input, setupTouch} from './input.js?v=17';
-import {buildWorld, H, PAL0} from './world.js?v=17';
-import {FX} from './fx.js?v=17';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=17';
-import {Player} from './player.js?v=17';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=17';
-import {UI} from './ui.js?v=17';
-import {Allies} from './allies.js?v=17';
-import {Loot} from './loot.js?v=17';
-import {Station} from './station.js?v=17';
-import {rollDrops} from './crafting.js?v=17';
-import {loadNecro} from './glbmodel.js?v=17';
-import {Post} from './post.js?v=17';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=18';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=18';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=18';
+import {ZONES, zoneMob, loadZone, zoneCache} from './zones.js?v=18';
+import {Quests} from './quests.js?v=18';
+import {WorldUI} from './worldui.js?v=18';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=18';
+import {Input, setupTouch} from './input.js?v=18';
+import {buildWorld, H, PAL0} from './world.js?v=18';
+import {FX} from './fx.js?v=18';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=18';
+import {Player} from './player.js?v=18';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=18';
+import {UI} from './ui.js?v=18';
+import {Allies} from './allies.js?v=18';
+import {Loot} from './loot.js?v=18';
+import {Station, FORGE} from './station.js?v=18';
+import {rollDrops} from './crafting.js?v=18';
+import {loadNecro} from './glbmodel.js?v=18';
+import {Post} from './post.js?v=18';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -26,43 +27,54 @@ const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens
 g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,2.5,3][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
 await loadNecro();
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
-g.unlocked=r=>r===0||!!(g.player.save.bossKills||{})[r-1];
+// escalera de zonas: 0-3 = mapas del Reino inicial, 4-9 = regiones 1-6. Cada Ascensión superada (save.asc) abre la siguiente.
+const asc=()=>g.player.save.asc||0; g.sz=0; g.spawn={x:0,z:3};
+g.ladder=(r=g.region,z=g.sz)=>r?3+r:z; g.unlocked=r=>r===0||asc()>=3+r; g.zoneOK=z=>asc()>=z; g.bossKey=L=>L<4?(L?'z'+L:0):L-3; g.bossDown=L=>!!(g.player.save.bossKills||{})[g.bossKey(L)];
+g.zoneName=(r=g.region,z=g.sz)=>r?REGIONS_DEF[r].name:ZONES[z].name;
+{ const sv=g.player.save, bk=sv.bossKills||{}; for(let r=6;r>=1;r--)if(bk[r-1]){ sv.asc=Math.max(sv.asc||0,3+r); break; } }   // partidas antiguas: conservan las regiones ya abiertas
 g.timers=[]; g.later=(t,fn)=>g.timers.push({t,fn});
 g.minions=()=>g.enemies.filter(e=>e.minion&&!e.dead).length;
 g.alertGroup=e=>{ if(e.boss)return; for(const o of g.enemies) if(!o.dead&&!o.boss&&o.group===e.group&&o.state==='idle'&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<26){ o.aggro=true; } };
 g.applyDot=(e,amt,el)=>{ applyHit(g,e,amt*(e.def_.resist[el]??1),el,false,''); };
 // ---- campamentos / jefe de la región actual ----
 let camps=[];
-function fillCamp(c){ const mobs=campMobs(g.region,c); c.list=mobs.map((t,k)=>{ const a=k/mobs.length*6.28+Math.random(), r=2.5+Math.random()*3; return spawnEnemy(g,t,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,campLevel(g.region,c),'c'+c.id); }); c.respawnAt=0; }
-function spawnRegion(){ camps=CAMPS.map((c,i)=>({...c,id:i,list:[],respawnAt:0})); camps.forEach(fillCamp); const R=REGIONS_DEF[g.region]; const boss=spawnEnemy(g,bossType(g.region),ARENA.x,ARENA.z-4,g.region?R.lvl[1]:4,'boss'); boss.facing=0; g.boss=boss; }
+function fillCamp(c){ const zn=g.region===0?ZONES[g.sz]:null, mobs=zn?c.mob.map(k=>zoneMob(g.sz,k)):campMobs(g.region,c), lv=zn?Math.min(zn.lvl[1],zn.lvl[0]+c.lvl-1):campLevel(g.region,c); c.list=mobs.map((t,k)=>{ const a=k/mobs.length*6.28+Math.random(), r=2.5+Math.random()*3; let x=c.x+Math.cos(a)*r, z=c.z+Math.sin(a)*r; if(g.world.field)[x,z]=g.world.field.nearest(x,z); return spawnEnemy(g,t,x,z,lv,'c'+c.id); }); c.respawnAt=0; }
+function spawnRegion(){ camps=CAMPS.map((c,i)=>({...c,id:i,list:[],respawnAt:0})); camps.forEach(fillCamp); const R=REGIONS_DEF[g.region]; const zn=g.region===0?ZONES[g.sz]:null, boss=spawnEnemy(g,zn?zn.boss:bossType(g.region),ARENA.x,ARENA.z-4,zn?zn.lvl[1]+1:R.lvl[1],'boss'); boss.facing=0; g.boss=boss; }
 // viaje: libera mundo/estación/enemigos y construye la región (open) o una arena plana (instance)
-g.loadWorld=(r,mode='open')=>{ for(const e of g.enemies){ scene.remove(e.root); e.root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); } g.enemies.length=0;
+g.loadWorld=(r,mode='open',sz=g.sz)=>{ for(const e of g.enemies){ scene.remove(e.root); e.root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); } g.enemies.length=0;
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
-  g.world=buildWorld(scene,REGIONS_DEF[r].pal,mode); const inst=mode==='instance'; g.world.sun.castShadow=g.cfg.shadows;
-  g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:{}); g.pendingNodes=0; camps=[]; if(!inst)spawnRegion();
-  const P=g.player; P.pos.set(0,0,inst?30:3); P.reset(); camera.position.set(0,6,P.pos.z+14); g.ui.treeHint(); };
-g.travel=r=>{ g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); g.ui.msg(REGIONS_DEF[r].name.toUpperCase()); };
+  /* sin zona cargada (p.ej. sin red) → región procedural */ let Z=r===0&&mode==='open'?zoneCache():null; if(Z&&Z.i!==sz)Z=null; if(r===0&&mode==='open')g.sz=sz; const zp=Z?{...REGIONS_DEF[0].pal,sky:ZONES[sz].pal.sky,fog:ZONES[sz].pal.fog,accent:ZONES[sz].pal.accent}:REGIONS_DEF[r].pal;
+  g.world=buildWorld(scene,zp,mode,Z); const inst=mode==='instance'; Object.assign(FORGE,Z?Z.layout.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:Z?{x:Z.layout.spawn.x,z:Z.layout.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
+  g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst)spawnRegion();
+  const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint(); };
+const loadEl=document.createElement('div'); loadEl.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0618;color:#e8d8ff;font:600 22px Georgia,serif;letter-spacing:.2em;z-index:99'; document.body.appendChild(loadEl);
+g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadZone(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
+  if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.(); g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); };
 g.startActivity=(type,r)=>{ g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
+// portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona
+g.gateUse=()=>{ const L=g.ladder(), a=asc(), nz=L<3?[0,L+1]:[L-2,0]; if(a>L){ if(L>=9)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(nz[0],nz[1]); }
+  if(!g.bossDown(L))return g.ui.msg('Derrota al jefe de la zona para abrir la Ascensión');
+  overlay(g,'ASCENSIÓN '+(L+1),`<p>Te enfrentarás a <b>tu reflejo maligno</b>: tu misma clase y tu mismo nivel, pero oscuro, más rápido y sin piedad. Sin muletillas: no hay nodos ni cofres en la arena.</p><p style="color:#ff8a8a">Superarla abre <b>${nz[0]?REGIONS_DEF[nz[0]].name:ZONES[nz[1]].name}</b>. Si caes, vuelves a la zona sin penalización.</p>`,[['COMBATIR',()=>g.startActivity('ascension',g.region)],['AÚN NO',()=>{}]]); };
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
 g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
-g.loadWorld(0,'open');
+g.sz=Math.min(g.player.save.zone||0,asc()); try{ await loadZone(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } g.loadWorld(0,'open',g.sz);
 // ---- orbes de recuperación ----
 const orbG=new THREE.OctahedronGeometry(.28);
 function dropOrb(p,type){ const m=new THREE.Mesh(orbG,new THREE.MeshBasicMaterial({color:type==='hp'?0x5dff8a:0x5cb8ff})); m.position.set(p.x+(Math.random()-.5)*1.5,p.y+.8,p.z+(Math.random()-.5)*1.5); scene.add(m); g.orbs.push({m,type,t:0,life:25}); }
 g.killEnemy=e=>{ if(e.dead)return; e.dead=true; e.deadT=0; e.state='dead'; e.anim.atk=null; releaseToken(g,e); g.zones.cancelOf(e); const P=g.player;
   const xp=Math.round(e.def_.xp*(1+.3*(e.level-1))); P.gainXp(xp); g.ui.float(e.pos,'+'+xp+' XP','xp',e.h+.4);
   g.fx.burst({x:e.pos.x,y:e.pos.y+e.h*.5,z:e.pos.z},e.def_.accent,e.boss?120:24,e.boss?14:6,5,.9); if(e.boss)g.fx.ring(e.pos,0xff4fa0,16,1.2);
-  if(!e.minion){ g.loot.dropFrom(e); rollDrops(g,e); }
+  if(!e.minion&&!e.def_.doppel){ g.loot.dropFrom(e); rollDrops(g,e); }
   const n=e.boss?6:1; for(let i=0;i<n;i++){ if(Math.random()<(e.boss?1:.32))dropOrb(e.pos,'hp'); if(Math.random()<(e.boss?1:.28))dropOrb(e.pos,'en'); }
   g.sfx?.play('kill'); g.activity?.onKill?.(e); g.quest.emit('kill',e);
   if(e.boss){ g.bossDead=true; g.fx.shake=1; g.enemies.forEach(o=>{ if(o.minion&&!o.dead)g.killEnemy(o); }); g.projectiles.clear(); g.zones.clear(); g.onBossKilled(e); }
   const c=camps.find(c=>c.list.includes(e)); if(c&&c.list.every(o=>o.dead)) c.respawnAt=g.time+35; };
-g.onBossKilled=e=>{ const rg=e.def_.region, sv=g.player.save; const first=!(sv.bossKills||{})[rg]; (sv.bossKills=sv.bossKills||{})[rg]=((sv.bossKills||{})[rg]||0)+1; g.player.persist();
-  if(g.activity)return; const nx=REGIONS_DEF[rg+1]; g.later(1.8,()=>{ g.ui.victory(`${e.def_.name} ha caído.`+(first&&nx?` <b>Región desbloqueada: ${nx.name}</b> (abre el Mapa)`:'')); if(first&&nx)g.ui.msg('REGIÓN DESBLOQUEADA'); }); };
+g.onBossKilled=e=>{ if(e.def_.doppel)return; const rg=e.def_.zkey&&e.def_.zkey!=='z0'?e.def_.zkey:e.def_.region, sv=g.player.save; const first=!(sv.bossKills||{})[rg]; (sv.bossKills=sv.bossKills||{})[rg]=((sv.bossKills||{})[rg]||0)+1; g.player.persist();
+  if(g.activity)return; g.later(1.8,()=>{ g.ui.victory(`${e.def_.name} ha caído.`+(first?' <b>La Ascensión está disponible</b>: busca el portal violeta de la zona.':'')); if(first)g.ui.msg('PORTAL DE ASCENSIÓN ABIERTO'); }); };
 g.onPlayerDeath=()=>{ if(g.activity&&g.activity.state!=='over'){ g.activity.onDeath(); return; } g.ui.death(true); if(document.exitPointerLock&&!TEST)document.exitPointerLock(); };
-g.respawn=()=>{ const P=g.player; g.timers.length=0; g.allies.clear(); P.pos.set(0,0,3); P.reset(); g.projectiles.clear(); g.zones.clear(); g.tokens=0; g.ui.death(false);
+g.respawn=()=>{ const P=g.player; g.timers.length=0; g.allies.clear(); P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.projectiles.clear(); g.zones.clear(); g.tokens=0; g.ui.death(false);
   for(const e of g.enemies){ if(e.dead)continue; e.hasToken=false; if(e.boss){ e.state='idle'; e.hp=e.maxHp; e.phase=0; e.atk=null; e.anim.atk=null; e.pos.set(ARENA.x,H(ARENA.x,ARENA.z-4),ARENA.z-4); e.facing=0; g.ui.bossE=null; document.getElementById('boss').style.display='none'; }
     else if(e.minion){ e.dead=true; e.deadT=9; } else if(e.state!=='idle'){ e.state='idle'; e.aggro=false; e.atk=null; e.anim.atk=null; } } };
 // ---- bucle ----
@@ -97,7 +109,7 @@ function step(rdt){
     if(o.life<=0){ scene.remove(o.m); o.m.material.dispose(); g.orbs.splice(i,1); } }
   // cámara
   const cd=g.input; const tx=P.pos.x,ty=P.pos.y+1.9,tz=P.pos.z, cp=Math.cos(cd.pitch), dist=g.input.touch?7.8:9.5;
-  const f=cd.fwd; let cx=tx-f.x*cp*dist, cy=ty+Math.sin(cd.pitch)*dist, cz=tz-f.z*cp*dist; cy=Math.max(cy,H(cx,cz)+1.2);
+  const f=cd.fwd; let cx=tx-f.x*cp*dist, cy=ty+Math.sin(cd.pitch)*dist, cz=tz-f.z*cp*dist; const F=g.world.field; if(F){ cy=Math.min(Math.max(cy,F.top(cx,cz)+1.6),ty+9); let t=1; for(;t>.2;t-=.08){ if(ty+(cy-ty)*t>F.top(tx+(cx-tx)*t,tz+(cz-tz)*t)+1)break; } cx=tx+(cx-tx)*t; cy=ty+(cy-ty)*t; cz=tz+(cz-tz)*t; } cy=Math.max(cy,H(cx,cz)+1.2);
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5);
