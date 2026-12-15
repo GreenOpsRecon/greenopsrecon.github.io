@@ -30,6 +30,6 @@ Pendiente conocido: sin audio/mando; modelos placeholder; balance solo estimado 
 **FASE 6 (pulido) hecha:** `audio.js` (SFX procedurales WebAudio + ambiente, sin archivos), panel ⚙ Ajustes (volumen/silencio, sensibilidad, calidad gráfica, sombras; `g.cfg` en localStorage `eclipse_cfg`), menú ☰ en móvil, balance: daño de enemigos +.13/nivel y mitigación del jugador `K=60+10·nivel`.
 Pendiente: balance real solo con playtest humano (tabla de simulación: con equipo completo el jugador sigue siendo bastante resistente), mando, modelos glTF definitivos, música.
 
-**FASE 7 (modelos/animación procedurales):** `actors.js` añade cinturón, manos, botas, idle con respiración y `deco` por región (cornamenta, púas+cola, cristales, orbes, alas, halo; animados vía `rig.dec`). Sigue siendo placeholder; para glTF mantener la interfaz `{root,rig,mats}`.
+**FASE 7 (modelos/animación procedurales):** `actors.js` añade cinturón, manos, botas, idle con respiración y `deco` por región (cornamenta, púas+cola, cristales, orbes, alas, halo; animados vía `rig.dec`). Nigromante con diseño de referencia «Revenant» (`look:'revenant'` en classes.js → `revenant()` en actors.js: armadura de hueso, media calavera, tabardo, capa espectral, calavera orbitante, guadaña con hoja turquesa). Sigue siendo placeholder; para glTF mantener la interfaz `{root,rig,mats}`.
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 7); al publicar cambios subir N con `sed -i 's/v=7/v=8/g' eclipse/src/*.js eclipse/index.html`.
+Anti-caché: todos los imports llevan `?v=N` (ahora 8); al publicar cambios subir N con `sed -i 's/v=8/v=9/g' eclipse/src/*.js eclipse/index.html`.

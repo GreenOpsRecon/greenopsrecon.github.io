@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {RARITY} from './items.js?v=7';
+import {RARITY} from './items.js?v=8';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
 const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
@@ -21,7 +21,7 @@ function addDeco(deco,body,rig,T,mA,mAc){ const L=[]; if(!deco)return L;
   else if(deco==='wings'){ const ws=[-1,1].map(s=>{ const w=part(D.wing,mAc,false); w.position.set(s*.2,1.6,-.3); body.add(w); return w; }); L.push(p=>ws.forEach((w,i)=>{ const s=i?1:-1; w.rotation.z=s*(.7+Math.sin(p*.8)*.18); w.rotation.y=s*.5; })); }
   else if(deco==='halo'){ const h=part(G.halo,mAc,false); h.position.y=2.6; h.scale.setScalar(1.4); body.add(h); const e=part(G.eye,mAc,false); e.scale.setScalar(3); e.position.set(0,1.3,.34); body.add(e); L.push((p)=>{ h.rotation.z=p*.3; h.position.y=2.6+Math.sin(p)*.05; }); }
   return L; }
-export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='sword',scale=1,horns=false,cape=true,head:hd='none',deco=null}){
+export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='sword',scale=1,horns=false,cape=true,head:hd='none',deco=null,look=null}){
   const mats=[], T=(c,e=0x000000)=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm,emissive:e}); mats.push(m); return m;};
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
   const mA=T(color), mS=T(skin), mH=T(hair), mAc=T(accent,accent), mW=T(0xdfe6f2);
@@ -30,14 +30,15 @@ export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='
   for(const s of[-1,1]){ const e=new THREE.Mesh(G.eye,mAc); e.position.set(s*.11,1.97,.27); body.add(e); }
   const legL=part(G.leg,mA),legR=part(G.leg,mA); legL.position.set(-.16,.95,0); legR.position.set(.16,.95,0); body.add(legL,legR);
   const armL=part(G.arm,mA),armR=part(G.arm,mA); armL.position.set(-.45,1.55,0); armR.position.set(.45,1.55,0); body.add(armL,armR);
+  const mGl=T(0x14141c);
   const belt=part(D.belt,mAc,false); belt.position.y=.98; belt.scale.set(1,1,.85); body.add(belt);
-  for(const [a] of[[armL],[armR]]){ const hnd=part(D.hand,mS,false); hnd.position.y=-.62; a.add(hnd); }
+  for(const [a] of[[armL],[armR]]){ const hnd=part(D.hand,look?mGl:mS,false); hnd.position.y=-.62; a.add(hnd); }
   for(const l of[legL,legR]){ const bt=part(D.boot,T(0x2a2030),false); bt.position.set(0,-.78,.02); l.add(bt); }
   let wp=new THREE.Group(); wp.position.set(0,-.62,.05); wp.rotation.x=Math.PI/2; armR.add(wp);
   if(weapon==='sword'||weapon==='greatsword'){ wp.add(part(G.blade,mW)); wp.add(part(G.guard,mAc)); if(weapon==='greatsword') wp.scale.set(1.5,1.35,1.5); }
   else if(weapon==='club'){ wp.add(part(G.club,T(0x5a3a28))); }
   else if(weapon==='dagger'){ wp.add(part(G.dag,mW)); const w2=new THREE.Group(); w2.position.set(0,-.62,.05); w2.rotation.x=Math.PI/2; w2.add(part(G.dag,mW)); armL.add(w2); }
-  else if(weapon==='staff'||weapon==='scythe'){ wp.rotation.x=.25; wp.add(part(G.staff,T(0x6b4a2a))); const o=part(G.orb,mAc,false); o.position.y=1.25; wp.add(o); if(weapon==='scythe'){ const b=part(G.scy,mW,false); b.position.set(0,1.2,.35); b.rotation.set(0,Math.PI/2,Math.PI/2); wp.add(b); o.visible=false; } }
+  else if(weapon==='staff'||weapon==='scythe'){ wp.rotation.x=.25; wp.add(part(G.staff,T(look?0x15151d:0x6b4a2a))); const o=part(G.orb,mAc,false); o.position.y=1.25; wp.add(o); if(weapon==='scythe'){ const b=part(G.scy,look?mAc:mW,false); b.position.set(0,1.2,.35); b.rotation.set(0,Math.PI/2,Math.PI/2); if(look)b.scale.set(1.7,1.7,2.4); wp.add(b); o.visible=!!look; } }
   else if(weapon==='swordshield'){ wp.add(part(G.blade,mW)); wp.add(part(G.guard,mAc)); const sh=part(G.shield,mAc,true); sh.position.set(-.12,-.45,.15); armL.add(sh); }
   else if(weapon==='fists'){ for(const a of[armL,armR]){ const gl=part(G.glove,mAc,false); gl.position.set(0,-.65,0); a.add(gl); } wp.visible=false; }
   else if(weapon==='tome'){ wp.visible=false; const o=part(G.orb,mAc,false); o.scale.setScalar(1.6); o.position.set(0,-.72,.15); armR.add(o); const bk=part(new THREE.BoxGeometry(.3,.38,.07),T(0x3a0a14),false); bk.position.set(0,-.65,.2); armL.add(bk); }
@@ -49,8 +50,33 @@ export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='
   else if(hd==='helm'){ body.add(part(G.helm,mW,false)); const ha=part(G.halo,mAc,false); ha.position.y=2.45; body.add(ha); }
   const core=new THREE.Mesh(G.core,mAc); core.position.set(0,1.3,.32); body.add(core); core.visible=horns||weapon==='club';
   root.scale.setScalar(scale);
-  const dec=addDeco(deco,body,null,T,mA,mAc); return {root,mats,weapon,mW,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core,dec}};
+  const dec=addDeco(deco,body,null,T,mA,mAc); if(look==='revenant')dec.push(...revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp})); return {root,mats,weapon,mW,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core,dec}};
 }
+// Nigromante «Revenant» (diseño de referencia): armadura de hueso sobre traje negro, media máscara de calavera, tabardo y capa espectral, calavera fantasma orbitando.
+function revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp}){
+  const bone=T(0xf0ead8,0x2a2820), navy=T(0x1d2a48), gold=T(0xc8a45a,0x2a1c00), tip=T(0x6fe8d8,0x2a8a80), dark=T(0x0a0a10), add=(g,m,x,y,z,p=body,o=false)=>{ const k=part(g,m,o); k.position.set(x,y,z); p.add(k); return k; };
+  const sph=(r,sx=1,sy=1,sz=1)=>new THREE.SphereGeometry(r,10,8).scale(sx,sy,sz);
+  // pelo con puntas turquesa + media calavera en un lado del rostro
+  add(new THREE.SphereGeometry(.34,12,8,0,Math.PI*2,Math.PI*.62,Math.PI*.18).translate(0,1.98,-.03),tip,0,0,0,body,false);
+  const mk=add(new THREE.SphereGeometry(.335,12,10,.02*Math.PI,.5*Math.PI,.22*Math.PI,.55*Math.PI).translate(0,1.95,0),bone,0,0,0,body,false);
+  add(sph(.06,1,1.3,.6),dark,-.12,1.96,.3); add(D.spike,bone,-.22,2.14,.08).rotation.z=.5;
+  // hombreras de hueso con gema y púas
+  for(const s of[-1,1]){ add(sph(.26,1.25,.8,1.15),bone,s*.52,1.68,0); const sp=add(D.spike,bone,s*.62,1.78,0); sp.rotation.z=-s*.45; sp.scale.setScalar(.9); add(new THREE.OctahedronGeometry(.07),mAc,s*.58,1.7,.2);
+    const br=add(new THREE.BoxGeometry(.2,.32,.2),bone,0,-.42,0,s<0?armL:armR); add(new THREE.BoxGeometry(.03,.22,.03),mAc,0,-.42,.11,s<0?armL:armR);
+    add(sph(.13,1,.9,1),bone,0,-.42,.1,s<0?legL:legR); add(new THREE.BoxGeometry(.05,.34,.02),mAc,0,-.6,.13,s<0?legL:legR); }
+  // costillas y gema en el pecho, columna a la espalda
+  for(const y of[1.08,1.22,1.36])add(new THREE.BoxGeometry(.5,.045,.06),bone,0,y,.3,torso);
+  add(new THREE.OctahedronGeometry(.09).scale(1,1.7,.6),mAc,0,1.3,.33,torso);
+  for(let i=0;i<6;i++)add(sph(.055,1.3,.8,1),bone,0,1.02+i*.09,-.3,torso); add(new THREE.BoxGeometry(.03,.5,.02),mAc,0,1.28,-.31,torso);
+  // tabardo azul marino con ribete dorado y faldón trasero
+  add(new THREE.BoxGeometry(.36,.78,.04),navy,0,.6,.24,body,false); for(const s of[-1,1])add(new THREE.BoxGeometry(.025,.78,.045),gold,s*.18,.6,.24,body,false);
+  add(new THREE.BoxGeometry(.5,.85,.04),navy,0,.58,-.24,body,false);
+  // capa espectral translúcida
+  if(hr)hr.material.emissive.setHex(0x40454c); if(capeM){ capeM.material.transparent=true; capeM.material.opacity=.42; capeM.scale.set(.55,1.5,1); capeM.position.x=-.33; }
+  // calavera fantasma que orbita
+  const gh=new THREE.Group(), sk=part(sph(.12,1,1,1),bone,false), gl=new THREE.Mesh(sph(.24),new THREE.MeshBasicMaterial({color:mAc.color,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false}));
+  gh.add(sk,gl); add(sph(.03),dark,-.05,.02,.1,sk); add(sph(.03),dark,.05,.02,.1,sk); body.add(gh);
+  return [p=>{ const a=p*.4; gh.position.set(Math.cos(a)*1.0,2.25+Math.sin(p*.9)*.12,Math.sin(a)*1.0); gh.rotation.y=-a+1.5; }]; }
 // pose procedural: a={walk,phase,atk:{t,dur,hitAt,kind,side}|null,stun,dead}
 const ease=x=>x*x*(3-2*x);
 export function pose(a,dt){
