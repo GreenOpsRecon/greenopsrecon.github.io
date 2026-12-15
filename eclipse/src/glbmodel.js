@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=14';
+import {autoSkin} from './autorig.js?v=15';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -36,12 +36,12 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=14',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=15',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
-function animeMat(p,rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
+function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
   m.onBeforeCompile=sh=>{ sh.uniforms.rimC={value:new THREE.Color(rim)};
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); float hm=smoothstep(.42,.55,tl)*(1.-smoothstep(.1,.22,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.9)*(.72+.38*tl),hm*.85); diffuseColor.rgb*=mix(.78,1.,smoothstep(.06,.25,tl)); rimK=1.-hm*.6-(1.-smoothstep(.08,.3,tl))*.9;').replace('uniform vec3 rimC;','uniform vec3 rimC; float rimK=1.;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1*rimK;'); };
+    if(cloak){ sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float cloakW; varying float vCW;\nvoid main() { vCW=cloakW;'); } sh.fragmentShader=(cloak?'varying float vCW;\n':'')+sh.fragmentShader; sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); float hm=smoothstep(.42,.55,tl)*(1.-smoothstep(.1,.22,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.9)*(.72+.38*tl),hm*.85); diffuseColor.rgb*=mix(.78,1.,smoothstep(.06,.25,tl)); float gr=smoothstep(.04,.14,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*.8)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+vec3(.01,.02,.025),gr*smoothstep(.3,.8,vCW)); rimK=1.-hm*.6-(1.-smoothstep(.08,.3,tl))*.9;').replace('uniform vec3 rimC;','uniform vec3 rimC; float rimK=1.;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1*rimK;'); };
   return m; }
 // ---- guadaña procedural (el GLB no trae arma): mango oscuro con anillos dorados y hoja creciente verde ----
 function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
@@ -60,7 +60,7 @@ function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ cons
 export function buildNecro({accent=0x3ff0d8}={}){
   const mats=[], root=new THREE.Group(), body=new THREE.Group(); root.add(body); root.scale.setScalar(1.05);
   const bones={}, W={}; for(const [n,p,x,y,z] of BONES){ const b=new THREE.Bone(); b.name=n; b.position.set(x,y,z); if(p==='body'){body.add(b);} else { const q=W[p]; b.position.set(x-q[0],y-q[1],z-q[2]); bones[p].add(b); } W[n]=[x,y,z]; bones[n]=b; }
-  const mm=animeMat({map:DATA.tex},0xc4d6ff); mm.emissive.setHex(0x0c0e10); mats.push(mm);
+  const mm=animeMat({map:DATA.tex,cloak:1},0xc4d6ff); mm.emissive.setHex(0x0c0e10); mats.push(mm);
   const mesh=new THREE.SkinnedMesh(DATA.geo,mm); mesh.castShadow=true; mesh.frustumCulled=false; body.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(BONES.map(b=>bones[b[0]]))); mesh.name='necro';
   const sc=scythe(mats,accent); bones.wp.add(sc.gr); const q0=new THREE.Quaternion();
