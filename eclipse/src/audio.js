@@ -1,5 +1,5 @@
 // Audio procedural (WebAudio, sin archivos) + ajustes persistentes (volumen, sensibilidad, calidad, sombras).
-const KEY='eclipse_cfg', DEF={vol:.6,sens:1,q:1,shadows:true,mute:false};
+const KEY='eclipse_cfg', DEF={vol:.6,sens:1,q:1,shadows:true,mute:false,anime:true};
 export function loadCfg(test){ let c={}; if(!test){ try{ c=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){} } return {...DEF,...c}; }
 export class Sfx {
   constructor(g){ this.g=g; this.ctx=null; this.amb=null; this.last={}; }

@@ -1,8 +1,8 @@
-import {REGIONS_DEF, DIFF, regMat, bossType} from './regions.js?v=9';
-import {ENEMIES, ELEMENTS} from './data.js?v=9';
-import {BP, MATS} from './crafting.js?v=9';
-import {ACTS, ROT} from './activities.js?v=9';
-import {QUESTS} from './quests.js?v=9';
+import {REGIONS_DEF, DIFF, regMat, bossType} from './regions.js?v=10';
+import {ENEMIES, ELEMENTS} from './data.js?v=10';
+import {BP, MATS} from './crafting.js?v=10';
+import {ACTS, ROT} from './activities.js?v=10';
+import {QUESTS} from './quests.js?v=10';
 const $=id=>document.getElementById(id), hex=c=>'#'+c.toString(16).padStart(6,'0');
 // Mapa del mundo: regiones (viaje), actividades y misiones.
 export class WorldUI {
