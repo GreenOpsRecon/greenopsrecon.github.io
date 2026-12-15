@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=10';
+import {autoSkin} from './autorig.js?v=11';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -12,12 +12,12 @@ const SIDE=s=>{ const L=s<0?'L':'R'; return [['arm'+L,'chest',s*.21,1.5,-.02],['
  ['leg'+L,'root',s*.1,.98,-.02],['shin'+L,'leg'+L,s*.12,.55,-.01],['foot'+L,'shin'+L,s*.13,.1,-.04],
  ['c'+L+'1','chest',s*.27,1.42,-.02],['c'+L+'2','c'+L+'1',s*.36,1.05,-.02],['c'+L+'3','c'+L+'2',s*.46,.68,-.02]]; };
 const BONES=[...B0,...SIDE(-1),...SIDE(1),['wp','handR',.3,.9,.03]];
-const CAPS=[['root',[0,1,-.02],[0,1.12,-.02],.17],['root',[0,.98,.07],[0,.6,.1],.1],['spine',[0,1.12,-.02],[0,1.32,-.02],.18],['chest',[0,1.32,-.02],[0,1.52,-.02],.19],
+const CAPS=[['root',[0,1,-.02],[0,1.12,-.02],.17],['root',[0,.98,.07],[0,.6,.1],.1,'skirt'],['spine',[0,1.12,-.02],[0,1.32,-.02],.18],['chest',[0,1.32,-.02],[0,1.52,-.02],.19],
  ['neck',[0,1.52,-.01],[0,1.64,0],.075],['head',[0,1.64,0],[0,1.88,.01],.125],
- ...[-1,1].flatMap(s=>{ const L=s<0?'L':'R'; return [['arm'+L,[s*.21,1.5,-.02],[s*.31,1.19,-.02],.085],['fore'+L,[s*.31,1.19,-.02],[s*.3,.96,-.01],.075],['hand'+L,[s*.3,.96,-.01],[s*.29,.79,0],.06],
-  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.12],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.1],['foot'+L,[s*.13,.1,-.04],[s*.13,.04,.14],.09]]; })];
-const SPEC={root:'root',caps:CAPS,cloak:{top:'chest',levels:[1.55,1.2,.85,.5],back:['cB1','cB2','cB3'],L:['cL1','cL2','cL3'],R:['cR1','cR2','cR3'],gap0:.015,gap1:.07,yTop:1.62},
- hair:{head:'head',levels:[1.85,1.7,1.5,1.35,1.2],tail:['h1','h2','h3','h4'],L:'hL',R:'hR'}};
+ ...[-1,1].flatMap(s=>{ const L=s<0?'L':'R'; return [['arm'+L,[s*.21,1.5,-.02],[s*.31,1.19,-.02],.1],['fore'+L,[s*.31,1.19,-.02],[s*.3,.96,-.01],.09],['hand'+L,[s*.3,.96,-.01],[s*.29,.79,0],.075],
+  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.115],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.095],['foot'+L,[s*.13,.1,-.04],[s*.13,.04,.14],.09]]; })];
+const SPEC={root:'root',caps:CAPS,cloak:{top:'chest',levels:[1.55,1.2,.85,.5],back:['cB1','cB2','cB3'],L:['cL1','cL2','cL3'],R:['cR1','cR2','cR3'],gap0:.04,gap1:.1,arm:/^(arm|fore|hand)/,yTop:1.62},
+ skirt:{L:'legL',R:'legR'},hair:{head:'head',levels:[1.85,1.7,1.5,1.35,1.2],tail:['h1','h2','h3','h4'],L:'hL',R:'hR'}};
 // ---- carga/parseo del GLB (sin Draco; admite KHR_mesh_quantization) ----
 const RD={5120:['getInt8',1,127],5121:['getUint8',1,255],5122:['getInt16',2,32767],5123:['getUint16',2,65535],5125:['getUint32',4,0],5126:['getFloat32',4,0]};
 async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8, NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
@@ -36,7 +36,7 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=10',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=11',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat(p,rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
@@ -64,16 +64,17 @@ export function buildNecro({accent=0x3ff0d8}={}){
   mesh.bind(new THREE.Skeleton(BONES.map(b=>bones[b[0]]))); mesh.name='necro';
   const sc=scythe(mats,accent); bones.wp.add(sc.gr); const q0=new THREE.Quaternion();
   const B=bones, rig={body,torso:B.spine,head:B.head,legL:B.legL,legR:B.legR,armL:B.armL,armR:B.armR,wp:B.wp,cape:null,core:null,dec:[],bones:B};
-  rig.pose2=(a)=>poseNecro(a,rig,B,q0,sc.glow);
+  rig.pose2=(a,dt)=>poseNecro(a,rig,B,q0,sc.glow,dt||0);
   return {root,mats,weapon:'scythe',mW:null,glb:true,rig};
 }
 const ez=x=>x*x*(3-2*x), EU=new THREE.Euler(), QU=new THREE.Quaternion();
 // Animaciones del Nigromante (capa sobre pose() genérico: piernas/brazos/torso): rodillas, codos, capa, pelo, guadaña y brillo.
-function poseNecro(a,r,B,q0,gl){
+function poseNecro(a,r,B,q0,gl,dt){
+  a._it=(a._it||0)+dt;                                                          // reloj propio: la fase de pose() se congela en reposo
   const ph=a.phase, w=a.walk, run=Math.max(0,(w-.55)/.45), k=a.atk, sw=Math.sin(ph)*w*.9, cs=Math.cos(ph), idle=w<.08&&!k&&!a.stun;
   const kn=c=>(.1+Math.max(0,c)*(.75+.5*run))*w;
   let kL=kn(-cs), kR=kn(cs), eL=-(.22+.5*w+.3*run), eR=eL, wx=.12, wy=0, wz=0, glow=.9+Math.sin(ph*.4)*.08, env=0, st=0;
-  if(!k){ r.armL.rotation.x*=.6; r.armR.rotation.x*=.6; }                       // brazos más contenidos (la capa los rodea)
+  r.head.rotation.x=0; r.armL.rotation.z=0; r.body.position.x=0;               // pose() no reinicia estos ejes: se fijan cada fotograma (si no, se acumulan)
   B.spine.rotation.y+=Math.sin(ph)*.12*w; B.head.rotation.y-=Math.sin(ph)*.1*w; r.body.rotation.x+=run*.08;
   eR-=.25; wz=-.1;
   if(k){ const p=Math.min(1,k.t/k.dur), h=k.hitAt, rec=p<h?0:ez(Math.max(0,(p-h-(1-h)*.45)/((1-h)*.55)));
@@ -92,9 +93,9 @@ function poseNecro(a,r,B,q0,gl){
   if(a.hurtT>0){ r.head.rotation.x=-.4*Math.min(1,a.hurtT*3); r.armL.rotation.z=.5*a.hurtT; }
   B.shinL.rotation.x=kL; B.shinR.rotation.x=kR; B.foreL.rotation.x=eL; B.foreR.rotation.x=eR;
   B.footL.rotation.x=-(r.legL.rotation.x+kL)*.55; B.footR.rotation.x=-(r.legR.rotation.x+kR)*.55;
-  if(idle){ r.body.position.x=Math.sin(ph*.3)*.008; r.head.rotation.x+=Math.sin(ph*.4)*.03; r.head.rotation.y+=Math.sin(ph*.23)*.08; }
+  if(idle){ r.body.position.x=Math.sin(ph*.3)*.008; r.head.rotation.x=Math.sin(a._it*1.1)*.03; r.head.rotation.y+=Math.sin(a._it*.6)*.08; }
   // tela y pelo (cadenas de huesos: el movimiento se acumula hacia el borde/punta)
-  const f=w+(a.dodge?1:0)+(k?.3:0), T=ph*1.1;
+  const f=w+(a.dodge?1:0)+(k?.3:0)+(idle?.35:0), T=ph*1.1+a._it*1.2;
   const flare=(a.dodge?.5:0)+w*.1+run*.04, back=['cB1','cB2','cB3'], bk=[.03,.05,.07];
   back.forEach((n,i)=>{ B[n].rotation.x=bk[i]+flare*(1+i*.5)+Math.sin(T*1.3+i*.9)*.04*(.4+f); B[n].rotation.z=Math.sin(T*.8+i)*.03*(.3+f); });
   for(const [s,L] of [[-1,'L'],[1,'R']]){ const swL=(L==='L'?sw:-sw); for(let i=1;i<=3;i++){ const b=B['c'+L+i]; b.rotation.z=s*(.02*i+.05*f*i)+Math.sin(T*1.2+i+(s>0?2:0))*.03*(.3+f); b.rotation.x=swL*.12*i+Math.sin(T*1.6+i*.8)*.035*(.3+f); } }
