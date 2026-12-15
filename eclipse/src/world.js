@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=11';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=13';
 
 let FLAT=false, LIMIT=WORLD_R;
 export function H(x,z){

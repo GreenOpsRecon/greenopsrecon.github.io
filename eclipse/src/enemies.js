@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=11';
-import {buildHumanoid, pose, newAnim} from './actors.js?v=11';
-import {collide, H} from './world.js?v=11';
-import {stun, releaseToken} from './combat.js?v=11';
-import {newStatus, tickStatus} from './status.js?v=11';
+import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=13';
+import {buildHumanoid, pose, newAnim} from './actors.js?v=13';
+import {collide, H} from './world.js?v=13';
+import {stun, releaseToken} from './combat.js?v=13';
+import {newStatus, tickStatus} from './status.js?v=13';
 
 export function spawnEnemy(g,type,x,z,level,group,opts={}){
   const d=ENEMIES[type], sc=enemyScale(level), s=d.scale, DF=g.dm||{hp:1,dmg:1};

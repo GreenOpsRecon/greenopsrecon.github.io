@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=11';
+import {autoSkin} from './autorig.js?v=13';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -15,7 +15,7 @@ const BONES=[...B0,...SIDE(-1),...SIDE(1),['wp','handR',.3,.9,.03]];
 const CAPS=[['root',[0,1,-.02],[0,1.12,-.02],.17],['root',[0,.98,.07],[0,.6,.1],.1,'skirt'],['spine',[0,1.12,-.02],[0,1.32,-.02],.18],['chest',[0,1.32,-.02],[0,1.52,-.02],.19],
  ['neck',[0,1.52,-.01],[0,1.64,0],.075],['head',[0,1.64,0],[0,1.88,.01],.125],
  ...[-1,1].flatMap(s=>{ const L=s<0?'L':'R'; return [['arm'+L,[s*.21,1.5,-.02],[s*.31,1.19,-.02],.1],['fore'+L,[s*.31,1.19,-.02],[s*.3,.96,-.01],.09],['hand'+L,[s*.3,.96,-.01],[s*.29,.79,0],.075],
-  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.115],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.095],['foot'+L,[s*.13,.1,-.04],[s*.13,.04,.14],.09]]; })];
+  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.115],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.095],['foot'+L,[s*.13,.1,-.04],[s*.13,.05,.24],.11]]; })];
 const SPEC={root:'root',caps:CAPS,cloak:{top:'chest',levels:[1.55,1.2,.85,.5],back:['cB1','cB2','cB3'],L:['cL1','cL2','cL3'],R:['cR1','cR2','cR3'],gap0:.04,gap1:.1,arm:/^(arm|fore|hand)/,yTop:1.62},
  skirt:{L:'legL',R:'legR'},hair:{head:'head',levels:[1.85,1.7,1.5,1.35,1.2],tail:['h1','h2','h3','h4'],L:'hL',R:'hR'}};
 // ---- carga/parseo del GLB (sin Draco; admite KHR_mesh_quantization) ----
@@ -36,12 +36,12 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=11',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=13',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat(p,rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
   m.onBeforeCompile=sh=>{ sh.uniforms.rimC={value:new THREE.Color(rim)};
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.5,.95,rimF)*.28;'); };
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1;'); };
   return m; }
 // ---- guadaña procedural (el GLB no trae arma): mango oscuro con anillos dorados y hoja creciente verde ----
 function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
@@ -55,11 +55,12 @@ function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ cons
   const bg=new THREE.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1}); bg.rotateY(-Math.PI/2); bg.translate(-.0175,0,0); add(bg,edge);
   const e=new THREE.Shape(); e.moveTo(.02,1.33); e.bezierCurveTo(.45,1.34,.8,1.24,1.02,.86); e.bezierCurveTo(.76,1.16,.42,1.25,.02,1.28); e.closePath();
   const eg=new THREE.ExtrudeGeometry(e,{depth:.05,bevelEnabled:false}); eg.rotateY(-Math.PI/2); eg.translate(-.025,0,0); add(eg,glow);
+  add(new THREE.BoxGeometry(.13,.1,.12),T(0x14161c),0,-.02,0); for(const z of[.045,.015,-.015,-.045])add(new THREE.CapsuleGeometry(.014,.1,2,5).rotateZ(Math.PI/2),T(0x1d2029),.04,-.02,z); add(new THREE.CylinderGeometry(.045,.04,.12,8),gold,0,.2,0);
   gr.scale.setScalar(.72); return {gr,glow}; }
 export function buildNecro({accent=0x3ff0d8}={}){
   const mats=[], root=new THREE.Group(), body=new THREE.Group(); root.add(body); root.scale.setScalar(1.05);
   const bones={}, W={}; for(const [n,p,x,y,z] of BONES){ const b=new THREE.Bone(); b.name=n; b.position.set(x,y,z); if(p==='body'){body.add(b);} else { const q=W[p]; b.position.set(x-q[0],y-q[1],z-q[2]); bones[p].add(b); } W[n]=[x,y,z]; bones[n]=b; }
-  const mm=animeMat({map:DATA.tex},0x5fffd0); mm.emissive.setHex(0x0c0e10); mats.push(mm);
+  const mm=animeMat({map:DATA.tex},0xc4d6ff); mm.emissive.setHex(0x0c0e10); mats.push(mm);
   const mesh=new THREE.SkinnedMesh(DATA.geo,mm); mesh.castShadow=true; mesh.frustumCulled=false; body.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(BONES.map(b=>bones[b[0]]))); mesh.name='necro';
   const sc=scythe(mats,accent); bones.wp.add(sc.gr); const q0=new THREE.Quaternion();
@@ -72,7 +73,7 @@ const ez=x=>x*x*(3-2*x), EU=new THREE.Euler(), QU=new THREE.Quaternion();
 function poseNecro(a,r,B,q0,gl,dt){
   a._it=(a._it||0)+dt;                                                          // reloj propio: la fase de pose() se congela en reposo
   const ph=a.phase, w=a.walk, run=Math.max(0,(w-.55)/.45), k=a.atk, sw=Math.sin(ph)*w*.9, cs=Math.cos(ph), idle=w<.08&&!k&&!a.stun;
-  const kn=c=>(.1+Math.max(0,c)*(.75+.5*run))*w;
+  const kn=c=>(.1+Math.max(0,c)*(.6+.35*run))*w;
   let kL=kn(-cs), kR=kn(cs), eL=-(.22+.5*w+.3*run), eR=eL, wx=.12, wy=0, wz=0, glow=.9+Math.sin(ph*.4)*.08, env=0, st=0;
   r.head.rotation.x=0; r.armL.rotation.z=0; r.body.position.x=0;               // pose() no reinicia estos ejes: se fijan cada fotograma (si no, se acumulan)
   B.spine.rotation.y+=Math.sin(ph)*.12*w; B.head.rotation.y-=Math.sin(ph)*.1*w; r.body.rotation.x+=run*.08;
@@ -92,15 +93,15 @@ function poseNecro(a,r,B,q0,gl,dt){
   if(a.dodge){ r.legL.rotation.x=-1.1; r.legR.rotation.x=-.8; kL=1.7; kR=1.5; r.armL.rotation.x=-1.2; r.armR.rotation.x=-1.0; eL=-1.2; eR=-1.2; wx=.3; }
   if(a.hurtT>0){ r.head.rotation.x=-.4*Math.min(1,a.hurtT*3); r.armL.rotation.z=.5*a.hurtT; }
   B.shinL.rotation.x=kL; B.shinR.rotation.x=kR; B.foreL.rotation.x=eL; B.foreR.rotation.x=eR;
-  B.footL.rotation.x=-(r.legL.rotation.x+kL)*.55; B.footR.rotation.x=-(r.legR.rotation.x+kR)*.55;
+  B.footL.rotation.x=-(r.legL.rotation.x+kL)*.5; B.footR.rotation.x=-(r.legR.rotation.x+kR)*.5;
   if(idle){ r.body.position.x=Math.sin(ph*.3)*.008; r.head.rotation.x=Math.sin(a._it*1.1)*.03; r.head.rotation.y+=Math.sin(a._it*.6)*.08; }
   // tela y pelo (cadenas de huesos: el movimiento se acumula hacia el borde/punta)
   const f=w+(a.dodge?1:0)+(k?.3:0)+(idle?.35:0), T=ph*1.1+a._it*1.2;
-  const flare=(a.dodge?.5:0)+w*.1+run*.04, back=['cB1','cB2','cB3'], bk=[.03,.05,.07];
-  back.forEach((n,i)=>{ B[n].rotation.x=bk[i]+flare*(1+i*.5)+Math.sin(T*1.3+i*.9)*.04*(.4+f); B[n].rotation.z=Math.sin(T*.8+i)*.03*(.3+f); });
-  for(const [s,L] of [[-1,'L'],[1,'R']]){ const swL=(L==='L'?sw:-sw); for(let i=1;i<=3;i++){ const b=B['c'+L+i]; b.rotation.z=s*(.02*i+.05*f*i)+Math.sin(T*1.2+i+(s>0?2:0))*.03*(.3+f); b.rotation.x=swL*.12*i+Math.sin(T*1.6+i*.8)*.035*(.3+f); } }
-  const hb=['h1','h2','h3','h4'], hk=[.04,.07,.1,.12];
-  hb.forEach((n,i)=>{ B[n].rotation.x=hk[i]+w*(.06+.05*i)+(k?.12:0)+(a.dodge?.25:0)+Math.sin(T*1.4+i*.7)*.045*(.4+f); B[n].rotation.z=Math.sin(T*.9+i*.6)*.04*(.3+f); });
+  const flare=(a.dodge?.35:0)+w*.05+run*.02, back=['cB1','cB2','cB3'], bk=[.03,.05,.07];
+  back.forEach((n,i)=>{ B[n].rotation.x=bk[i]+flare*(1+i*.5)+Math.sin(T*1.3+i*.9)*.025*(.4+f); B[n].rotation.z=Math.sin(T*.8+i)*.03*(.3+f); });
+  for(const [s,L] of [[-1,'L'],[1,'R']]){ const swL=(L==='L'?sw:-sw); for(let i=1;i<=3;i++){ const b=B['c'+L+i]; b.rotation.z=s*(.015*i+.025*f*i)+Math.sin(T*1.2+i+(s>0?2:0))*.02*(.3+f); b.rotation.x=swL*.05*i+Math.sin(T*1.6+i*.8)*.02*(.3+f); } }
+  const hb=['h1','h2','h3','h4'], hk=[.05,.09,.12,.14];
+  hb.forEach((n,i)=>{ B[n].rotation.x=hk[i]+w*(.06+.05*i)+(k?.12:0)+(a.dodge?.25:0)+Math.sin(T*1.4+i*.7)*.03*(.4+f); B[n].rotation.z=Math.sin(T*.9+i*.6)*.025*(.3+f); });
   B.hL.rotation.set(Math.sin(T*1.3)*.05*(.4+f)+w*.06,0,-(.03+.07*f)); B.hR.rotation.set(Math.sin(T*1.3+1.7)*.05*(.4+f)+w*.06,0,.03+.07*f);
   EU.set(wx-r.armR.rotation.x-eR,wy,wz); QU.setFromEuler(EU); B.wp.quaternion.copy(QU).multiply(q0);   // wx = inclinación deseada de la guadaña respecto al mundo
   if(!(a.flash>0)&&!a.tint)gl.emissiveIntensity=glow;
