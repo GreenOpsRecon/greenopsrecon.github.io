@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=13';
+import {autoSkin} from './autorig.js?v=14';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -36,12 +36,12 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=13',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=14',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat(p,rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
   m.onBeforeCompile=sh=>{ sh.uniforms.rimC={value:new THREE.Color(rim)};
-    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1;'); };
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); float hm=smoothstep(.42,.55,tl)*(1.-smoothstep(.1,.22,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.9)*(.72+.38*tl),hm*.85); diffuseColor.rgb*=mix(.78,1.,smoothstep(.06,.25,tl)); rimK=1.-hm*.6-(1.-smoothstep(.08,.3,tl))*.9;').replace('uniform vec3 rimC;','uniform vec3 rimC; float rimK=1.;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1*rimK;'); };
   return m; }
 // ---- guadaña procedural (el GLB no trae arma): mango oscuro con anillos dorados y hoja creciente verde ----
 function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };

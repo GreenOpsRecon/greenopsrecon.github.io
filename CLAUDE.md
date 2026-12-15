@@ -35,4 +35,4 @@ Pendiente: balance real solo con playtest humano (tabla de simulación: con equi
 **Filtro anime** (`src/post.js`, ajuste ⚙ «Filtro anime», `cfg.anime`, solo con calidad ≥ Media): escena→RT HalfFloat MSAA+profundidad→pasada con tinta (2ª derivada de profundidad), gradación, resplandor, viñeta; se desactiva solo sin EXT_color_buffer_*. Materiales del GLB: toon de 4 bandas + luz de contorno (`animeMat`).
 Pruebas: `g.camO={p,l}` (solo test) fija la cámara; `pose(anim,0)` tras fijar `anim.walk/phase/atk` para ver poses con `g.paused=true`.
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 13); al publicar cambios subir N con `sed -i 's/v=13/v=13/g' eclipse/src/*.js eclipse/index.html`.
+Anti-caché: todos los imports llevan `?v=N` (ahora 14); al publicar cambios subir N con `sed -i 's/v=14/v=14/g' eclipse/src/*.js eclipse/index.html`.
