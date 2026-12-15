@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {RARITY} from './items.js?v=8';
+import {RARITY} from './items.js?v=9';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
-const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
+export const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
 const G={ torso:new THREE.CapsuleGeometry(.3,.5,4,10).translate(0,1.2,0), head:new THREE.SphereGeometry(.3,16,12).translate(0,1.95,0),
   leg:new THREE.CapsuleGeometry(.12,.55,3,8).translate(0,-.4,0), arm:new THREE.CapsuleGeometry(.1,.5,3,8).translate(0,-.32,0),
@@ -97,6 +97,7 @@ export function pose(a,dt){
   r.body.rotation.x=lean; r.body.position.y=bob;
   if(r.cape) r.cape.rotation.x=.25+a.walk*.5+Math.sin(a.phase*.7)*.05;
   if(r.dec)for(const f of r.dec)f(a.phase,a);
+  if(r.pose2)r.pose2(a,dt);
   if(a.stun){ r.head.rotation.z=Math.sin(a.phase*3)*.25; r.body.rotation.x=-.2; } else r.head.rotation.z=0;
   if(a.hurtT>0){ a.hurtT-=dt; r.body.rotation.x-=a.hurtT*1.2; }
   if(a.flash>0)a.flash-=dt; const key=a.flash>0?'f':(a.tint||0);
@@ -110,7 +111,8 @@ export const newAnim=h=>{ for(const m of h.mats){ if(m.userData.em===undefined){
 const PG={pauld:new THREE.SphereGeometry(.2,10,8),plate:new THREE.BoxGeometry(.64,.36,.44),crest:new THREE.ConeGeometry(.12,.45,6).translate(0,.22,0),glove:new THREE.SphereGeometry(.14,8,6),boot:new THREE.BoxGeometry(.24,.17,.36)};
 export function applyGear(model,eq,cos){ if(!model)return; const r=model.rig, mats=model.mats;
   for(const o of model.gear||[]){ o.parent&&o.parent.remove(o); const i=mats.indexOf(o.material); if(i>=0)mats.splice(i,1); o.material.dispose(); } model.gear=[];
-  const by={}; for(const it of eq)by[it.slot]=it; const hx=s=>by[s]?RARITY[by[s].rarity].hex:null;
+  // el modelo glTF ya trae su armadura: no se superponen piezas
+  const by={}; if(!model.glb)for(const it of eq)by[it.slot]=it; const hx=s=>by[s]?RARITY[by[s].rarity].hex:null;
   const mk=(geo,hex,parent,x,y,z)=>{ const m=new THREE.MeshToonMaterial({color:hex,gradientMap:gm,emissive:hex,emissiveIntensity:.18}); m.userData.em=hex; m.userData.ei=.18; mats.push(m);
     const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.castShadow=true; parent.add(o); model.gear.push(o); return o; };
   let c=hx('chest'); if(c){ mk(PG.pauld,c,r.body,-.5,1.62,0); mk(PG.pauld,c,r.body,.5,1.62,0); mk(PG.plate,c,r.torso,0,1.3,.02); }

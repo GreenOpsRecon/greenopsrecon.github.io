@@ -1,27 +1,29 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=8';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=8';
-import {Activity, grant, updateEvents} from './activities.js?v=8';
-import {Quests} from './quests.js?v=8';
-import {WorldUI} from './worldui.js?v=8';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=8';
-import {Input, setupTouch} from './input.js?v=8';
-import {buildWorld, H, PAL0} from './world.js?v=8';
-import {FX} from './fx.js?v=8';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=8';
-import {Player} from './player.js?v=8';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=8';
-import {UI} from './ui.js?v=8';
-import {Allies} from './allies.js?v=8';
-import {Loot} from './loot.js?v=8';
-import {Station} from './station.js?v=8';
-import {rollDrops} from './crafting.js?v=8';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=9';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=9';
+import {Activity, grant, updateEvents} from './activities.js?v=9';
+import {Quests} from './quests.js?v=9';
+import {WorldUI} from './worldui.js?v=9';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=9';
+import {Input, setupTouch} from './input.js?v=9';
+import {buildWorld, H, PAL0} from './world.js?v=9';
+import {FX} from './fx.js?v=9';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=9';
+import {Player} from './player.js?v=9';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=9';
+import {UI} from './ui.js?v=9';
+import {Allies} from './allies.js?v=9';
+import {Loot} from './loot.js?v=9';
+import {Station} from './station.js?v=9';
+import {rollDrops} from './crafting.js?v=9';
+import {loadNecro} from './glbmodel.js?v=9';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
 g.TEST=TEST; g.cfg=loadCfg(TEST); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.75][g.cfg.q])); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
+await loadNecro();
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 g.unlocked=r=>r===0||!!(g.player.save.bossKills||{})[r-1];
 g.timers=[]; g.later=(t,fn)=>g.timers.push({t,fn});
@@ -98,6 +100,7 @@ function step(rdt){
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5);
+  if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); I.endFrame();
 }
 function loop(){ requestAnimationFrame(loop); const rdt=Math.min(clock.getDelta(),.1);
