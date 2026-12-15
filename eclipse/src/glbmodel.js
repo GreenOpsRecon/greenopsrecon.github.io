@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=12';
+import {autoSkin} from './autorig.js?v=13';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -15,7 +15,7 @@ const BONES=[...B0,...SIDE(-1),...SIDE(1),['wp','handR',.3,.9,.03]];
 const CAPS=[['root',[0,1,-.02],[0,1.12,-.02],.17],['root',[0,.98,.07],[0,.6,.1],.1,'skirt'],['spine',[0,1.12,-.02],[0,1.32,-.02],.18],['chest',[0,1.32,-.02],[0,1.52,-.02],.19],
  ['neck',[0,1.52,-.01],[0,1.64,0],.075],['head',[0,1.64,0],[0,1.88,.01],.125],
  ...[-1,1].flatMap(s=>{ const L=s<0?'L':'R'; return [['arm'+L,[s*.21,1.5,-.02],[s*.31,1.19,-.02],.1],['fore'+L,[s*.31,1.19,-.02],[s*.3,.96,-.01],.09],['hand'+L,[s*.3,.96,-.01],[s*.29,.79,0],.075],
-  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.115],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.095],['foot'+L,[s*.13,.1,-.04],[s*.13,.04,.14],.09]]; })];
+  ['leg'+L,[s*.1,.98,-.02],[s*.12,.55,-.01],.115],['shin'+L,[s*.12,.55,-.01],[s*.13,.12,-.04],.095],['foot'+L,[s*.13,.1,-.04],[s*.13,.05,.24],.11]]; })];
 const SPEC={root:'root',caps:CAPS,cloak:{top:'chest',levels:[1.55,1.2,.85,.5],back:['cB1','cB2','cB3'],L:['cL1','cL2','cL3'],R:['cR1','cR2','cR3'],gap0:.04,gap1:.1,arm:/^(arm|fore|hand)/,yTop:1.62},
  skirt:{L:'legL',R:'legR'},hair:{head:'head',levels:[1.85,1.7,1.5,1.35,1.2],tail:['h1','h2','h3','h4'],L:'hL',R:'hR'}};
 // ---- carga/parseo del GLB (sin Draco; admite KHR_mesh_quantization) ----
@@ -36,7 +36,7 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=12',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=13',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat(p,rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});

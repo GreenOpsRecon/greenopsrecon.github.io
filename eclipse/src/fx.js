@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H} from './world.js?v=12';
+import {H} from './world.js?v=13';
 // Partículas (un solo Points aditivo) + anillos/tajos + sacudida de cámara
 export class FX {
   constructor(scene){
