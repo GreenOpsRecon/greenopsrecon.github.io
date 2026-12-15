@@ -6,9 +6,9 @@ float lin(float d){ float z=d*2.-1.; return 2.*near*far/(far+near-z*(far-near));
 vec3 srgb(vec3 x){ return mix(x*12.92,1.055*pow(max(x,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,x)); }
 void main(){
   vec3 c=texture2D(tC,vUv).rgb; float d0=lin(texture2D(tD,vUv).x);
-  vec2 o=px*1.2; float d1=lin(texture2D(tD,vUv+vec2(o.x,0.)).x), d2=lin(texture2D(tD,vUv-vec2(o.x,0.)).x), d3=lin(texture2D(tD,vUv+vec2(0.,o.y)).x), d4=lin(texture2D(tD,vUv-vec2(0.,o.y)).x);
+  vec2 o=px*1.0; float d1=lin(texture2D(tD,vUv+vec2(o.x,0.)).x), d2=lin(texture2D(tD,vUv-vec2(o.x,0.)).x), d3=lin(texture2D(tD,vUv+vec2(0.,o.y)).x), d4=lin(texture2D(tD,vUv-vec2(0.,o.y)).x);
   float e=(abs(d1+d2-2.*d0)+abs(d3+d4-2.*d0))/d0;                       // 2ª derivada: ignora rampas (suelo), marca siluetas y pliegues
-  float line=smoothstep(.02,.07,e)*(1.-smoothstep(28.,75.,d0))*ink;
+  float line=smoothstep(.07,.2,e)*(1.-smoothstep(28.,75.,d0))*ink;
   vec3 gl=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785398; vec2 s=vec2(cos(a),sin(a))*px*6.; gl+=max(texture2D(tC,vUv+s).rgb-.75,0.)+max(texture2D(tC,vUv+s*2.2).rgb-.8,0.)*.6; }
   c+=gl*.07*vec3(.9,1.,1.1);
   vec3 col=srgb(c); float lum=dot(col,vec3(.299,.587,.114));
