@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=16';
+import {autoSkin} from './autorig.js?v=17';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -36,7 +36,7 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=16',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=17',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
@@ -98,8 +98,9 @@ function poseNecro(a,r,B,q0,gl,dt){
   // tela y pelo (cadenas de huesos: el movimiento se acumula hacia el borde/punta)
   const f=w+(a.dodge?1:0)+(k?.3:0)+(idle?.35:0), T=ph*1.1+a._it*1.2;
   const flare=(a.dodge?.35:0)+w*.05+run*.02, back=['cB1','cB2','cB3'], bk=[.03,.05,.07];
-  back.forEach((n,i)=>{ B[n].rotation.x=bk[i]+flare*(1+i*.5)+Math.sin(T*1.3+i*.9)*.025*(.4+f); B[n].rotation.z=Math.sin(T*.8+i)*.03*(.3+f); });
-  for(const [s,L] of [[-1,'L'],[1,'R']]){ const swL=(L==='L'?sw:-sw); for(let i=1;i<=3;i++){ const b=B['c'+L+i]; b.rotation.z=s*(.015*i+.025*f*i)+Math.sin(T*1.2+i+(s>0?2:0))*.02*(.3+f); b.rotation.x=swL*.05*i+Math.sin(T*1.6+i*.8)*.02*(.3+f); } }
+  const lb=Math.max(0,r.legL.rotation.x,r.legR.rotation.x), lf=Math.max(0,-r.legL.rotation.x,-r.legR.rotation.x), lk=[.1,.18,.22];   // la capa se aparta de las piernas (pierna atrás → la espalda se abre; pierna adelante → los laterales se abren)
+  back.forEach((n,i)=>{ B[n].rotation.x=bk[i]+flare*(1+i*.5)+lb*lk[i]+Math.sin(T*1.3+i*.9)*.025*(.4+f); B[n].rotation.z=Math.sin(T*.8+i)*.03*(.3+f); });
+  for(const [s,L] of [[-1,'L'],[1,'R']]){ const swL=(L==='L'?sw:-sw); for(let i=1;i<=3;i++){ const b=B['c'+L+i]; b.rotation.z=s*(.015*i+.025*f*i+lf*.09*i+lb*.04*i)+Math.sin(T*1.2+i+(s>0?2:0))*.02*(.3+f); b.rotation.x=swL*.05*i+lf*.1*i+Math.sin(T*1.6+i*.8)*.02*(.3+f); } }
   const hb=['h1','h2','h3','h4'], hk=[.05,.09,.12,.14];
   hb.forEach((n,i)=>{ B[n].rotation.x=hk[i]+w*(.06+.05*i)+(k?.12:0)+(a.dodge?.25:0)+Math.sin(T*1.4+i*.7)*.03*(.4+f); B[n].rotation.z=Math.sin(T*.9+i*.6)*.025*(.3+f); });
   B.hL.rotation.set(Math.sin(T*1.3)*.05*(.4+f)+w*.06,0,-(.03+.07*f)); B.hR.rotation.set(Math.sin(T*1.3+1.7)*.05*(.4+f)+w*.06,0,.03+.07*f);

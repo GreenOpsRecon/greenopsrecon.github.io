@@ -1,29 +1,29 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=16';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=16';
-import {Activity, grant, updateEvents} from './activities.js?v=16';
-import {Quests} from './quests.js?v=16';
-import {WorldUI} from './worldui.js?v=16';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=16';
-import {Input, setupTouch} from './input.js?v=16';
-import {buildWorld, H, PAL0} from './world.js?v=16';
-import {FX} from './fx.js?v=16';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=16';
-import {Player} from './player.js?v=16';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=16';
-import {UI} from './ui.js?v=16';
-import {Allies} from './allies.js?v=16';
-import {Loot} from './loot.js?v=16';
-import {Station} from './station.js?v=16';
-import {rollDrops} from './crafting.js?v=16';
-import {loadNecro} from './glbmodel.js?v=16';
-import {Post} from './post.js?v=16';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=17';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=17';
+import {Activity, grant, updateEvents} from './activities.js?v=17';
+import {Quests} from './quests.js?v=17';
+import {WorldUI} from './worldui.js?v=17';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=17';
+import {Input, setupTouch} from './input.js?v=17';
+import {buildWorld, H, PAL0} from './world.js?v=17';
+import {FX} from './fx.js?v=17';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=17';
+import {Player} from './player.js?v=17';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=17';
+import {UI} from './ui.js?v=17';
+import {Allies} from './allies.js?v=17';
+import {Loot} from './loot.js?v=17';
+import {Station} from './station.js?v=17';
+import {rollDrops} from './crafting.js?v=17';
+import {loadNecro} from './glbmodel.js?v=17';
+import {Post} from './post.js?v=17';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
-g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ renderer.setPixelRatio(Math.min(devicePixelRatio,[1,2.5,3][g.cfg.q])); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
+g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,2.5,3][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
 await loadNecro();
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 g.unlocked=r=>r===0||!!(g.player.save.bossKills||{})[r-1];
@@ -104,7 +104,11 @@ function step(rdt){
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); I.endFrame();
 }
-function loop(){ requestAnimationFrame(loop); const rdt=Math.min(clock.getDelta(),.1);
+// resolución dinámica: si el fotograma tarda >24 ms baja el ratio de píxel (hasta 55 %); si va holgado (<15 ms) lo sube de nuevo
+const dyn={t:0,n:0,cd:0,up:0};
+function dynRes(raw){ if(TEST||!g.started||g.paused||raw>.25)return; dyn.t+=raw; dyn.n++; dyn.cd-=raw; if(dyn.n<45)return; const avg=dyn.t/dyn.n; dyn.t=dyn.n=0; if(dyn.cd>0)return;
+  const s0=g.dynS||1; let s=s0; dyn.up-=avg*45; if(avg>.024){ s=Math.max(.55,s0-.15); dyn.up=12; } else if(avg<.0185&&dyn.up<=0)s=Math.min(1,s0+.1); if(s!==s0){ g.dynS=s; dyn.cd=1.5; renderer.setPixelRatio(g.baseRatio*s); renderer.setSize(innerWidth,innerHeight,false); g.post.resize(); } }
+function loop(){ requestAnimationFrame(loop); const rdt=Math.min(clock.getDelta(),.1); dynRes(rdt);
   if(g.started&&!g.menu&&(g.input.locked||TEST||g.player.dead||g.bossDead)&&!g.paused) step(rdt); else clock.getDelta();
   if(g.post.on)g.post.render(scene,camera); else renderer.render(scene,camera); }
 camera.position.set(0,6,14); loop(); window.__E=g; window.__step=step;

@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=16';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=17';
 
 let FLAT=false, LIMIT=WORLD_R;
 export function H(x,z){
@@ -22,7 +22,7 @@ export function buildWorld(scene,pal=PAL0,mode='open'){
   corona.position.z=-.1; ecl.add(corona); ecl.position.set(40,95,-300); ecl.lookAt(0,20,0); root.add(ecl);
   root.add(new THREE.HemisphereLight(0xcdb6ff,0x4a3a5a,1.05));
   const sun=new THREE.DirectionalLight(0xffd9c0,2.1); sun.position.set(40,60,25); sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048); const sh=sun.shadow.camera; sh.left=sh.bottom=-26; sh.right=sh.top=26; sh.near=1; sh.far=160; sun.shadow.bias=-.0004; sun.shadow.normalBias=.04; sun.shadow.radius=2;
+  sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048); const sh=sun.shadow.camera; sh.left=sh.bottom=-26; sh.right=sh.top=26; sh.near=1; sh.far=160; sun.shadow.bias=-.0004; sun.shadow.normalBias=.04; sun.shadow.radius=2;
   root.add(sun); root.add(sun.target);
   const fill=new THREE.DirectionalLight(0x8fb4ff,.65); fill.position.set(-30,22,-34); root.add(fill);   // contraluz fría: separa al personaje del fondo y aclara sombras
   // terreno (instancia: disco plano con anillo de muros)

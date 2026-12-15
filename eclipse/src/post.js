@@ -10,7 +10,7 @@ void main(){
   float e=(abs(d1+d2-2.*d0)+abs(d3+d4-2.*d0))/d0;                       // 2ª derivada: ignora rampas (suelo), marca siluetas y pliegues
   float line=smoothstep(.1,.26,e)*(1.-smoothstep(28.,75.,d0))*ink;
   vec3 av=(texture2D(tC,vUv+vec2(px.x,0.)).rgb+texture2D(tC,vUv-vec2(px.x,0.)).rgb+texture2D(tC,vUv+vec2(0.,px.y)).rgb+texture2D(tC,vUv-vec2(0.,px.y)).rgb)*.25; c=max(c+(c-av)*.45,0.);   // nitidez (unsharp)
-  vec3 gl=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785398; vec2 s=vec2(cos(a),sin(a))*px*6.; gl+=max(texture2D(tC,vUv+s).rgb-.88,0.)+max(texture2D(tC,vUv+s*2.2).rgb-.92,0.)*.6; }
+  vec3 gl=vec3(0.); for(int i=0;i<4;i++){ float a=float(i)*1.5708+.785; vec2 s=vec2(cos(a),sin(a))*px*6.; gl+=max(texture2D(tC,vUv+s).rgb-.88,0.)+max(texture2D(tC,vUv+s*2.2).rgb-.92,0.)*.6; }
   c+=gl*.035*vec3(.9,1.,1.1);
   vec3 col=srgb(c); float lum=dot(col,vec3(.299,.587,.114));
   col=mix(vec3(lum),col,1.14);                                           // saturación
@@ -26,7 +26,7 @@ export class Post{
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.mat)); }
   set(v){ const ex=this.r.extensions; this.ok=this.r.capabilities.isWebGL2&&(ex.has('EXT_color_buffer_float')||ex.has('EXT_color_buffer_half_float')); this.on=!!v&&this.ok; if(this.on)this.resize(); }
   resize(){ if(!this.on)return; const s=this.r.getDrawingBufferSize(new THREE.Vector2()); if(this.rt&&this.rt.width===s.x&&this.rt.height===s.y)return; this.rt?.dispose();
-    this.rt=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(s.x,s.y)}); this.mat.uniforms.px.value.set(1/s.x,1/s.y); }
+    this.rt=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,samples:matchMedia('(pointer:coarse)').matches?2:4,depthTexture:new THREE.DepthTexture(s.x,s.y)}); this.mat.uniforms.px.value.set(1/s.x,1/s.y); }
   render(scene,camera){ const r=this.r; this.resize(); const u=this.mat.uniforms; u.tC.value=this.rt.texture; u.tD.value=this.rt.depthTexture; u.near.value=camera.near; u.far.value=camera.far;
     r.setRenderTarget(this.rt); r.render(scene,camera); r.setRenderTarget(null); r.render(this.scene,this.cam); }
 }

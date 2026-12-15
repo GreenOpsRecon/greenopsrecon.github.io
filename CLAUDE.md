@@ -35,4 +35,5 @@ Pendiente: balance real solo con playtest humano (tabla de simulación: con equi
 **Filtro anime** (`src/post.js`, ajuste ⚙ «Filtro anime», `cfg.anime`, solo con calidad ≥ Media): escena→RT HalfFloat MSAA+profundidad→pasada con tinta (2ª derivada de profundidad), gradación, resplandor, viñeta; se desactiva solo sin EXT_color_buffer_*. Materiales del GLB: toon de 4 bandas + luz de contorno (`animeMat`).
 Pruebas: `g.camO={p,l}` (solo test) fija la cámara; `pose(anim,0)` tras fijar `anim.walk/phase/atk` para ver poses con `g.paused=true`.
 
-Anti-caché: todos los imports llevan `?v=N` (ahora 16); al publicar cambios subir N con `sed -i 's/v=16/v=16/g' eclipse/src/*.js eclipse/index.html`.
+Rendimiento móvil: resolución dinámica (`dynRes` en main.js: baja el ratio hasta 55 % si >24 ms), MSAA 2 y sombras 1024 con pointer:coarse, bloom de 4 taps. Capa: se aparta de las piernas (`lb`/`lf` en poseNecro).
+Anti-caché: todos los imports llevan `?v=N` (ahora 17); al publicar cambios subir N con `sed -i 's/v=17/v=17/g' eclipse/src/*.js eclipse/index.html`.
