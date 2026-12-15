@@ -34,7 +34,7 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   const names=BONES.map(b=>b[0]), sk=autoSkin({pos:P,rgb,names,spec:SPEC});
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setAttribute('uv',new THREE.BufferAttribute(UV,2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
-  const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;
+  const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
 export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=14',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----

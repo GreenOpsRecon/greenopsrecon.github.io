@@ -22,8 +22,9 @@ export function buildWorld(scene,pal=PAL0,mode='open'){
   corona.position.z=-.1; ecl.add(corona); ecl.position.set(40,95,-300); ecl.lookAt(0,20,0); root.add(ecl);
   root.add(new THREE.HemisphereLight(0xcdb6ff,0x4a3a5a,1.05));
   const sun=new THREE.DirectionalLight(0xffd9c0,2.1); sun.position.set(40,60,25); sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048); const sh=sun.shadow.camera; sh.left=sh.bottom=-34; sh.right=sh.top=34; sh.near=1; sh.far=160; sun.shadow.bias=-.0006;
+  sun.shadow.mapSize.set(2048,2048); const sh=sun.shadow.camera; sh.left=sh.bottom=-26; sh.right=sh.top=26; sh.near=1; sh.far=160; sun.shadow.bias=-.0004; sun.shadow.normalBias=.04; sun.shadow.radius=2;
   root.add(sun); root.add(sun.target);
+  const fill=new THREE.DirectionalLight(0x8fb4ff,.65); fill.position.set(-30,22,-34); root.add(fill);   // contraluz fría: separa al personaje del fondo y aclara sombras
   // terreno (instancia: disco plano con anillo de muros)
   const N=inst?60:110, SZ=inst?120:WORLD_R*2.4, geo=new THREE.PlaneGeometry(SZ,SZ,N,N); geo.rotateX(-Math.PI/2);
   const p=geo.attributes.position, col=new Float32Array(p.count*3), c=new THREE.Color();
