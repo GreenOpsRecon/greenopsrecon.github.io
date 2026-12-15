@@ -1,6 +1,6 @@
-import {ELEMENTS} from './data.js?v=13';
-import {collide} from './world.js?v=13';
-import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=13';
+import {ELEMENTS} from './data.js?v=14';
+import {collide} from './world.js?v=14';
+import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=14';
 // Primitivas de efectos. Una habilidad = lista de {t:<primitiva>, d:<retraso s>, ...}. ctx={g,P,idx,d,el,boost}
 const mlt=(c,f)=>(f.mult||1)*(1+(c.P.mods['s'+c.idx]||0))*(c.idx==='u'?1+c.P.mods.ultDmg:1)*c.boost;
 const col=(c,f)=>ELEMENTS[f.el||c.el].color;
