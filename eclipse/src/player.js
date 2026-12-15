@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=15';
-import {CLASSES} from './classes.js?v=15';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=15';
-import {glbReady, buildNecro} from './glbmodel.js?v=15';
-import {collide, H} from './world.js?v=15';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=15';
-import {castDef} from './skills.js?v=15';
-import {initCrafting, mat} from './crafting.js?v=15';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=15';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=16';
+import {CLASSES} from './classes.js?v=16';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=16';
+import {glbReady, buildNecro} from './glbmodel.js?v=16';
+import {collide, H} from './world.js?v=16';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=16';
+import {castDef} from './skills.js?v=16';
+import {initCrafting, mat} from './crafting.js?v=16';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=16';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
