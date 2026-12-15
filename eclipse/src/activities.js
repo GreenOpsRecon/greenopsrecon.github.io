@@ -1,8 +1,8 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=16';
-import {spawnEnemy} from './enemies.js?v=16';
-import {addMat, discover, BP, MATS} from './crafting.js?v=16';
-import {generateItem} from './items.js?v=16';
-import {H} from './world.js?v=16';
+import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=17';
+import {spawnEnemy} from './enemies.js?v=17';
+import {addMat, discover, BP, MATS} from './crafting.js?v=17';
+import {generateItem} from './items.js?v=17';
+import {H} from './world.js?v=17';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
