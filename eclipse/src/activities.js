@@ -1,8 +1,10 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=17';
-import {spawnEnemy} from './enemies.js?v=17';
-import {addMat, discover, BP, MATS} from './crafting.js?v=17';
-import {generateItem} from './items.js?v=17';
-import {H} from './world.js?v=17';
+import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=18';
+import {spawnEnemy} from './enemies.js?v=18';
+import {addMat, discover, BP, MATS} from './crafting.js?v=18';
+import {generateItem} from './items.js?v=18';
+import {H} from './world.js?v=18';
+import {ZONES} from './zones.js?v=18';
+import {ENEMIES} from './data.js?v=18';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
@@ -17,6 +19,7 @@ export const ACTS={
   elite:{n:'Mazmorra élite',i:'💀',d:'La mazmorra con todos los enemigos élite. Botín ×1.5 y mejores objetos.'},
   jefe:{n:'Caza de jefe',i:'👑',d:'Duelo en arena cerrada contra el jefe de la región. Botín exclusivo del jefe.'},
   infiltracion:{n:'Infiltración',i:'🥷',d:'Hackea 3 consolas sin dar la alarma. Sigilo perfecto = recompensa extra.'},
+  ascension:{n:'Ascensión',i:'⚡',d:'Duelo contra tu reflejo maligno.',hidden:1},
   recoleccion:{n:'Recolección',i:'⛏',d:'80 s para recolectar los nodos de la región. Más nodos, mejores rondas.'},
 };
 // ---------- recompensas ----------
@@ -33,10 +36,14 @@ export function commit(g,q){ const P=g.player; for(const [id,n] of Object.entrie
 export const pendText=q=>[...Object.entries(q.mats).map(([id,n])=>MATS[id].i+'×'+n),q.items.length?'🎁'+q.items.length:'',q.bps.length?'📜'+q.bps.length+' plano(s)':'',q.xp?Math.round(q.xp)+' XP':''].filter(Boolean).join(' · ')||'nada';
 export function grant(g,region,src){ const q=src==='chest'?rewardFor(g,region,1+(Math.random()<.5?1:0),.8):rewardFor(g,region,2+(Math.random()<.4?1:0),1); if(Math.random()<.5)q.items.push(generateItem({ilvl:Math.max(g.player.level,REGIONS_DEF[region].lvl[0]),min:2,bonus:.5})); commit(g,q); g.ui.msg((src==='chest'?'COFRE: ':'EVENTO: ')+pendText(q)); return q; }
 // ---------- UI de resultados ----------
-function overlay(g,title,body,btns){ g.menu='act'; $('auT').textContent=title; $('auB').innerHTML=body; const b=$('auBtn'); b.innerHTML=''; for(const [t,fn] of btns){ const x=document.createElement('button'); x.className='btn'; x.textContent=t; x.onclick=()=>{ $('actui').style.display='none'; g.menu=null; if(!g.input.touch&&!g.TEST)g.renderer.domElement.requestPointerLock?.(); fn(); }; b.appendChild(x); } $('actui').style.display='flex'; if(g.input.locked&&!g.input.touch)document.exitPointerLock(); }
+export function overlay(g,title,body,btns){ g.menu='act'; $('auT').textContent=title; $('auB').innerHTML=body; const b=$('auBtn'); b.innerHTML=''; for(const [t,fn] of btns){ const x=document.createElement('button'); x.className='btn'; x.textContent=t; x.onclick=()=>{ $('actui').style.display='none'; g.menu=null; if(!g.input.touch&&!g.TEST)g.renderer.domElement.requestPointerLock?.(); fn(); }; b.appendChild(x); } $('actui').style.display='flex'; if(g.input.locked&&!g.input.touch)document.exitPointerLock(); }
 // ---------- actividad ----------
 const KINDS=a=>{ const r=Math.random(), br=Math.min(.35,.15+.04*a.round); return r<br?'brute':r<br+.3?'archer':'grunt'; };
 const T={
+ ascension:{ init(a){ const g=a.g, P=g.player, L=g.ladder(), hi=L<4?ZONES[L].lvl[1]:REGIONS_DEF[L-3].lvl[1]; a.L=L; a.lvl=cl(Math.max(P.level,hi)+1,1,30);
+      ENEMIES.doppel={...ENEMIES.boss,name:'Tu reflejo maligno',hp:1900+170*L,dmg:30,def:20+4*L,speed:5.3,windup:.7,recover:.75,scale:1.12,region:0,zone:0,zkey:'doppel',doppel:1,horns:false,color:0x1a0a22,accent:0xff2a55,resist:{},kit:[['cleave','charge','barrage'],['ring','slam'],['meteors','charge','cleave']]}; delete ENEMIES.doppel.minion;
+      const b=spawnEnemy(g,'doppel',0,-12,a.lvl,'boss',{model:P.evilModel()}); b.facing=0; b.maxHp=b.hp=b.maxHp*(1+.04*L); g.boss=b; a.boss=b; g.ui.msg('ASCENSIÓN '+(L+1)); },
+    upd(a){ if(a.boss.dead&&a.state==='run'){ a.state='end'; const g=a.g, sv=g.player.save; sv.asc=Math.max(sv.asc||0,a.L+1); g.player.persist(); addPend(a.pend,rewardFor(g,a.region,3,1.4+.15*a.L)); addPend(a.pend,rewardFor(g,a.region,4,1.4+.15*a.L)); g.quest?.emit('asc',a.L); g.ui.msg('ASCENSIÓN SUPERADA'); g.later(2.6,()=>a.finish(true,'Has vencido a tu reflejo. <b>Siguiente zona desbloqueada</b>: usa el portal violeta.')); } }, hud:a=>'Ascensión · vence a tu reflejo maligno' },
  survival:{ init(a){ a.dur=60; a.startRound(); }, upd(a,dt){ a.rt+=dt; a.sp-=dt; if(a.sp<=0&&a.alive()<6+2*a.round){ a.wave(1+(a.round>2?1:0)); a.sp=Math.max(1.4,4.5-a.round*.45)*(a.mod?.spawn||1); } if(a.rt>=a.dur)a.endRound(); }, hud:a=>`Ronda ${a.round} · ${Math.ceil(a.dur-a.rt)} s · bajas ${a.kills}` },
  portal:{ init(a){ const un=REGIONS_DEF.filter(r=>r.id!==a.region&&a.g.unlocked(r.id)); a.mobR=un.length?pick(un).id:a.region; const M=[{n:'Fortalecidos',hp:1.5},{n:'Golpes brutales',dmg:1.4},{n:'Horda',spawn:.55},{n:'Élite',elite:1}], m=[]; while(m.length<2){ const x=pick(M); if(!m.includes(x))m.push(x); } a.mod=Object.assign({},...m); a.modN=m.map(x=>x.n).join(' + '); a.mult=1.5;
       a.g.dm={...a.g.dm,hp:a.g.dm.hp*(a.mod.hp||1),dmg:a.g.dm.dmg*(a.mod.dmg||1)}; a.g.ui.msg('PORTAL: '+REGIONS_DEF[a.mobR].name.toUpperCase()); a.dur=60; a.startRound(); }, upd(a,dt){ T.survival.upd(a,dt); }, hud:a=>`Portal (${a.modN}) · Ronda ${a.round} · ${Math.ceil(a.dur-a.rt)} s` },
@@ -48,18 +55,18 @@ const T={
  mazmorra:{ init(a){ a.room=-1; a.nextRoom(); }, upd(a,dt){ a.dungeon(dt); }, hud:a=>`Sala ${a.room+1}/5 · ${['Combate','Trampas','Minijefe','Tesoro','Jefe final'][a.room]}${a.elite?' · ÉLITE':''}` },
  jefe:{ init(a){ a.boss=a.spawnBoss(); a.g.ui.msg('CAZA DE JEFE'); }, upd(a){ if(a.boss.dead&&a.state==='run'){ a.state='end'; a.g.later(2.6,()=>{ addPend(a.pend,rewardFor(a.g,a.region,3,1.2)); addPend(a.pend,rewardFor(a.g,a.region,4,1.2)); a.finish(true,'Jefe derrotado'); }); } }, hud:a=>'Derrota a '+a.boss.def_.name },
  infiltracion:{ init(a){ const R=Math.random; a.hacked=0; for(let i=0;i<3;i++){ const ang=i*2.094+.5, x=Math.cos(ang)*34, z=Math.sin(ang)*34; a.console(x,z);
-      for(let k=0;k<4;k++){ const e=spawnEnemy(a.g,mobType(a.region,k?'grunt':'archer'),x+(R()-.5)*14,z+(R()-.5)*14,a.lvl,'i'+i+k); e.aggroR=7; } }
-    for(let k=0;k<4;k++){ const [x,z]=ring(8,22); const e=spawnEnemy(a.g,mobType(a.region,'grunt'),x,z,a.lvl,'ip'+k); e.aggroR=7; } a.g.ui.msg('INFILTRACIÓN: hackea 3 consolas'); }, upd(a){ }, hud:a=>`Consolas ${a.hacked}/3 · ${a.alarm?'¡ALARMA!':'Sigilo intacto'}` },
+      for(let k=0;k<4;k++){ const e=spawnEnemy(a.g,mobType(a.region,k?'grunt':'archer',a.g.sz),x+(R()-.5)*14,z+(R()-.5)*14,a.lvl,'i'+i+k); e.aggroR=7; } }
+    for(let k=0;k<4;k++){ const [x,z]=ring(8,22); const e=spawnEnemy(a.g,mobType(a.region,'grunt',a.g.sz),x,z,a.lvl,'ip'+k); e.aggroR=7; } a.g.ui.msg('INFILTRACIÓN: hackea 3 consolas'); }, upd(a){ }, hud:a=>`Consolas ${a.hacked}/3 · ${a.alarm?'¡ALARMA!':'Sigilo intacto'}` },
  recoleccion:{ init(a){ a.nodeCd=1e9; a.got=0; a.dur=80; a.nodes0=a.g.station.nodes.length; }, upd(a,dt){ a.rt+=dt; a.sp-=dt; if(a.sp<=0){ a.wave(1); a.sp=12; } if(a.rt>=a.dur||a.got>=a.nodes0){ const n=a.got; for(let r=1;r<=(n>=20?4:n>=14?3:n>=8?2:n>=3?1:0);r++)addPend(a.pend,rewardFor(a.g,a.region,r,.9)); a.finish(n>=3,n+' nodos recolectados'); } }, hud:a=>`Nodos ${a.got} · ${Math.ceil(a.dur-a.rt)} s` },
 };
 T.elite=T.mazmorra;
 export class Activity {
-  constructor(g,type,region){ this.g=g; this.type=type; this.region=region; this.R=REGIONS_DEF[region]; this.tier=g.player.save.diff||0; this.pend=newPend(); this.round=0; this.rt=0; this.kills=0; this.sp=0; this.points=[]; this.state='run'; this.alarm=false; this.mult=1; this.elite=type==='elite'; this.nodeCd=90;
-    const R=this.R; this.lvl=cl(Math.round(R.lvl[0]+(R.lvl[1]-R.lvl[0])*(.5+.25*this.tier)),1,30); this.mobR=region; this.T=T[type]; this.T.init(this); }
+  constructor(g,type,region){ this.g=g; this.type=type; this.region=region; this.R=REGIONS_DEF[region]; this.sz=g.sz||0; this.tier=g.player.save.diff||0; this.pend=newPend(); this.round=0; this.rt=0; this.kills=0; this.sp=0; this.points=[]; this.state='run'; this.alarm=false; this.mult=1; this.elite=type==='elite'; this.nodeCd=90;
+    const R=this.R; const LV=region===0?ZONES[this.sz].lvl:R.lvl; this.lvl=cl(Math.round(LV[0]+(LV[1]-LV[0])*(.5+.25*this.tier)),1,30); this.mobR=region; this.T=T[type]; this.T.init(this); }
   alive(){ return this.g.enemies.filter(e=>!e.dead&&!e.gone).length; }
-  wave(n,o={}){ const g=this.g; for(let i=0;i<n;i++){ const [x,z]=ring(26,38), e=spawnEnemy(g,mobType(this.mobR,o.kind||KINDS(this)),x,z,this.lvl+(o.up||0),'a'); e.aggro=true; e.state='chase'; if(this.elite||o.elite||this.mod?.elite)this.mk(e,2.2,1.4); } }
+  wave(n,o={}){ const g=this.g; for(let i=0;i<n;i++){ const [x,z]=ring(26,38), e=spawnEnemy(g,mobType(this.mobR,o.kind||KINDS(this),this.sz),x,z,this.lvl+(o.up||0),'a'); e.aggro=true; e.state='chase'; if(this.elite||o.elite||this.mod?.elite)this.mk(e,2.2,1.4); } }
   mk(e,h,d){ e.hp=e.maxHp=e.maxHp*h; e.bdmg*=d; e.elite=true; e.root.scale.multiplyScalar(1.12); }
-  spawnBoss(){ const g=this.g, b=spawnEnemy(g,bossType(this.region),0,-12,this.R.lvl[1],'boss'); b.facing=0; g.boss=b; if(this.elite)this.mk(b,1.3,1.2); return b; }
+  spawnBoss(){ const g=this.g, b=spawnEnemy(g,this.region===0?ZONES[this.sz].boss:bossType(this.region),0,-12,this.region===0?ZONES[this.sz].lvl[1]+1:this.R.lvl[1],'boss'); b.facing=0; g.boss=b; if(this.elite)this.mk(b,1.3,1.2); return b; }
   console(x,z){ const g=this.g, m=new g.THREE.Mesh(new g.THREE.BoxGeometry(1.2,1.8,.8),new g.THREE.MeshLambertMaterial({color:0x2a3a5a,emissive:0x2a8aff})); m.position.set(x,H(x,z)+.9,z); g.world.root.add(m);
     const p={x,z,label:'Hackear consola',mesh:m,fn:()=>{ p.done=true; m.material.emissive.set(0x40ff70); this.hacked++; g.ui.msg('CONSOLA HACKEADA '+this.hacked+'/3'); if(this.hacked>=3){ addPend(this.pend,rewardFor(g,this.region,1,1)); addPend(this.pend,rewardFor(g,this.region,2,1)); addPend(this.pend,rewardFor(g,this.region,3,1)); if(!this.alarm){ addPend(this.pend,rewardFor(g,this.region,4,1.2)); g.ui.msg('¡SIGILO PERFECTO!'); } this.finish(true,'Infiltración completada'); } }}; this.points.push(p); }
   onAggro(e){ if(this.type!=='infiltracion'||this.alarm)return; this.alarm=true; this.g.ui.msg('¡ALARMA!'); for(const o of this.g.enemies)if(!o.dead&&!o.boss){ o.aggro=true; o.aggroR=undefined; } }
@@ -74,7 +81,7 @@ export class Activity {
       [['EXTRAER',()=>this.finish(true,'Botín extraído')],['CONTINUAR',()=>{ this.state='run'; this.startRound(); }]]); }
   // --- mazmorra ---
   nextRoom(){ const g=this.g; this.room++; this.rt=0; this.state='run'; this.cleared=false; this.traps=0; const r=this.room; g.player.pos.set(0,0,30); g.ui.msg('SALA '+(r+1)+'/5');
-    if(r===0)this.wave(6+2*this.tier); else if(r===1){ this.wave(4); this.traps=1; } else if(r===2){ this.wave(4,{kind:'grunt'}); const [x,z]=ring(10,20), e=spawnEnemy(g,mobType(this.mobR,'brute'),x,z,this.lvl+2,'mini'); e.aggro=true; e.state='chase'; this.mk(e,3,1.4); g.ui.msg('MINIJEFE'); }
+    if(r===0)this.wave(6+2*this.tier); else if(r===1){ this.wave(4); this.traps=1; } else if(r===2){ this.wave(4,{kind:'grunt'}); const [x,z]=ring(10,20), e=spawnEnemy(g,mobType(this.mobR,'brute',this.sz),x,z,this.lvl+2,'mini'); e.aggro=true; e.state='chase'; this.mk(e,3,1.4); g.ui.msg('MINIJEFE'); }
     else if(r===3){ this.wave(3,{elite:true}); for(let i=0;i<2;i++){ const [x,z]=ring(10,22); this.chest(x,z); } } else { this.boss=this.spawnBoss(); g.ui.msg('JEFE FINAL'); } }
   chest(x,z){ const g=this.g, m=new g.THREE.Mesh(new g.THREE.BoxGeometry(1.2,.8,.8),new g.THREE.MeshLambertMaterial({color:0xd8a030,emissive:0x6a4000})); m.position.set(x,.4,z); g.world.root.add(m);
     const p={x,z,label:'Abrir cofre del tesoro',mesh:m,fn:()=>{ p.done=true; m.visible=false; const q=rewardFor(g,this.region,2+(Math.random()<.5?1:0),1); addPend(this.pend,q); g.fx.burst({x,y:1,z},0xffd36a,24,6,4,.7); g.ui.msg('COFRE: '+pendText(q)); }}; this.points.push(p); }
@@ -94,5 +101,5 @@ export class Activity {
 export function updateEvents(g,dt){ if(g.mode!=='open'||g.activity||g.menu||g.player.dead)return; const ev=g.ambush;
   if(ev){ if(ev.list.every(e=>e.dead)){ g.ambush=null; g.eventT=110+Math.random()*90; grant(g,g.region,'event'); g.quest?.emit('event',g.region); } return; }
   g.eventT-=dt; if(g.eventT>0)return; const P=g.player.pos; if(Math.hypot(P.x-g.ARENA.x,P.z-g.ARENA.z)<g.ARENA.r+10||g.enemies.some(e=>!e.dead&&e.state!=='idle'&&!e.boss)){ g.eventT=15; return; }
-  const R=REGIONS_DEF[g.region], list=[]; for(let i=0;i<4;i++){ const a=i*1.57+Math.random(), x=P.x+Math.cos(a)*16, z=P.z+Math.sin(a)*16, e=spawnEnemy(g,mobType(g.region,i===0?'brute':i%2?'grunt':'archer'),x,z,Math.min(30,R.lvl[0]+2),'amb'); e.aggro=true; e.state='chase'; list.push(e); }
+  const R=REGIONS_DEF[g.region], list=[]; for(let i=0;i<4;i++){ const a=i*1.57+Math.random(), x=P.x+Math.cos(a)*16, z=P.z+Math.sin(a)*16, e=spawnEnemy(g,mobType(g.region,i===0?'brute':i%2?'grunt':'archer',g.sz),x,z,Math.min(30,R.lvl[0]+2),'amb'); e.aggro=true; e.state='chase'; list.push(e); }
   g.ambush={list}; g.ui.msg('¡EMBOSCADA!'); }

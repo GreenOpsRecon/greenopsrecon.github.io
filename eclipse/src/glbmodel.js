@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {autoSkin} from './autorig.js?v=17';
+import {readGlb} from './glbread.js?v=18';
+import {autoSkin} from './autorig.js?v=18';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -19,15 +20,11 @@ const CAPS=[['root',[0,1,-.02],[0,1.12,-.02],.17],['root',[0,.98,.07],[0,.6,.1],
 const SPEC={root:'root',caps:CAPS,cloak:{top:'chest',levels:[1.55,1.2,.85,.5],back:['cB1','cB2','cB3'],L:['cL1','cL2','cL3'],R:['cR1','cR2','cR3'],gap0:.04,gap1:.1,arm:/^(arm|fore|hand)/,yTop:1.62},
  skirt:{L:'legL',R:'legR'},hair:{head:'head',levels:[1.85,1.7,1.5,1.35,1.2],tail:['h1','h2','h3','h4'],L:'hL',R:'hR'}};
 // ---- carga/parseo del GLB (sin Draco; admite KHR_mesh_quantization) ----
-const RD={5120:['getInt8',1,127],5121:['getUint8',1,255],5122:['getInt16',2,32767],5123:['getUint16',2,65535],5125:['getUint32',4,0],5126:['getFloat32',4,0]};
-async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8, NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
-  const acc=i=>{ const a=js.accessors[i], bv=js.bufferViews[a.bufferView], [fn,es,nm]=RD[a.componentType], n=NC[a.type], o=bin+(bv.byteOffset||0)+(a.byteOffset||0), st=bv.byteStride||n*es, out=new Float32Array(a.count*n), k=a.normalized?1/nm:1;
-    for(let v=0;v<a.count;v++)for(let c=0;c<n;c++){ let x=dv[fn](o+v*st+c*es,true)*k; if(a.normalized&&x<-1)x=-1; out[v*n+c]=x; } return out; };
-  const pr=js.meshes[0].primitives[0], nd=js.nodes[0], T=nd.translation||[0,0,0], S=nd.scale||[1,1,1];
+async function parse(buf){ const {acc,pr,T,S,image}=readGlb(buf);
   const P=acc(pr.attributes.POSITION), N=acc(pr.attributes.NORMAL), UV=acc(pr.attributes.TEXCOORD_0), I=acc(pr.indices), nv=P.length/3;
   let mn=1e9,mxy=-1e9; for(let v=0;v<nv;v++){ for(let c=0;c<3;c++)P[v*3+c]=P[v*3+c]*S[c]+T[c]; mn=Math.min(mn,P[v*3+1]); mxy=Math.max(mxy,P[v*3+1]); }
   const sc=H_MODEL/(mxy-mn); for(let v=0;v<nv;v++){ P[v*3]*=sc; P[v*3+1]=(P[v*3+1]-mn)*sc; P[v*3+2]*=sc; }
-  const im=js.images[0], bv=js.bufferViews[im.bufferView], bmp=await createImageBitmap(new Blob([new Uint8Array(buf,bin+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType}));
+  const bmp=await image();
   // color por vértice (para detectar pelo): textura reducida a 512²
   const cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(bmp,0,0,512,512); const px=cx.getImageData(0,0,512,512).data, rgb=new Float32Array(nv*3);
   for(let v=0;v<nv;v++){ const u=Math.min(511,Math.max(0,Math.floor(UV[v*2]*512))), w=Math.min(511,Math.max(0,Math.floor(UV[v*2+1]*512))), q=(w*512+u)*4; rgb[v*3]=px[q]/255; rgb[v*3+1]=px[q+1]/255; rgb[v*3+2]=px[q+2]/255; }
@@ -36,7 +33,7 @@ async function parse(buf){ const dv=new DataView(buf), jl=dv.getUint32(12,true),
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=17',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=18',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
