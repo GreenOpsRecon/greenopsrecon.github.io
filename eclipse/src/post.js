@@ -10,7 +10,7 @@ void main(){
   float e=(abs(d1+d2-2.*d0)+abs(d3+d4-2.*d0))/d0;                       // 2ª derivada: ignora rampas (suelo), marca siluetas y pliegues
   float line=smoothstep(.07,.2,e)*(1.-smoothstep(28.,75.,d0))*ink;
   vec3 gl=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785398; vec2 s=vec2(cos(a),sin(a))*px*6.; gl+=max(texture2D(tC,vUv+s).rgb-.75,0.)+max(texture2D(tC,vUv+s*2.2).rgb-.8,0.)*.6; }
-  c+=gl*.07*vec3(.9,1.,1.1);
+  c+=gl*.035*vec3(.9,1.,1.1);
   vec3 col=srgb(c); float lum=dot(col,vec3(.299,.587,.114));
   col=mix(vec3(lum),col,1.14);                                           // saturación
   col+=(1.-lum)*vec3(.012,0.,.04)+lum*vec3(.028,.012,0.);                // sombras violetas, luces cálidas
