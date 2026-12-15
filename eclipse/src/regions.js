@@ -1,5 +1,5 @@
-import {ENEMIES, CAMPS} from './data.js?v=6';
-import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=6';
+import {ENEMIES, CAMPS} from './data.js?v=10';
+import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=10';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
@@ -20,6 +20,7 @@ export const REGIONS_DEF=[
 // kits de ataques del jefe por fase (acumulativos)
 const KITS={ r0:[['cleave','slam','charge','barrage'],['ring','summon'],['meteors']],r1:[['cleave','slam','barrage','summon'],['ring'],['meteors','charge']],r2:[['charge','barrage','slam'],['ring','meteors'],['cleave','summon']],
   r3:[['cleave','barrage','ring'],['summon','slam'],['meteors','charge']],r4:[['cleave','charge','summon','barrage'],['ring','slam'],['meteors']],r5:[['charge','ring','meteors'],['cleave','barrage'],['summon','slam']],r6:[['cleave','slam','charge','barrage','ring'],['summon','meteors'],['meteors','ring','charge']]};
+const DECO=[0,['antlers','antlers'],['spikes','spikes'],['crystals','crystals'],['wisps','wisps'],['wings','wings'],['halo','halo']];
 const EL_NAMES={fire:'Fuego',ice:'Hielo'};
 export const MAT_NAMES=[null,[['Corteza Ancestral','🍃'],['Savia Espiritual','🌿'],['Semilla Rúnica','🌰'],['Corazón de Raíz','💚'],['Núcleo del Ent','🌳']],[['Arena Vítrea','🏜'],['Escama de Ceniza','🐍'],['Gema de Magma','🌋'],['Colmillo de Wyrm','🦷'],null],
   [['Fragmento de Escarcha','❄'],['Pelaje Glacial','🐺'],['Cristal de Hielo Eterno','🧊'],['Corazón Helado','💙'],['Núcleo de la Reina','👑']],[['Jirón de Sombra','🌫'],['Hueso Umbrío','🦴'],['Perla de Oscuridad','⚫'],['Alma Atrapada','👻'],['Núcleo del Soberano','🕷']],
@@ -39,7 +40,7 @@ export function registerRegions(){
   for(const R of REGIONS_DEF){ if(R.id===0)continue; const r=R.id;
     for(const k of['grunt','archer','brute','boss']){ const b=ENEMIES[k], res={...(R.weak||{}),...(R.res||{})}, big=k==='brute'||k==='boss';
       ENEMIES[mobType(r,k)]={...b,name:R.names[k],kind:k,region:r,el:R.el,color:big?R.col[0]:R.col[0]+0x101010,accent:R.col[1],resist:res,hp:k==='boss'?1500:b.hp,xp:Math.round(b.xp*(1+.35*r)),
-        ...(k==='boss'?{kit:KITS['r'+r],minion:mobType(r,'grunt'),scale:2.6+r*.05}:{})}; }
+        deco:DECO[r][big?1:0]||DECO[r][0],...(k==='boss'?{kit:KITS['r'+r],minion:mobType(r,'grunt'),scale:2.6+r*.05}:{})}; }
     // materiales
     const nm=MAT_NAMES[r], reg=r; [['a',0],['b',1],['c',2],['d',3],['core',4]].forEach(([k,rar],i)=>{ if(!nm[i])return; const id=matId(r,k); MATS[id]={n:nm[i][0],r:rar,i:nm[i][1],reg,src:i===0||i===1?`Enemigos y nodos de ${R.name}`:i===2?`Coloso/Nodos raros de ${R.name}`:`Élites y jefe de ${R.name}`}; });
     if(r===2){ MATS.nucleo_dragon.src='Wyrm de Ceniza (jefe del Desierto)'; } if(r===6){ MATS.polvo_vacio.src='Heraldo del Vacío (jefe del Vacío)'; }

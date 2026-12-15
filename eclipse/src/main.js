@@ -1,27 +1,30 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=6';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=6';
-import {Activity, grant, updateEvents} from './activities.js?v=6';
-import {Quests} from './quests.js?v=6';
-import {WorldUI} from './worldui.js?v=6';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=6';
-import {Input, setupTouch} from './input.js?v=6';
-import {buildWorld, H, PAL0} from './world.js?v=6';
-import {FX} from './fx.js?v=6';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=6';
-import {Player} from './player.js?v=6';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=6';
-import {UI} from './ui.js?v=6';
-import {Allies} from './allies.js?v=6';
-import {Loot} from './loot.js?v=6';
-import {Station} from './station.js?v=6';
-import {rollDrops} from './crafting.js?v=6';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=10';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=10';
+import {Activity, grant, updateEvents} from './activities.js?v=10';
+import {Quests} from './quests.js?v=10';
+import {WorldUI} from './worldui.js?v=10';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=10';
+import {Input, setupTouch} from './input.js?v=10';
+import {buildWorld, H, PAL0} from './world.js?v=10';
+import {FX} from './fx.js?v=10';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=10';
+import {Player} from './player.js?v=10';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=10';
+import {UI} from './ui.js?v=10';
+import {Allies} from './allies.js?v=10';
+import {Loot} from './loot.js?v=10';
+import {Station} from './station.js?v=10';
+import {rollDrops} from './crafting.js?v=10';
+import {loadNecro} from './glbmodel.js?v=10';
+import {Post} from './post.js?v=10';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
-g.TEST=TEST; g.cfg=loadCfg(TEST); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.75][g.cfg.q])); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
+g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.75][g.cfg.q])); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
+await loadNecro();
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 g.unlocked=r=>r===0||!!(g.player.save.bossKills||{})[r-1];
 g.timers=[]; g.later=(t,fn)=>g.timers.push({t,fn});
@@ -63,7 +66,7 @@ g.respawn=()=>{ const P=g.player; g.timers.length=0; g.allies.clear(); P.pos.set
   for(const e of g.enemies){ if(e.dead)continue; e.hasToken=false; if(e.boss){ e.state='idle'; e.hp=e.maxHp; e.phase=0; e.atk=null; e.anim.atk=null; e.pos.set(ARENA.x,H(ARENA.x,ARENA.z-4),ARENA.z-4); e.facing=0; g.ui.bossE=null; document.getElementById('boss').style.display='none'; }
     else if(e.minion){ e.dead=true; e.deadT=9; } else if(e.state!=='idle'){ e.state='idle'; e.aggro=false; e.atk=null; e.anim.atk=null; } } };
 // ---- bucle ----
-function resize(){ renderer.setSize(innerWidth,innerHeight,false); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } addEventListener('resize',resize); resize();
+function resize(){ renderer.setSize(innerWidth,innerHeight,false); g.post?.resize(); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } addEventListener('resize',resize); resize();
 const startEl=document.getElementById('start'), treeEl=document.getElementById('tree'), invEl=document.getElementById('inv'), craftEl=document.getElementById('craft'), worldEl=document.getElementById('world'), cfgEl=document.getElementById('cfg');
 g.showClassSelect=()=>{ g.menu='class'; startEl.style.display='flex'; startEl.querySelector('h2').textContent=g.started?'PAUSA · CAMBIAR DE CLASE':'ELIGE TU CLASE'; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===g.player.cid)); if(g.input.locked&&!g.input.touch)document.exitPointerLock(); };
 g.selectClass=id=>{ if(id!==g.player.cid)g.player.setClass(id); g.menu=null; begin(); };
@@ -98,9 +101,10 @@ function step(rdt){
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5);
+  if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); I.endFrame();
 }
 function loop(){ requestAnimationFrame(loop); const rdt=Math.min(clock.getDelta(),.1);
   if(g.started&&!g.menu&&(g.input.locked||TEST||g.player.dead||g.bossDead)&&!g.paused) step(rdt); else clock.getDelta();
-  renderer.render(scene,camera); }
+  if(g.post.on)g.post.render(scene,camera); else renderer.render(scene,camera); }
 camera.position.set(0,6,14); loop(); window.__E=g; window.__step=step;
