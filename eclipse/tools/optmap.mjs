@@ -10,7 +10,7 @@ mat.setMetallicRoughnessTexture(null); mat.setMetallicFactor(0); mat.setRoughnes
 for(const t of root.listTextures()) if(!root.listMaterials().some(m=>m.getBaseColorTexture()===t)) t.dispose();
 await doc.transform(weld({tolerance:1e-6}));
 const n0=root.listMeshes()[0].listPrimitives()[0].getIndices().getCount()/3;
-await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,tris/n0),error:0.02}), // las costuras UV impiden bajar de ~60 k triángulos: es lo esperado
+await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,tris/n0),error:+(process.argv[5]||0.02)}), // las costuras UV impiden bajar de ~60 k triángulos: es lo esperado
   textureCompress({encoder:sharp,targetFormat:'jpeg',resize:[2048,2048],quality:90}),prune(),dedup(),quantize({quantizePosition:14,quantizeNormal:8,quantizeTexcoord:12}));
 for(const e of root.listExtensionsUsed()) if(e.extensionName!=='KHR_mesh_quantization')e.dispose();
 await io.write(out,doc); console.log('triángulos',root.listMeshes()[0].listPrimitives()[0].getIndices().getCount()/3);

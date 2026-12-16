@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {buildHumanoid, pose, newAnim} from './actors.js?v=18';
-import {collide, H} from './world.js?v=18';
-import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=18';
-import {ELEMENTS, angDiff, clamp} from './data.js?v=18';
+import {buildHumanoid, pose, newAnim} from './actors.js?v=19';
+import {collide, H} from './world.js?v=19';
+import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=19';
+import {ELEMENTS, angDiff, clamp} from './data.js?v=19';
 // Invocaciones (esqueletos, diablillos, lobo) y trampas. Las invocaciones son temporales y atacan al enemigo más cercano.
 const KINDS={
   skeleton:{speed:6.8,range:2.3,rate:1,el:'shadow',mk:()=>buildHumanoid({color:0xd8d4c0,accent:0x70ff90,hair:0xd8d4c0,skin:0xe8e4d0,weapon:'sword',scale:.85,cape:false})},
