@@ -1,9 +1,9 @@
-import {xpFor, MAX_LVL} from './data.js?v=34';
-import {InvUI} from './invui.js?v=34';
-import {CraftUI} from './craftui.js?v=34';
-import {ModUI} from './modui.js?v=34';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=34';
-import {ELEMENTS} from './data.js?v=34';
+import {xpFor, MAX_LVL} from './data.js?v=35';
+import {InvUI} from './invui.js?v=35';
+import {CraftUI} from './craftui.js?v=35';
+import {ModUI} from './modui.js?v=35';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=35';
+import {ELEMENTS} from './data.js?v=35';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
