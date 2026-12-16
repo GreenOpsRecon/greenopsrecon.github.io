@@ -1,23 +1,23 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=28';
-import {setField} from './world.js?v=28';
-import {toonRamp} from './textures/proceduralTextures.js?v=28';
-import {rng} from './data.js?v=28';
+import {readGlb} from './glbread.js?v=29';
+import {setField} from './world.js?v=29';
+import {toonRamp} from './textures/proceduralTextures.js?v=29';
+import {rng} from './data.js?v=29';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RAMPY=-1.6, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
 const ROOMS={cab:[14,22,-4,4],cen:[0,14,-5,5],cor:[-8,0,-1.5,1.5],tal:[-8,0,1.5,7],arm:[-8,0,-7,-1.5],ram:[-18,-8,-1.5,1.5]};
 // paredes: [eje,posición,desde,hasta,[puertas [centro,ancho]],opción]; 'x' = pared perpendicular al eje X (se extiende en Z)
-const WALLS=[['x',22,-4,4,[],'win'],['x',14,-5,5,[[0,1.6]]],['z',4,14,22],['z',-4,14,22],['z',5,0,14],['z',-5,0,14],['x',0,-7,7,[[0,1.8]]],['x',-8,-7,7,[[0,1.8]]],
+const WALLS=[['x',22,-4,4,[],'win'],['x',14,-5,5,[[0,1.2]]],['z',4,14,22],['z',-4,14,22],['z',5,0,14],['z',-5,0,14],['x',0,-7,7,[[0,1.2]]],['x',-8,-7,7,[[0,1.2]]],
   ['z',1.5,-8,0,[[-4,1.2]]],['z',-1.5,-8,0,[[-4,1.2]]],['z',7,-8,0],['z',-7,-8,0],['z',1.5,-18,-8],['z',-1.5,-18,-8],['x',-18,-1.5,1.5]];
 // mobiliario: pieza, escala, giro Y (grados), centro (x,z)
 const PROPS=[{id:'central',k:5,rot:0,at:[7,0]},{id:'cabina',k:4,rot:-90,at:[18,0]},{id:'taller',k:1.4,rot:0,at:[-6,4.5]},{id:'taller',k:1.4,rot:0,at:[-2,4.5]},{id:'armeria',k:2,rot:0,at:[-4,-4.8]},{id:'pasillo',k:1.5,rot:90,at:[-16.3,0]}];
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=28',import.meta.url);
+const url=f=>new URL('../assets/ship/'+f+'?v=29',import.meta.url);
 async function readPiece(id){ const [a,b]=await Promise.all([fetch(url(id+'.glb')),fetch(url(id+'.bin'))].map(p=>p.then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); })).concat([])), {acc,pr,T,S,image}=readGlb(a);
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
   const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
@@ -30,8 +30,8 @@ export async function loadHubAssets(){ if(CACHE)return CACHE; const ids=[...new 
   for(const [ax,pos,,,doors] of WALLS) for(const [c,w] of doors||[]) rects.push(ax==='x'?[pos-HT-.05,pos+HT+.05,c-w/2,c+w/2]:[c-w/2,c+w/2,pos-HT-.05,pos+HT+.05]);
   const cl=(v,N)=>Math.max(0,Math.min(N-1,v)), ramp=(x,z)=>x<-11&&x>-18.2&&z>-1.6&&z<1.6?Math.max(RAMPY,(x+11)*(-RAMPY)/7):0;
   const patchAt=(x,z)=>{ for(const q of patches){ const d=q.d, i=Math.floor((x-q.sx-d.ox)/d.cell), j=Math.floor((z-q.sz-d.oz)/d.cell); if(i>=0&&j>=0&&i<d.N&&j<d.N)(q.hit=q.hit||[]).push([d,i,j]); } };
-  const free1=(x,z)=>{ if(!rects.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return false; for(const q of patches){ const d=q.d, i=Math.floor((x-q.sx-d.ox)/d.cell), j=Math.floor((z-q.sz-d.oz)/d.cell); if(i>=0&&j>=0&&i<d.N&&j<d.N&&!d.ok[j*d.N+i])return false; } return true; };
-  const F={ h(x,z){ let y=ramp(x,z); for(const q of patches){ const d=q.d, fx=(x-q.sx-d.ox)/d.cell-.5, fz=(z-q.sz-d.oz)/d.cell-.5, x0=Math.floor(fx), z0=Math.floor(fz); if(x0<-1||z0<-1||x0>=d.N||z0>=d.N)continue; const tx=fx-x0, tz=fz-z0, g=(i,j)=>d.hg[cl(j,d.N)*d.N+cl(i,d.N)];
+  const cp=patches.filter(q=>q.p.id!=='pasillo'), free1=(x,z)=>{ if(!rects.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return false; for(const q of cp){ const d=q.d, i=Math.floor((x-q.sx-d.ox)/d.cell), j=Math.floor((z-q.sz-d.oz)/d.cell); if(i>=0&&j>=0&&i<d.N&&j<d.N&&!d.ok[j*d.N+i])return false; } return true; };
+  const F={ h(x,z){ let y=ramp(x,z); for(const q of cp){ const d=q.d, fx=(x-q.sx-d.ox)/d.cell-.5, fz=(z-q.sz-d.oz)/d.cell-.5, x0=Math.floor(fx), z0=Math.floor(fz); if(x0<-1||z0<-1||x0>=d.N||z0>=d.N)continue; const tx=fx-x0, tz=fz-z0, g=(i,j)=>d.hg[cl(j,d.N)*d.N+cl(i,d.N)];
         const v=(g(x0,z0)*(1-tx)+g(x0+1,z0)*tx)*(1-tz)+(g(x0,z0+1)*(1-tx)+g(x0+1,z0+1)*tx)*tz-d.base; if(v>y)y=v; } return y; },
     top(x,z){ return F.h(x,z); },
     inside(x,z){ return rects.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]); },
