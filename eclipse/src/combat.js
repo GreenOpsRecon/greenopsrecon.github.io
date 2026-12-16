@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=21';
-import {H} from './world.js?v=21';
+import {ELEMENTS, enemyScale, clamp, angDiff} from './data.js?v=22';
+import {H} from './world.js?v=22';
 // Sistema de daño, zonas de peligro telegrafiadas y proyectiles.
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 

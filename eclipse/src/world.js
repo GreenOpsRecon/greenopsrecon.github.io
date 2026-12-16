@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=21';
-import {applyLayout} from './zones.js?v=21';
-import {M, toon, terrainMat, gradientGeo, outline} from './materials/animeMaterials.js?v=21';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=21';
-import {pathTex} from './textures/proceduralTextures.js?v=21';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=22';
+import {applyLayout} from './zones.js?v=22';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=22';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=22';
+import {pathTex} from './textures/proceduralTextures.js?v=22';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export function H(x,z){
@@ -28,9 +28,9 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
   const {sun}=setupAnimeLighting(root,{coarse:matchMedia('(pointer:coarse)').matches,accent:pal.accent});
   const isl=[], br=[]; let addIsland=()=>{};
   if(Z){ const rock=M.stone(), gold=M.gold(), wood=M.wood(), under=M.rock(), glow=M.crystal(pal.accent);
-    addIsland=k=>{ const I=Z.isl[k]; if(!I.geo||isl[k])return; const gm=new THREE.Mesh(I.geo,terrainMat(I.tex)); gm.position.set(I.field.ox,I.field.oy,I.field.oz); gm.receiveShadow=true; gm.frustumCulled=false; gm.userData.keep=1; root.add(gm); isl[k]=gm; };
+    addIsland=k=>{ const I=Z.isl[k]; if(!I.geo||isl[k])return; const gm=new THREE.Mesh(I.geo,terrainMat(I.tex)); gm.position.set(I.field.ox,I.field.oy,I.field.oz); gm.receiveShadow=true; gm.frustumCulled=false; gm.userData.keep=1; root.add(gm); isl[k]=gm; if(!inst&&I.layout.dungeon)root.add(pathRibbon(H,(x,z)=>Z.field.walk(x,z),I.layout.spawn,I.layout.dungeon,1.1)); };   /* sendero luminoso spawn→mazmorra */
     Z.isl.forEach((I,k)=>addIsland(k));
-    for(const b of Z.field.br){ const g=new THREE.Group(), L=b.len, W=b.w, ang=Math.atan2(b.dx,b.dz); g.position.set(b.ax,b.ay,b.az); g.rotation.y=ang; const ad=(geo,mat,x,y,zz)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,zz); m.castShadow=m.receiveShadow=true; g.add(m); return m; };
+    for(const b of Z.field.br){ const g=new THREE.Group(), L=b.len, W=b.w, ang=Math.atan2(b.dx,b.dz); g.position.set(b.ax,b.ay,b.az); g.rotation.y=ang; const ad=(geo,mat,x,y,zz)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,zz); m.castShadow=m.receiveShadow=true; g.add(m); if(mat===rock)outline(m,.05); return m; };
       const wt=wood.clone(); wt.map=wood.map.clone(); wt.map.needsUpdate=true; wt.map.repeat.set(1,L/3.2); const deck=ad(new THREE.BoxGeometry(W*2,.35,L),wt,0,-.18,L/2); deck.userData.keep=0;
       ad(new THREE.BoxGeometry(W*1.5,1.5,L-2),under,0,-1.1,L/2);
       for(const s of[-1,1]){ ad(new THREE.BoxGeometry(.45,.9,L),rock,s*(W-.2),.35,L/2); for(let t=3;t<L-1;t+=8){ ad(new THREE.BoxGeometry(.8,1.5,.8),rock,s*(W-.2),.75,t); ad(new THREE.BoxGeometry(.95,.14,.95),gold,s*(W-.2),1.5,t); const c=ad(new THREE.OctahedronGeometry(.32),glow,s*(W-.2),1.8,t); c.castShadow=false; } }
@@ -81,7 +81,7 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
     cI.castShadow=false; outline(pI,0,0x140c28,new THREE.BoxGeometry(2.3,9.3,2.3).translate(0,4.55,0)); }
   const corG=new THREE.ConeGeometry(.6,3,5).translate(0,1.5,0), corM=M.crystal(pal.accent);
   if(!inst) for(const k of Z?Z.isl.flatMap(I=>I.layout.camps):CAMPS) for(let i=0;i<5;i++){ const a=i*1.3,x=k.x+Math.cos(a)*2.2,z=k.z+Math.sin(a)*2.2; const c2=new THREE.Mesh(corG,corM); c2.position.set(x,H(x,z),z); c2.rotation.z=(R()-.5)*.5; c2.scale.setScalar(.6+R()*.9); root.add(c2); }
-  const bcs=(Z?Z.isl.map(I=>I.layout.beacon):[{x:0,z:-4}]).map(({x:bx,z:bz})=>{ const m=new THREE.Mesh(new THREE.OctahedronGeometry(.8),M.crystal(0x7fe8ff)); m.position.set(bx,H(bx,bz)+2.2,bz); m.scale.y=1.7; m.visible=!inst; m.userData.b=[bx,bz]; root.add(m); if(!inst)colliders.push({x:bx,z:bz,r:.9}); return m; });
+  const bcs=(Z?Z.isl.map(I=>I.layout.beacon):[{x:0,z:-4}]).map(({x:bx,z:bz})=>{ const m=new THREE.Mesh(new THREE.OctahedronGeometry(.8),M.crystal(0x7fe8ff)); m.position.set(bx,H(bx,bz)+2.2,bz); m.scale.y=1.7; m.visible=!inst; outline(m,.06); m.userData.b=[bx,bz]; root.add(m); if(!inst)colliders.push({x:bx,z:bz,r:.9}); return m; });
   return {colliders,root,sun,field:Z?Z.field:null,layout:LY,addIsland,setIsland(k){ tgt=k; trans=4; },dispose(){ FIELD=null; root.traverse(o=>{ if(o.userData.keep){ const m=o.material; if(m){ m.map=null; m.dispose(); } return; } o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>{ x.userData.shared||x.dispose(); }); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ const dt=Math.min(.1,Math.max(0,t-lt)); lt=t; if(cur&&trans>0){ trans-=dt; const P=SKP[tgt], k=1-Math.exp(-dt*1.6); P.sky.forEach((c,i)=>{ tmp.set(c); cur.s[i].lerp(tmp,k); }); tmp.set(P.fog); cur.f.lerp(tmp,k); tmp.set(P.accent); cur.a.lerp(tmp,k); drawSky(cur.s); scene.fog.color.copy(cur.f); seaM.material.color.copy(cur.f); corona.material.color.copy(cur.a); } for(const m of bcs){ m.rotation.y=t; m.position.y=H(m.userData.b[0],m.userData.b[1])+2.2+Math.sin(t*2)*.15; } for(const o of br)o.bar.visible=!Z.field.open(o.b.from); if(Z){ ecl.position.set(playerPos.x+40,playerPos.y+95,playerPos.z-300); ecl.lookAt(playerPos.x,playerPos.y+20,playerPos.z); seaM.position.x=playerPos.x; seaM.position.z=playerPos.z; } corona.material.opacity=.45+Math.sin(t*.8)*.1;
     sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};
 }

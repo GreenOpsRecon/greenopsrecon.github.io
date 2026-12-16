@@ -1,15 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H, collide} from './world.js?v=21';
-import {rng, ARENA, CAMPS} from './data.js?v=21';
-import {NODES, gather, jobDone, BPM} from './crafting.js?v=21';
-import {ZONES} from './zones.js?v=21';
-import {M, outline} from './materials/animeMaterials.js?v=21';
+import {H, collide} from './world.js?v=22';
+import {rng, ARENA, CAMPS} from './data.js?v=22';
+import {NODES, gather, jobDone, BPM} from './crafting.js?v=22';
+import {ZONES} from './zones.js?v=22';
+import {M, outline} from './materials/animeMaterials.js?v=22';
 // Forja (base del jugador) + nodos de recolección en el mundo + sistema de interacción (E / botón táctil).
 export const FORGE={x:7,z:2};
 export class Station {
   // o:{forge,nodes,chests,inst}. Todo cuelga de this.grp (se libera al viajar).
   constructor(g,region=0,o={}){ this.g=g; this.region=region; this.nodes=[]; this.chests=[]; this.near=null; const grp=this.grp=new THREE.Group(); g.scene.add(grp); const inst=!!o.inst;
-    const m=(geo,c,y,e)=>{ const o=new THREE.Mesh(geo,e?M.crystal(e):M.dark(c)); o.position.y=y; o.castShadow=true; grp.add(o); return o; };
+    const m=(geo,c,y,e)=>{ const o=new THREE.Mesh(geo,e?M.crystal(e):M.dark(c)); o.position.y=y; o.castShadow=true; grp.add(o); if(!e)outline(o,.05); return o; };
     if(o.forge!==false){ m(new THREE.BoxGeometry(2.2,.9,1.2),0x4a4658,.45).position.set(FORGE.x,H(FORGE.x,FORGE.z)+.45,FORGE.z); m(new THREE.BoxGeometry(1.4,.35,.9),0xe0b040,1.05).position.set(FORGE.x,H(FORGE.x,FORGE.z)+1.05,FORGE.z);
       const fy=H(FORGE.x,FORGE.z); m(new THREE.CylinderGeometry(.9,1.1,.6,8),0x3a2a22,.3).position.set(FORGE.x-2.4,fy+.3,FORGE.z);
       this.fire=m(new THREE.OctahedronGeometry(.45),0xff7a30,.85,0xff7a30); this.fire.position.set(FORGE.x-2.4,fy+.85,FORGE.z); for(const s of[-1,1]){ const p=m(new THREE.BoxGeometry(.25,2.6,.25),0x5a3a28,1.3); p.position.set(FORGE.x+s*1.3,fy+1.3,FORGE.z-.9); }
@@ -17,9 +17,9 @@ export class Station {
     const R=rng(99+region*7), types=region?['n'+region+'a','n'+region+'b']:Object.keys(NODES), geos={mena:new THREE.DodecahedronGeometry(.7),cristal:new THREE.OctahedronGeometry(.7),hongo:new THREE.ConeGeometry(.6,1,6)}, gd=new THREE.DodecahedronGeometry(.7), go=new THREE.OctahedronGeometry(.7);
     const place=(n,fn,minR,spanR,list)=>{ if(list){ list.slice(0,n).forEach((p,i)=>fn(p.x,p.z,i)); return; } let tries=0,k=0; while(k<n&&tries++<800){ const a=R()*6.28,r=minR+R()*spanR,x=Math.cos(a)*r,z=Math.sin(a)*r; if(!inst){ if(Math.hypot(x-ARENA.x,z-ARENA.z)<ARENA.r+5)continue; if(CAMPS.some(c=>Math.hypot(x-c.x,z-c.z)<7))continue; } if(g.world.colliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+1.8))continue; fn(x,z,k++); } };
     place(o.nodes??28,(x,z,i)=>{ const t=types[Math.floor(R()*types.length)]; const geo=geos[t]||(i%2?go:gd), mesh=new THREE.Mesh(geo,M.crystal(NODES[t].color)); mesh.position.set(x,H(x,z)+.7,z); mesh.scale.y=1.4; grp.add(mesh); this.nodes.push({type:t,x,z,mesh,cd:0}); },inst?8:14,inst?30:72,o.layout?.nodes);
-    place(o.chests??(inst?0:3),(x,z,i)=>{ const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,.8),M.gold()); mesh.position.set(x,H(x,z)+.4,z); grp.add(mesh); this.chests.push({id:(o.layout?'z'+g.sz+'_':region+'_')+i,x,z,mesh}); },20,66,o.layout?.chests);
+    place(o.chests??(inst?0:3),(x,z,i)=>{ const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,.8),M.gold()); mesh.position.set(x,H(x,z)+.4,z); grp.add(mesh); outline(mesh,.05); this.chests.push({id:(o.layout?'z'+g.sz+'_':region+'_')+i,x,z,mesh}); },20,66,o.layout?.chests);
     if(!inst){ const G=o.layout?.gate||{x:-10,z:-6}, ring=(x,z,c,lab,fn,hide)=>{ const y=H(x,z), pm=M.crystal(c), a=new THREE.Mesh(new THREE.TorusGeometry(2.4,.22,8,28),pm), b=new THREE.Mesh(new THREE.CircleGeometry(2.1,24),M.glow(c,{t:.28}));
-        a.position.set(x,y+2.7,z); b.position.copy(a.position); a.castShadow=false; grp.add(a,b); if(!hide)g.world.colliders.push({x,z,r:1.2}); (this.portals=this.portals||[]).push({x,z,a,b,lab,fn,hide}); };
+        outline(a,.06,0x140c28); a.position.set(x,y+2.7,z); b.position.copy(a.position); a.castShadow=false; grp.add(a,b); if(!hide)g.world.colliders.push({x,z,r:1.2}); (this.portals=this.portals||[]).push({x,z,a,b,lab,fn,hide}); };
       if(!o.layout||g.sz===3)ring(G.x,G.z,0xb04aff,()=>{ const L=g.ladder(), a=g.player.save.asc||0; return a>L?'Portal: viajar a la siguiente zona':g.bossDown(L)?'Portal de Ascensión: enfrentar a tu reflejo':'Portal de Ascensión (cerrado: derrota al jefe de la última isla)'; },()=>g.gateUse());
       if(o.layout&&g.region===0){ const D=o.layout.dungeon; ring(D.x,D.z,0xff8a3a,()=>'Mazmorra: '+ZONES[g.sz].dungeon,()=>g.startActivity('mazmorra',0)); } }
   }
