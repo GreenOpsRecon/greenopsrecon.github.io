@@ -1,6 +1,6 @@
 // Fábrica de materiales anime (cel-shading de 4 tonos, rim light y especular escalonado) con caché: un material por tipo, compartido por todas las mallas.
 import * as THREE from '../../vendor/three.module.min.js';
-import {toonRamp, orokinTile, plankTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=21';
+import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=22';
 
 const C={};
 const rimU={rimC:{value:new THREE.Color(0x8fc4ff)},rimK:{value:.5}};
@@ -25,6 +25,7 @@ export const M={
   bark:()=>toon('bark',{rim:.5,mat:{map:barkTex(),color:0xffffff}}),
   leaf:()=>toon('leaf',{rim:.7,mat:{vertexColors:true,color:0xffffff,emissive:0x0a3040}}),                            // copas: degradado por vértice, brillo mínimo
   crystal:(c=0x5fe8ff)=>toon('crystal'+c,{rim:.9,mat:{color:c,emissive:c,emissiveIntensity:.85}}),                    // cristales / runas: emisión controlada
+  path:()=>C.path||(C.path=sh(new THREE.MeshBasicMaterial({map:pathTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide}))),   // sendero luminoso
   dark:(c=0x3a3454)=>toon('dark'+c,{rim:.35,mat:{color:c}}),
   glow:(c,o={})=>C['glow'+c+(o.t?'t':'')]||(C['glow'+c+(o.t?'t':'')]=sh(new THREE.MeshBasicMaterial({color:c,...(o.t?{transparent:true,opacity:o.t,side:THREE.DoubleSide,depthWrite:false}:{})}))),
 };
@@ -36,8 +37,8 @@ export function gradientGeo(geo,cA,cB){ geo.computeBoundingBox(); const bb=geo.b
 // contorno por casco invertido (sutil): copia con cara trasera y vértices empujados por la normal (k m). Para InstancedMesh comparte instanceMatrix; geo opcional (cajas: usar una caja mayor, sus normales están partidas)
 const hullM={};
 const hull=(c,k)=>{ const id=c+'_'+k; if(hullM[id])return hullM[id]; const m=new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide}); m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*'+k.toFixed(3)+';'); }; m.customProgramCacheKey=()=>'hull'+k; m.userData.shared=1; return hullM[id]=m; };
-export function outline(mesh,k=.06,color=0x140c28,geo){ const g=geo||mesh.geometry, m=hull(color,geo?0:k), o=mesh.isInstancedMesh?new THREE.InstancedMesh(g,m,mesh.count):new THREE.Mesh(g,m);
-  if(mesh.isInstancedMesh){ o.instanceMatrix=mesh.instanceMatrix; o.frustumCulled=false; mesh.parent?.add(o); } else { mesh.add(o); } return o; }
+export function outline(mesh,k=.06,color=0x140c28,geo){ const g=geo||mesh.geometry, m=hull(color,geo?0:k), o=mesh.isInstancedMesh?new THREE.InstancedMesh(g,m,mesh.count):new THREE.Mesh(g,hull(color,0));
+  if(mesh.isInstancedMesh){ o.instanceMatrix=mesh.instanceMatrix; o.frustumCulled=false; mesh.parent?.add(o); } else { o.scale.setScalar(1+k*1.3); o.castShadow=false; mesh.add(o); } return o; }
 
 // terreno pintado de los mapas glTF: toon por pasos + nitidez (unsharp) + posterizado suave de la albedo (zonas planas tipo cel) + sombras frías
 export function terrainMat(tex){ const m=new THREE.MeshToonMaterial({map:tex,gradientMap:toonRamp([.3,.58,.82,1])}), tz=1/(tex.image.width||2048);
@@ -47,3 +48,9 @@ export function terrainMat(tex){ const m=new THREE.MeshToonMaterial({map:tex,gra
  vec4 sc=texture2D(map,vMapUv); vec2 e=vec2(tsz*1.5); vec3 bl=.25*(texture2D(map,vMapUv+vec2(e.x,0.)).rgb+texture2D(map,vMapUv-vec2(e.x,0.)).rgb+texture2D(map,vMapUv+vec2(0.,e.y)).rgb+texture2D(map,vMapUv-vec2(0.,e.y)).rgb);
  vec3 al=clamp(sc.rgb+(sc.rgb-bl)*1.4,0.,1.); vec3 pq=floor(al*12.+.5)/12.; al=mix(al,pq,.35); float lu=dot(al,vec3(.299,.587,.114)); al=mix(vec3(lu),al,1.1); diffuseColor.rgb*=al;`); };
   m.customProgramCacheKey=()=>'terrain'; return m; }
+
+// cinta luminosa que sigue el terreno de a a b (omite tramos no transitables); W = semiancho
+export function pathRibbon(H,walk,a,b,W=1.1,step=2){ const n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/step)), dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz), nx=-dz/L*W, nz=dx/L*W, pos=[], uv=[], idx=[], ok=[];
+  for(let i=0;i<=n;i++){ const t=i/n, x=a.x+dx*t, z=a.z+dz*t, w=Math.sin(t*Math.PI*3)*1.2*0, y=H(x,z)+.22; ok.push(!walk||walk(x,z)); pos.push(x-nx,H(x-nx,z-nz)+.22,z-nz,x+nx,H(x+nx,z+nz)+.22,z+nz); uv.push(0,t*L/4,1,t*L/4); }
+  for(let i=0;i<n;i++) if(ok[i]&&ok[i+1]){ const k=i*2; idx.push(k,k+1,k+2,k+1,k+3,k+2); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); const m=new THREE.Mesh(g,M.path()); m.renderOrder=2; m.frustumCulled=false; return m; }
