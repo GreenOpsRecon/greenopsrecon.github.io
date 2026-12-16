@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=40';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=40';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=40';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=40';
-import {glbReady, buildNecro} from './glbmodel.js?v=40';
-import {collide, H} from './world.js?v=40';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=40';
-import {castDef} from './skills.js?v=40';
-import {initCrafting, mat} from './crafting.js?v=40';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=40';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=41';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=41';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=41';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=41';
+import {glbReady, buildNecro} from './glbmodel.js?v=41';
+import {collide, H} from './world.js?v=41';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=41';
+import {castDef} from './skills.js?v=41';
+import {initCrafting, mat} from './crafting.js?v=41';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=41';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -129,14 +129,21 @@ export class Player {
       const a=Math.min(1,dt*(mv?14:10)); P.vel.x+=(tx-P.vel.x)*a; P.vel.z+=(tz-P.vel.z)*a; }
     P.pos.x+=P.vel.x*dt; P.pos.z+=P.vel.z*dt; collide(g.world,P.pos,P.rad);
     // salto (F / botón táctil): se suma al suelo; el suelo manda al aterrizar
-    if(I.hit('KeyF')&&P.stag<=0&&P.state!=='dodge'&&P.state!=='cast'&&!P.dead){
+    if(I.hit('KeyF')&&!P.wall&&P.stag<=0&&P.state!=='dodge'&&P.state!=='cast'&&!P.dead){
       if(!(P.jy>0)){ P.vy=12; P.jy=.001; g.sfx?.play('dodge'); if(P.state==='slide'){ P.vy=13.5; P.fm={vx:P.slideDir.x*21,vz:P.slideDir.z*21,t:.55}; P.state='free'; g.fx.ring(P.pos,0x8fd8ff,2,.3); } }   /* salto en carrera / bullet jump tras deslizar */
       else if(!P.dj){ P.dj=true; P.vy=11; g.fx.ring(P.pos,0x8fd8ff,1.8,.3); g.sfx?.play('dodge'); } }   /* doble salto */
+    P.wallCd=(P.wallCd||0)-dt;
+    if(P.jy>0&&!P.dead&&P.state==='free'&&g.mode!=='hub'){
+      if(P.wall){ const w=P.wall, c=w.c, nx=Math.cos(w.a), nz=Math.sin(w.a); w.t-=dt;
+        if(I.hit('KeyF')){ P.fm={vx:nx*17,vz:nz*17,t:.4}; P.vy=12; P.dj=false; P.ad=false; P.wall=null; P.wallCd=.4; g.fx.ring(P.pos,0x8fd8ff,2,.3); g.sfx?.play('dodge'); }   /* salto de pared */
+        else if(w.t<=0)P.wall=null,P.wallCd=.4;
+        else { w.a+=w.s*14/(c.r+P.rad)*dt; P.pos.x=c.x+Math.cos(w.a)*(c.r+P.rad); P.pos.z=c.z+Math.sin(w.a)*(c.r+P.rad); P.vy=.6; P.facing=Math.atan2(-w.s*Math.sin(w.a),w.s*Math.cos(w.a)); if(Math.random()<.7)g.fx.burst({x:P.pos.x,y:P.pos.y+P.jy+1,z:P.pos.z},0x8fd8ff,2,1,.5,.35); } }
+      else if(P.wallCd<=0&&!P.slam){ const vx=P.vel.x,vz=P.vel.z; if(vx*vx+vz*vz>16)for(const c of g.world.colliders){ if(c.r<.7)continue; const dx=P.pos.x-c.x,dz=P.pos.z-c.z,d=Math.hypot(dx,dz); if(d<c.r+P.rad+.35&&d>1e-4&&-(vx*dx+vz*dz)/d>2){ P.wall={c,a:Math.atan2(dz,dx),s:(dx*vz-dz*vx)>0?1:-1,t:1.6}; P.vy=.6; P.dj=false; P.ad=false; g.fx.ring(P.pos,0x8fd8ff,1.6,.3); break; } } } }
     if(P.jy>0&&!P.dead&&P.state!=='dodge'&&P.state!=='cast'){
       if(!P.ad&&!P.slam&&I.hit('ShiftLeft')){ P.ad=true; const dd=mv||{x:Math.sin(P.facing),z:Math.cos(P.facing)}; P.fm={vx:dd.x*26,vz:dd.z*26,t:.3}; P.vy=Math.max(P.vy,3); g.fx.ring(P.pos,0x8fd8ff,2,.3); g.sfx?.play('dodge'); }   /* impulso aéreo */
       else if(!P.slam&&I.hit('KeyC')||!P.slam&&I.hit('ControlLeft')){ P.slam=true; P.vy=-34; P.fm=null; g.fx.ring(P.pos,0xff9a3c,2,.3); }   /* golpe de aterrizaje */
       else if(!P.slam&&P.vy<0&&I.down('KeyF')&&P.dj){ P.vy=Math.max(P.vy,-3.2); P.glide=true; } else P.glide=false; }
-    if(P.jy>0){ P.vy-=(P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
+    if(P.jy>0){ P.vy-=(P.wall?0:P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; P.wall=null; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
       if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
