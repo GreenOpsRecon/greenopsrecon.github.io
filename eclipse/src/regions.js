@@ -1,5 +1,5 @@
-import {ENEMIES, CAMPS} from './data.js?v=37';
-import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=37';
+import {ENEMIES, CAMPS} from './data.js?v=38';
+import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=38';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
@@ -32,6 +32,7 @@ export const regMat=(r,k)=>r?matId(r,k):({a:'hierro',b:'fibra',c:'fragmento_fueg
 export const regionOf=id=>REGIONS_DEF[id];
 export const bossType=r=>REGIONS_DEF[r].boss;
 export const mobType=(r,kind,z=0)=>r===0?(z?`z${z}_${kind}`:kind):`r${r}_${kind}`;
+const VARS={grunt:{run:{n:'Veloz',hp:.6,sp:1.6,dm:.8,sc:.9,accent:0xffe45a},shd:{n:'Escudero',hp:1.8,sp:.8,df:30,sc:1.12,accent:0x9aa8b8,resist:{physical:.6,arcane:1.3}}},archer:{snp:{n:'Francotirador',hp:.8,dm:1.7,keepMin:13,keepMax:21,aggro:32,windup:1.1,accent:0xff5a5a}},brute:{ber:{n:'Berserker',hp:.8,sp:1.45,dm:.85,accent:0xff7a3a},war:{n:'Señor de guerra',hp:1.6,dm:1.35,sp:.9,sc:1.15,df:15,accent:0xffd24a}}};
 export function registerRegions(){
   // enemigos base: tipo/ elemento
   const B={grunt:['physical'],archer:['shadow'],brute:['impact'],boss:[null]};
@@ -57,6 +58,9 @@ export function registerRegions(){
   for(const b of BP)BPM[b.id]=b;
   // planos antiguos ahora obtenibles
   BPM.dragon.src={region:2}; BPM.char_lich.src={region:6};
+  /* variantes: mismo comportamiento (kind), otras estadísticas; clave = base+'_'+sufijo */
+  for(const [id,b] of Object.entries(ENEMIES)){ const k=b.kind; if(!VARS[k]||id.endsWith('_boss')||b.kind==='boss')continue;
+    for(const [s,v] of Object.entries(VARS[k])){ const{n,hp=1,sp=1,dm=1,df=0,sc=1,...o}=v; ENEMIES[id+'_'+s]={...b,...o,name:n+' · '+b.name,hp:Math.round(b.hp*hp),speed:b.speed*sp,dmg:b.dmg*dm,def:b.def+df,scale:(b.scale||1)*sc,xp:Math.round(b.xp*1.4),variant:s,accent:v.accent||b.accent}; } }
 }
 registerRegions();
 if(typeof window!=='undefined')window.__bossName=r=>ENEMIES[bossType(r)]?.name;
@@ -64,3 +68,6 @@ if(typeof window!=='undefined')window.__bossName=r=>ENEMIES[bossType(r)]?.name;
 export const DIFF=[{n:'Normal',hp:1,dmg:1,loot:0,ilvl:0},{n:'Veterano',hp:1.6,dmg:1.25,loot:.25,ilvl:2},{n:'Élite',hp:2.4,dmg:1.6,loot:.5,ilvl:4},{n:'Pesadilla',hp:3.6,dmg:2.1,loot:.9,ilvl:7}];
 export const campMobs=(r,c)=>c.mob.map(k=>mobType(r,k));
 export const campLevel=(r,c)=>Math.min(REGIONS_DEF[r].lvl[1],REGIONS_DEF[r].lvl[0]+c.lvl-1);
+
+/* con probabilidad p convierte un tipo base en una de sus variantes */
+export const variantOf=(t,p=.22)=>{ if(Math.random()>p)return t; const o=Object.keys(ENEMIES).filter(k=>k.startsWith(t+'_')&&ENEMIES[k].variant); return o.length?o[Math.floor(Math.random()*o.length)]:t; };

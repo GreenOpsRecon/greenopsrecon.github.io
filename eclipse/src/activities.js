@@ -1,11 +1,11 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=37';
-import {spawnEnemy} from './enemies.js?v=37';
-import {addMat, discover, BP, MATS} from './crafting.js?v=37';
-import {generateItem} from './items.js?v=37';
-import {H} from './world.js?v=37';
-import {ZONES} from './zones.js?v=37';
-import {ENEMIES} from './data.js?v=37';
-import {rollMod} from './mods.js?v=37';
+import {REGIONS_DEF, variantOf, mobType, bossType, DIFF, regMat} from './regions.js?v=38';
+import {spawnEnemy} from './enemies.js?v=38';
+import {addMat, discover, BP, MATS} from './crafting.js?v=38';
+import {generateItem} from './items.js?v=38';
+import {H} from './world.js?v=38';
+import {ZONES} from './zones.js?v=38';
+import {ENEMIES} from './data.js?v=38';
+import {rollMod} from './mods.js?v=38';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
@@ -86,7 +86,7 @@ export class Activity {
   constructor(g,type,region){ this.g=g; this.type=type; this.region=region; this.R=REGIONS_DEF[region]; this.sz=g.sz||0; this.tier=g.player.save.diff||0; this.pend=newPend(); this.round=0; this.rt=0; this.kills=0; this.sp=0; this.points=[]; this.state='run'; this.alarm=false; this.mult=1; this.elite=type==='elite'; this.nodeCd=90;
     const R=this.R; const LV=region===0?ZONES[this.sz].lvl:R.lvl; this.lvl=cl(Math.round(LV[0]+(LV[1]-LV[0])*(.5+.25*this.tier)),1,30); this.mobR=region; this.T=T[type]; this.T.init(this); }
   alive(){ return this.g.enemies.filter(e=>!e.dead&&!e.gone).length; }
-  wave(n,o={}){ const g=this.g; for(let i=0;i<n;i++){ const [x,z]=ring(26,38), e=spawnEnemy(g,mobType(this.mobR,o.kind||KINDS(this),this.sz),x,z,this.lvl+(o.up||0),'a'); e.aggro=true; e.state='chase'; if(this.elite||o.elite||this.mod?.elite)this.mk(e,2.2,1.4); else if(o.lite&&e.def_.kind!=='brute'){ e.hp=e.maxHp=e.maxHp*.55; } } }
+  wave(n,o={}){ const g=this.g; for(let i=0;i<n;i++){ const [x,z]=ring(26,38), e=spawnEnemy(g,variantOf(mobType(this.mobR,o.kind||KINDS(this),this.sz),o.lite?.15:.25),x,z,this.lvl+(o.up||0),'a'); e.aggro=true; e.state='chase'; if(this.elite||o.elite||this.mod?.elite)this.mk(e,2.2,1.4); else if(o.lite&&e.def_.kind!=='brute'){ e.hp=e.maxHp=e.maxHp*.55; } } }
   mk(e,h,d){ e.hp=e.maxHp=e.maxHp*h; e.bdmg*=d; e.elite=true; e.root.scale.multiplyScalar(1.12); }
   spawnBoss(){ const g=this.g, b=spawnEnemy(g,this.region===0?ZONES[this.sz].boss:bossType(this.region),0,-12,this.region===0?ZONES[this.sz].lvl[1]+1:this.R.lvl[1],'boss'); b.facing=0; g.boss=b; if(this.elite)this.mk(b,1.3,1.2); return b; }
   console(x,z){ const g=this.g, m=new g.THREE.Mesh(new g.THREE.BoxGeometry(1.2,1.8,.8),new g.THREE.MeshLambertMaterial({color:0x2a3a5a,emissive:0x2a8aff})); m.position.set(x,H(x,z)+.9,z); g.world.root.add(m);

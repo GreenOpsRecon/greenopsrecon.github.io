@@ -1,25 +1,25 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=37';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=37';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=37';
-import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=37';
-import {Quests} from './quests.js?v=37';
-import {WorldUI} from './worldui.js?v=37';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=37';
-import {Input, setupTouch} from './input.js?v=37';
-import {buildWorld, H, PAL0} from './world.js?v=37';
-import {buildHub, loadHubAssets} from './hub.js?v=37';
-import {FX} from './fx.js?v=37';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=37';
-import {Player} from './player.js?v=37';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=37';
-import {UI} from './ui.js?v=37';
-import {Allies} from './allies.js?v=37';
-import {Loot} from './loot.js?v=37';
-import {Station, FORGE} from './station.js?v=37';
-import {rollDrops} from './crafting.js?v=37';
-import {loadNecro} from './glbmodel.js?v=37';
-import {Post} from './post.js?v=37';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=38';
+import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './regions.js?v=38';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=38';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=38';
+import {Quests} from './quests.js?v=38';
+import {WorldUI} from './worldui.js?v=38';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=38';
+import {Input, setupTouch} from './input.js?v=38';
+import {buildWorld, H, PAL0} from './world.js?v=38';
+import {buildHub, loadHubAssets} from './hub.js?v=38';
+import {FX} from './fx.js?v=38';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=38';
+import {Player} from './player.js?v=38';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=38';
+import {UI} from './ui.js?v=38';
+import {Allies} from './allies.js?v=38';
+import {Loot} from './loot.js?v=38';
+import {Station, FORGE} from './station.js?v=38';
+import {rollDrops} from './crafting.js?v=38';
+import {loadNecro} from './glbmodel.js?v=38';
+import {Post} from './post.js?v=38';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -42,7 +42,7 @@ g.alertGroup=e=>{ if(e.boss)return; for(const o of g.enemies) if(!o.dead&&!o.bos
 g.applyDot=(e,amt,el)=>{ applyHit(g,e,amt*(e.def_.resist[el]??1),el,false,''); };
 // ---- campamentos / jefe de la región actual ----
 let camps=[];
-function fillCamp(c){ const zn=g.region===0?ZONES[g.sz]:null, mobs=zn?c.mob.map(k=>zoneMob(g.sz,k)):campMobs(g.region,c), lv=zn?Math.min(zn.lvl[1],zn.lvl[0]+c.lvl-1):campLevel(g.region,c); c.list=mobs.map((t,k)=>{ const a=k/mobs.length*6.28+Math.random(), r=2.5+Math.random()*3; let x=c.x+Math.cos(a)*r, z=c.z+Math.sin(a)*r; if(g.world.field)[x,z]=g.world.field.nearest(x,z); return spawnEnemy(g,t,x,z,lv,'c'+c.id); }); c.respawnAt=0; }
+function fillCamp(c){ const zn=g.region===0?ZONES[g.sz]:null, mobs=zn?c.mob.map(k=>zoneMob(g.sz,k)):campMobs(g.region,c), lv=zn?Math.min(zn.lvl[1],zn.lvl[0]+c.lvl-1):campLevel(g.region,c); c.list=mobs.map((t,k)=>{ const a=k/mobs.length*6.28+Math.random(), r=2.5+Math.random()*3; let x=c.x+Math.cos(a)*r, z=c.z+Math.sin(a)*r; if(g.world.field)[x,z]=g.world.field.nearest(x,z); return spawnEnemy(g,variantOf(t,.18),x,z,lv,'c'+c.id); }); c.respawnAt=0; }
 function spawnRegion(){ camps=CAMPS.map((c,i)=>({...c,id:i,list:[],respawnAt:0})); camps.forEach(fillCamp); const R=REGIONS_DEF[g.region]; const zn=g.region===0?ZONES[g.sz]:null, boss=spawnEnemy(g,zn?zn.boss:bossType(g.region),ARENA.x,ARENA.z-4,zn?zn.lvl[1]+1:R.lvl[1],'boss'); boss.facing=0; g.boss=boss; }
 // viaje: libera mundo/estación/enemigos y construye la región (open) o una arena plana (instance)
 const clearEnemies=()=>{ for(const e of g.enemies){ scene.remove(e.root); e.root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); } g.enemies.length=0; };
