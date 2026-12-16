@@ -3,7 +3,7 @@ import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=19';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
- {id:0,name:'Reino de las Llanuras',lvl:[1,5],el:'shadow',desc:'Praderas bajo un eclipse eterno. Aquí empieza tu viaje.',pal:P([.28,.45,.3],0xb890b8,['#1b1642','#7a5aa8','#f0b6a0'],[.33,.5,.22],0x4a3328,0x7a7088,0xff4fa0,'tree',170,50),boss:'boss'},
+ {id:0,name:'Islas del Alba',lvl:[1,9],el:'shadow',desc:'Cuatro islas flotantes unidas por puentes bajo un eclipse eterno. Aquí empieza tu viaje.',pal:P([.28,.45,.3],0xb890b8,['#1b1642','#7a5aa8','#f0b6a0'],[.33,.5,.22],0x4a3328,0x7a7088,0xff4fa0,'tree',170,50),boss:'boss'},
  {id:1,name:'Bosque de los Ancestros',lvl:[5,9],el:'arcane',desc:'Árboles milenarios poseídos por espíritus corrompidos.',pal:P([.36,.5,.2],0x6a9a7a,['#0a2a2a','#2a6a4a','#b0e0a0'],[.38,.6,.2],0x3a2a20,0x5a6a58,0x7dff9a,'pine',230,40),boss:'r1_boss',
    names:{grunt:'Espíritu Corrupto',archer:'Dríade Espinosa',brute:'Ent Ancestral',boss:'Ent Primigenio'},col:[0x3a6a3a,0x9dff7a],weak:{fire:1.5,lightning:1.2}},
  {id:2,name:'Desierto de las Cenizas',lvl:[9,13],el:'fire',desc:'Dunas de vidrio y magma bajo un sol agónico.',pal:P([.1,.55,.45],0xe0a070,['#4a1a0a','#c05a20','#ffd890'],[.12,.5,.35],0x6a4a30,0xa07050,0xff8a3a,'dead',60,90),boss:'r2_boss',
