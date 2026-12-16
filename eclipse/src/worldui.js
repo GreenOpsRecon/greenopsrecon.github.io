@@ -1,9 +1,9 @@
-import {REGIONS_DEF, DIFF, regMat, bossType} from './regions.js?v=36';
-import {ENEMIES, ELEMENTS} from './data.js?v=36';
-import {BP, MATS} from './crafting.js?v=36';
-import {ACTS, ROT} from './activities.js?v=36';
-import {QUESTS} from './quests.js?v=36';
-import {ZONES} from './zones.js?v=36';
+import {REGIONS_DEF, DIFF, regMat, bossType} from './regions.js?v=37';
+import {ENEMIES, ELEMENTS} from './data.js?v=37';
+import {BP, MATS} from './crafting.js?v=37';
+import {ACTS, ROT} from './activities.js?v=37';
+import {QUESTS} from './quests.js?v=37';
+import {ZONES} from './zones.js?v=37';
 const $=id=>document.getElementById(id), hex=c=>'#'+c.toString(16).padStart(6,'0');
 // Mapa del mundo: escalera de 7 zonas (= regiones 0-6; la zona 1 son las 4 islas), actividades y misiones.
 export class WorldUI {

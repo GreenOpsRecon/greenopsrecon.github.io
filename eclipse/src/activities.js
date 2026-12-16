@@ -1,11 +1,11 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=36';
-import {spawnEnemy} from './enemies.js?v=36';
-import {addMat, discover, BP, MATS} from './crafting.js?v=36';
-import {generateItem} from './items.js?v=36';
-import {H} from './world.js?v=36';
-import {ZONES} from './zones.js?v=36';
-import {ENEMIES} from './data.js?v=36';
-import {rollMod} from './mods.js?v=36';
+import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=37';
+import {spawnEnemy} from './enemies.js?v=37';
+import {addMat, discover, BP, MATS} from './crafting.js?v=37';
+import {generateItem} from './items.js?v=37';
+import {H} from './world.js?v=37';
+import {ZONES} from './zones.js?v=37';
+import {ENEMIES} from './data.js?v=37';
+import {rollMod} from './mods.js?v=37';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
@@ -66,7 +66,7 @@ T.mision={ init(a){ a.obj=pick(OBJ); a.ph='obj'; a.t=0; a.hs=1; a.cap=14+4*a.tie
    const O={ exterminio(){ a.quota=30+8*a.tier; g.ui.msg('MISIÓN: ELIMINA A LA HORDA ('+a.quota+')'); },
      hackeo(){ for(let i=0;i<3;i++){ const [x,z]=at(i,3); a.console(x,z); a.guard(x,z,3); } g.ui.msg('MISIÓN: HACKEA 3 CONSOLAS'); },
      captura(){ const [x,z]=at(0,1,24,34), e=spawnEnemy(g,mobType(a.region,'brute',a.sz),x,z,a.lvl+2,'tgt'); a.mk(e,3.5,1.5); a.tgt=e; a.guard(x,z,4); a.tb=a.beacon(x,z,0xff5a5a); g.ui.msg('MISIÓN: CAPTURA AL OBJETIVO MARCADO'); },
-     rescate(){ const [x,z]=at(0,1,22,34), grp=a.beacon(x,z,0x7fffa0,14); a.guard(x,z,5); const p={x,z,label:'Liberar al rehén',mesh:grp,fn:()=>{ p.done=true; grp.visible=false; a.resc=0; a.wave(8,{lite:1}); g.ui.msg('¡ALARMA! RESISTE 25 s'); g.sfx?.play('boss'); }}; a.points.push(p); g.ui.msg('MISIÓN: RESCATA AL REHÉN'); },
+     rescate(){ const [x,z]=at(0,1,22,34), grp=a.beacon(x,z,0x7fffa0,14); a.guard(x,z,3); const p={x,z,label:'Liberar al rehén',mesh:grp,fn:()=>{ p.done=true; grp.visible=false; a.resc=0; a.wave(4,{lite:1}); g.ui.msg('¡ALARMA! RESISTE 20 s'); g.sfx?.play('boss'); }}; a.points.push(p); g.ui.msg('MISIÓN: RESCATA AL REHÉN'); },
      sabotaje(){ a.cores=[]; for(let i=0;i<3;i++){ const [x,z]=at(i,3); const m=new g.THREE.Mesh(new g.THREE.OctahedronGeometry(1.1),new g.THREE.MeshBasicMaterial({color:0xff9a3c})); m.position.set(x,H(x,z)+1.6,z); g.world.root.add(m); a.cores.push({x,z,m,p:0,done:false}); a.guard(x,z,3); } g.ui.msg('MISIÓN: SABOTEA 3 REACTORES (permanece cerca)'); },
      defensa(){ const hp=1300*(1+.35*a.tier); a.crystal={x:0,z:0,r:2.2,hp,max:hp}; const m=new g.THREE.Mesh(new g.THREE.OctahedronGeometry(1.6),new g.THREE.MeshBasicMaterial({color:0x7fe8ff})); m.scale.y=1.8; m.position.set(0,2.4,0); g.world.root.add(m); a.cm=m; g.world.colliders.push({x:0,z:0,r:2}); a.dT=0; g.ui.msg('MISIÓN: PROTEGE EL CRISTAL 75 s'); } };
    O[a.obj](); a.wave(8,{lite:1}); },
@@ -76,11 +76,11 @@ T.mision={ init(a){ a.obj=pick(OBJ); a.ph='obj'; a.t=0; a.hs=1; a.cap=14+4*a.tie
    if(a.ph!=='obj')return;
    if(a.obj==='exterminio'&&a.kills>=a.quota)a.objDone();
    else if(a.obj==='captura'){ if(a.tb)a.tb.position.set(a.tgt.pos.x,a.tgt.pos.y,a.tgt.pos.z); if(a.tgt.dead){ a.tb.visible=false; a.objDone(); } }
-   else if(a.obj==='rescate'&&a.resc!==undefined){ a.resc+=dt; if(a.resc>=25)a.objDone(); }
+   else if(a.obj==='rescate'&&a.resc!==undefined){ a.resc+=dt; if(a.resc>=20)a.objDone(); }
    else if(a.obj==='sabotaje'){ let n=0; for(const c of a.cores){ if(!c.done){ if(Math.hypot(P.x-c.x,P.z-c.z)<3.4)c.p+=dt; else c.p=Math.max(0,c.p-dt*.5); c.m.rotation.y+=dt*2; c.m.scale.setScalar(1-.4*c.p/6); if(c.p>=6){ c.done=true; c.m.material.color.set(0x40ff70); g.fx.burst({x:c.x,y:2,z:c.z},0xff9a3c,30,6,4,.7); g.ui.msg('REACTOR SABOTEADO'); } } if(c.done)n++; } a.sab=n; if(n>=3)a.objDone(); }
    else if(a.obj==='defensa'){ a.cm.rotation.y+=dt; a.dT+=dt; if(a.crystal.hp<=0)a.fail('El Cristal Ancestral ha caído'); else if(a.dT>=75)a.objDone(); } },
  hud:a=>{ const g=a.g, P=g.player.pos, d=(x,z)=>Math.round(Math.hypot(x-P.x,z-P.z)); if(a.ph==='ext')return `EXTRACCIÓN · ve al punto marcado (${d(a.ex.x,a.ex.z)} m) · enemigos ${a.alive()}`;
-   return {exterminio:()=>`Horda · bajas ${a.kills}/${a.quota}`,hackeo:()=>`Hackeo · consolas ${a.hacked}/3`,captura:()=>`Captura · objetivo a ${d(a.tgt.pos.x,a.tgt.pos.z)} m`,rescate:()=>a.resc===undefined?'Rescate · llega al rehén':`Rescate · resiste ${Math.max(0,Math.ceil(25-a.resc))} s`,sabotaje:()=>`Sabotaje · reactores ${a.sab||0}/3 · carga ${a.cores.filter(c=>!c.done).map(c=>Math.round(c.p/6*100)+'%').join(' ')}`,defensa:()=>`Defensa · Cristal ${Math.max(0,Math.round(a.crystal.hp/a.crystal.max*100))}% · ${Math.max(0,Math.ceil(75-a.dT))} s`}[a.obj]()+` · enemigos ${a.alive()}`; } };
+   return {exterminio:()=>`Horda · bajas ${a.kills}/${a.quota}`,hackeo:()=>`Hackeo · consolas ${a.hacked}/3`,captura:()=>`Captura · objetivo a ${d(a.tgt.pos.x,a.tgt.pos.z)} m`,rescate:()=>a.resc===undefined?'Rescate · llega al rehén':`Rescate · resiste ${Math.max(0,Math.ceil(20-a.resc))} s`,sabotaje:()=>`Sabotaje · reactores ${a.sab||0}/3 · carga ${a.cores.filter(c=>!c.done).map(c=>Math.round(c.p/6*100)+'%').join(' ')}`,defensa:()=>`Defensa · Cristal ${Math.max(0,Math.round(a.crystal.hp/a.crystal.max*100))}% · ${Math.max(0,Math.ceil(75-a.dT))} s`}[a.obj]()+` · enemigos ${a.alive()}`; } };
 T.elite=T.mazmorra;
 export class Activity {
   constructor(g,type,region){ this.g=g; this.type=type; this.region=region; this.R=REGIONS_DEF[region]; this.sz=g.sz||0; this.tier=g.player.save.diff||0; this.pend=newPend(); this.round=0; this.rt=0; this.kills=0; this.sp=0; this.points=[]; this.state='run'; this.alarm=false; this.mult=1; this.elite=type==='elite'; this.nodeCd=90;

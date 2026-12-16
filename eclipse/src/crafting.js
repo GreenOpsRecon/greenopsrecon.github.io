@@ -1,5 +1,5 @@
-import {generateItem, RARITY} from './items.js?v=36';
-import {CLASSES} from './classes.js?v=36';
+import {generateItem, RARITY} from './items.js?v=37';
+import {CLASSES} from './classes.js?v=37';
 // Planos, materiales y fabricación (datos puros + lógica sobre P.save). Persistente vía P.persist().
 export const REGIONS=['Reino de las Llanuras','Bosque de los Ancestros','Desierto de las Cenizas','Tierras Heladas','Reino de las Sombras','Ciudadela Celestial','Territorio del Vacío'];
 export const MATS={
