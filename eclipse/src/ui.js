@@ -1,15 +1,16 @@
-import {xpFor, MAX_LVL} from './data.js?v=33';
-import {InvUI} from './invui.js?v=33';
-import {CraftUI} from './craftui.js?v=33';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS, WEAPONS} from './classes.js?v=33';
-import {ELEMENTS} from './data.js?v=33';
+import {xpFor, MAX_LVL} from './data.js?v=34';
+import {InvUI} from './invui.js?v=34';
+import {CraftUI} from './craftui.js?v=34';
+import {ModUI} from './modui.js?v=34';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=34';
+import {ELEMENTS} from './data.js?v=34';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
   constructor(g){ this.g=g; this.floats=[]; this.slots=[]; this.v=new (g.THREE.Vector3)(); this.bossE=null;
     this.refreshCards();
     $('cards').onclick=e=>{ const d=e.target.closest('.card'); if(d)g.selectClass(d.dataset.id); };
-    this.inv=new InvUI(g); this.craft=new CraftUI(g); $('invBtn').onclick=()=>g.toggleInv(); $('mapBtn').onclick=()=>g.toggleMap(); $('cfgBtn').onclick=()=>g.toggleCfg(); $('menuBtn').onclick=()=>document.body.classList.toggle('mopen'); document.querySelectorAll('#hud .btn.sm').forEach(b=>{ if(b.id!=='menuBtn')b.addEventListener('click',()=>document.body.classList.remove('mopen')); }); $('cfg').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b)return; const k=b.dataset.c,v=b.dataset.v,C=g.cfg; if(k==='close')return g.toggleCfg(false); if(k==='mute')C.mute=!C.mute; else if(k==='shadows')C.shadows=!C.shadows; else if(k==='anime')C.anime=!C.anime; else C[k]=+v; g.applyCfg(); g.sfx.play('ui'); this.cfgRender(); };
+    this.inv=new InvUI(g); this.mods=new ModUI(g); $('modsBtn').onclick=()=>g.toggleMods(); this.craft=new CraftUI(g); $('invBtn').onclick=()=>g.toggleInv(); $('mapBtn').onclick=()=>g.toggleMap(); $('cfgBtn').onclick=()=>g.toggleCfg(); $('menuBtn').onclick=()=>document.body.classList.toggle('mopen'); document.querySelectorAll('#hud .btn.sm').forEach(b=>{ if(b.id!=='menuBtn')b.addEventListener('click',()=>document.body.classList.remove('mopen')); }); $('cfg').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b)return; const k=b.dataset.c,v=b.dataset.v,C=g.cfg; if(k==='close')return g.toggleCfg(false); if(k==='mute')C.mute=!C.mute; else if(k==='shadows')C.shadows=!C.shadows; else if(k==='anime')C.anime=!C.anime; else C[k]=+v; g.applyCfg(); g.sfx.play('ui'); this.cfgRender(); };
     $('treeBtn').onclick=()=>g.toggleTree(); $('classBtn').onclick=()=>g.showClassSelect(); $('trClose').onclick=()=>g.toggleTree(false);
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
@@ -39,7 +40,7 @@ export class UI {
   death(on){ $('death').style.display=on?'flex':'none'; }
   victory(t){ $('vtext').innerHTML=t; $('victory').style.display='flex'; }
   update(dt){ const g=this.g,P=g.player,cam=g.camera,C=P.cls;
-    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const W=WEAPONS[P.wi||0]; $('wpn').innerHTML=WEAPONS.map((w,i)=>`<span style="opacity:${i===(P.wi||0)?1:.4}">${w.icon}</span>`).join(' ')+' '+W.name+(W.kind==='gun'?(P.reload>0?' · RECARGANDO…':' · '+P.ammo[P.wi||0]+'/'+W.mag):''); }
+    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const L=P.wlist(), W=L[P.wi||0]; $('wpn').innerHTML=L.map((w,i)=>`<span style="opacity:${i===(P.wi||0)?1:.4}">${w.icon}</span>`).join(' ')+' '+W.name+(W.kind==='gun'?(P.reload>0?' · RECARGANDO…':' · '+P.ammo[P.wi||0]+'/'+P.magOf(P.wi||0)):''); }
     $('hp').style.width=Math.max(0,P.hp/P.stats.maxHp*100)+'%'; $('hpt').textContent=Math.ceil(P.hp)+' / '+P.stats.maxHp;
     $('en').style.width=P.en/P.stats.maxEn*100+'%'; $('ent').textContent=Math.floor(P.en);
     $('lvl').textContent=P.level; $('xp').style.width=(P.level>=MAX_LVL?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';

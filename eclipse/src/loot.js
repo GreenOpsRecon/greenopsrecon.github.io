@@ -1,6 +1,7 @@
+import {rollMod} from './mods.js?v=34';
 import * as THREE from '../vendor/three.module.min.js';
-import {H} from './world.js?v=33';
-import {generateItem, RARITY, SLOTS} from './items.js?v=33';
+import {H} from './world.js?v=34';
+import {generateItem, RARITY, SLOTS} from './items.js?v=34';
 // Botín en el suelo: haz de luz por rareza, recogida automática, tablas de drop.
 const boxG=new THREE.OctahedronGeometry(.32), beamG=new THREE.CylinderGeometry(.07,.07,7,8,1,true).translate(0,3.5,0);
 export class Loot {
@@ -14,7 +15,8 @@ export class Loot {
     if(e.boss){ items.push(generateItem({...base,min:3,bonus:1.5}),generateItem({...base,min:2,bonus:1}),generateItem({...base,min:2,bonus:1}));
       if(r()<.5)items.push(generateItem({...base,slot:'weapon',cls:P.cls.base||P.cid,rarity:r()<.08?5:4})); }
     else { const k=e.def_.kind, ch={grunt:.1,archer:.1,brute:.45}[k]??.1; if(r()<ch*(1+P.mods.luck+(g.dm?.loot||0)))items.push(generateItem({...base,bonus:k==='brute'?.8:0})); }
-    for(const it of items)this.drop(e.pos,it); }
+    for(const it of items)this.drop(e.pos,it);
+    if(e.boss){ for(let i=0;i<2;i++)P.addMod(rollMod(true)); } else if(r()<.07*(1+P.mods.luck+(g.dm?.loot||0)))P.addMod(rollMod(false)); }
   update(dt){ const g=this.g,P=g.player; for(let i=this.list.length-1;i>=0;i--){ const L=this.list[i]; L.t+=dt; L.life-=dt; L.m.rotation.y+=dt*2.5; L.m.position.y=.7+Math.sin(L.t*3)*.12;
       const d=Math.hypot(P.pos.x-L.grp.position.x,P.pos.z-L.grp.position.z);
       if(!P.dead&&d<2.4){ const R=RARITY[L.it.rarity], res=P.addItem(L.it); g.ui.float(P.pos,(res==='full'?'Inventario lleno · desmontado: ':'')+L.it.name,'loot',2.6,false,R.color);

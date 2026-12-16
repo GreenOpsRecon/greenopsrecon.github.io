@@ -1,8 +1,8 @@
-import {ELEMENTS} from './data.js?v=33';
-import {collide} from './world.js?v=33';
-import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=33';
+import {ELEMENTS} from './data.js?v=34';
+import {collide} from './world.js?v=34';
+import {dealToEnemy, enemiesIn, nearestEnemy} from './combat.js?v=34';
 // Primitivas de efectos. Una habilidad = lista de {t:<primitiva>, d:<retraso s>, ...}. ctx={g,P,idx,d,el,boost}
-const mlt=(c,f)=>(f.mult||1)*(1+(c.P.mods['s'+c.idx]||0))*(c.idx==='u'?1+c.P.mods.ultDmg:1)*c.boost;
+const mlt=(c,f)=>(f.mult||1)*(1+(c.P.mods['s'+c.idx]||0))*(1+c.P.mods.abDmg)*(c.idx==='u'?1+c.P.mods.ultDmg:1)*c.boost;
 const col=(c,f)=>ELEMENTS[f.el||c.el].color;
 const spec=(c,f,e,extra={})=>{ const dx=e.pos.x-c.P.pos.x,dz=e.pos.z-c.P.pos.z,l=Math.hypot(dx,dz)||1; return {mult:mlt(c,f),element:f.el||c.el,crit:f.crit,bleed:f.bleed,stun:f.stun,kb:f.kb?{x:dx/l,z:dz/l,f:f.kb}:null,...extra}; };
 function point(c,f){ const {g,P,d}=c; if(f.at==='self'||!f.at) return {x:P.pos.x,z:P.pos.z}; const t=nearestEnemy(g,P.pos,18,d,.9); if(t)return {x:t.pos.x,z:t.pos.z}; const k=f.dist||8; return {x:P.pos.x+d.x*k,z:P.pos.z+d.z*k}; }

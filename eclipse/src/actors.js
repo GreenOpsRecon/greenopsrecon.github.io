@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {RARITY} from './items.js?v=33';
+import {RARITY} from './items.js?v=34';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
 export const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
