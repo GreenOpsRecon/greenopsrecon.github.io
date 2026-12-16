@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {RARITY} from './items.js?v=41';
+import {RARITY} from './items.js?v=42';
 // Modelos PLACEHOLDER procedurales (cel-shading + contorno). Sustituir por glTF más adelante: mantener la interfaz {root, rig, mats}.
 export const gm=new THREE.DataTexture(new Uint8Array([60,150,255]),3,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const outM=new THREE.MeshBasicMaterial({color:0x120c1c,side:THREE.BackSide});
@@ -80,8 +80,8 @@ function revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp}){
 // pose procedural: a={walk,phase,atk:{t,dur,hitAt,kind,side}|null,stun,dead}
 const ease=x=>x*x*(3-2*x);
 export function pose(a,dt){
-  const r=a.rig; a.phase+=dt*(4+a.walk*6)*Math.min(1,a.walk*2+.0); const sw=Math.sin(a.phase)*a.walk*.9;
-  r.legL.rotation.x=sw; r.legR.rotation.x=-sw; let aL=-sw*.8,aR=sw*.8,tw=0,lean=a.walk*.12,bob=Math.abs(Math.sin(a.phase))*.05*a.walk,aRz=0;
+  const r=a.rig; a.phase+=dt*(4+a.walk*6)*(a.gait||1)*Math.min(1,a.walk*2+.0); const sw=Math.sin(a.phase)*a.walk*.9;
+  r.legL.rotation.x=sw; r.legR.rotation.x=-sw; let aL=-sw*.8,aR=sw*.8,tw=0,lean=a.walk*(.12+(a.leanX||0)),bob=Math.abs(Math.sin(a.phase))*.05*a.walk,aRz=0;
   if(a.atk){ const k=a.atk, p=Math.min(1,k.t/k.dur), h=k.hitAt, s=k.side||1;
     const w=p<h?ease(p/h):1-ease((p-h)/(1-h))*.0, st=p<h?0:ease(Math.min(1,(p-h)/Math.max(.05,(1-h)*.45)));
     const rec=p<h?0:ease(Math.max(0,(p-h-(1-h)*.45)/((1-h)*.55)));
