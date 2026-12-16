@@ -1,6 +1,6 @@
 // Fábrica de materiales anime (cel-shading de 4 tonos, rim light y especular escalonado) con caché: un material por tipo, compartido por todas las mallas.
 import * as THREE from '../../vendor/three.module.min.js';
-import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=39';
+import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=40';
 
 const C={};
 const rimU={rimC:{value:new THREE.Color(0xffe0b0)},rimK:{value:.5}};
