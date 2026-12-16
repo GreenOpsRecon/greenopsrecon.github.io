@@ -1,6 +1,6 @@
 // Texturas procedurales limpias (Canvas/DataTexture): colores planos, juntas geométricas y vetas estilizadas. Sin ruido fotográfico: se leen nítidas desde la vista cenital.
 import * as THREE from '../../vendor/three.module.min.js';
-import {rng} from '../data.js?v=28';
+import {rng} from '../data.js?v=29';
 
 const cache={};
 const once=(k,f)=>cache[k]||(cache[k]=f());
