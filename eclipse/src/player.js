@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=31';
-import {CLASSES} from './classes.js?v=31';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=31';
-import {glbReady, buildNecro} from './glbmodel.js?v=31';
-import {collide, H} from './world.js?v=31';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=31';
-import {castDef} from './skills.js?v=31';
-import {initCrafting, mat} from './crafting.js?v=31';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=31';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=32';
+import {CLASSES} from './classes.js?v=32';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=32';
+import {glbReady, buildNecro} from './glbmodel.js?v=32';
+import {collide, H} from './world.js?v=32';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=32';
+import {castDef} from './skills.js?v=32';
+import {initCrafting, mat} from './crafting.js?v=32';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=32';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -16,7 +16,7 @@ export class Player {
     const bm=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshBasicMaterial({color:0xc07bff,transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending})); bm.position.y=1.1; bm.visible=false; this.wrap.add(bm); this.bubble=bm;
     let sv=null; if(!g.TEST){ try{ sv=JSON.parse(localStorage.getItem(KEY)); }catch(e){} } this.save=sv||{last:null,cls:{}}; this.save.items=this.save.items||[]; this.save.ess=this.save.ess||0; this.save.nid=this.save.nid||1; initCrafting(this.save); this.legends=[]; this.sets={};
     this.ult=0; this.buffs={}; this.mods=new Proxy({}, {get:(t,k)=>t[k]||0});
-    this.setClass(CLASSES[this.save.last]?this.save.last:'warrior');
+    this.setClass('necromancer');   /* personaje único (sin clases, estilo Warframe) */
   }
   get level(){return this.prog.level} get xp(){return this.prog.xp}
   persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }

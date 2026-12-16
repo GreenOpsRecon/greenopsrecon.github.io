@@ -44,7 +44,7 @@
 .card{border:2px solid var(--gold2);border-radius:8px;padding:10px;background:linear-gradient(#2a1c4a,#120a24);cursor:pointer;text-align:center;transition:.15s;pointer-events:auto}
 .card:hover,.card.sel{border-color:var(--c);box-shadow:0 0 16px var(--c);transform:translateY(-3px)}.card .ci{font-size:34px}.card b{display:block;color:var(--c);letter-spacing:2px;margin:2px 0}.card small{display:block;font-size:11px;color:#cfc6e8;line-height:1.3}
 .btn.sm{font-size:13px;padding:5px 12px;margin:0 0 0 6px;letter-spacing:1px}#treeBtn{position:absolute;right:18px;top:78px;pointer-events:auto}#treeBtn.hint{border-color:#ffe45a;box-shadow:0 0 12px #ffe45a}
-#classBtn{position:absolute;right:18px;top:118px;pointer-events:auto}body.touch #classBtn{top:48px;right:8px}
+#classBtn,#trClass{display:none!important}#classBtn{position:absolute;right:18px;top:118px;pointer-events:auto}body.touch #classBtn{top:48px;right:8px}
 #invBtn{position:absolute;right:18px;top:158px;pointer-events:auto}body.touch #invBtn{top:88px;right:8px}
 #inv{background:rgba(5,2,16,.92);z-index:6;padding:12px}.invg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}@media(max-width:760px){.invg{grid-template-columns:1fr}}
 #eqGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.eqc,.bi{border:2px solid #3a2f5a;border-radius:6px;background:#1a1236;text-align:center;cursor:pointer;padding:4px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center}.eqc span,.bi span{font-size:22px}.eqc small,.bi small{font-size:10px;color:#ccc;line-height:1.1}
@@ -98,7 +98,7 @@ body.touch.mopen #treeBtn{top:48px}body.touch.mopen #classBtn{top:88px}body.touc
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
  <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="prompt"></div><div id="tAct" class="tb">✋</div><div id="tJmp">⤒</div><div id="tCam">👁</div><div id="tExt">🛰</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
-<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">ELIGE TU CLASE</h2><small style="color:#8a80a8">Fase 7 · v31</small>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">LISTO PARA DESPLEGAR</h2><small style="color:#8a80a8">Fase 7 · v32</small>
  <div id="cards"></div>
  <p style="font-size:13px"><span class=pc><kbd>WASD</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic</kbd>/<kbd>J</kbd> ataque (mantener = cargado) · <kbd>Espacio</kbd> esquivar · <kbd>1-4</kbd> habilidades · <kbd>Q</kbd> definitiva · <kbd>T</kbd> árbol de habilidades</span><span class=tc style=display:none>Joystick izq. mover · arrastra a la derecha para la cámara · ⚔ ataca (mantén = cargado) · botones de habilidad · ⚙ árbol de habilidades</span></p>
  <p style="font-size:13px;color:#9a90b8">Fuego derrite hielo · Impacto quiebra hielo · Rayo sobre quemadura = Sobrecarga · Rayo sobre hielo = Electrocutar · Arcano sobre maldición = Vacío</p></div>
@@ -109,4 +109,4 @@ body.touch.mopen #treeBtn{top:48px}body.touch.mopen #classBtn{top:88px}body.touc
 <div id="victory" class="ov"><h1>VICTORIA</h1><p id="vtext"></p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button><button class="btn" onclick="this.parentNode.style.display='none';__E.toggleMap(true)">ABRIR MAPA</button></div>
 <div id="world" class="ov"></div><div id="cfg" class="ov"></div><div id="actui" class="ov"><h1 id="auT"></h1><div id="auB"></div><div id="auBtn"></div></div>
 <script>if(matchMedia('(pointer:coarse)').matches){document.querySelectorAll('.pc').forEach(e=>e.style.display='none');document.querySelectorAll('.tc').forEach(e=>e.style.display='inline')}</script>
-<script type="module" src="src/main.js?v=31"></script></body></html>
+<script type="module" src="src/main.js?v=32"></script></body></html>

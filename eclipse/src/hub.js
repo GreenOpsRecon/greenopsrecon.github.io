@@ -1,10 +1,10 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=31';
-import {setField} from './world.js?v=31';
-import {toonRamp} from './textures/proceduralTextures.js?v=31';
-import {rng} from './data.js?v=31';
+import {readGlb} from './glbread.js?v=32';
+import {setField} from './world.js?v=32';
+import {toonRamp} from './textures/proceduralTextures.js?v=32';
+import {rng} from './data.js?v=32';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RISE=1.6, TOPH=4.4, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
@@ -17,7 +17,7 @@ const PROPS=[{id:'central',k:2,rot:0,at:[7,0]},{id:'cabina',k:3.2,rot:0,at:[18.8
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=31',import.meta.url);
+const url=f=>new URL('../assets/ship/'+f+'?v=32',import.meta.url);
 const fetchBuf=(f,id)=>fetch(url(f)).then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); });
 async function readGeo(id,a){ const {acc,pr,T,S,image}=readGlb(a||await fetchBuf(id+'.glb',id));
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
