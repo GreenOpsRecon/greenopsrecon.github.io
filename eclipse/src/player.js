@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=18';
-import {CLASSES} from './classes.js?v=18';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=18';
-import {glbReady, buildNecro} from './glbmodel.js?v=18';
-import {collide, H} from './world.js?v=18';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=18';
-import {castDef} from './skills.js?v=18';
-import {initCrafting, mat} from './crafting.js?v=18';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=18';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=19';
+import {CLASSES} from './classes.js?v=19';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=19';
+import {glbReady, buildNecro} from './glbmodel.js?v=19';
+import {collide, H} from './world.js?v=19';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=19';
+import {castDef} from './skills.js?v=19';
+import {initCrafting, mat} from './crafting.js?v=19';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=19';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -46,7 +46,7 @@ export class Player {
     if(n.excl&&this.prog.nodes[n.excl])return 'Excluyente'; return ''; }
   buy(id){ const n=this.cls.tree.find(x=>x.id===id); if(!n||this.can(n))return false; this.prog.nodes[id]=(this.prog.nodes[id]||0)+1; this.recalc(); this.persist(); return true; }
   respec(){ this.prog.nodes={}; this.recalc(); this.persist(); }
-  reset(){ this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=0; this.pos.set(this.pos.x||0,0,this.pos.z||3); this.pos.y=H(this.pos.x,this.pos.z); this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.rateT=0; this.fm=null; this.buffs={}; this.wrap.rotation.set(0,0,0); this.anim.atk=null; }
+  reset(){ this.jy=0; this.vy=0; this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=0; this.pos.set(this.pos.x||0,0,this.pos.z||3); this.pos.y=H(this.pos.x,this.pos.z); this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.rateT=0; this.fm=null; this.buffs={}; this.wrap.rotation.set(0,0,0); this.anim.atk=null; }
   aim(){ const g=this.g, f=g.input.fwd; const t=nearestEnemy(g,this.pos,14,f,1.0); let d=f; if(t){ const dx=t.pos.x-this.pos.x,dz=t.pos.z-this.pos.z,l=Math.hypot(dx,dz)||1; d={x:dx/l,z:dz/l}; } this.facing=Math.atan2(d.x,d.z); return d; }
   dir(){ return {x:Math.sin(this.facing),z:Math.cos(this.facing)}; }
   cast(kind,t){ this.state='cast'; this.stateT=0; this.stateDur=t; this.anim.atk={t:0,dur:t,hitAt:.3,kind,side:1}; }
@@ -99,6 +99,9 @@ export class Player {
     else { let tx=0,tz=0; const sp=P.stats.speed*(1+(P.buffs.speed?P.buffs.speed.m:0)); if(mv&&P.stag<=0){ tx=mv.x*sp*speedMul; tz=mv.z*sp*speedMul; }
       const a=Math.min(1,dt*(mv?14:10)); P.vel.x+=(tx-P.vel.x)*a; P.vel.z+=(tz-P.vel.z)*a; }
     P.pos.x+=P.vel.x*dt; P.pos.z+=P.vel.z*dt; collide(g.world,P.pos,P.rad);
+    // salto (F / botón táctil): se suma al suelo; el suelo manda al aterrizar
+    if(I.hit('KeyF')&&!(P.jy>0)&&P.stag<=0&&P.state!=='dodge'&&P.state!=='cast'&&!P.dead){ P.vy=12; P.jy=.001; g.sfx?.play('dodge'); }
+    if(P.jy>0){ P.vy-=36*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; g.fx.ring(P.pos,0xcfe4ff,1.4,.25); } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     const cur=P.wrap.rotation.y; P.wrap.rotation.y=cur+angDiff(cur,P.facing)*Math.min(1,dt*16);

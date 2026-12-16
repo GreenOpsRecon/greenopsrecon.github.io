@@ -1,10 +1,10 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=18';
-import {spawnEnemy} from './enemies.js?v=18';
-import {addMat, discover, BP, MATS} from './crafting.js?v=18';
-import {generateItem} from './items.js?v=18';
-import {H} from './world.js?v=18';
-import {ZONES} from './zones.js?v=18';
-import {ENEMIES} from './data.js?v=18';
+import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=19';
+import {spawnEnemy} from './enemies.js?v=19';
+import {addMat, discover, BP, MATS} from './crafting.js?v=19';
+import {generateItem} from './items.js?v=19';
+import {H} from './world.js?v=19';
+import {ZONES} from './zones.js?v=19';
+import {ENEMIES} from './data.js?v=19';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
@@ -43,7 +43,7 @@ const T={
  ascension:{ init(a){ const g=a.g, P=g.player, L=g.ladder(), hi=L<4?ZONES[L].lvl[1]:REGIONS_DEF[L-3].lvl[1]; a.L=L; a.lvl=cl(Math.max(P.level,hi)+1,1,30);
       ENEMIES.doppel={...ENEMIES.boss,name:'Tu reflejo maligno',hp:1900+170*L,dmg:30,def:20+4*L,speed:5.3,windup:.7,recover:.75,scale:1.12,region:0,zone:0,zkey:'doppel',doppel:1,horns:false,color:0x1a0a22,accent:0xff2a55,resist:{},kit:[['cleave','charge','barrage'],['ring','slam'],['meteors','charge','cleave']]}; delete ENEMIES.doppel.minion;
       const b=spawnEnemy(g,'doppel',0,-12,a.lvl,'boss',{model:P.evilModel()}); b.facing=0; b.maxHp=b.hp=b.maxHp*(1+.04*L); g.boss=b; a.boss=b; g.ui.msg('ASCENSIÓN '+(L+1)); },
-    upd(a){ if(a.boss.dead&&a.state==='run'){ a.state='end'; const g=a.g, sv=g.player.save; sv.asc=Math.max(sv.asc||0,a.L+1); g.player.persist(); addPend(a.pend,rewardFor(g,a.region,3,1.4+.15*a.L)); addPend(a.pend,rewardFor(g,a.region,4,1.4+.15*a.L)); g.quest?.emit('asc',a.L); g.ui.msg('ASCENSIÓN SUPERADA'); g.later(2.6,()=>a.finish(true,'Has vencido a tu reflejo. <b>Siguiente zona desbloqueada</b>: usa el portal violeta.')); } }, hud:a=>'Ascensión · vence a tu reflejo maligno' },
+    upd(a){ if(a.boss.dead&&a.state==='run'){ a.state='end'; const g=a.g, sv=g.player.save; sv.asc=Math.max(sv.asc||0,a.L+1); g.player.persist(); addPend(a.pend,rewardFor(g,a.region,3,1.4+.15*a.L)); addPend(a.pend,rewardFor(g,a.region,4,1.4+.15*a.L)); g.quest?.emit('asc',a.L); g.ui.msg('ASCENSIÓN SUPERADA'); g.later(2.6,()=>a.finish(true,'Has vencido a tu reflejo. <b>Siguiente zona desbloqueada</b>: el puente junto al portal violeta.')); } }, hud:a=>'Ascensión · vence a tu reflejo maligno' },
  survival:{ init(a){ a.dur=60; a.startRound(); }, upd(a,dt){ a.rt+=dt; a.sp-=dt; if(a.sp<=0&&a.alive()<6+2*a.round){ a.wave(1+(a.round>2?1:0)); a.sp=Math.max(1.4,4.5-a.round*.45)*(a.mod?.spawn||1); } if(a.rt>=a.dur)a.endRound(); }, hud:a=>`Ronda ${a.round} · ${Math.ceil(a.dur-a.rt)} s · bajas ${a.kills}` },
  portal:{ init(a){ const un=REGIONS_DEF.filter(r=>r.id!==a.region&&a.g.unlocked(r.id)); a.mobR=un.length?pick(un).id:a.region; const M=[{n:'Fortalecidos',hp:1.5},{n:'Golpes brutales',dmg:1.4},{n:'Horda',spawn:.55},{n:'Élite',elite:1}], m=[]; while(m.length<2){ const x=pick(M); if(!m.includes(x))m.push(x); } a.mod=Object.assign({},...m); a.modN=m.map(x=>x.n).join(' + '); a.mult=1.5;
       a.g.dm={...a.g.dm,hp:a.g.dm.hp*(a.mod.hp||1),dmg:a.g.dm.dmg*(a.mod.dmg||1)}; a.g.ui.msg('PORTAL: '+REGIONS_DEF[a.mobR].name.toUpperCase()); a.dur=60; a.startRound(); }, upd(a,dt){ T.survival.upd(a,dt); }, hud:a=>`Portal (${a.modN}) · Ronda ${a.round} · ${Math.ceil(a.dur-a.rt)} s` },

@@ -1,24 +1,24 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=18';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=18';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=18';
-import {ZONES, zoneMob, loadZone, zoneCache} from './zones.js?v=18';
-import {Quests} from './quests.js?v=18';
-import {WorldUI} from './worldui.js?v=18';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=18';
-import {Input, setupTouch} from './input.js?v=18';
-import {buildWorld, H, PAL0} from './world.js?v=18';
-import {FX} from './fx.js?v=18';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=18';
-import {Player} from './player.js?v=18';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=18';
-import {UI} from './ui.js?v=18';
-import {Allies} from './allies.js?v=18';
-import {Loot} from './loot.js?v=18';
-import {Station, FORGE} from './station.js?v=18';
-import {rollDrops} from './crafting.js?v=18';
-import {loadNecro} from './glbmodel.js?v=18';
-import {Post} from './post.js?v=18';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=19';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=19';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=19';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=19';
+import {Quests} from './quests.js?v=19';
+import {WorldUI} from './worldui.js?v=19';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=19';
+import {Input, setupTouch} from './input.js?v=19';
+import {buildWorld, H, PAL0} from './world.js?v=19';
+import {FX} from './fx.js?v=19';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=19';
+import {Player} from './player.js?v=19';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=19';
+import {UI} from './ui.js?v=19';
+import {Allies} from './allies.js?v=19';
+import {Loot} from './loot.js?v=19';
+import {Station, FORGE} from './station.js?v=19';
+import {rollDrops} from './crafting.js?v=19';
+import {loadNecro} from './glbmodel.js?v=19';
+import {Post} from './post.js?v=19';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -41,25 +41,31 @@ let camps=[];
 function fillCamp(c){ const zn=g.region===0?ZONES[g.sz]:null, mobs=zn?c.mob.map(k=>zoneMob(g.sz,k)):campMobs(g.region,c), lv=zn?Math.min(zn.lvl[1],zn.lvl[0]+c.lvl-1):campLevel(g.region,c); c.list=mobs.map((t,k)=>{ const a=k/mobs.length*6.28+Math.random(), r=2.5+Math.random()*3; let x=c.x+Math.cos(a)*r, z=c.z+Math.sin(a)*r; if(g.world.field)[x,z]=g.world.field.nearest(x,z); return spawnEnemy(g,t,x,z,lv,'c'+c.id); }); c.respawnAt=0; }
 function spawnRegion(){ camps=CAMPS.map((c,i)=>({...c,id:i,list:[],respawnAt:0})); camps.forEach(fillCamp); const R=REGIONS_DEF[g.region]; const zn=g.region===0?ZONES[g.sz]:null, boss=spawnEnemy(g,zn?zn.boss:bossType(g.region),ARENA.x,ARENA.z-4,zn?zn.lvl[1]+1:R.lvl[1],'boss'); boss.facing=0; g.boss=boss; }
 // viaje: libera mundo/estación/enemigos y construye la región (open) o una arena plana (instance)
-g.loadWorld=(r,mode='open',sz=g.sz)=>{ for(const e of g.enemies){ scene.remove(e.root); e.root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); } g.enemies.length=0;
+const clearEnemies=()=>{ for(const e of g.enemies){ scene.remove(e.root); e.root.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.dispose()); }); } g.enemies.length=0; };
+g.loadWorld=(r,mode='open',sz=g.sz)=>{ clearEnemies();
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
-  /* sin zona cargada (p.ej. sin red) → región procedural */ let Z=r===0&&mode==='open'?zoneCache():null; if(Z&&Z.i!==sz)Z=null; if(r===0&&mode==='open')g.sz=sz; const zp=Z?{...REGIONS_DEF[0].pal,sky:ZONES[sz].pal.sky,fog:ZONES[sz].pal.fog,accent:ZONES[sz].pal.accent}:REGIONS_DEF[r].pal;
-  g.world=buildWorld(scene,zp,mode,Z); const inst=mode==='instance'; Object.assign(FORGE,Z?Z.layout.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:Z?{x:Z.layout.spawn.x,z:Z.layout.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
+  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=r===0&&mode==='open'?zoneCache():null; if(Z){ g.sz=Math.min(sz,3); Z.open=k=>asc()>k; } const zp=Z?{...REGIONS_DEF[0].pal,sky:ZONES[0].pal.sky,fog:ZONES[0].pal.fog,accent:ZONES[0].pal.accent}:REGIONS_DEF[r].pal;
+  g.world=buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst)spawnRegion();
   const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint(); };
+// cruzar un puente cambia de isla: se liberan los enemigos de la anterior y se pueblan campamentos/jefe/estación de la nueva
+g.setIsland=k=>{ const Z=zoneCache(); if(!Z||g.mode!=='open'||g.region!==0||k===g.sz)return; const L=Z.isl[k].layout; clearEnemies(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.ambush=null; g.sz=k; g.bossDead=false; g.boss=null; g.ui.bossE=null; document.getElementById('boss').style.display='none';
+  applyLayout(L); Object.assign(ARENA,L.arena); Object.assign(FORGE,L.forge); g.spawn={x:L.spawn.x,z:L.spawn.z}; g.world.layout=L; g.station.dispose(); g.station=new Station(g,0,{layout:L}); spawnRegion(); g.ui.msg(ZONES[k].name.toUpperCase()); const sv=g.player.save; sv.zone=k; g.player.persist(); };
 const loadEl=document.createElement('div'); loadEl.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0618;color:#e8d8ff;font:600 22px Georgia,serif;letter-spacing:.2em;z-index:99'; document.body.appendChild(loadEl);
-g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadZone(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
-  if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.(); g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); };
+g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadArchi(); await ensureIsland(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
+  if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.();
+  if(r===0&&g.region===0&&g.mode==='open'&&g.world.field?.isl){ g.setIsland(sz); const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.ui.msg(ZONES[sz].name.toUpperCase()); return; }   // dentro del archipiélago: teletransporte
+  g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); };
 g.startActivity=(type,r)=>{ g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
 // portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona
-g.gateUse=()=>{ const L=g.ladder(), a=asc(), nz=L<3?[0,L+1]:[L-2,0]; if(a>L){ if(L>=9)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(nz[0],nz[1]); }
+g.gateUse=()=>{ const L=g.ladder(), a=asc(), nz=L<3?[0,L+1]:[L-2,0]; if(a>L){ if(L>=9)return g.ui.msg('HAS COMPLETADO EL CAMINO'); if(L<3)return g.ui.msg('El puente está abierto: cruza hacia '+ZONES[L+1].name); return g.travel(nz[0],nz[1]); }
   if(!g.bossDown(L))return g.ui.msg('Derrota al jefe de la zona para abrir la Ascensión');
   overlay(g,'ASCENSIÓN '+(L+1),`<p>Te enfrentarás a <b>tu reflejo maligno</b>: tu misma clase y tu mismo nivel, pero oscuro, más rápido y sin piedad. Sin muletillas: no hay nodos ni cofres en la arena.</p><p style="color:#ff8a8a">Superarla abre <b>${nz[0]?REGIONS_DEF[nz[0]].name:ZONES[nz[1]].name}</b>. Si caes, vuelves a la zona sin penalización.</p>`,[['COMBATIR',()=>g.startActivity('ascension',g.region)],['AÚN NO',()=>{}]]); };
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
 g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
-g.sz=Math.min(g.player.save.zone||0,asc()); try{ await loadZone(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } g.loadWorld(0,'open',g.sz);
+g.sz=Math.min(g.player.save.zone||0,asc(),3); try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); g.loadWorld(0,'open',g.sz);
 // ---- orbes de recuperación ----
 const orbG=new THREE.OctahedronGeometry(.28);
 function dropOrb(p,type){ const m=new THREE.Mesh(orbG,new THREE.MeshBasicMaterial({color:type==='hp'?0x5dff8a:0x5cb8ff})); m.position.set(p.x+(Math.random()-.5)*1.5,p.y+.8,p.z+(Math.random()-.5)*1.5); scene.add(m); g.orbs.push({m,type,t:0,life:25}); }
@@ -96,6 +102,7 @@ function step(rdt){
   if(g.fx.hitstop>0){ g.fx.hitstop-=rdt; rdt*=.06; } const dt=Math.min(rdt,.05); g.time+=dt; const I=g.input;
   for(let i=g.timers.length-1;i>=0;i--){ const T=g.timers[i]; T.t-=dt; if(T.t<=0){ g.timers.splice(i,1); T.fn(); } }
   I.update(dt); g.player.update(dt);
+  { const F=g.world.field; if(F?.isl&&!g.activity&&g.mode==='open'){ const k=F.of(g.player.pos.x,g.player.pos.z); if(k>=0&&k!==g.sz)g.setIsland(k); } }
   for(const e of g.enemies) updateEnemy(g,e,dt);
   for(let i=g.enemies.length-1;i>=0;i--) if(g.enemies[i].gone) g.enemies.splice(i,1);
   g.zones.update(dt); g.projectiles.update(dt); g.allies.update(dt); g.loot.update(dt); g.station.update(dt); g.fx.update(dt);
