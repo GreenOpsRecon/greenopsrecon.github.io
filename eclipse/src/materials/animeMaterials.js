@@ -1,9 +1,9 @@
 // Fábrica de materiales anime (cel-shading de 4 tonos, rim light y especular escalonado) con caché: un material por tipo, compartido por todas las mallas.
 import * as THREE from '../../vendor/three.module.min.js';
-import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=22';
+import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=23';
 
 const C={};
-const rimU={rimC:{value:new THREE.Color(0x8fc4ff)},rimK:{value:.5}};
+const rimU={rimC:{value:new THREE.Color(0xffe0b0)},rimK:{value:.5}};
 // inyecta rim light (borde luminoso por fresnel, por pasos) y, opcional, brillo especular nítido (dorados / metal)
 function patch(m,{rim=.5,spec=0}={}){ const prev=m.onBeforeCompile; m.onBeforeCompile=sh=>{ prev?.(sh); sh.uniforms.rimC=rimU.rimC; sh.uniforms.rimK={value:rim}; sh.uniforms.specK={value:spec};
     sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC; uniform float rimK; uniform float specK;\nvoid main() {').replace('#include <opaque_fragment>',`
@@ -46,7 +46,7 @@ export function terrainMat(tex){ const m=new THREE.MeshToonMaterial({map:tex,gra
   m.onBeforeCompile=sh=>{ prev(sh); sh.uniforms.tsz={value:tz};
     sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float tsz;\nvoid main() {').replace('#include <map_fragment>',`
  vec4 sc=texture2D(map,vMapUv); vec2 e=vec2(tsz*1.5); vec3 bl=.25*(texture2D(map,vMapUv+vec2(e.x,0.)).rgb+texture2D(map,vMapUv-vec2(e.x,0.)).rgb+texture2D(map,vMapUv+vec2(0.,e.y)).rgb+texture2D(map,vMapUv-vec2(0.,e.y)).rgb);
- vec3 al=clamp(sc.rgb+(sc.rgb-bl)*1.4,0.,1.); vec3 pq=floor(al*12.+.5)/12.; al=mix(al,pq,.35); float lu=dot(al,vec3(.299,.587,.114)); al=mix(vec3(lu),al,1.1); diffuseColor.rgb*=al;`); };
+ vec3 al=clamp(sc.rgb+(sc.rgb-bl)*1.4,0.,1.); vec3 pq=floor(al*12.+.5)/12.; al=mix(al,pq,.35); float lu=dot(al,vec3(.299,.587,.114)); al=mix(vec3(lu),al,1.1); al.b*=.97; al.g*=1.02; diffuseColor.rgb*=al;`); };
   m.customProgramCacheKey=()=>'terrain'; return m; }
 
 // cinta luminosa que sigue el terreno de a a b (omite tramos no transitables); W = semiancho

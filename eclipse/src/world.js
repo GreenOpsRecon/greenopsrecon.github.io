@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=22';
-import {applyLayout} from './zones.js?v=22';
-import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=22';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=22';
-import {pathTex} from './textures/proceduralTextures.js?v=22';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=23';
+import {applyLayout} from './zones.js?v=23';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=23';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=23';
+import {pathTex} from './textures/proceduralTextures.js?v=23';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export function H(x,z){
