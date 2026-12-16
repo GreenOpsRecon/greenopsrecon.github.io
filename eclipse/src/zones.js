@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=26';
-import {rng, ENEMIES, CAMPS, ARENA} from './data.js?v=26';
+import {readGlb} from './glbread.js?v=28';
+import {rng, ENEMIES, CAMPS, ARENA} from './data.js?v=28';
 // Las 4 zonas del Reino inicial (mapas glTF): malla visual + campo de altura/andabilidad horneado (assets/zones/<key>.bin) + trazado automático (spawn, forja, campamentos, arena del jefe, portal de ascensión…).
 export const ZSC=130, ZVR=.75;   // escala horizontal (1 unidad del modelo = 150 m) y relación vertical
 const H1=(g,a)=>({grunt:g,archer:a});
@@ -115,7 +115,7 @@ let AC=null;
 export const zoneCache=()=>AC;
 const get=u=>fetch(u).then(r=>r.arrayBuffer());
 const BASE=new URL('../assets/zones/',import.meta.url);
-async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=26',BASE));
+async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=28',BASE));
   const {acc,pr,T,S,image}=readGlb(gb), P=acc(pr.attributes.POSITION), Nn=acc(pr.attributes.NORMAL), UV=acc(pr.attributes.TEXCOORD_0), Ix=acc(pr.indices), nv=P.length/3, ky=ZSC*ZVR;
   for(let v=0;v<nv;v++){ P[v*3]=(P[v*3]*S[0]+T[0])*ZSC; P[v*3+1]=(P[v*3+1]*S[1]+T[1])*ky; P[v*3+2]=(P[v*3+2]*S[2]+T[2])*ZSC; let nx=Nn[v*3]/ZSC, ny=Nn[v*3+1]/ky, nz=Nn[v*3+2]/ZSC; const l=Math.hypot(nx,ny,nz)||1; Nn[v*3]=nx/l; Nn[v*3+1]=ny/l; Nn[v*3+2]=nz/l; }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); geo.setAttribute('uv',new THREE.BufferAttribute(UV,2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(Ix),1));
@@ -123,7 +123,7 @@ async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=26',BASE)
   I.field.refine(P,Ix); I.geo=geo; I.tex=tex; I.field.ready=true; AC.onReady?.(I.i); }
 // Carga las islas (la 0 completa; las demás en segundo plano) y las coloca en cadena: 0 →E 1 →S 2 →O 3, con puentes rectos entre salida y entrada
 export async function loadArchi(){ if(AC)return AC;
-  const bins=await Promise.all(ZONES.map(Z=>get(new URL(Z.key+'.bin?v=26',BASE)))), D=[null,null,null,null];
+  const bins=await Promise.all(ZONES.map(Z=>get(new URL(Z.key+'.bin?v=28',BASE)))), D=[null,null,null,null];
   const fl=bins.map(b=>new Field(b)), an=ZONES.map((Z,i)=>{ connect(fl[i],Z.hint); return analyse(fl[i],Z.hint); }), C=[[1,0],[0,1],[-1,0],[0,-1]];
   const isl=ZONES.map((Z,i)=>({i,Z,field:fl[i],layout:makeLayout(fl[i],Z,1000+i*77,an[i]),geo:null,tex:null})), av=i=>[isl[i].layout.arena,isl[i].layout.arena.r+22];
   for(let k=0;k<3;k++){ let bd=1e9; for(const d of C){ if(k&&d[0]===-D[k-1][0]&&d[1]===-D[k-1][1])continue; const nd=[-d[0],-d[1]], e=edge(fl[k],an[k],d,...av(k)), s=edge(fl[k+1],an[k+1],nd,...av(k+1)), c=(e?e.ah:99)+(s?s.ah:99)+(e&&s?0:60); if(c<bd){ bd=c; D[k]=d; } }

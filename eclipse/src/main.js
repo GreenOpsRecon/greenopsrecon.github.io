@@ -1,25 +1,25 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=26';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=26';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=26';
-import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=26';
-import {Quests} from './quests.js?v=26';
-import {WorldUI} from './worldui.js?v=26';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=26';
-import {Input, setupTouch} from './input.js?v=26';
-import {buildWorld, H, PAL0} from './world.js?v=26';
-import {buildHub, loadHubAssets} from './hub.js?v=26';
-import {FX} from './fx.js?v=26';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=26';
-import {Player} from './player.js?v=26';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=26';
-import {UI} from './ui.js?v=26';
-import {Allies} from './allies.js?v=26';
-import {Loot} from './loot.js?v=26';
-import {Station, FORGE} from './station.js?v=26';
-import {rollDrops} from './crafting.js?v=26';
-import {loadNecro} from './glbmodel.js?v=26';
-import {Post} from './post.js?v=26';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=28';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=28';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=28';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=28';
+import {Quests} from './quests.js?v=28';
+import {WorldUI} from './worldui.js?v=28';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=28';
+import {Input, setupTouch} from './input.js?v=28';
+import {buildWorld, H, PAL0} from './world.js?v=28';
+import {buildHub, loadHubAssets} from './hub.js?v=28';
+import {FX} from './fx.js?v=28';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=28';
+import {Player} from './player.js?v=28';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=28';
+import {UI} from './ui.js?v=28';
+import {Allies} from './allies.js?v=28';
+import {Loot} from './loot.js?v=28';
+import {Station, FORGE} from './station.js?v=28';
+import {rollDrops} from './crafting.js?v=28';
+import {loadNecro} from './glbmodel.js?v=28';
+import {Post} from './post.js?v=28';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -27,6 +27,9 @@ const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
 g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,2.5,3][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
 await loadNecro();
+// pantalla completa (solo táctil; debe pedirse dentro de un gesto) y clase elegida mientras aún carga la nave
+const goFull=()=>{ if(!g.input.touch)return; const d=document.documentElement; if(!document.fullscreenElement)try{ (d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{}); }catch(e){} screen.orientation?.lock?.('landscape').catch(()=>{}); };
+g.selectClass=id=>{ g.pendingClass=id; goFull(); document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===id)); document.querySelector('#start h2').textContent='CARGANDO LA NAVE…'; };
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 // escalera de 7 zonas = regiones 0-6 (la zona 1 son las 4 islas del archipiélago). Cada Ascensión superada (save.asc) abre la siguiente.
 const asc=()=>g.player.save.asc||0; g.sz=0; g.spawn={x:0,z:3};
@@ -71,7 +74,7 @@ g.gateUse=()=>{ const L=g.ladder(), a=asc(); if(a>L){ if(L>=6)return g.ui.msg('H
   overlay(g,'ASCENSIÓN '+(L+1),`<p>Te enfrentarás a <b>tu reflejo maligno</b>: tu misma clase y tu mismo nivel, pero oscuro, más rápido y sin piedad. Sin muletillas: no hay nodos ni cofres en la arena.</p><p style="color:#ff8a8a">Superarla abre <b>${REGIONS_DEF[L+1].name}</b>. Si caes, vuelves a la zona sin penalización.</p>`,[['COMBATIR',()=>g.startActivity('ascension',g.region)],['AÚN NO',()=>{}]]); };
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
 g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
-g.sz=Math.min(g.player.save.zone||0,3); try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); if(!await g.loadHub())g.loadWorld(0,'open',g.sz);
+g.sz=Math.min(g.player.save.zone||0,3); if(!await g.loadHub()){ try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); g.loadWorld(0,'open',g.sz); }
 // ---- orbes de recuperación ----
 const orbG=new THREE.OctahedronGeometry(.28);
 function dropOrb(p,type){ const m=new THREE.Mesh(orbG,new THREE.MeshBasicMaterial({color:type==='hp'?0x5dff8a:0x5cb8ff})); m.position.set(p.x+(Math.random()-.5)*1.5,p.y+.8,p.z+(Math.random()-.5)*1.5); scene.add(m); g.orbs.push({m,type,t:0,life:25}); }
@@ -90,7 +93,8 @@ g.respawn=()=>{ const P=g.player; g.timers.length=0; g.allies.clear(); P.pos.set
   for(const e of g.enemies){ if(e.dead)continue; e.hasToken=false; if(e.boss){ e.state='idle'; e.hp=e.maxHp; e.phase=0; e.atk=null; e.anim.atk=null; e.pos.set(ARENA.x,H(ARENA.x,ARENA.z-4),ARENA.z-4); e.facing=0; g.ui.bossE=null; document.getElementById('boss').style.display='none'; }
     else if(e.minion){ e.dead=true; e.deadT=9; } else if(e.state!=='idle'){ e.state='idle'; e.aggro=false; e.atk=null; e.anim.atk=null; } } };
 // ---- bucle ----
-function resize(){ renderer.setSize(innerWidth,innerHeight,false); g.post?.resize(); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } addEventListener('resize',resize); resize();
+function resize(){ renderer.setSize(innerWidth,innerHeight,false); g.post?.resize(); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } addEventListener('resize',resize); document.addEventListener('fullscreenchange',()=>setTimeout(resize,150)); addEventListener('orientationchange',()=>setTimeout(resize,300)); resize();
+addEventListener('touchend',()=>{ if(g.started&&g.input.touch&&!document.fullscreenElement)goFull(); },{passive:true});
 const startEl=document.getElementById('start'), treeEl=document.getElementById('tree'), invEl=document.getElementById('inv'), craftEl=document.getElementById('craft'), worldEl=document.getElementById('world'), cfgEl=document.getElementById('cfg');
 g.showClassSelect=()=>{ g.menu='class'; startEl.style.display='flex'; startEl.querySelector('h2').textContent=g.started?'PAUSA · CAMBIAR DE CLASE':'ELIGE TU CLASE'; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===g.player.cid)); if(g.input.locked&&!g.input.touch)document.exitPointerLock(); };
 g.selectClass=id=>{ if(id!==g.player.cid)g.player.setClass(id); g.menu=null; begin(); };
@@ -98,8 +102,8 @@ const menuOpen=(name,on)=>{ g.menu=on?name:null; treeEl.style.display=on&&name==
 g.toggleTree=on=>{ on=on??g.menu!=='tree'; if(on&&(!g.started||g.player.dead))return; menuOpen('tree',on); if(on)g.ui.tree(); };
 g.toggleCraft=on=>{ on=on??g.menu!=='craft'; if(on&&(!g.started||g.player.dead))return; menuOpen('craft',on); if(on)g.ui.craft.render(); };
 g.toggleInv=on=>{ on=on??g.menu!=='inv'; if(on&&(!g.started||g.player.dead))return; menuOpen('inv',on); if(on)g.ui.inv.render(); };
-const begin=()=>{ g.sfx.init(); g.applyCfg(); g.started=true; startEl.style.display='none'; if(g.input.touch){ document.documentElement.requestFullscreen?.().catch(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); } else canvas.requestPointerLock?.(); };
-g.showClassSelect(); if(TEST){ g.started=true; g.menu=null; startEl.style.display='none'; }
+const begin=()=>{ g.sfx.init(); g.applyCfg(); g.started=true; startEl.style.display='none'; if(g.input.touch)goFull(); else try{ canvas.requestPointerLock?.()?.catch?.(()=>{}); }catch(e){} };
+g.showClassSelect(); if(g.pendingClass)g.selectClass(g.pendingClass); if(TEST){ g.started=true; g.menu=null; startEl.style.display='none'; }
 addEventListener('keydown',e=>{ if(e.code==='KeyR'&&g.player.dead)g.respawn(); if(e.code==='KeyT')g.toggleTree(); if(e.code==='KeyI')g.toggleInv(); if(e.code==='KeyM')g.toggleMap(); if(e.code==='KeyV'&&g.mode==='hub')g.world.toggleView(); if(e.code==='KeyC'&&g.mode==='hub')g.world.togglePerson(); if(e.code==='KeyE'){ if(g.menu==='craft')g.toggleCraft(false); else g.station.interact(); } });
 document.getElementById('retry').onclick=()=>{ g.respawn(); canvas.requestPointerLock?.(); };
 document.addEventListener('pointerlockchange',()=>{ if(g.started&&!g.input.locked&&!g.player.dead&&!g.bossDead&&!TEST&&!g.menu){ g.showClassSelect(); startEl.querySelector('h2').textContent='PAUSA'; } });

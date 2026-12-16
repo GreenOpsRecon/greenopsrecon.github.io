@@ -1,10 +1,10 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=26';
-import {setField} from './world.js?v=26';
-import {toonRamp, shipWall, shipFloor, shipCeil} from './textures/proceduralTextures.js?v=26';
-import {rng} from './data.js?v=26';
+import {readGlb} from './glbread.js?v=28';
+import {setField} from './world.js?v=28';
+import {toonRamp} from './textures/proceduralTextures.js?v=28';
+import {rng} from './data.js?v=28';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RAMPY=-1.6, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
@@ -17,7 +17,7 @@ const PROPS=[{id:'central',k:5,rot:0,at:[7,0]},{id:'cabina',k:4,rot:-90,at:[18,0
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=26',import.meta.url);
+const url=f=>new URL('../assets/ship/'+f+'?v=28',import.meta.url);
 async function readPiece(id){ const [a,b]=await Promise.all([fetch(url(id+'.glb')),fetch(url(id+'.bin'))].map(p=>p.then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); })).concat([])), {acc,pr,T,S,image}=readGlb(a);
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
   const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
@@ -46,19 +46,30 @@ function box(x0,x1,y0,y1,z0,z1,mat,grp){ const w=x1-x0,h=y1-y0,d=z1-z0, g=new TH
 export function buildHub(scene,A){
   setField(A.F); const root=new THREE.Group(); scene.add(root); scene.fog=null; scene.background=new THREE.Color(0x05040d);
   const inner=new THREE.Group(), outer=new THREE.Group(); root.add(inner,outer); outer.visible=false;
-  const mk=(map,o={})=>new THREE.MeshToonMaterial({map,gradientMap:toonRamp([.42,.68,.9,1]),...o}), wallM=mk(shipWall()), floorM=mk(shipFloor()), ceilM=mk(shipCeil()), orange=new THREE.MeshBasicMaterial({color:0xe8782a}), ledM=new THREE.MeshBasicMaterial({color:0xfff2d0});
-  const mats=[wallM,floorM,ceilM,orange,ledM];
-  // suelos y techos
-  for(const [id,[a,b,c,e]] of Object.entries(ROOMS)){ const w=b-a, d=e-c, cx=(a+b)/2, cz=(c+e)/2;
-    if(id==='ram'){ const g=new THREE.PlaneGeometry(10,3,10,1).rotateX(-Math.PI/2), p=g.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i)-13; p.setX(i,x); p.setY(i,x<-11?(x+11)*(-RAMPY)/7:0); } g.computeVertexNormals(); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*5,uv.getY(i)*1.5); inner.add(new THREE.Mesh(g,floorM)); }
-    else { const g=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2); g.attributes.uv.array.forEach((v,i,arr)=>{ arr[i]=v*(i%2?d:w)/2; }); const f=new THREE.Mesh(g,floorM); f.position.set(cx,0,cz); inner.add(f); }
-    const cg=new THREE.PlaneGeometry(w,d).rotateX(Math.PI/2); cg.attributes.uv.array.forEach((v,i,arr)=>{ arr[i]=v*(i%2?d:w)/2; }); const ce=new THREE.Mesh(cg,ceilM); ce.position.set(cx,CH,cz); inner.add(ce);
-    box(cx-w*.35,cx+w*.35,CH-.06,CH-.02,cz-.1,cz+.1,ledM,inner); }   // tira LED central
-  // paredes con huecos de puerta / ventanal
-  for(const [ax,pos,a,b,doors=[],opt] of WALLS){ const y0=(ax==='x'&&pos===-18)||(ax==='z'&&b<=-8)?RAMPY:0, ops=doors.map(([c,w])=>[c-w/2,c+w/2,DH,0]).concat(opt==='win'?[[-2.5,2.5,2.5,.9]]:[]).sort((p,q)=>p[0]-q[0]);
-    const seg=(u0,u1,v0,v1)=>{ if(u1-u0<.01||v1-v0<.01)return; ax==='x'?box(pos-HT,pos+HT,v0,v1,u0,u1,wallM,inner):box(u0,u1,v0,v1,pos-HT,pos+HT,wallM,inner); };
+  // KIT DE CIERRE: paneles 2x2.8x.15 (pared) y 2x2x.1 (suelo/techo), un InstancedMesh por tipo, texturas horneadas de los GLB del kit
+  const tl=new THREE.TextureLoader(), kt=f=>{ const t=tl.load(url(f).href); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; };
+  const kmk=f=>new THREE.MeshToonMaterial({map:kt(f),gradientMap:toonRamp([.42,.68,.9,1]),side:THREE.DoubleSide});
+  const wallM=kmk('kit_wallf.jpg'), floorM=kmk('kit_floor.jpg'), ceilM=kmk('kit_ceil.jpg'), orange=new THREE.MeshBasicMaterial({color:0xe8782a}), ledM=new THREE.MeshBasicMaterial({color:0xfff2d0});
+  const mats=[wallM,floorM,ceilM,orange,ledM], KG=(w,h,d)=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0), KI={wall:[],floor:[],ceil:[]}, kstat={}, D=new THREE.Object3D();
+  /* instancia: tipo, posición (centro cara inferior), giro Y, giro Z, escala */
+  const kput=(t,x,y,z,ry,sx,sy,sz,rz=0,room='')=>{ KI[t].push([x,y,z,ry,sx,sy,sz,rz]); kstat[room]=kstat[room]||{wall:0,floor:0,ceil:0}; kstat[room][t]++; };
+  /* divide un tramo L en paneles de m: [inicio, fracción]; el último se solapa en vez de dejar hueco */
+  const tile=(L,m)=>{ if(L<=m+1e-6)return [[0,L/m]]; const k=Math.ceil(L/m-1e-6), o=[]; for(let i=0;i<k;i++)o.push([Math.min(i*m,L-m),1]); return o; };
+  for(const [id,[a,b,c,e]] of Object.entries(ROOMS)){
+    /* suelo: cuadrícula 2x2 con junta de 2 cm, cara superior en y=0 (la rampa baja en pendiente) */
+    const fl=(u0,u1)=>{ for(const [su,fu] of tile(u1-u0,2)) for(const [sv,fv] of tile(e-c,2)) kput('floor',u0+su+fu,-.1,c+sv+fv,0,fu*.99,1,fv*.99,0,id); };
+    if(id==='ram'){ fl(-11,b); const L=Math.hypot(7,-RAMPY), th=Math.atan2(-RAMPY,7);
+      for(const [su,fu] of tile(L,2)) for(const [sv,fv] of tile(e-c,2)){ const s=su+fu, x=-11-s*Math.cos(th)+Math.sin(th)*.1, y=-s*Math.sin(th)-Math.cos(th)*.1; kput('floor',x,y,c+sv+fv,0,fu*.99,1,fv*.99,th,id); } }
+    else fl(a,b);
+    for(const [su,fu] of tile(b-a,2)) for(const [sv,fv] of tile(e-c,2)) kput('ceil',a+su+fu,CH,c+sv+fv,0,fu*.99,1,fv*.99,0,id);
+    box((a+b)/2-(b-a)*.35,(a+b)/2+(b-a)*.35,CH-.06,CH-.02,(c+e)/2-.1,(c+e)/2+.1,ledM,inner); }
+  /* paredes: panel 2x2,8 (grosor x2 = 0,3 m, el de la colisión), último panel solapado; huecos de puerta/ventanal */
+  for(const [ax,pos,a,b,doors=[],opt] of WALLS){ const y0=(ax==='x'&&pos===-18)||(ax==='z'&&b<=-8)?RAMPY:0, ops=doors.map(([c,w])=>[c-w/2,c+w/2,DH,0]).concat(opt==='win'?[[-2.5,2.5,2.5,.9]]:[]).sort((p,q)=>p[0]-q[0]), rm=Object.entries(ROOMS).find(([,r])=>ax==='x'?pos>=r[0]-.01&&pos<=r[1]+.01&&a>=r[2]-.01&&b<=r[3]+.01:pos>=r[2]-.01&&pos<=r[3]+.01&&a>=r[0]-.01&&b<=r[1]+.01)?.[0]||'';
+    const seg=(u0,u1,v0,v1)=>{ if(u1-u0<.01||v1-v0<.01)return; for(const [su,fu] of tile(u1-u0,2)) for(const [sv,fv] of tile(v1-v0,2.8)){ const U=u0+su+fu, V=v0+sv; ax==='x'?kput('wall',pos,V,U,Math.PI/2,fu,fv,2,0,rm):kput('wall',U,V,pos,0,fu,fv,2,0,rm); } };
     let u=a; for(const [s,e,top,bot] of ops){ seg(u,s,y0,CH); seg(s,e,top,CH); if(bot>0)seg(s,e,y0,bot); u=e; } seg(u,b,y0,CH);
     for(const [c,w] of doors) for(const s of[-1,1]){ const u0=c+s*w/2-(s>0?0:.07), u1=u0+.07; ax==='x'?box(pos-HT-.03,pos+HT+.03,0,DH,u0,u1,orange,inner):box(u0,u1,0,DH,pos-HT-.03,pos+HT+.03,orange,inner); } }
+  for(const [t,mat,geo] of [['wall',wallM,KG(2,2.8,.15)],['floor',floorM,KG(2,.1,2)],['ceil',ceilM,KG(2,.1,2)]]){ const L=KI[t], im=new THREE.InstancedMesh(geo,mat,L.length); L.forEach(([x,y,z,ry,sx,sy,sz,rz],i)=>{ D.position.set(x,y,z); D.rotation.set(0,ry,rz); D.scale.set(sx,sy,sz); D.updateMatrix(); im.setMatrixAt(i,D.matrix); }); im.frustumCulled=false; inner.add(im); }
+  window.__kit={rooms:kstat,total:Object.values(KI).reduce((n,l)=>n+l.length,0),tris:Object.values(KI).reduce((n,l)=>n+l.length*12,0)};
   // mobiliario (piezas glTF)
   const pm=new Map(); for(const q of A.patches){ const d=q.d; let m=pm.get(d); if(!m){ m=new THREE.MeshToonMaterial({map:d.tex,gradientMap:toonRamp([.34,.62,.86,1]),emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.16,side:THREE.DoubleSide}); pm.set(d,m); mats.push(m); }
     const mesh=new THREE.Mesh(d.geo,m), r=q.p.rot*Math.PI/180, c=Math.cos(r), s=Math.sin(r), tx=d.T[0]*d.k, tz=d.T[2]*d.k; mesh.scale.set(d.S[0]*d.k,d.S[1]*d.k,d.S[2]*d.k); mesh.rotation.y=r;

@@ -1,7 +1,7 @@
-import {REGIONS_DEF, regMat} from './regions.js?v=26';
-import {ENEMIES} from './data.js?v=26';
-import {ZONES} from './zones.js?v=26';
-import {MATS, addMat} from './crafting.js?v=26';
+import {REGIONS_DEF, regMat} from './regions.js?v=28';
+import {ENEMIES} from './data.js?v=28';
+import {ZONES} from './zones.js?v=28';
+import {MATS, addMat} from './crafting.js?v=28';
 // Misiones principales (una cadena por región, termina en su jefe) y secundarias. Progreso persistente en P.save.q.
 const Q=[];
 // una cadena por zona de la escalera (7 regiones; la zona 1 = archipiélago de 4 islas, su jefe final es el de la isla 4). Termina en la Ascensión (portal violeta).
