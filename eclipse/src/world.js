@@ -1,11 +1,12 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=23';
-import {applyLayout} from './zones.js?v=23';
-import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=23';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=23';
-import {pathTex} from './textures/proceduralTextures.js?v=23';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=24';
+import {applyLayout} from './zones.js?v=24';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=24';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=24';
+import {pathTex} from './textures/proceduralTextures.js?v=24';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
+export const setField=f=>{ FIELD=f; if(f)FLAT=false; };
 export function H(x,z){
   if(FLAT)return 0; if(FIELD)return FIELD.h(x,z);
   let h = Math.sin(x*.07)*Math.cos(z*.06)*2.4 + Math.sin(x*.15+z*.11)*.8 + Math.cos(z*.05+x*.03)*1.6;

@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H, collide} from './world.js?v=23';
-import {rng, ARENA, CAMPS} from './data.js?v=23';
-import {NODES, gather, jobDone, BPM} from './crafting.js?v=23';
-import {ZONES} from './zones.js?v=23';
-import {M, outline} from './materials/animeMaterials.js?v=23';
+import {H, collide} from './world.js?v=24';
+import {rng, ARENA, CAMPS} from './data.js?v=24';
+import {NODES, gather, jobDone, BPM} from './crafting.js?v=24';
+import {ZONES} from './zones.js?v=24';
+import {M, outline} from './materials/animeMaterials.js?v=24';
 // Forja (base del jugador) + nodos de recolección en el mundo + sistema de interacción (E / botón táctil).
 export const FORGE={x:7,z:2};
 export class Station {
@@ -31,7 +31,7 @@ export class Station {
     else { gather(g,n.node.type); n.node.cd=o_cd(g); n.node.mesh.visible=false; g.fx.burst({x:n.node.x,y:n.node.mesh.position.y,z:n.node.z},NODES[n.node.type].color,18,5,4,.6); g.quest?.emit('gather',this.region); g.activity?.onGather?.(n.node); } }
   update(dt){ const g=this.g,P=g.player; let best=null,bd=1e9; const near=(x,z,r,v)=>{ const d=Math.hypot(P.pos.x-x,P.pos.z-z); if(d<r&&d<bd){ bd=d; best=v; } };
     if(this.fire)near(FORGE.x,FORGE.z,6,{kind:'forge',label:'Forja'});
-    const bc=g.world.layout?.beacon||{x:0,z:-4}; if(!g.activity)near(bc.x,bc.z,4,{kind:'map',label:'Mapa del mundo · Viajar y actividades'});
+    const bc=g.world.layout?.beacon||{x:0,z:-4}; if(!g.activity)near(bc.x,bc.z,g.mode==='hub'?5.6:4,{kind:'map',label:g.mode==='hub'?'Consola de despliegue · Elegir zona':'Mapa del mundo · Viajar y actividades'});
     for(const p of this.portals||[]){ const hd=p.hide?.(); p.a.visible=p.b.visible=!hd; if(hd)continue; p.a.rotation.z+=dt*.8; p.b.scale.setScalar(1+Math.sin(g.time*2)*.04); near(p.x,p.z,4.2,{kind:'act',label:p.lab(),fn:p.fn}); }
     for(const p of g.activity?.points||[]) if(!p.done)near(p.x,p.z,3.4,{kind:'act',label:p.label,fn:p.fn});
     for(const c of this.chests){ const r=this.chestReady(c); c.mesh.visible=r; if(r){ c.mesh.rotation.y+=dt; near(c.x,c.z,3,{kind:'chest',c,label:'Abrir cofre'}); } }
