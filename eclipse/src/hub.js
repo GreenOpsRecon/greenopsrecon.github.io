@@ -1,10 +1,10 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=25';
-import {setField} from './world.js?v=25';
-import {toonRamp, shipWall, shipFloor, shipCeil} from './textures/proceduralTextures.js?v=25';
-import {rng} from './data.js?v=25';
+import {readGlb} from './glbread.js?v=26';
+import {setField} from './world.js?v=26';
+import {toonRamp, shipWall, shipFloor, shipCeil} from './textures/proceduralTextures.js?v=26';
+import {rng} from './data.js?v=26';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RAMPY=-1.6, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
@@ -17,7 +17,7 @@ const PROPS=[{id:'central',k:5,rot:0,at:[7,0]},{id:'cabina',k:4,rot:-90,at:[18,0
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=25',import.meta.url);
+const url=f=>new URL('../assets/ship/'+f+'?v=26',import.meta.url);
 async function readPiece(id){ const [a,b]=await Promise.all([fetch(url(id+'.glb')),fetch(url(id+'.bin'))].map(p=>p.then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); })).concat([])), {acc,pr,T,S,image}=readGlb(a);
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
   const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
@@ -34,6 +34,7 @@ export async function loadHubAssets(){ if(CACHE)return CACHE; const ids=[...new 
   const F={ h(x,z){ let y=ramp(x,z); for(const q of patches){ const d=q.d, fx=(x-q.sx-d.ox)/d.cell-.5, fz=(z-q.sz-d.oz)/d.cell-.5, x0=Math.floor(fx), z0=Math.floor(fz); if(x0<-1||z0<-1||x0>=d.N||z0>=d.N)continue; const tx=fx-x0, tz=fz-z0, g=(i,j)=>d.hg[cl(j,d.N)*d.N+cl(i,d.N)];
         const v=(g(x0,z0)*(1-tx)+g(x0+1,z0)*tx)*(1-tz)+(g(x0,z0+1)*(1-tx)+g(x0+1,z0+1)*tx)*tz-d.base; if(v>y)y=v; } return y; },
     top(x,z){ return F.h(x,z); },
+    inside(x,z){ return rects.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]); },
     walk(x,z){ return free1(x,z)&&free1(x+RAD,z)&&free1(x-RAD,z)&&free1(x,z+RAD)&&free1(x,z-RAD); },
     nearest(x,z){ let bd=1e9,bx=x,bz=z; for(let a=-20;a<=24;a+=.25)for(let b=-8;b<=8;b+=.25){ if(!F.walk(a,b))continue; const dd=(a-x)**2+(b-z)**2; if(dd<bd){ bd=dd; bx=a; bz=b; } } return [bx,bz]; } };
   const [sx,sz]=F.nearest(17.6,1.6); return CACHE={P,F,patches,spawn:{x:sx,z:sz}}; }
@@ -74,16 +75,17 @@ export function buildHub(scene,A){
   const pl=new THREE.Mesh(new THREE.SphereGeometry(130,40,28),new THREE.MeshToonMaterial({color:0x9a6a4a,gradientMap:toonRamp([.18,.5,.8,1]),fog:false})); pl.position.set(380,-60,-120); root.add(pl);
   const ring=new THREE.Mesh(new THREE.RingGeometry(170,250,60),new THREE.MeshBasicMaterial({color:0xd8b88a,fog:false,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false})); ring.position.copy(pl.position); ring.rotation.x=1.25; ring.rotation.y=.3; root.add(ring);
   // casco exterior: se descarga al pulsar V por primera vez
-  let hull=null, hullLoading=false; const state={view:'in'};
+  let hull=null, hullLoading=false; const state={view:'in',person:'fp'};
   const loadHull=async()=>{ if(hull||hullLoading)return; hullLoading=true; try{ const d=await readHull(); const m=new THREE.Mesh(d.geo,new THREE.MeshToonMaterial({map:d.tex,gradientMap:toonRamp([.34,.62,.86,1]),emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.18}));
       d.geo.computeBoundingBox(); const bb=d.geo.boundingBox, k=22, ax=[d.S[0]*k,d.S[1]*k,d.S[2]*k], ce=bb.getCenter(new THREE.Vector3()); m.scale.set(...ax); m.rotation.y=Math.PI/2;
       // giro +90°: proa (+Z del modelo) → +X; centrado en el origen y con el eje de las salas a media altura
       m.position.set(-ce.z*ax[2],1.4-ce.y*ax[1],ce.x*ax[0]); m.frustumCulled=false; outer.add(m); hull=m; mats.push(m.material); }catch(e){ console.warn('casco no disponible',e); } hullLoading=false; };
   const setView=async v=>{ state.view=v; if(v==='out')await loadHull(); inner.visible=v==='in'; outer.visible=v==='out'; };
   const layout={spawn:A.spawn,forge:{x:9999,z:0},beacon:{x:7,z:0}}, e=new THREE.Vector3();
-  return {colliders:[],root,sun:{castShadow:false,position:new THREE.Vector3(),target:{position:new THREE.Vector3()}},field:A.F,layout,addIsland(){},setIsland(){},fpv:true,state,toggleView(){ return setView(state.view==='in'?'out':'in'); },
+  return {colliders:[],root,sun:{castShadow:false,position:new THREE.Vector3(),target:{position:new THREE.Vector3()}},field:A.F,layout,addIsland(){},setIsland(){},fpv:true,state,togglePerson(){ state.person=state.person==='fp'?'tp':'fp'; },toggleView(){ return setView(state.view==='in'?'out':'in'); },
     // cámara: primera persona a 1,7 m (interior) u órbita alrededor del casco (exterior)
-    camera(cam,P,I){ if(state.view==='in'){ const cp=Math.cos(I.pitch); cam.position.set(P.pos.x,P.pos.y+EYE,P.pos.z); const f=I.fwd; cam.lookAt(P.pos.x+f.x*cp,P.pos.y+EYE-Math.sin(I.pitch),P.pos.z+f.z*cp); }
+    camera(cam,P,I){ P.wrap.visible=state.view==='in'&&state.person==='tp'; if(state.view==='in'&&state.person==='fp'){ const cp=Math.cos(I.pitch); cam.position.set(P.pos.x,P.pos.y+EYE,P.pos.z); const f=I.fwd; cam.lookAt(P.pos.x+f.x*cp,P.pos.y+EYE-Math.sin(I.pitch),P.pos.z+f.z*cp); }
+      else if(state.view==='in'){ /* tercera persona: detrás del jugador, acercándose si hay pared */ const f=I.fwd, cp=Math.cos(I.pitch), sp=Math.sin(I.pitch), ty=P.pos.y+1.5; let t=3.4; for(;t>.4;t-=.2){ if(A.F.inside(P.pos.x-f.x*cp*t,P.pos.z-f.z*cp*t))break; } const y=Math.min(CH-.2,Math.max(P.pos.y+.4,ty+sp*t)); cam.position.set(P.pos.x-f.x*cp*t,y,P.pos.z-f.z*cp*t); cam.lookAt(P.pos.x,ty,P.pos.z); }
       else { const cp=Math.cos(Math.max(0,I.pitch)), d=40; cam.position.set(Math.sin(I.yaw)*cp*d,1.4+Math.sin(Math.max(.05,I.pitch))*d,Math.cos(I.yaw)*cp*d); cam.lookAt(0,1.4,0); } },
     dispose(){ setField(null); const keep=new Set([...Object.values(A.P).map(d=>d.geo),HULL?.geo]); root.traverse(o=>{ if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose(); }); mats.forEach(m=>{ m.map=null; m.emissiveMap=null; m.dispose(); }); scene.remove(root); scene.background=null; },
     update(t,pp){ stars.position.copy(pp); } };
