@@ -1,10 +1,10 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=30';
-import {setField} from './world.js?v=30';
-import {toonRamp} from './textures/proceduralTextures.js?v=30';
-import {rng} from './data.js?v=30';
+import {readGlb} from './glbread.js?v=31';
+import {setField} from './world.js?v=31';
+import {toonRamp} from './textures/proceduralTextures.js?v=31';
+import {rng} from './data.js?v=31';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RISE=1.6, TOPH=4.4, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
@@ -17,11 +17,13 @@ const PROPS=[{id:'central',k:2,rot:0,at:[7,0]},{id:'cabina',k:3.2,rot:0,at:[18.8
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=30',import.meta.url);
-async function readPiece(id){ const [a,b]=await Promise.all([fetch(url(id+'.glb')),fetch(url(id+'.bin'))].map(p=>p.then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); })).concat([])), {acc,pr,T,S,image}=readGlb(a);
+const url=f=>new URL('../assets/ship/'+f+'?v=31',import.meta.url);
+const fetchBuf=(f,id)=>fetch(url(f)).then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); });
+async function readGeo(id,a){ const {acc,pr,T,S,image}=readGlb(a||await fetchBuf(id+'.glb',id));
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
-  const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
-  const [k,base,ox,oz,cell,N,,,cx,cz]=new Float32Array(b,0,10); return {geo,tex,S,T,k,base,ox,oz,cell,N,cx,cz,hg:new Float32Array(b,40,N*N),ok:new Uint8Array(b,40+N*N*4,N*N)}; }
+  const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; return {geo,tex,S,T}; }
+async function readPiece(id){ const [a,b]=await Promise.all([fetchBuf(id+'.glb',id),fetchBuf(id+'.bin',id)]), g=await readGeo(id,a);
+  const [k,base,ox,oz,cell,N,,,cx,cz]=new Float32Array(b,0,10); return {...g,k,base,ox,oz,cell,N,cx,cz,hg:new Float32Array(b,40,N*N),ok:new Uint8Array(b,40+N*N*4,N*N)}; }
 // descarga las piezas (una vez) y construye el campo de colisión
 export async function loadHubAssets(){ if(CACHE)return CACHE; const ids=[...new Set(PROPS.map(p=>p.id))], P={}; await Promise.all(ids.map(async id=>{ P[id]=await readPiece(id); }));
   for(const p of PROPS){ const d=P[p.id], f=p.k/d.k; if(f!==1){ d.k=p.k; for(const n of['base','ox','oz','cell','cx','cz'])d[n]*=f; d.hg=d.hg.map(v=>v*f); } }
@@ -38,7 +40,7 @@ export async function loadHubAssets(){ if(CACHE)return CACHE; const ids=[...new 
     inside(x,z){ return rects.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]); },
     walk(x,z){ return free1(x,z)&&free1(x+RAD,z)&&free1(x-RAD,z)&&free1(x,z+RAD)&&free1(x,z-RAD); },
     nearest(x,z){ let bd=1e9,bx=x,bz=z; for(let a=-20;a<=24;a+=.25)for(let b=-8;b<=8;b+=.25){ if(!F.walk(a,b))continue; const dd=(a-x)**2+(b-z)**2; if(dd<bd){ bd=dd; bx=a; bz=b; } } return [bx,bz]; } };
-  const [sx,sz]=F.nearest(17.6,1.6); return CACHE={P,F,patches,spawn:{x:sx,z:sz}}; }
+  const [sx,sz]=F.nearest(17.6,1.6), DR={frame:await readGeo('puerta_marco'),leaf:await readGeo('puerta')}; return CACHE={P,F,patches,spawn:{x:sx,z:sz},DR}; }
 
 // caja con UV a escala de mundo (1 repetición cada 2 m)
 function box(x0,x1,y0,y1,z0,z1,mat,grp){ const w=x1-x0,h=y1-y0,d=z1-z0, g=new THREE.BoxGeometry(w,h,d), uv=g.attributes.uv, S=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
@@ -54,6 +56,7 @@ export function buildHub(scene,A){
   const mats=[wallM,floorM,ceilM,orange,ledM], KG=(w,h,d)=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0), KI={wall:[],floor:[],ceil:[]}, kstat={}, D=new THREE.Object3D();
   /* instancia: tipo, posición (centro cara inferior), giro Y, giro Z, escala */
   const kput=(t,x,y,z,ry,sx,sy,sz,rz=0,room='')=>{ KI[t].push([x,y,z,ry,sx,sy,sz,rz]); kstat[room]=kstat[room]||{wall:0,floor:0,ceil:0}; kstat[room][t]++; };
+  const DOORS=[], HANG=[{p:[22,1.7,0],rx:0,ry:Math.PI/2,w:5.2,h:1.8,bars:[-1.3,0,1.3]}], ANIM=[];
   /* divide un tramo L en paneles de m: [inicio, fracción]; el último se solapa en vez de dejar hueco */
   const tile=(L,m)=>{ if(L<=m+1e-6)return [[0,L/m,0]]; const k=Math.ceil(L/m-1e-6), o=[]; for(let i=0;i<k;i++)o.push([Math.min(i*m,L-m),1,i>0&&(k-1)*m>L-m+1e-6&&i===k-1?1:0]); return o; };
   /* el panel que solapa se hace .04 más grueso para evitar z-fighting con el vecino coplanar */
@@ -66,16 +69,30 @@ export function buildHub(scene,A){
     /* techo (la sala de la rampa es más alta; el tramo superior x<-16 queda abierto: claraboya al espacio) */
     const cy=id==='ram'?TOPH:CH;
     for(const [su,fu,o1] of tile(b-a,2)) for(const [sv,fv,o2] of tile(e-c,2)){ if(id==='ram'&&su===0)continue; const ov=o1||o2; kput('ceil',a+su+fu,cy-(ov?.004:0),c+sv+fv,0,fu*.99,ov?1.04:1,fv*.99,0,id); }
-    if(id==='ram'){ for(const [x0,x1,z0,z1] of [[-16.1,-15.9,-1.5,1.5],[-18,-16,-1.5,-1.35],[-18,-16,1.35,1.5],[-18.0,-17.85,-1.5,1.5]])box(x0,x1,cy-.12,cy+.02,z0,z1,orange,inner); }
+    if(id==='ram')HANG.push({p:[-17,cy,0],rx:-Math.PI/2,ry:0,w:2.2,h:3.2,bars:[0,1]});
     else box((a+b)/2-(b-a)*.35,(a+b)/2+(b-a)*.35,CH-.06,CH-.02,(c+e)/2-.1,(c+e)/2+.1,ledM,inner); }
   /* paredes: panel 2x2,8 (grosor x2 = 0,3 m, el de la colisión), último panel solapado; huecos de puerta/ventanal */
   for(const [ax,pos,a,b,doors=[],opt] of WALLS){ const hi=(ax==='x'&&pos===-18)||(ax==='z'&&b<=-8), y0=0, TP=hi?TOPH:CH, ops=doors.map(([c,w])=>[c-w/2,c+w/2,DH,0]).concat(opt==='win'?[[-2.5,2.5,2.5,.9]]:[]).sort((p,q)=>p[0]-q[0]), rm=Object.entries(ROOMS).find(([,r])=>ax==='x'?pos>=r[0]-.01&&pos<=r[1]+.01&&a>=r[2]-.01&&b<=r[3]+.01:pos>=r[2]-.01&&pos<=r[3]+.01&&a>=r[0]-.01&&b<=r[1]+.01)?.[0]||'';
     const seg=(u0,u1,v0,v1)=>{ if(u1-u0<.01||v1-v0<.01)return; for(const [su,fu,o1] of tile(u1-u0,2)) for(const [sv,fv,o2] of tile(v1-v0,2.8)){ const U=u0+su+fu, V=v0+sv; const t=o1||o2?2.04:2; ax==='x'?kput('wall',pos,V,U,Math.PI/2,fu,fv,t,0,rm):kput('wall',U,V,pos,0,fu,fv,t,0,rm); } };
     let u=a; for(const [s,e,top,bot] of ops){ seg(u,s,y0,TP); seg(s,e,top,TP); if(bot>0)seg(s,e,y0,bot); u=e; } seg(u,b,y0,TP);
-    for(const [c,w] of doors) for(const s of[-1,1]){ const u0=c+s*w/2-(s>0?0:.07), u1=u0+.07; ax==='x'?box(pos-HT-.03,pos+HT+.03,0,DH,u0,u1,orange,inner):box(u0,u1,0,DH,pos-HT-.03,pos+HT+.03,orange,inner); } }
+    for(const [c,w] of doors)DOORS.push({ax,pos,c,w}); }
   for(const [su,fu] of tile(3,2))kput('wall',-8,CH,-1.5+su+fu,Math.PI/2,fu,(TOPH-CH)/2.8,2,0,'ram');   /* cierre sobre la puerta de la rampa (techo más alto) */
   for(const [t,mat,geo] of [['wall',wallM,KG(2,2.8,.15)],['floor',floorM,KG(2,.1,2)],['ceil',ceilM,KG(2,.1,2)]]){ const L=KI[t], im=new THREE.InstancedMesh(geo,mat,L.length); L.forEach(([x,y,z,ry,sx,sy,sz,rz],i)=>{ D.position.set(x,y,z); D.rotation.set(0,ry,rz); D.scale.set(sx,sy,sz); D.updateMatrix(); im.setMatrixAt(i,D.matrix); }); im.frustumCulled=false; inner.add(im); }
   window.__kit={rooms:kstat,total:Object.values(KI).reduce((n,l)=>n+l.length,0),tris:Object.values(KI).reduce((n,l)=>n+l.length*12,0)};
+  /* puertas: marco + hoja corredera que se oculta dentro del muro; se abren al acercarse */
+  const DM=new THREE.MeshToonMaterial({map:A.DR.frame.tex,gradientMap:toonRamp([.42,.68,.9,1]),emissive:0xffffff,emissiveMap:A.DR.frame.tex,emissiveIntensity:.15,side:THREE.DoubleSide}), LM=new THREE.MeshToonMaterial({map:A.DR.leaf.tex,gradientMap:toonRamp([.42,.68,.9,1]),emissive:0xffffff,emissiveMap:A.DR.leaf.tex,emissiveIntensity:.15,side:THREE.DoubleSide}); mats.push(DM,LM);
+  const norm=(d,m,k)=>{ d.geo.computeBoundingBox(); const bb=d.geo.boundingBox, mn=bb.min.clone().multiply(new THREE.Vector3(...d.S)).add(new THREE.Vector3(...d.T)).multiplyScalar(k), mx=bb.max.clone().multiply(new THREE.Vector3(...d.S)).add(new THREE.Vector3(...d.T)).multiplyScalar(k), me=new THREE.Mesh(d.geo,m); me.scale.set(d.S[0]*k,d.S[1]*k,d.S[2]*k); me.position.set(d.T[0]*k-(mn.x+mx.x)/2,d.T[1]*k-mn.y,d.T[2]*k-(mn.z+mx.z)/2); me.frustumCulled=false; const gr=new THREE.Group(); gr.add(me); return gr; };
+  for(const {ax,pos,c,w} of DOORS){ const gp=new THREE.Group(), K=DH/1.97, fr=norm(A.DR.frame,DM,K), lf=norm(A.DR.leaf,LM,K); gp.add(fr,lf); gp.position.set(ax==='x'?pos:c,0,ax==='x'?c:pos); gp.rotation.y=ax==='x'?Math.PI/2:0; inner.add(gp); ANIM.push({lf,cx:gp.position.x,cz:gp.position.z,o:0,w}); }
+  /* ventanas tipo hangar: marco de acero con luces, montantes y campo de contención translúcido */
+  const FM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 u;uniform float t;void main(){float e=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float rim=smoothstep(.07,0.,e);float sc=.5+.5*sin(u.y*60.-t*2.5);float sh=smoothstep(.0,1.,.5+.5*sin(u.x*9.+u.y*5.+t*.7));gl_FragColor=vec4(mix(vec3(.2,.55,1.),vec3(.7,.95,1.),rim),.1+.06*sc*sh+.5*rim);}'}),
+    steel=new THREE.MeshToonMaterial({color:0x353c4c,gradientMap:toonRamp([.42,.68,.9,1])}), glow=new THREE.MeshBasicMaterial({color:0xff9a3c}), glowB=new THREE.MeshBasicMaterial({color:0x6fd0ff}); mats.push(FM,steel,glow,glowB);
+  for(const {p,rx,ry,w,h,bars} of HANG){ const g=new THREE.Group(), bx=(x,y,z,sx,sy,sz,m)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m); o.position.set(x,y,z); g.add(o); }, b=.24;
+    bx(0,h/2+b/2,0,w+2*b,b,.5,steel); bx(0,-h/2-b/2,0,w+2*b,b,.5,steel); bx(-w/2-b/2,0,0,b,h,.5,steel); bx(w/2+b/2,0,0,b,h,.5,steel);   /* bisel */
+    bx(0,h/2-.03,.26,w,.06,.02,glow); bx(0,-h/2+.03,.26,w,.06,.02,glow); bx(0,h/2-.03,-.26,w,.06,.02,glow); bx(0,-h/2+.03,-.26,w,.06,.02,glow);   /* tiras de luz */
+    for(const x of bars){ bx(x,0,0,.12,h,.2,steel); bx(x,0,.11,.03,h-.1,.02,glowB); }   /* montantes */
+    for(let i=-2;i<=2;i++){ bx(i*w/5,h/2+b/2,.26,.16,.12,.02,glowB); bx(i*w/5,-h/2-b/2,.26,.16,.12,.02,glowB); }
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(w,h),FM); g.add(f); g.position.set(...p); g.rotation.set(rx,ry,0); inner.add(g); }
   // mobiliario (piezas glTF)
   const pm=new Map(); for(const q of A.patches){ const d=q.d; let m=pm.get(d); if(!m){ m=new THREE.MeshToonMaterial({map:d.tex,gradientMap:toonRamp([.34,.62,.86,1]),emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.16,side:THREE.DoubleSide}); pm.set(d,m); mats.push(m); }
     const mesh=new THREE.Mesh(d.geo,m), r=q.p.rot*Math.PI/180, c=Math.cos(r), s=Math.sin(r), tx=d.T[0]*d.k, tz=d.T[2]*d.k; mesh.scale.set(d.S[0]*d.k,d.S[1]*d.k,d.S[2]*d.k); mesh.rotation.y=r;
@@ -105,7 +122,7 @@ export function buildHub(scene,A){
       else if(state.view==='in'){ /* tercera persona: detrás del jugador, acercándose si hay pared */ const f=I.fwd, cp=Math.cos(I.pitch), sp=Math.sin(I.pitch), ty=P.pos.y+1.5; let t=3.4; for(;t>.4;t-=.2){ if(A.F.inside(P.pos.x-f.x*cp*t,P.pos.z-f.z*cp*t))break; } const y=Math.min(CH-.2,Math.max(P.pos.y+.4,ty+sp*t)); cam.position.set(P.pos.x-f.x*cp*t,y,P.pos.z-f.z*cp*t); cam.lookAt(P.pos.x,ty,P.pos.z); }
       else { const cp=Math.cos(Math.max(0,I.pitch)), d=40; cam.position.set(Math.sin(I.yaw)*cp*d,1.4+Math.sin(Math.max(.05,I.pitch))*d,Math.cos(I.yaw)*cp*d); cam.lookAt(0,1.4,0); } },
     dispose(){ setField(null); const keep=new Set([...Object.values(A.P).map(d=>d.geo),HULL?.geo]); root.traverse(o=>{ if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose(); }); mats.forEach(m=>{ m.map=null; m.emissiveMap=null; m.dispose(); }); scene.remove(root); scene.background=null; },
-    update(t,pp){ stars.position.copy(pp); } };
+    update(t,pp){ stars.position.copy(pp); const dt=Math.min(.1,t-(this._t||t)); this._t=t; FM.uniforms.t.value=t; for(const a of ANIM){ const near=Math.hypot(pp.x-a.cx,pp.z-a.cz)<2.1&&Math.abs(pp.y)<2.5; a.o+=Math.sign((near?1:0)-a.o)*Math.min(Math.abs((near?1:0)-a.o),dt*2.2); const e=a.o*a.o*(3-2*a.o); a.lf.position.x=e*(a.w+.15); } } };
 }
 let HULL=null; async function readHull(){ if(HULL)return HULL; const r=await fetch(url('casco.glb')); if(!r.ok)throw new Error('casco '+r.status); const {acc,pr,T,S,image}=readGlb(await r.arrayBuffer());
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
