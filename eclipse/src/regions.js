@@ -1,5 +1,5 @@
-import {ENEMIES, CAMPS} from './data.js?v=41';
-import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=41';
+import {ENEMIES, CAMPS} from './data.js?v=42';
+import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=42';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
@@ -32,7 +32,7 @@ export const regMat=(r,k)=>r?matId(r,k):({a:'hierro',b:'fibra',c:'fragmento_fueg
 export const regionOf=id=>REGIONS_DEF[id];
 export const bossType=r=>REGIONS_DEF[r].boss;
 export const mobType=(r,kind,z=0)=>r===0?(z?`z${z}_${kind}`:kind):`r${r}_${kind}`;
-const VARS={grunt:{run:{n:'Veloz',hp:.6,sp:1.6,dm:.8,sc:.9,accent:0xffe45a},shd:{n:'Escudero',hp:1.8,sp:.8,df:30,sc:1.12,accent:0x9aa8b8,resist:{physical:.6,arcane:1.3}}},archer:{snp:{n:'Francotirador',hp:.8,dm:1.7,keepMin:13,keepMax:21,aggro:32,windup:1.1,accent:0xff5a5a}},brute:{ber:{n:'Berserker',hp:.8,sp:1.45,dm:.85,accent:0xff7a3a},war:{n:'Señor de guerra',hp:1.6,dm:1.35,sp:.9,sc:1.15,df:15,accent:0xffd24a}}};
+const VARS={grunt:{run:{n:'Veloz',hp:.6,sp:1.6,dm:.8,sc:.9,accent:0xffe45a,color:0x3f6f4f,weapon:'dagger',deco:'wisps',gait:1.7,lean:.3},shd:{n:'Escudero',hp:1.8,sp:.8,df:30,sc:1.12,accent:0x9aa8b8,color:0x56606e,weapon:'swordshield',gait:.8,resist:{physical:.6,arcane:1.3}}},archer:{snp:{n:'Francotirador',hp:.8,dm:1.7,keepMin:13,keepMax:21,aggro:32,windup:1.1,accent:0xff5a5a,color:0x3a2a3a,deco:'halo',gait:.9}},brute:{ber:{n:'Berserker',hp:.8,sp:1.45,dm:.85,accent:0xff7a3a,color:0x8a2a1a,weapon:'fists',deco:'spikes',horns:true,gait:1.6,lean:.25},war:{n:'Señor de guerra',hp:1.6,dm:1.35,sp:.9,sc:1.15,df:15,accent:0xffd24a,color:0x5a4a1a,weapon:'greatsword',deco:'antlers',horns:true,gait:.85}}};
 export function registerRegions(){
   // enemigos base: tipo/ elemento
   const B={grunt:['physical'],archer:['shadow'],brute:['impact'],boss:[null]};
