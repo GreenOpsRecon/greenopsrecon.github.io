@@ -13,6 +13,6 @@ export class Sfx {
       case 'hurt':this.tone(110,.22,'sawtooth',.3,.5); this.noise(.12,.25,900); break; case 'kill':this.tone(300,.25,'triangle',.18,.35); break;
       case 'skill':this.noise(.22,.22,1200); this.tone(260,.2,'sine',.15,2); break; case 'dodge':this.noise(.12,.18,5000); break;
       case 'loot':this.tone(880,.12,'sine',.2); this.tone(1320,.18,'sine',.15); break; case 'msg':this.tone(440,.3,'triangle',.18); this.tone(660,.4,'triangle',.14); break;
-      case 'ui':this.tone(700,.06,'square',.08); break; case 'boss':this.tone(70,.9,'sawtooth',.35,.6); this.noise(.5,.3,500); break; } }
+      case 'shot':this.noise(.05,.16,3200); this.tone(440,.06,'square',.08,.5); break; case 'ui':this.tone(700,.06,'square',.08); break; case 'boss':this.tone(70,.9,'sawtooth',.35,.6); this.noise(.5,.3,500); break; } }
 }
 export function saveCfg(g){ if(g.TEST)return; try{ localStorage.setItem(KEY,JSON.stringify(g.cfg)); }catch(e){} }

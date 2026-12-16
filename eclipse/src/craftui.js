@@ -1,6 +1,6 @@
-import {BP, BPM, MATS, CATS, REGIONS, srcText, bpLocked, why, startCraft, claim, jobDone, craftLevel, MAX_JOBS, mat} from './crafting.js?v=32';
-import {RARITY} from './items.js?v=32';
-import {CLASSES} from './classes.js?v=32';
+import {BP, BPM, MATS, CATS, REGIONS, srcText, bpLocked, why, startCraft, claim, jobDone, craftLevel, MAX_JOBS, mat} from './crafting.js?v=33';
+import {RARITY} from './items.js?v=33';
+import {CLASSES} from './classes.js?v=33';
 const $=id=>document.getElementById(id), CI={weapon:'⚔',armor:'🛡',accessory:'💍',char:'👤',component:'⚙',upgrade:'🧿',cosmetic:'🎨'};
 const fmt=s=>{ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 // Menú de la Forja: planos (descubiertos/desconocidos), materiales, cola de fabricación e historial.

@@ -1,8 +1,8 @@
-import {xpFor, MAX_LVL} from './data.js?v=32';
-import {InvUI} from './invui.js?v=32';
-import {CraftUI} from './craftui.js?v=32';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=32';
-import {ELEMENTS} from './data.js?v=32';
+import {xpFor, MAX_LVL} from './data.js?v=33';
+import {InvUI} from './invui.js?v=33';
+import {CraftUI} from './craftui.js?v=33';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS, WEAPONS} from './classes.js?v=33';
+import {ELEMENTS} from './data.js?v=33';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
@@ -39,6 +39,7 @@ export class UI {
   death(on){ $('death').style.display=on?'flex':'none'; }
   victory(t){ $('vtext').innerHTML=t; $('victory').style.display='flex'; }
   update(dt){ const g=this.g,P=g.player,cam=g.camera,C=P.cls;
+    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const W=WEAPONS[P.wi||0]; $('wpn').innerHTML=WEAPONS.map((w,i)=>`<span style="opacity:${i===(P.wi||0)?1:.4}">${w.icon}</span>`).join(' ')+' '+W.name+(W.kind==='gun'?(P.reload>0?' · RECARGANDO…':' · '+P.ammo[P.wi||0]+'/'+W.mag):''); }
     $('hp').style.width=Math.max(0,P.hp/P.stats.maxHp*100)+'%'; $('hpt').textContent=Math.ceil(P.hp)+' / '+P.stats.maxHp;
     $('en').style.width=P.en/P.stats.maxEn*100+'%'; $('ent').textContent=Math.floor(P.en);
     $('lvl').textContent=P.level; $('xp').style.width=(P.level>=MAX_LVL?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';

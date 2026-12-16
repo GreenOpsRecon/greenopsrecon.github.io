@@ -6,6 +6,11 @@ const nodes=(sk,A,B,cap)=>[
   ...sk.map((n,i)=>({id:'s'+i,name:'Maestría: '+n,desc:'+18% daño de la habilidad',max:2,eff:{['s'+i]:.18},req:{pts:2}})),
   {id:'A',name:A.name,desc:A.desc,max:1,cost:2,eff:A.eff,req:{pts:4},excl:'B'},{id:'B',name:B.name,desc:B.desc,max:1,cost:2,eff:B.eff,req:{pts:4},excl:'A'},
   {id:'cap',name:cap.name,desc:cap.desc,max:1,cost:3,eff:cap.eff,req:{spec:true}}];
+/* Armas estilo Warframe: primaria y secundaria a distancia (mantener = ráfaga, cargador + recarga), cuerpo a cuerpo = basic.combo del personaje */
+export const WEAPONS=[
+ {id:'rifle',name:'Fusil de Plasma',icon:'🔫',kind:'gun',rate:.1,mag:42,reload:1.7,mult:.3,speed:72,spread:.045,r:.55,life:.75,size:.7,mv:.8,el:'arcane'},
+ {id:'pistol',name:'Pistola de Pulsos',icon:'🔹',kind:'gun',rate:.2,mag:18,reload:1.1,mult:.7,speed:62,spread:.015,r:.6,life:.8,size:.9,mv:.9,el:'arcane'},
+ {id:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee'}];
 export const CLASSES={
 warrior:{name:'Guerrero',icon:'⚔',color:0x2f5fa8,accent:0xffd36a,hair:0xe6e4ff,weapon:'greatsword',head:'none',st:{hp:1.25,en:.9,atk:1,armor:1.4,speed:1},
  desc:'Espadón, gran resistencia y combos contundentes. Daño físico cuerpo a cuerpo.',
@@ -49,7 +54,7 @@ hunter:{name:'Cazador',icon:'🏹',color:0x3a6a3a,accent:0xffe08a,hair:0x6a4a2a,
  tree:nodes(['Flecha Perforante','Trampa Explosiva','Lluvia de Flechas','Compañero Lobo'],{name:'Francotirador',desc:'+12% crítico, +40% daño crítico',eff:{crit:.12,critMul:.4}},{name:'Domador',desc:'+1 compañero, +40% daño de invocaciones',eff:{summonN:1,summonDmg:.4}},{name:'Cazador Supremo',desc:'+40% daño de definitiva, +10% daño',eff:{ultDmg:.4,atk:.1}})},
 necromancer:{name:'Nigromante',icon:'💀',color:0x16161f,accent:0x3ff0d8,hair:0xf4f8ff,weapon:'scythe',head:'none',look:'revenant',glb:1,st:{hp:.85,en:1.3,atk:1,armor:.8,speed:1},
  desc:'Magia oscura: esqueletos, maldiciones, drenaje de vida y explosiones sombrías.',
- basic:{kind:'ranged',rate:.5,pose:'cast',fx:[{t:'proj',mult:.95,speed:20,r:.7,life:1,size:1.2,el:'shadow'}]},
+ basic:{kind:'melee',combo:[M(.28,.4,.9,3.4,1.3,5,1,'swing',8),M(.28,.4,1,3.4,1.3,5,-1,'swing',8),M(.5,.46,1.8,4,1.3,10,1,'swing',9)]},
  charge:{pose:'slam',t:.5,time:.9,fx:[{t:'drain',d:.2,r:5.2,mult:2.6,heal:.3,el:'shadow'}]},
  skills:[{name:'Alzar Esqueletos',icon:'💀',cost:28,cd:12,el:'shadow',pose:'cast',t:.4,fx:[{t:'summon',kind:'skeleton',n:3,dur:22,mult:1}]},
   {name:'Maldición',icon:'☠',cost:22,cd:7,el:'shadow',pose:'cast',t:.35,fx:[{t:'circle',d:.2,at:'aim',dist:9,r:6,mult:.9,el:'shadow'}]},
