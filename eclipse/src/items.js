@@ -1,5 +1,5 @@
-import {rng} from './data.js?v=35';
-import {CLASSES, CLASS_IDS} from './classes.js?v=35';
+import {rng} from './data.js?v=36';
+import {CLASSES, CLASS_IDS} from './classes.js?v=36';
 // Objetos: generación aleatoria, rarezas, sets, efectos legendarios. Los objetos son datos puros y se guardan en localStorage.
 export const RARITY=[
   {id:'common',name:'Común',color:'#b8b8c0',hex:0xb8b8c0,mult:1,w:50,aff:0,ess:2},{id:'uncommon',name:'Poco común',color:'#5dff8a',hex:0x5dff8a,mult:1.15,w:28,aff:1,ess:5},

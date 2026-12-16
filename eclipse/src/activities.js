@@ -1,11 +1,11 @@
-import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=35';
-import {spawnEnemy} from './enemies.js?v=35';
-import {addMat, discover, BP, MATS} from './crafting.js?v=35';
-import {generateItem} from './items.js?v=35';
-import {H} from './world.js?v=35';
-import {ZONES} from './zones.js?v=35';
-import {ENEMIES} from './data.js?v=35';
-import {rollMod} from './mods.js?v=35';
+import {REGIONS_DEF, mobType, bossType, DIFF, regMat} from './regions.js?v=36';
+import {spawnEnemy} from './enemies.js?v=36';
+import {addMat, discover, BP, MATS} from './crafting.js?v=36';
+import {generateItem} from './items.js?v=36';
+import {H} from './world.js?v=36';
+import {ZONES} from './zones.js?v=36';
+import {ENEMIES} from './data.js?v=36';
+import {rollMod} from './mods.js?v=36';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
@@ -61,15 +61,26 @@ const T={
     for(let k=0;k<4;k++){ const [x,z]=ring(8,22); const e=spawnEnemy(a.g,mobType(a.region,'grunt',a.g.sz),x,z,a.lvl,'ip'+k); e.aggroR=7; } a.g.ui.msg('INFILTRACIÓN: hackea 3 consolas'); }, upd(a){ }, hud:a=>`Consolas ${a.hacked}/3 · ${a.alarm?'¡ALARMA!':'Sigilo intacto'}` },
  recoleccion:{ init(a){ a.nodeCd=1e9; a.got=0; a.dur=80; a.nodes0=a.g.station.nodes.length; }, upd(a,dt){ a.rt+=dt; a.sp-=dt; if(a.sp<=0){ a.wave(1); a.sp=12; } if(a.rt>=a.dur||a.got>=a.nodes0){ const n=a.got; for(let r=1;r<=(n>=20?4:n>=14?3:n>=8?2:n>=3?1:0);r++)addPend(a.pend,rewardFor(a.g,a.region,r,.9)); a.finish(n>=3,n+' nodos recolectados'); } }, hud:a=>`Nodos ${a.got} · ${Math.ceil(a.dur-a.rt)} s` },
 };
-T.mision={ init(a){ a.obj=Math.random()<.5?'exterminio':'hackeo'; a.ph='obj'; a.t=0; a.hs=1; a.cap=14+4*a.tier; a.hacked=0; a.bossT=70;
-   if(a.obj==='exterminio'){ a.quota=30+8*a.tier; a.g.ui.msg('MISIÓN: ELIMINA A LA HORDA ('+a.quota+')'); }
-   else { for(let i=0;i<3;i++){ const ang=i*2.094+.5; a.console(Math.cos(ang)*30,Math.sin(ang)*30); } a.g.ui.msg('MISIÓN: HACKEA 3 CONSOLAS'); }
-   a.wave(8,{lite:1}); },
- upd(a,dt){ a.t+=dt; const ex=a.ph==='ext'?1.5:1, cap=Math.round((a.cap+Math.floor(a.t/45)*2)*ex), al=a.alive(); a.hs-=dt;
+const OBJ=['exterminio','hackeo','captura','rescate','sabotaje','defensa'];
+T.mision={ init(a){ a.obj=pick(OBJ); a.ph='obj'; a.t=0; a.hs=1; a.cap=14+4*a.tier; a.hacked=0; a.bossT=70; const g=a.g, at=(i,n,r0=18,r1=32)=>{ const an=i*6.283/n+Math.random()*.6, r=r0+Math.random()*(r1-r0); return [Math.cos(an)*r,Math.sin(an)*r]; };
+   const O={ exterminio(){ a.quota=30+8*a.tier; g.ui.msg('MISIÓN: ELIMINA A LA HORDA ('+a.quota+')'); },
+     hackeo(){ for(let i=0;i<3;i++){ const [x,z]=at(i,3); a.console(x,z); a.guard(x,z,3); } g.ui.msg('MISIÓN: HACKEA 3 CONSOLAS'); },
+     captura(){ const [x,z]=at(0,1,24,34), e=spawnEnemy(g,mobType(a.region,'brute',a.sz),x,z,a.lvl+2,'tgt'); a.mk(e,3.5,1.5); a.tgt=e; a.guard(x,z,4); a.tb=a.beacon(x,z,0xff5a5a); g.ui.msg('MISIÓN: CAPTURA AL OBJETIVO MARCADO'); },
+     rescate(){ const [x,z]=at(0,1,22,34), grp=a.beacon(x,z,0x7fffa0,14); a.guard(x,z,5); const p={x,z,label:'Liberar al rehén',mesh:grp,fn:()=>{ p.done=true; grp.visible=false; a.resc=0; a.wave(8,{lite:1}); g.ui.msg('¡ALARMA! RESISTE 25 s'); g.sfx?.play('boss'); }}; a.points.push(p); g.ui.msg('MISIÓN: RESCATA AL REHÉN'); },
+     sabotaje(){ a.cores=[]; for(let i=0;i<3;i++){ const [x,z]=at(i,3); const m=new g.THREE.Mesh(new g.THREE.OctahedronGeometry(1.1),new g.THREE.MeshBasicMaterial({color:0xff9a3c})); m.position.set(x,H(x,z)+1.6,z); g.world.root.add(m); a.cores.push({x,z,m,p:0,done:false}); a.guard(x,z,3); } g.ui.msg('MISIÓN: SABOTEA 3 REACTORES (permanece cerca)'); },
+     defensa(){ const hp=1300*(1+.35*a.tier); a.crystal={x:0,z:0,r:2.2,hp,max:hp}; const m=new g.THREE.Mesh(new g.THREE.OctahedronGeometry(1.6),new g.THREE.MeshBasicMaterial({color:0x7fe8ff})); m.scale.y=1.8; m.position.set(0,2.4,0); g.world.root.add(m); a.cm=m; g.world.colliders.push({x:0,z:0,r:2}); a.dT=0; g.ui.msg('MISIÓN: PROTEGE EL CRISTAL 75 s'); } };
+   O[a.obj](); a.wave(8,{lite:1}); },
+ upd(a,dt){ a.t+=dt; const ex=a.ph==='ext'?1.5:1, cap=Math.round((a.cap+Math.floor(a.t/45)*2)*ex), al=a.alive(), g=a.g, P=g.player.pos; a.hs-=dt;
    if(a.hs<=0&&al<cap){ a.wave(Math.min(cap-al,3+Math.floor(a.t/30)),{lite:1}); a.hs=Math.max(2.2,6-a.t/40)/ex; }
-   if((a.bossT-=dt)<=0){ a.bossT=70; a.wave(1,{kind:'brute'}); a.g.ui.msg('¡REFUERZOS PESADOS!'); }
-   if(a.ph==='obj'&&a.obj==='exterminio'&&a.kills>=a.quota)a.objDone(); },
- hud:a=>a.ph==='ext'?`EXTRACCIÓN · ve al punto marcado (${Math.round(Math.hypot(a.ex.x-a.g.player.pos.x,a.ex.z-a.g.player.pos.z))} m) · enemigos ${a.alive()}`:a.obj==='exterminio'?`Horda · bajas ${a.kills}/${a.quota} · enemigos ${a.alive()}`:`Hackeo · consolas ${a.hacked}/3 · enemigos ${a.alive()}` };
+   if((a.bossT-=dt)<=0){ a.bossT=70; a.wave(1,{kind:'brute'}); g.ui.msg('¡REFUERZOS PESADOS!'); }
+   if(a.ph!=='obj')return;
+   if(a.obj==='exterminio'&&a.kills>=a.quota)a.objDone();
+   else if(a.obj==='captura'){ if(a.tb)a.tb.position.set(a.tgt.pos.x,a.tgt.pos.y,a.tgt.pos.z); if(a.tgt.dead){ a.tb.visible=false; a.objDone(); } }
+   else if(a.obj==='rescate'&&a.resc!==undefined){ a.resc+=dt; if(a.resc>=25)a.objDone(); }
+   else if(a.obj==='sabotaje'){ let n=0; for(const c of a.cores){ if(!c.done){ if(Math.hypot(P.x-c.x,P.z-c.z)<3.4)c.p+=dt; else c.p=Math.max(0,c.p-dt*.5); c.m.rotation.y+=dt*2; c.m.scale.setScalar(1-.4*c.p/6); if(c.p>=6){ c.done=true; c.m.material.color.set(0x40ff70); g.fx.burst({x:c.x,y:2,z:c.z},0xff9a3c,30,6,4,.7); g.ui.msg('REACTOR SABOTEADO'); } } if(c.done)n++; } a.sab=n; if(n>=3)a.objDone(); }
+   else if(a.obj==='defensa'){ a.cm.rotation.y+=dt; a.dT+=dt; if(a.crystal.hp<=0)a.fail('El Cristal Ancestral ha caído'); else if(a.dT>=75)a.objDone(); } },
+ hud:a=>{ const g=a.g, P=g.player.pos, d=(x,z)=>Math.round(Math.hypot(x-P.x,z-P.z)); if(a.ph==='ext')return `EXTRACCIÓN · ve al punto marcado (${d(a.ex.x,a.ex.z)} m) · enemigos ${a.alive()}`;
+   return {exterminio:()=>`Horda · bajas ${a.kills}/${a.quota}`,hackeo:()=>`Hackeo · consolas ${a.hacked}/3`,captura:()=>`Captura · objetivo a ${d(a.tgt.pos.x,a.tgt.pos.z)} m`,rescate:()=>a.resc===undefined?'Rescate · llega al rehén':`Rescate · resiste ${Math.max(0,Math.ceil(25-a.resc))} s`,sabotaje:()=>`Sabotaje · reactores ${a.sab||0}/3 · carga ${a.cores.filter(c=>!c.done).map(c=>Math.round(c.p/6*100)+'%').join(' ')}`,defensa:()=>`Defensa · Cristal ${Math.max(0,Math.round(a.crystal.hp/a.crystal.max*100))}% · ${Math.max(0,Math.ceil(75-a.dT))} s`}[a.obj]()+` · enemigos ${a.alive()}`; } };
 T.elite=T.mazmorra;
 export class Activity {
   constructor(g,type,region){ this.g=g; this.type=type; this.region=region; this.R=REGIONS_DEF[region]; this.sz=g.sz||0; this.tier=g.player.save.diff||0; this.pend=newPend(); this.round=0; this.rt=0; this.kills=0; this.sp=0; this.points=[]; this.state='run'; this.alarm=false; this.mult=1; this.elite=type==='elite'; this.nodeCd=90;
@@ -91,9 +102,11 @@ export class Activity {
   endRound(){ const g=this.g, q=rewardFor(g,this.region,this.round,this.mult); addPend(this.pend,q); this.state='prompt'; for(const e of g.enemies)if(!e.dead&&!e.boss){ e.dead=true; e.deadT=1.8; }
     overlay(g,`RONDA ${this.round} SUPERADA`,`<p>Recompensa ${ROT[(this.round-1)%4]}:<br><b>${pendText(q)}</b></p><p>Botín acumulado: <b>${pendText(this.pend)}</b></p><p style="color:#9a90b8;font-size:13px">Si caes en combate pierdes la mitad del botín acumulado. Siguiente: ${ROT[this.round%4]}</p>`,
       [['EXTRAER',()=>this.finish(true,'Botín extraído')],['CONTINUAR',()=>{ this.state='run'; this.startRound(); }]]); }
+  guard(x,z,n){ const R=Math.random; for(let k=0;k<n;k++){ const e=spawnEnemy(this.g,mobType(this.region,k?'grunt':'archer',this.sz),x+(R()-.5)*12,z+(R()-.5)*12,this.lvl,'g'+k); e.aggroR=7; } }
+  beacon(x,z,color,h=40){ const g=this.g, T3=g.THREE, grp=new T3.Group(), col=new T3.Mesh(new T3.CylinderGeometry(1.4,1.4,h,20,1,true),new T3.MeshBasicMaterial({color,transparent:true,opacity:.35,depthWrite:false,side:T3.DoubleSide})); col.position.y=h/2; const rg=new T3.Mesh(new T3.RingGeometry(2.4,3,32),new T3.MeshBasicMaterial({color,side:T3.DoubleSide})); rg.rotation.x=-Math.PI/2; rg.position.y=.1; grp.add(col,rg); grp.position.set(x,H(x,z),z); g.world.root.add(grp); return grp; }
   // --- misión de extracción: objetivo -> punto de extracción ---
   objDone(){ if(this.ph!=='obj')return; const g=this.g; this.ph='ext'; addPend(this.pend,rewardFor(g,this.region,1,1)); addPend(this.pend,rewardFor(g,this.region,2,1)); const P=g.player.pos, a=Math.atan2(-P.z,-P.x)+(Math.random()-.5)*.8, x=Math.cos(a)*36, z=Math.sin(a)*36;
-    const T3=g.THREE, grp=new T3.Group(), mt=new T3.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.35,depthWrite:false,side:T3.DoubleSide}); const col=new T3.Mesh(new T3.CylinderGeometry(1.6,1.6,40,20,1,true),mt); col.position.y=20; const rg=new T3.Mesh(new T3.RingGeometry(2.6,3.2,32),new T3.MeshBasicMaterial({color:0xffe08a,side:T3.DoubleSide})); rg.rotation.x=-Math.PI/2; rg.position.y=.1; grp.add(col,rg); grp.position.set(x,H(x,z),z); g.world.root.add(grp);
+    const grp=this.beacon(x,z,0x7fe8ff);
     const p={x,z,label:'Extraer',mesh:grp,fn:()=>{ p.done=true; grp.visible=false; addPend(this.pend,rewardFor(g,this.region,3,1.2)); addPend(this.pend,rewardFor(g,this.region,4,1.2)); g.player.addMod(rollMod(false)); this.finish(true,'¡Extracción completada! Mod garantizado'); }}; this.ex=p; this.points.push(p); g.ui.msg('OBJETIVO CUMPLIDO · ¡LLEGA A LA EXTRACCIÓN!'); g.sfx?.play('boss'); }
   // --- mazmorra ---
   nextRoom(){ const g=this.g; this.room++; this.rt=0; this.state='run'; this.cleared=false; this.traps=0; const r=this.room; g.player.pos.set(0,0,30); g.ui.msg('SALA '+(r+1)+'/5');
