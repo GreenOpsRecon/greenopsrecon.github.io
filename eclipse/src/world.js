@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=35';
-import {applyLayout} from './zones.js?v=35';
-import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=35';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=35';
-import {pathTex} from './textures/proceduralTextures.js?v=35';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=36';
+import {applyLayout} from './zones.js?v=36';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=36';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=36';
+import {pathTex} from './textures/proceduralTextures.js?v=36';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export const setField=f=>{ FIELD=f; if(f)FLAT=false; };
