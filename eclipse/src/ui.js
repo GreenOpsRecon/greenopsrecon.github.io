@@ -1,8 +1,8 @@
-import {xpFor, MAX_LVL} from './data.js?v=31';
-import {InvUI} from './invui.js?v=31';
-import {CraftUI} from './craftui.js?v=31';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=31';
-import {ELEMENTS} from './data.js?v=31';
+import {xpFor, MAX_LVL} from './data.js?v=33';
+import {InvUI} from './invui.js?v=33';
+import {CraftUI} from './craftui.js?v=33';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS, WEAPONS} from './classes.js?v=33';
+import {ELEMENTS} from './data.js?v=33';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
@@ -14,8 +14,8 @@ export class UI {
     $('trReset').onclick=()=>{ g.player.respec(); this.tree(); }; $('trClass').onclick=()=>{ g.toggleTree(false); g.showClassSelect(); };
     $('treeBody').onclick=e=>{ const n=e.target.closest('.node'); if(n&&g.player.buy(n.dataset.id)){ this.tree(); this.treeHint(); } };
   }
-  refreshCards(){ const g=this.g, ch=g.player?.save.chars||{}, ids=CLASS_IDS.concat(SPECIAL_IDS.filter(i=>ch[i]));
-    $('cards').innerHTML=ids.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small></div>`; }).join(''); }
+  refreshCards(){ const g=this.g, ch=g.player?.save.chars||{}, ids=['necromancer'];
+    $('cards').innerHTML=ids.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>▶ ${g.started?'CONTINUAR':'DESPLEGAR'}</b><small>${c.name} · ${c.desc}</small></div>`; }).join(''); }
   craftHint(){}
   cfgRender(){ const C=this.g.cfg, ch=(k,opts)=>opts.map(([v,n])=>`<button class="btn sm ${C[k]===v?'on':''}" data-c="${k}" data-v="${v}">${n}</button>`).join('');
     $('cfg').innerHTML=`<div class="trbox frame"><div class="trh"><h3>⚙ Ajustes</h3><button class="btn sm" data-c="close">Cerrar</button></div><div class="cfgr"><b>Sonido</b><button class="btn sm ${C.mute?'':'on'}" data-c="mute">${C.mute?'🔇 Silenciado':'🔊 Activado'}</button></div><div class="cfgr"><b>Volumen</b>${ch('vol',[[.2,'20%'],[.4,'40%'],[.6,'60%'],[.8,'80%'],[1,'100%']])}</div><div class="cfgr"><b>Sensibilidad de cámara</b>${ch('sens',[[.5,'Baja'],[1,'Media'],[1.6,'Alta'],[2.4,'Muy alta']])}</div><div class="cfgr"><b>Calidad gráfica</b>${ch('q',[[0,'Baja'],[1,'Media'],[2,'Alta']])}</div><div class="cfgr"><b>Filtro anime</b><button class="btn sm ${C.anime?'on':''}" data-c="anime">${C.anime?'Activado':'Desactivado'}</button></div><div class="cfgr"><b>Sombras</b><button class="btn sm ${C.shadows?'on':''}" data-c="shadows">${C.shadows?'Activadas':'Desactivadas'}</button></div><small style="color:#9a90b8">Los ajustes se guardan en este dispositivo. Baja la calidad y las sombras si el juego va lento en móvil.</small></div>`; }
@@ -39,6 +39,7 @@ export class UI {
   death(on){ $('death').style.display=on?'flex':'none'; }
   victory(t){ $('vtext').innerHTML=t; $('victory').style.display='flex'; }
   update(dt){ const g=this.g,P=g.player,cam=g.camera,C=P.cls;
+    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const W=WEAPONS[P.wi||0]; $('wpn').innerHTML=WEAPONS.map((w,i)=>`<span style="opacity:${i===(P.wi||0)?1:.4}">${w.icon}</span>`).join(' ')+' '+W.name+(W.kind==='gun'?(P.reload>0?' · RECARGANDO…':' · '+P.ammo[P.wi||0]+'/'+W.mag):''); }
     $('hp').style.width=Math.max(0,P.hp/P.stats.maxHp*100)+'%'; $('hpt').textContent=Math.ceil(P.hp)+' / '+P.stats.maxHp;
     $('en').style.width=P.en/P.stats.maxEn*100+'%'; $('ent').textContent=Math.floor(P.en);
     $('lvl').textContent=P.level; $('xp').style.width=(P.level>=MAX_LVL?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';

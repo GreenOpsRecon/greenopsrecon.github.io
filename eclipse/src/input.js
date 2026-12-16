@@ -4,6 +4,7 @@ export class Input {
     this.keys=new Set(); this.pressed=new Set(); this.mouse={l:false,lPressed:false,lReleased:false};
     this.yaw=0; this.pitch=.38; this.pmin=-.1; this.sens=1; this.locked=false; this.joy=null; this.touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window; if(this.touch)this.locked=true;
     addEventListener('keydown',e=>{ if(e.repeat)return; this.keys.add(e.code); this.pressed.add(e.code); if(['Space','Tab'].includes(e.code))e.preventDefault(); });
+    addEventListener('wheel',e=>{ if(this.locked)this.pressed.add(e.deltaY>0?'WheelDown':'WheelUp'); },{passive:true});
     addEventListener('keyup',e=>this.keys.delete(e.code));
     addEventListener('blur',()=>this.keys.clear());
     canvas.addEventListener('mousedown',e=>{ if(e.button===0){ if(!this.locked){canvas.requestPointerLock?.();return;} this.mouse.l=true; this.mouse.lPressed=true; } });
@@ -44,6 +45,6 @@ export function setupTouch(g){
   const bind=(el,down,up)=>{ el.classList.add('tb'); el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();down();},{passive:false}); if(up){el.addEventListener('touchend',e=>{e.preventDefault();up();});el.addEventListener('touchcancel',up);} };
   bind($('tAtk'),()=>{I.keys.add('KeyJ');I.pressed.add('KeyJ');},()=>I.keys.delete('KeyJ'));
   bind($('tAct'),()=>g.station.interact());
-  bind($('tJmp'),()=>I.pressed.add('KeyF')); bind($('tCam'),()=>g.world.togglePerson?.()); bind($('tExt'),()=>g.world.toggleView?.());
+  bind($('tJmp'),()=>I.pressed.add('KeyF')); bind($('tWpn'),()=>I.pressed.add('KeyX')); bind($('tSld'),()=>I.pressed.add('KeyC')); bind($('tCam'),()=>g.world.togglePerson?.()); bind($('tExt'),()=>g.world.toggleView?.());
   const ks=['Digit1','Digit2','Digit3','Digit4','KeyQ','Space']; g.bindSlots=()=>document.querySelectorAll('#skills .slot').forEach((s,i)=>{ if(!s._b){ s._b=1; bind(s,()=>I.pressed.add(ks[i])); } }); g.bindSlots();
 }
