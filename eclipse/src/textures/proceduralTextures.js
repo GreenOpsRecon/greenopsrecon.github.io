@@ -1,6 +1,6 @@
 // Texturas procedurales limpias (Canvas/DataTexture): colores planos, juntas geométricas y vetas estilizadas. Sin ruido fotográfico: se leen nítidas desde la vista cenital.
 import * as THREE from '../../vendor/three.module.min.js';
-import {rng} from '../data.js?v=22';
+import {rng} from '../data.js?v=23';
 
 const cache={};
 const once=(k,f)=>cache[k]||(cache[k]=f());
@@ -26,5 +26,5 @@ export const barkTex=()=>once('bark',()=>{ const R=rng(11); return canvasTex(128
 export const groundTex=()=>once('ground',()=>{ const R=rng(21); return canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#34304a'; x.fillRect(0,0,w,h); for(let i=0;i<14;i++){ x.fillStyle=i%2?'#3b3756':'#2e2a42'; x.beginPath(); x.ellipse(R()*w,R()*h,14+R()*22,8+R()*14,R()*3,0,7); x.fill(); } }); });
 
 // cinta del sendero luminoso: banda turquesa con núcleo claro y marcas de runa (se repite a lo largo, V)
-export const pathTex=()=>once('path',()=>canvasTex(64,128,(x,w,h)=>{ x.clearRect(0,0,w,h); const g=x.createLinearGradient(0,0,w,0); g.addColorStop(0,'rgba(80,230,255,0)'); g.addColorStop(.22,'rgba(80,230,255,.55)'); g.addColorStop(.5,'rgba(190,255,255,.95)'); g.addColorStop(.78,'rgba(80,230,255,.55)'); g.addColorStop(1,'rgba(80,230,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h);
-  x.fillStyle='rgba(20,60,90,.55)'; for(let j=0;j<2;j++){ x.fillRect(w/2-9,j*64+8,18,3); x.fillRect(w/2-3,j*64+8,6,16); } }));
+export const pathTex=()=>once('path',()=>canvasTex(64,128,(x,w,h)=>{ x.clearRect(0,0,w,h); const g=x.createLinearGradient(0,0,w,0); g.addColorStop(0,'rgba(255,214,120,0)'); g.addColorStop(.22,'rgba(255,200,90,.6)'); g.addColorStop(.5,'rgba(255,244,200,.95)'); g.addColorStop(.78,'rgba(255,200,90,.6)'); g.addColorStop(1,'rgba(255,214,120,0)'); x.fillStyle=g; x.fillRect(0,0,w,h);
+  x.fillStyle='rgba(90,50,10,.55)'; for(let j=0;j<2;j++){ x.fillRect(w/2-9,j*64+8,18,3); x.fillRect(w/2-3,j*64+8,6,16); } }));
