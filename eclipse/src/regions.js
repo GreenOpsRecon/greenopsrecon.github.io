@@ -1,5 +1,5 @@
-import {ENEMIES, CAMPS} from './data.js?v=19';
-import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=19';
+import {ENEMIES, CAMPS} from './data.js?v=21';
+import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=21';
 // Las 7 regiones: paleta, enemigos exclusivos (generados), jefe con kit propio, materiales, nodos y planos regionales.
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
