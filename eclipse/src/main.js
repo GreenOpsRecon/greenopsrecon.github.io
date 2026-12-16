@@ -1,25 +1,25 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=24';
-import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=24';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=24';
-import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=24';
-import {Quests} from './quests.js?v=24';
-import {WorldUI} from './worldui.js?v=24';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=24';
-import {Input, setupTouch} from './input.js?v=24';
-import {buildWorld, H, PAL0} from './world.js?v=24';
-import {buildHub, loadHubAssets} from './hub.js?v=24';
-import {FX} from './fx.js?v=24';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=24';
-import {Player} from './player.js?v=24';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=24';
-import {UI} from './ui.js?v=24';
-import {Allies} from './allies.js?v=24';
-import {Loot} from './loot.js?v=24';
-import {Station, FORGE} from './station.js?v=24';
-import {rollDrops} from './crafting.js?v=24';
-import {loadNecro} from './glbmodel.js?v=24';
-import {Post} from './post.js?v=24';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=25';
+import {REGIONS_DEF, DIFF, campMobs, campLevel, bossType} from './regions.js?v=25';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=25';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=25';
+import {Quests} from './quests.js?v=25';
+import {WorldUI} from './worldui.js?v=25';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=25';
+import {Input, setupTouch} from './input.js?v=25';
+import {buildWorld, H, PAL0} from './world.js?v=25';
+import {buildHub, loadHubAssets} from './hub.js?v=25';
+import {FX} from './fx.js?v=25';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=25';
+import {Player} from './player.js?v=25';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=25';
+import {UI} from './ui.js?v=25';
+import {Allies} from './allies.js?v=25';
+import {Loot} from './loot.js?v=25';
+import {Station, FORGE} from './station.js?v=25';
+import {rollDrops} from './crafting.js?v=25';
+import {loadNecro} from './glbmodel.js?v=25';
+import {Post} from './post.js?v=25';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -50,7 +50,8 @@ g.loadWorld=(r,mode='open',sz=g.sz)=>{ clearEnemies();
   /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=r===0&&mode==='open'?zoneCache():null; if(Z){ g.sz=Math.min(sz,3); Z.open=()=>true; } const zp=Z?{...REGIONS_DEF[0].pal,sky:ZONES[0].pal.sky,fog:ZONES[0].pal.fog,accent:ZONES[0].pal.accent}:REGIONS_DEF[r].pal;
   g.world=mode==='hub'?buildHub(scene,hubA):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:mode==='hub'?{forge:false,nodes:0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst&&mode!=='hub')spawnRegion();
-  const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint(); };
+  const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint();
+  { const hub=mode==='hub'; g.input.pmin=hub?-1.2:-.1; camera.fov=hub?72:58; camera.updateProjectionMatrix(); P.wrap.visible=!hub; if(hub){ g.input.pitch=0; g.input.yaw=Math.PI/2; } else if(g.input.pitch<0)g.input.pitch=.38; } };
 // cruzar un puente cambia de isla: se liberan los enemigos de la anterior y se pueblan campamentos/jefe/estación de la nueva
 g.setIsland=k=>{ const Z=zoneCache(); if(!Z||g.mode!=='open'||g.region!==0||k===g.sz)return; const L=Z.isl[k].layout; clearEnemies(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.ambush=null; g.sz=k; g.bossDead=false; g.boss=null; g.ui.bossE=null; document.getElementById('boss').style.display='none';
   applyLayout(L); Object.assign(ARENA,L.arena); Object.assign(FORGE,L.forge); g.spawn={x:L.spawn.x,z:L.spawn.z}; g.world.layout=L; g.world.setIsland?.(k); g.station.dispose(); g.station=new Station(g,0,{layout:L}); spawnRegion(); g.ui.msg(ZONES[k].name.toUpperCase()); const sv=g.player.save; sv.zone=k; g.player.persist(); };
@@ -99,7 +100,7 @@ g.toggleCraft=on=>{ on=on??g.menu!=='craft'; if(on&&(!g.started||g.player.dead))
 g.toggleInv=on=>{ on=on??g.menu!=='inv'; if(on&&(!g.started||g.player.dead))return; menuOpen('inv',on); if(on)g.ui.inv.render(); };
 const begin=()=>{ g.sfx.init(); g.applyCfg(); g.started=true; startEl.style.display='none'; if(g.input.touch){ document.documentElement.requestFullscreen?.().catch(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); } else canvas.requestPointerLock?.(); };
 g.showClassSelect(); if(TEST){ g.started=true; g.menu=null; startEl.style.display='none'; }
-addEventListener('keydown',e=>{ if(e.code==='KeyR'&&g.player.dead)g.respawn(); if(e.code==='KeyT')g.toggleTree(); if(e.code==='KeyI')g.toggleInv(); if(e.code==='KeyM')g.toggleMap(); if(e.code==='KeyE'){ if(g.menu==='craft')g.toggleCraft(false); else g.station.interact(); } });
+addEventListener('keydown',e=>{ if(e.code==='KeyR'&&g.player.dead)g.respawn(); if(e.code==='KeyT')g.toggleTree(); if(e.code==='KeyI')g.toggleInv(); if(e.code==='KeyM')g.toggleMap(); if(e.code==='KeyV'&&g.mode==='hub')g.world.toggleView(); if(e.code==='KeyE'){ if(g.menu==='craft')g.toggleCraft(false); else g.station.interact(); } });
 document.getElementById('retry').onclick=()=>{ g.respawn(); canvas.requestPointerLock?.(); };
 document.addEventListener('pointerlockchange',()=>{ if(g.started&&!g.input.locked&&!g.player.dead&&!g.bossDead&&!TEST&&!g.menu){ g.showClassSelect(); startEl.querySelector('h2').textContent='PAUSA'; } });
 const clock=new THREE.Clock(); let acc=0;
@@ -119,12 +120,13 @@ function step(rdt){
     if(d<5&&!P.dead){ o.m.position.x+=dx/d*14*dt; o.m.position.z+=dz/d*14*dt; o.m.position.y+=(P.pos.y+1-o.m.position.y)*dt*6; }
     if(d<1.1&&!P.dead){ if(o.type==='hp')P.heal(P.stats.maxHp*.12); else P.en=Math.min(P.stats.maxEn,P.en+30); g.fx.burst(o.m.position,o.type==='hp'?0x5dff8a:0x5cb8ff,8,3,2,.4); o.life=0; }
     if(o.life<=0){ scene.remove(o.m); o.m.material.dispose(); g.orbs.splice(i,1); } }
-  // cámara
+  // cámara (primera persona o exterior en la nave; tercera persona en el resto)
+  if(g.world.fpv)g.world.camera(camera,P,I); else {
   const cd=g.input; const tx=P.pos.x,ty=P.pos.y+1.9,tz=P.pos.z, cp=Math.cos(cd.pitch), dist=g.input.touch?7.8:9.5;
   const f=cd.fwd; let cx=tx-f.x*cp*dist, cy=ty+Math.sin(cd.pitch)*dist, cz=tz-f.z*cp*dist; const F=g.world.field; if(F){ cy=Math.min(Math.max(cy,F.top(cx,cz)+1.6),ty+9); let t=1; for(;t>.2;t-=.08){ if(ty+(cy-ty)*t>F.top(tx+(cx-tx)*t,tz+(cz-tz)*t)+1)break; } cx=tx+(cx-tx)*t; cy=ty+(cy-ty)*t; cz=tz+(cz-tz)*t; } cy=Math.max(cy,H(cx,cz)+1.2);
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
-  camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5);
+  camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5); }
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); I.endFrame();
 }
