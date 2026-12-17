@@ -23,6 +23,7 @@ const DEFS=[
  {id:'statue',file:'statue',size:3.4,n:0,minD:0,s:[1,1],r:.9,dens:()=>1,lod:[[0,300,1,1]],cast:1,sl:9,fixed:1},
  {id:'fern',file:'fern',size:1.3,n:650,minD:2,s:[.6,1.3],r:0,dens:c=>.1+c.r*.9,lod:[[0,30,1,1]],cast:0,sl:.7,snd:1,tint:[.75,1.25,.6]},
  {id:'shrub',file:'shrub',size:1.9,n:320,minD:3,s:[.7,1.4],r:0,dens:c=>.2+c.r*.6,lod:[[0,34,1,1]],cast:0,sl:.7,snd:1,tint:[.8,1.2,.65]}];
+const DMS=new Map(), dm=m=>{ let d=DMS.get(m); if(!d){ d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:THREE.DoubleSide}); DMS.set(m,d); } return d; };
 const hash=t=>((Math.imul(t,2654435761)>>>8)&1023)/1023;
 // copia reducida de una malla de hojas: conserva una fracción de las tarjetas y las agranda para mantener la cobertura (LOD barato sin impostores)
 function thin(geo,keep,sc){ const ix=geo.index.array, P=geo.attributes.position.array, Nn=geo.attributes.normal.array, UV=geo.attributes.uv.array, sel=[]; for(let t=0;t<ix.length/3;t++)if(hash(t>>1)<keep)sel.push(t);
@@ -78,9 +79,9 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
       if(d.minD&&pts.some(p=>Math.hypot(p[0]-x,p[1]-z)<d.minD))continue; if(d.r&&bigAt(x,z,d.r))continue; const s=d.s[0]+R()*(d.s[1]-d.s[0]); pts.push([x,z,s,R()*6.283]); if(d.r){ big.push([x,z,d.r*s]); colliders.push({x,z,r:d.r*s}); } }
     d.P=pts; d.pts=pts.map(([x,z,s,ry])=>[x,z,s*nrm,ry,-bb.min.y*s*nrm-(d.sink||0)]);
     // geometrías de cada LOD (hojas reducidas)
-    d.geos=d.lod.map(([a,b,keep,k,fl])=>(fl?Z.props[fl]:parts).map(p=>{ const lf=p.mat.alphaTest>0; if(!lf)return p; let mt=p.mat; if(d.tint){ mt=p.mat.clone(); mt.color.setRGB(...d.tint); } return {geo:keep>=1&&k===1?p.geo:thin(p.geo,keep,k),mat:mt}; }));
+    d.geos=d.lod.map(([a,b,keep,k,fl])=>(fl?Z.props[fl]:parts).map(p=>{ const lf=p.mat.alphaTest>0; if(!lf)return p; let mt=p.mat; if(d.tint){ mt=p.mat.clone(); mt.onBeforeCompile=p.mat.onBeforeCompile; mt.customProgramCacheKey=p.mat.customProgramCacheKey; mt.color.setRGB(...d.tint); } return {geo:keep>=1&&k===1?p.geo:thin(p.geo,keep,k),mat:mt}; }));
     d.lod.forEach(([a,b],li)=>{ const cs=d.lod.length>1?[24,48,96][li]:64, gr=new Map(); for(const it of d.pts){ const kx=Math.floor((it[0]+EX)/cs), kz=Math.floor((it[1]+EX)/cs), key=kx+'_'+kz; let q=gr.get(key); if(!q){ q={cx:(kx+.5)*cs-EX,cz:(kz+.5)*cs-EX,r:cs*.71,a:a*sc,b:b*sc,it:[],grp:[]}; gr.set(key,q); } q.it.push(it); }
-      for(const q of gr.values()){ for(const p of d.geos[li]){ const im=new THREE.InstancedMesh(p.geo,p.mat,q.it.length); q.it.forEach(([x,z,s,ry,dy],i)=>{ E.set(0,ry,0); Q.setFromEuler(E); M4.compose(V3.set(x,H(x,z)+dy,z),Q,S3.setScalar(s)); im.setMatrixAt(i,M4); }); im.castShadow=!!d.cast&&li===0&&!coarse; im.visible=false; root.add(im); q.grp.push(im); } cl.push(q); } }); }
+      for(const q of gr.values()){ for(const p of d.geos[li]){ const im=new THREE.InstancedMesh(p.geo,p.mat,q.it.length); q.it.forEach(([x,z,s,ry,dy],i)=>{ E.set(0,ry,0); Q.setFromEuler(E); M4.compose(V3.set(x,H(x,z)+dy,z),Q,S3.setScalar(s)); im.setMatrixAt(i,M4); }); im.castShadow=!!d.cast&&li===0&&!coarse; if(im.castShadow&&p.mat.alphaTest>0)im.customDepthMaterial=dm(p.mat); im.visible=false; root.add(im); q.grp.push(im); } cl.push(q); } }); }
   // ---- cristales arcanos junto a las formaciones rocosas (emisivos, instanciados)
   { const cp=[]; for(const [x,z,s] of DEFS.find(d=>d.id==='rocks').P) if(R()<.7)for(let i=0,n=3+Math.floor(R()*3);i<n;i++){ const a=R()*6.283, rr=2.2+R()*2.4*s, cx=x+Math.cos(a)*rr, cz=z+Math.sin(a)*rr; if(F.walk(cx,cz)&&slope(cx,cz)<1.2)cp.push([cx,cz,.7+R()*1.5,a]); }
     const geo=new THREE.OctahedronGeometry(.5).scale(.55,1.9,.55).translate(0,.9,0), im=new THREE.InstancedMesh(geo,M.crystal(0x7dff9a),cp.length), im2=new THREE.InstancedMesh(geo,M.crystal(0x5fe8ff),Math.ceil(cp.length/3)); let j=0;
