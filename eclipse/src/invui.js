@@ -1,6 +1,6 @@
-import {RARITY, SLOTS, SLOT_IDS, SETS, SET_COLOR, LEGEND, STATNAME, fmtStat, statsOf, upgCost, dismantleValue, MAX_UPG} from './items.js?v=45';
-import {CLASSES} from './classes.js?v=45';
-import {mat} from './crafting.js?v=45';
+import {RARITY, SLOTS, SLOT_IDS, SETS, SET_COLOR, LEGEND, STATNAME, fmtStat, statsOf, upgCost, dismantleValue, MAX_UPG} from './items.js?v=46';
+import {CLASSES} from './classes.js?v=46';
+import {mat} from './crafting.js?v=46';
 const $=id=>document.getElementById(id);
 // Menú de inventario/equipo: cuadrícula de equipo, mochila, ficha con comparación, mejora y desmontaje.
 export class InvUI {

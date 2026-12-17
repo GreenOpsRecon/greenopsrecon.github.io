@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=45';
-import {autoSkin} from './autorig.js?v=45';
+import {readGlb} from './glbread.js?v=46';
+import {autoSkin} from './autorig.js?v=46';
 // Nigromante glTF (assets/necromancer.glb): malla única con textura y SIN huesos → auto-rig (autorig.js) + SkinnedMesh.
 // Interfaz idéntica a buildHumanoid: {root,mats,weapon,mW,rig}. Si la carga falla el juego usa el modelo procedural.
 let DATA=null; export const glbReady=()=>!!DATA;
@@ -33,15 +33,15 @@ async function parse(buf){ const {acc,pr,T,S,image}=readGlb(buf);
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(I),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(sk.ji,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sk.w,4));
   const tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true;
   DATA={geo:g,tex}; }
-export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=45',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
+export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/necromancer.glb?v=46',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB nigromante no disponible; modelo procedural',e); DATA=null; } }
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
-function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
+export function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
   m.onBeforeCompile=sh=>{ sh.uniforms.rimC={value:new THREE.Color(rim)};
     if(cloak){ sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float cloakW; varying float vCW;\nvoid main() { vCW=cloakW;'); } sh.fragmentShader=(cloak?'varying float vCW;\n':'')+sh.fragmentShader; sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); float hm=smoothstep(.42,.55,tl)*(1.-smoothstep(.1,.22,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.9)*(.72+.38*tl),hm*.85); diffuseColor.rgb*=mix(.78,1.,smoothstep(.06,.25,tl)); float gr=smoothstep(.04,.14,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*.8)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+vec3(.01,.02,.025),gr*smoothstep(.3,.8,vCW)); rimK=1.-hm*.6-(1.-smoothstep(.08,.3,tl))*.9;').replace('uniform vec3 rimC;','uniform vec3 rimC; float rimK=1.;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1*rimK;'); };
   return m; }
 // ---- guadaña procedural (el GLB no trae arma): mango oscuro con anillos dorados y hoja creciente verde ----
-function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
+export function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
   const dark=T(0x1a1d26), gold=T(0xb08d4a), glow=T(0xcffff0,accent,.9), edge=T(0xd6fff0,accent,.35);
   const add=(g,m,x=0,y=0,z=0)=>{ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; gr.add(o); return o; };
   add(new THREE.CylinderGeometry(.021,.024,2.1,8),dark,0,.5,0);
@@ -55,10 +55,10 @@ function scythe(mats,accent){ const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ cons
   add(new THREE.BoxGeometry(.13,.1,.12),T(0x14161c),0,-.02,0); for(const z of[.045,.015,-.015,-.045])add(new THREE.CapsuleGeometry(.014,.1,2,5).rotateZ(Math.PI/2),T(0x1d2029),.04,-.02,z); add(new THREE.CylinderGeometry(.045,.04,.12,8),gold,0,.2,0);
   gr.scale.setScalar(.72); return {gr,glow}; }
 // ---- armas del arsenal: modelos procedurales (eje +Y = dirección del arma; la mano está en el origen) ----
-const WSPEC={rifle:{k:'g',l:.55,t:.045,c:0x8a96a8,m:.12},shotgun:{k:'g',l:.5,t:.07,c:0x6a5a4a,m:.06},sniper:{k:'g',l:.85,t:.03,c:0x3a4252,m:.1,sc:1},lmg:{k:'g',l:.6,t:.06,c:0x4a5262,m:.18,drum:1},arc:{k:'g',l:.5,t:.05,c:0xb8c0d0,m:.1,coil:1},cryo:{k:'g',l:.55,t:.045,c:0x9ac8e0,m:.12},
+export const WSPEC={rifle:{k:'g',l:.55,t:.045,c:0x8a96a8,m:.12},shotgun:{k:'g',l:.5,t:.07,c:0x6a5a4a,m:.06},sniper:{k:'g',l:.85,t:.03,c:0x3a4252,m:.1,sc:1},lmg:{k:'g',l:.6,t:.06,c:0x4a5262,m:.18,drum:1},arc:{k:'g',l:.5,t:.05,c:0xb8c0d0,m:.1,coil:1},cryo:{k:'g',l:.55,t:.045,c:0x9ac8e0,m:.12},
  pistol:{k:'g',l:.22,t:.03,c:0x8a96a8,m:.06,h:1},smg:{k:'g',l:.3,t:.04,c:0x5a4a4a,m:.1,h:1},revolver:{k:'g',l:.3,t:.04,c:0x6a5a4a,m:.04,h:1},dual:{k:'g',l:.22,t:.03,c:0x5a4a6a,m:.06,h:1,two:1},sgp:{k:'g',l:.25,t:.055,c:0x7a4a3a,m:.04,h:1},
  sword:{k:'b',l:1.0,w:.06},spear:{k:'s',l:2.0},hammer:{k:'h',l:1.2},claws:{k:'c'}};
-function weaponModel(id,mats,accent){ const S=WSPEC[id]; if(!S)return null; const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
+export function weaponModel(id,mats,accent){ const S=WSPEC[id]; if(!S)return null; const gr=new THREE.Group(), T=(c,e=0,ei=0)=>{ const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm4,emissive:e,emissiveIntensity:ei}); mats.push(m); return m; };
   const dark=T(0x1a1d26), body=T(S.c), glow=T(0xcffff0,accent,.9), add=(g,m,x=0,y=0,z=0)=>{ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; gr.add(o); return o; };
   if(S.k==='g'){ const one=(x)=>{ add(new THREE.BoxGeometry(.07,.3*(S.h?.8:1),.1),body,x,.1,0); add(new THREE.CylinderGeometry(S.t*.6,S.t*.7,S.l,8),dark,x,.12+S.l/2,0); add(new THREE.CylinderGeometry(S.t*.35,S.t*.35,.02,8),glow,x,.13+S.l,0);
       add(new THREE.BoxGeometry(.05,S.m+.12,.07),dark,x,-.05-S.m/2,.03); if(!S.h)add(new THREE.BoxGeometry(.06,.26,.08),body,x,-.2,-.03);

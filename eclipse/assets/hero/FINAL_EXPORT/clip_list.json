@@ -1,0 +1,240 @@
+[
+ {
+  "name": "air_dodge",
+  "frames": 14,
+  "fps": 30,
+  "duration_s": 0.433,
+  "loop": false
+ },
+ {
+  "name": "block",
+  "frames": 61,
+  "fps": 30,
+  "duration_s": 2.0,
+  "loop": true
+ },
+ {
+  "name": "charged_attack",
+  "frames": 41,
+  "fps": 30,
+  "duration_s": 1.333,
+  "loop": false
+ },
+ {
+  "name": "combat_idle",
+  "frames": 91,
+  "fps": 30,
+  "duration_s": 3.0,
+  "loop": true
+ },
+ {
+  "name": "defeat",
+  "frames": 49,
+  "fps": 30,
+  "duration_s": 1.6,
+  "loop": false
+ },
+ {
+  "name": "double_jump",
+  "frames": 16,
+  "fps": 30,
+  "duration_s": 0.5,
+  "loop": false
+ },
+ {
+  "name": "forward_roll",
+  "frames": 27,
+  "fps": 30,
+  "duration_s": 0.867,
+  "loop": false
+ },
+ {
+  "name": "get_up",
+  "frames": 45,
+  "fps": 30,
+  "duration_s": 1.467,
+  "loop": false
+ },
+ {
+  "name": "heavy_attack",
+  "frames": 30,
+  "fps": 30,
+  "duration_s": 0.967,
+  "loop": false
+ },
+ {
+  "name": "hit_reaction",
+  "frames": 15,
+  "fps": 30,
+  "duration_s": 0.467,
+  "loop": false
+ },
+ {
+  "name": "jump_land",
+  "frames": 12,
+  "fps": 30,
+  "duration_s": 0.367,
+  "loop": false
+ },
+ {
+  "name": "jump_loop",
+  "frames": 37,
+  "fps": 30,
+  "duration_s": 1.2,
+  "loop": true
+ },
+ {
+  "name": "jump_start",
+  "frames": 12,
+  "fps": 30,
+  "duration_s": 0.367,
+  "loop": false
+ },
+ {
+  "name": "knockdown",
+  "frames": 37,
+  "fps": 30,
+  "duration_s": 1.2,
+  "loop": false
+ },
+ {
+  "name": "landing_heavy",
+  "frames": 28,
+  "fps": 30,
+  "duration_s": 0.9,
+  "loop": false
+ },
+ {
+  "name": "melee_attack_1",
+  "frames": 15,
+  "fps": 30,
+  "duration_s": 0.467,
+  "loop": false
+ },
+ {
+  "name": "melee_attack_2",
+  "frames": 14,
+  "fps": 30,
+  "duration_s": 0.433,
+  "loop": false
+ },
+ {
+  "name": "melee_attack_3",
+  "frames": 17,
+  "fps": 30,
+  "duration_s": 0.533,
+  "loop": false
+ },
+ {
+  "name": "melee_combo",
+  "frames": 31,
+  "fps": 30,
+  "duration_s": 1.0,
+  "loop": false
+ },
+ {
+  "name": "ranged_aim",
+  "frames": 91,
+  "fps": 30,
+  "duration_s": 3.0,
+  "loop": true
+ },
+ {
+  "name": "ranged_fire",
+  "frames": 9,
+  "fps": 30,
+  "duration_s": 0.267,
+  "loop": false
+ },
+ {
+  "name": "relaxed_idle",
+  "frames": 121,
+  "fps": 30,
+  "duration_s": 4.0,
+  "loop": true
+ },
+ {
+  "name": "reload",
+  "frames": 49,
+  "fps": 30,
+  "duration_s": 1.6,
+  "loop": false
+ },
+ {
+  "name": "slide",
+  "frames": 19,
+  "fps": 30,
+  "duration_s": 0.6,
+  "loop": false
+ },
+ {
+  "name": "slide_to_stand",
+  "frames": 15,
+  "fps": 30,
+  "duration_s": 0.467,
+  "loop": false
+ },
+ {
+  "name": "sprint",
+  "frames": 21,
+  "fps": 30,
+  "duration_s": 0.667,
+  "loop": true
+ },
+ {
+  "name": "stagger",
+  "frames": 34,
+  "fps": 30,
+  "duration_s": 1.1,
+  "loop": false
+ },
+ {
+  "name": "strafe_left",
+  "frames": 29,
+  "fps": 30,
+  "duration_s": 0.933,
+  "loop": true
+ },
+ {
+  "name": "strafe_right",
+  "frames": 29,
+  "fps": 30,
+  "duration_s": 0.933,
+  "loop": true
+ },
+ {
+  "name": "turn_left",
+  "frames": 21,
+  "fps": 30,
+  "duration_s": 0.667,
+  "loop": false
+ },
+ {
+  "name": "turn_right",
+  "frames": 21,
+  "fps": 30,
+  "duration_s": 0.667,
+  "loop": false
+ },
+ {
+  "name": "victory",
+  "frames": 76,
+  "fps": 30,
+  "duration_s": 2.5,
+  "loop": false
+ },
+ {
+  "name": "walk_backward",
+  "frames": 37,
+  "fps": 30,
+  "duration_s": 1.2,
+  "loop": true
+ },
+ {
+  "name": "walk_forward",
+  "frames": 33,
+  "fps": 30,
+  "duration_s": 1.067,
+  "loop": true
+ }
+]

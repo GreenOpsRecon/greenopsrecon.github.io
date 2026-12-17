@@ -1,14 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=45';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=45';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=45';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=45';
-import {glbReady, buildNecro} from './glbmodel.js?v=45';
-import {collide, H} from './world.js?v=45';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=45';
-import {castDef} from './skills.js?v=45';
-import {initCrafting, mat} from './crafting.js?v=45';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=45';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=46';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=46';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=46';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=46';
+import {glbReady, buildNecro} from './glbmodel.js?v=46';
+import {heroReady, buildHero} from './hero.js?v=46';
+import {collide, H} from './world.js?v=46';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=46';
+import {castDef} from './skills.js?v=46';
+import {initCrafting, mat} from './crafting.js?v=46';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=46';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -38,8 +39,8 @@ export class Player {
   get level(){return this.prog.level} get xp(){return this.prog.xp}
   persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }
   setClass(id){ this.cid=id; this.cls={id,...CLASSES[id]}; this.prog=this.save.cls[id]||(this.save.cls[id]={level:1,xp:0,nodes:{}}); if(!this.prog.starter){ this.prog.starter=1; this.addItem(generateItem({slot:'weapon',rarity:0,ilvl:1,cls:CLASSES[id].base||id}),id); } this.build(); this.recalc(); this.reset(); this.g.allies?.clear(); this.persist(); this.g.ui?.rebuild?.(); }
-  evilModel(){ const c=this.cls, m=c.glb&&glbReady()?buildNecro({accent:0xff2a55}):buildHumanoid({color:0x1a0a22,accent:0xff2a55,hair:0x15101c,weapon:c.weapon,head:c.head,look:c.look,cape:true}); if(c.glb)m.mats[0].color.setHex(0xc06070); return m; }   // reflejo maligno (Ascensión)
-  build(){ if(this.model)this.wrap.remove(this.model.root); const c=this.cls; const m=c.glb&&glbReady()?buildNecro({accent:c.accent}):buildHumanoid({color:c.color,accent:c.accent,hair:c.hair,weapon:c.weapon,head:c.head,look:c.look,cape:true}); this.model=m; this.wrap.add(m.root); this.h={root:this.wrap,rig:m.rig,mats:m.mats}; this.anim=newAnim(this.h); this._st=1; }
+  evilModel(){ const c=this.cls; if(heroReady()){ const h=buildHero({accent:0xff2a55,tint:0xc06070}); return h; } const m=c.glb&&glbReady()?buildNecro({accent:0xff2a55}):buildHumanoid({color:0x1a0a22,accent:0xff2a55,hair:0x15101c,weapon:c.weapon,head:c.head,look:c.look,cape:true}); if(c.glb)m.mats[0].color.setHex(0xc06070); return m; }   // reflejo maligno (Ascensión)
+  build(){ if(this.model)this.wrap.remove(this.model.root); const c=this.cls; const m=heroReady()?buildHero({accent:c.accent}):c.glb&&glbReady()?buildNecro({accent:c.accent}):buildHumanoid({color:c.color,accent:c.accent,hair:c.hair,weapon:c.weapon,head:c.head,look:c.look,cape:true}); this.model=m; this.wrap.add(m.root); this.h={root:this.wrap,rig:m.rig,mats:m.mats}; this.anim=newAnim(this.h); this._st=1; }
   // modificadores = suma de efectos de nodos del árbol (rango × efecto)
   recalc(){ const m=this.mods; for(const k of Object.keys(m))delete m[k]; for(const n of this.cls.tree){ const r=this.prog.nodes[n.id]||0; if(r) for(const k in n.eff) m[k]=(m[k]||0)+n.eff[k]*r; }
     { const S=this.save, fs=loadSum(S.load.frame,S.mods); for(const k in fs)m[k]=(m[k]||0)+fs[k]; this.wm={primary:loadSum(S.load.primary,S.mods),secondary:loadSum(S.load.secondary,S.mods),melee:loadSum(S.load.melee,S.mods)}; }
@@ -94,7 +95,7 @@ export class Player {
     /* armas: X o rueda = cambiar, R = recargar */
     if((I.hit('KeyX')||I.hit('WheelDown'))&&P.state==='free'){ P.wi=((P.wi||0)+1)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
     if(I.hit('WheelUp')&&P.state==='free'){ P.wi=((P.wi||0)+2)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
-    if(W.kind==='gun'&&I.hit('KeyR')&&P.reload<=0&&P.ammo[P.wi]<P.magOf(P.wi))P.reload=W.reload/(1+(WM.rel||0));
+    if(W.kind==='gun'&&I.hit('KeyR')&&P.reload<=0&&P.ammo[P.wi]<P.magOf(P.wi))P.reload=P.reloadDur=W.reload/(1+(WM.rel||0));
     if(P.reload>0&&!P._rl){ P._rl=1; g.sfx?.play('rel_a'); } else if(P.reload<=0)P._rl=0;
     if(P.reload>0&&(P.reload-=dt)<=0){ P.reload=0; P._rl=0; P.ammo[P.wi]=P.magOf(P.wi); g.sfx?.play('rel_b'); }
     const sprint=!hub&&mv&&(I.down('ShiftLeft')||(I.touch&&I.joy&&Math.hypot(I.joy.x,I.joy.y)>.93))&&P.state==='free'&&!(P.jy>0);
@@ -106,7 +107,7 @@ export class Player {
         if(I.hit('KeyQ')&&P.ult>=100){ P.ult=0; castDef(g,P,C.ult,'u'); g.sfx?.play('boss'); g.ui.pulse(4); }
         else for(let i=0;i<4;i++){ const def=C.skills[i]; const cost=def.cost*(1-Math.min(.5,P.mods.abCost)); if(I.hit('Digit'+(i+1))&&P.cds[i]<=0&&P.en>=cost){ g.sfx?.play('skill'); P.en-=cost; P.cds[i]=def.cd*cdm; castDef(g,P,def,i); g.ui.pulse(i); break; } }
       }
-      if(!hub&&W.kind==='gun'){ if(I.attackDown&&!sprint&&P.rateT<=0&&P.reload<=0&&(P.state==='free'||P.state==='shoot')){ if(P.ammo[P.wi]>0)P.fireGun(W,WM); else P.reload=W.reload/(1+(WM.rel||0)); } P.holdT=0; }
+      if(!hub&&W.kind==='gun'){ if(I.attackDown&&!sprint&&P.rateT<=0&&P.reload<=0&&(P.state==='free'||P.state==='shoot')){ if(P.ammo[P.wi]>0)P.fireGun(W,WM); else P.reload=P.reloadDur=W.reload/(1+(WM.rel||0)); } P.holdT=0; }
       else if(I.attackPressed&&(P.state==='free'||P.state==='attack'||P.state==='charge')){ if(P.state==='free'||P.state==='charge') P.startAttack(); else if(P.state==='attack') P.buf=true; P.holdT=0; }
       else if(I.attackDown) P.holdT+=dt; else P.holdT=0;
       /* golpe rápido con V (fuera de la nave) */
@@ -150,7 +151,7 @@ export class Player {
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     if(P.gunT>0&&(P.state==='free'||P.state==='shoot'))P.facing=P.gunFace;
     const cur=P.wrap.rotation.y; P.wrap.rotation.y=cur+angDiff(cur,P.facing)*Math.min(1,dt*16);
-    P.anim.walk=Math.min(1,sp/RUN)*(P.state==='dodge'?0:1); P.anim.dodge=P.state==='dodge'; P.anim.charging=P.state==='charge'; pose(P.anim,dt);
+    P.anim.walk=Math.min(1,sp/RUN)*(P.state==='dodge'?0:1); P.anim.dodge=P.state==='dodge'; P.anim.charging=P.state==='charge'; { const A=P.anim; A.air=P.jy>0; A.vy=P.vy; A.dj=P.dj; A.slide=P.state==='slide'; A.slam=!!P.slam; A.reload=P.reload>0?1:0; A.reloadDur=P.reloadDur; A.aim=P.gunT>0?1:0; A.dead=P.dead; } pose(P.anim,dt);
     if(P.state==='charge'){ P.h.rig.armR.rotation.x=-2.4; P.h.rig.body.rotation.x=.15; }
     if(P.state==='dodge'){ P.h.rig.body.rotation.x=.7; }
     if(P.state==='slide'){ P.h.rig.body.rotation.x=-.8; }
