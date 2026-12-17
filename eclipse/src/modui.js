@@ -1,5 +1,5 @@
-import {MODS, MOD_IDS, SLOTS_PER, RAR_NAME, RAR_COL, modCost, upgradeCost, catOf, loadCost} from './mods.js?v=44';
-import {WEAPONS} from './classes.js?v=44';
+import {MODS, MOD_IDS, SLOTS_PER, RAR_NAME, RAR_COL, modCost, upgradeCost, catOf, loadCost} from './mods.js?v=45';
+import {WEAPONS} from './classes.js?v=45';
 const $=id=>document.getElementById(id);
 const TABS=[['frame','🧬 Warframe'],['primary','🔫 Primaria'],['secondary','🔹 Secundaria'],['melee','⚔ Melé'],['arsenal','🧰 Arsenal']];
 // Menú de mods: huecos con capacidad por categoría, colección con mejora (esencia) y arsenal (comprar/equipar armas).

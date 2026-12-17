@@ -1,11 +1,27 @@
 // Audio procedural (WebAudio, sin archivos) + ajustes persistentes (volumen, sensibilidad, calidad, sombras).
-const KEY='eclipse_cfg', DEF={vol:.6,sens:1,q:1,shadows:true,mute:false,anime:true};
+const KEY='eclipse_cfg', DEF={vol:.6,sens:1,q:1,shadows:true,mute:false,anime:true,mus:.5};
 export function loadCfg(test){ let c={}; if(!test){ try{ c=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){} } return {...DEF,...c}; }
 export class Sfx {
   constructor(g){ this.g=g; this.ctx=null; this.amb=null; this.last={}; }
-  init(){ if(this.ctx||this.g.TEST)return; const C=window.AudioContext||window.webkitAudioContext; if(!C)return; this.ctx=new C(); this.out=this.ctx.createGain(); this.out.connect(this.ctx.destination); this.apply(); this.ambient(); }
-  apply(){ if(this.out)this.out.gain.value=this.g.cfg.mute?0:this.g.cfg.vol; if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume(); }
+  init(){ if(this.ctx||this.g.TEST)return; const C=window.AudioContext||window.webkitAudioContext; if(!C)return; this.ctx=new C(); this.out=this.ctx.createGain(); this.out.connect(this.ctx.destination); this.apply(); this.ambient(); this.music(); }
+  apply(){ if(this.out)this.out.gain.value=this.g.cfg.mute?0:this.g.cfg.vol; if(this.mus)this.mus.gain.setTargetAtTime(this.g.cfg.mus*(this.mood==='hub'?.7:1),this.ctx.currentTime,.3); if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume(); }
   ambient(){ const c=this.ctx, o=[55,82.5,110.5].map((f,i)=>{ const x=c.createOscillator(), g=c.createGain(); x.type='sine'; x.frequency.value=f; g.gain.value=.025/(i+1); x.connect(g); g.connect(this.out); x.start(); return x; }); this.amb=o; }
+  /* música generativa: pad de acordes + bajo + arpegio pentatónico; estado según contexto (nave/calma/combate/jefe), tonalidad por isla/región */
+  music(){ const c=this.ctx; this.mus=c.createGain(); this.mus.gain.value=0; this.mus.connect(this.out); this.mood='hub'; this.step=0; this.bar=0; this.nextT=c.currentTime+.3;
+    const n=c.sampleRate*.1|0, b=c.createBuffer(1,n,c.sampleRate), a=b.getChannelData(0); for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n); this.nb=b;
+    this.apply(); this.mt=setInterval(()=>this.sched(),200); }
+  moodNow(){ const g=this.g; if(g.mode==='hub')return 'hub'; if(g.boss&&!g.boss.dead&&g.boss.aggro)return 'boss'; const P=g.player.pos; let n=0; for(const e of g.enemies)if(!e.dead&&e.aggro&&Math.hypot(e.pos.x-P.x,e.pos.z-P.z)<32)n++; return n>=2?'combat':'calm'; }
+  mn(f,t,d,type,v,att=.01){ const c=this.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+att); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t+d+.05); }
+  mh(t,v){ const c=this.ctx, s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); s.buffer=this.nb; f.type='highpass'; f.frequency.value=7000; g.gain.value=v; s.connect(f); f.connect(g); g.connect(this.mus); s.start(t); }
+  sched(){ const c=this.ctx; if(!c||this.g.cfg.mute||this.g.cfg.mus<=0||!this.g.started)return; const mood=this.moodNow(); if(mood!==this.mood){ this.mood=mood; this.apply(); }
+    const spd={hub:.62,calm:.5,combat:.27,boss:.23}[mood], root=[57,50,55,52,48,53,46][Math.min(6,this.g.region>0?this.g.region:(this.g.sz||0))]||57;
+    if(this.nextT<c.currentTime)this.nextT=c.currentTime+.05;
+    while(this.nextT<c.currentTime+.8){ const t=this.nextT, st=this.step%8, ch=[[0,3,7],[-4,0,3],[-2,2,5],[-7,-3,0]][this.bar%4], f=x=>440*Math.pow(2,(root+x-69)/12), R=Math.random;
+      if(st===0){ ch.forEach((x,i)=>{ this.mn(f(x),t,spd*8,'triangle',.05,spd*3); this.mn(f(x+12)*(1+.003*i),t,spd*8,'sine',.03,spd*3); }); this.mn(f(ch[0]-24),t,spd*4,'sine',.12); }
+      if(mood!=='hub'&&(st===4||(mood==='boss'&&st%2===0)))this.mn(f(ch[0]-24),t,spd*2,'sine',.1);
+      const P=[0,3,5,7,10,12,15,17]; if(R()<{hub:.25,calm:.4,combat:.7,boss:.8}[mood])this.mn(f(ch[0]+P[R()*P.length|0]+12),t,spd*3,mood==='hub'||mood==='calm'?'sine':'square',mood==='calm'||mood==='hub'?.045:.022);
+      if(mood==='combat'||mood==='boss'){ if(st%4===0)this.mn(110,t,.18,'sine',.2); this.mh(t,mood==='boss'?.05:.03); if(mood==='boss'&&st%4===2)this.mn(75,t,.25,'sawtooth',.05); }
+      this.nextT+=spd; this.step++; if(this.step%8===0)this.bar++; } }
   tone(f,d,type='sine',v=.25,slide=0){ const c=this.ctx, o=c.createOscillator(), g=c.createGain(), t=c.currentTime; o.type=type; o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t+d); }
   noise(d,v=.3,f=1800){ const c=this.ctx, n=c.sampleRate*d|0, b=c.createBuffer(1,n,c.sampleRate), a=b.getChannelData(0); for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n); const s=c.createBufferSource(), fl=c.createBiquadFilter(), g=c.createGain(); fl.type='lowpass'; fl.frequency.value=f; g.gain.value=v; s.buffer=b; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); }
   play(n){ if(!this.ctx||this.g.cfg.mute)return; const t=performance.now(); if(t-(this.last[n]||0)<45)return; this.last[n]=t;
