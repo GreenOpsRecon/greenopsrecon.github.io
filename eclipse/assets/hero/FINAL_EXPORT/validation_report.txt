@@ -1,0 +1,61 @@
+PASS glb: archivo no vacío (6993 KB)
+PASS glb: 1 malla + 1 armature (1/1)
+PASS glb: vértices 76873 (original 63459, glTF/FBX pueden dividir por UV)
+PASS glb: huesos clave presentes 
+PASS glb: sin huesos de control en export de juego (57 huesos)
+PASS glb: un único hueso raíz (['root'])
+PASS glb: máx. influencias/vértice = 4
+PASS glb: vértices sin peso = 0
+PASS glb: altura/extensión máx 1.994 m (original 1.993)
+PASS glb: sin NaN
+PASS glb: materiales ['bake_material']
+PASS 34 clips en clip_list (34)
+PASS glb: todos los clips presentes, faltan []
+PASS glb clip air_dodge: 11 frames
+PASS glb clip block: 48 frames
+PASS glb clip charged_attack: 32 frames
+PASS glb clip combat_idle: 73 frames
+PASS glb clip defeat: 39 frames
+PASS glb clip double_jump: 13 frames
+PASS glb clip forward_roll: 21 frames
+PASS glb clip get_up: 36 frames
+PASS glb clip heavy_attack: 24 frames
+PASS glb clip hit_reaction: 12 frames
+PASS glb clip jump_land: 9 frames
+PASS glb clip jump_loop: 29 frames
+PASS glb clip jump_start: 9 frames
+PASS glb clip knockdown: 29 frames
+PASS glb clip landing_heavy: 22 frames
+PASS glb clip melee_attack_1: 12 frames
+PASS glb clip melee_attack_2: 11 frames
+PASS glb clip melee_attack_3: 13 frames
+PASS glb clip melee_combo: 24 frames
+PASS glb clip ranged_aim: 73 frames
+PASS glb clip ranged_fire: 7 frames
+PASS glb clip relaxed_idle: 97 frames
+PASS glb clip reload: 39 frames
+PASS glb clip slide: 15 frames
+PASS glb clip slide_to_stand: 12 frames
+PASS glb clip sprint: 16 frames
+PASS glb clip stagger: 27 frames
+PASS glb clip strafe_left: 23 frames
+PASS glb clip strafe_right: 23 frames
+PASS glb clip turn_left: 16 frames
+PASS glb clip turn_right: 16 frames
+PASS glb clip victory: 60 frames
+PASS glb clip walk_backward: 29 frames
+PASS glb clip walk_forward: 26 frames
+PASS fbx: archivo no vacío (14323 KB)
+PASS fbx: 1 malla + 1 armature (1/1)
+PASS fbx: vértices 63459 (original 63459, glTF/FBX pueden dividir por UV)
+PASS fbx: huesos clave presentes 
+PASS fbx: sin huesos de control en export de juego (57 huesos)
+PASS fbx: un único hueso raíz (['root'])
+PASS fbx: máx. influencias/vértice = 4
+PASS fbx: vértices sin peso = 0
+PASS fbx: altura/extensión máx 1.994 m (original 1.993)
+PASS fbx: sin NaN
+PASS fbx: materiales ['bake_material']
+PASS fbx: 34 acciones, todos los clips presentes
+
+RESULTADO: OK

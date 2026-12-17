@@ -1,0 +1,34 @@
+air_dodge              0.43s   14f 
+block                  2.00s   61f loop
+charged_attack         1.33s   41f 
+combat_idle            3.00s   91f loop
+defeat                 1.60s   49f 
+double_jump            0.50s   16f 
+forward_roll           0.87s   27f 
+get_up                 1.47s   45f 
+heavy_attack           0.97s   30f 
+hit_reaction           0.47s   15f 
+jump_land              0.37s   12f 
+jump_loop              1.20s   37f loop
+jump_start             0.37s   12f 
+knockdown              1.20s   37f 
+landing_heavy          0.90s   28f 
+melee_attack_1         0.47s   15f 
+melee_attack_2         0.43s   14f 
+melee_attack_3         0.53s   17f 
+melee_combo            1.00s   31f 
+ranged_aim             3.00s   91f loop
+ranged_fire            0.27s    9f 
+relaxed_idle           4.00s  121f loop
+reload                 1.60s   49f 
+slide                  0.60s   19f 
+slide_to_stand         0.47s   15f 
+sprint                 0.67s   21f loop
+stagger                1.10s   34f 
+strafe_left            0.93s   29f loop
+strafe_right           0.93s   29f loop
+turn_left              0.67s   21f 
+turn_right             0.67s   21f 
+victory                2.50s   76f 
+walk_backward          1.20s   37f loop
+walk_forward           1.07s   33f loop
