@@ -13,6 +13,7 @@ export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); 
       for(let k=0;k<P.length;k+=3){ v.set(P[k],P[k+1],P[k+2]).applyMatrix4(M4); P[k]=v.x; P[k+1]=v.y; P[k+2]=v.z; v.set(Nn[k],Nn[k+1],Nn[k+2]).applyMatrix3(nm).normalize(); Nn[k]=v.x; Nn[k+1]=v.y; Nn[k+2]=v.z; }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); geo.setAttribute('uv',new THREE.BufferAttribute(UV,2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(Ix),1));
       let mat=mats.get(pr.material); if(!mat){ const jm=js.materials[pr.material], pb=jm.pbrMetallicRoughness||{}, mask=jm.alphaMode==='MASK';
-        mat=new THREE.MeshToonMaterial({gradientMap:toonRamp([.34,.62,.86,1]),map:pb.baseColorTexture?await img(pb.baseColorTexture.index,true):null,normalMap:jm.normalTexture?await img(jm.normalTexture.index,false):null,alphaTest:mask?(jm.alphaCutoff??.5):0,side:mask?THREE.DoubleSide:THREE.FrontSide});
+        mat=new THREE.MeshToonMaterial({gradientMap:toonRamp([.34,.62,.86,1]),map:pb.baseColorTexture?await img(pb.baseColorTexture.index,true):null,normalMap:jm.normalTexture&&!mask?await img(jm.normalTexture.index,false):null,alphaTest:mask?(jm.alphaCutoff??.5):0,side:mask?THREE.DoubleSide:THREE.FrontSide});
+        if(mask){ mat.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(dot(diffuseColor.rgb,vec3(.3333))<.07) discard;'); }; mat.customProgramCacheKey=()=>'leafblk'; }
         if(o.tint)mat.color.set(o.tint); mats.set(pr.material,mat); } out.push({geo,mat}); } }
   return out; })(); cache.set(name,p); return p; }
