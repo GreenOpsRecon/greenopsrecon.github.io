@@ -4,8 +4,8 @@ import {MATS, BP, BPM, NODES, DROPS} from './crafting.js?v=51';
 const P=(g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks)=>({g,fog,sky,leaf,trunk,rock,accent,prop,trees,rocks});
 export const REGIONS_DEF=[
  {id:0,name:'Islas del Alba',lvl:[1,9],el:'shadow',desc:'Cuatro islas flotantes unidas por puentes bajo un eclipse eterno. Aquí empieza tu viaje.',pal:P([.28,.45,.3],0xb890b8,['#1b1642','#7a5aa8','#f0b6a0'],[.33,.5,.22],0x4a3328,0x7a7088,0xff4fa0,'tree',170,50),boss:'boss'},
- {id:1,name:'Bosque de los Ancestros',lvl:[5,9],el:'arcane',desc:'Árboles milenarios poseídos por espíritus corrompidos.',pal:P([.36,.5,.2],0x6a9a7a,['#0a2a2a','#2a6a4a','#b0e0a0'],[.38,.6,.2],0x3a2a20,0x5a6a58,0x7dff9a,'pine',230,40),boss:'r1_boss',
-   names:{grunt:'Espíritu Corrupto',archer:'Dríade Espinosa',brute:'Ent Ancestral',boss:'Ent Primigenio'},col:[0x3a6a3a,0x9dff7a],weak:{fire:1.5,lightning:1.2}},
+ {id:1,name:'Bosque de los Ancestros',lvl:[1,7],el:'arcane',desc:'Un bosque milenario invadido por una colmena alienígena. Ríos, ruinas olvidadas y cuevas infestadas.',look:'alien',skin:0x7a5a9a,pal:P([.36,.5,.2],0x6a9a7a,['#0a2a2a','#2a6a4a','#b0e0a0'],[.38,.6,.2],0x3a2a20,0x5a6a58,0x7dff9a,'pine',230,40),boss:'r1_boss',
+   names:{grunt:'Zángano Xeno',archer:'Espinador Vorax',brute:'Coloso Quitinoso',boss:'Reina de la Colmena'},col:[0x4a2a6a,0x5fffd0],weak:{fire:1.5,lightning:1.2}},
  {id:2,name:'Desierto de las Cenizas',lvl:[9,13],el:'fire',desc:'Dunas de vidrio y magma bajo un sol agónico.',pal:P([.1,.55,.45],0xe0a070,['#4a1a0a','#c05a20','#ffd890'],[.12,.5,.35],0x6a4a30,0xa07050,0xff8a3a,'dead',60,90),boss:'r2_boss',
    names:{grunt:'Saqueador de Cenizas',archer:'Arquero de Brasas',brute:'Coloso de Magma',boss:'Wyrm de Ceniza'},col:[0x8a3a20,0xffa030],weak:{ice:1.5,impact:1.2},res:{fire:.3}},
  {id:3,name:'Tierras Heladas',lvl:[13,17],el:'ice',desc:'Ventiscas eternas y gigantes de escarcha.',pal:P([.55,.3,.8],0xc0d8f0,['#102a4a','#6a9ad0','#f0f8ff'],[.55,.3,.85],0x6a6a7a,0xa0b0c8,0x7fd6ff,'pine',190,60),boss:'r3_boss',
@@ -41,7 +41,7 @@ export function registerRegions(){
   for(const R of REGIONS_DEF){ if(R.id===0)continue; const r=R.id;
     for(const k of['grunt','archer','brute','boss']){ const b=ENEMIES[k], res={...(R.weak||{}),...(R.res||{})}, big=k==='brute'||k==='boss';
       ENEMIES[mobType(r,k)]={...b,name:R.names[k],kind:k,region:r,el:R.el,color:big?R.col[0]:R.col[0]+0x101010,accent:R.col[1],resist:res,hp:k==='boss'?1500:b.hp,xp:Math.round(b.xp*(1+.35*r)),
-        deco:DECO[r][big?1:0]||DECO[r][0],...(k==='boss'?{kit:KITS['r'+r],minion:mobType(r,'grunt'),scale:2.6+r*.05}:{})}; }
+        deco:r===1?({grunt:'antennae',archer:'wings',brute:'carapace',boss:'carapace'})[k]:DECO[r][big?1:0]||DECO[r][0],...(R.look?{look:R.look,skin:R.skin}:{}),...(k==='boss'?{kit:KITS['r'+r],minion:mobType(r,'grunt'),scale:2.6+r*.05}:{})}; }
     // materiales
     const nm=MAT_NAMES[r], reg=r; [['a',0],['b',1],['c',2],['d',3],['core',4]].forEach(([k,rar],i)=>{ if(!nm[i])return; const id=matId(r,k); MATS[id]={n:nm[i][0],r:rar,i:nm[i][1],reg,src:i===0||i===1?`Enemigos y nodos de ${R.name}`:i===2?`Coloso/Nodos raros de ${R.name}`:`Élites y jefe de ${R.name}`}; });
     if(r===2){ MATS.nucleo_dragon.src='Wyrm de Ceniza (jefe del Desierto)'; } if(r===6){ MATS.polvo_vacio.src='Heraldo del Vacío (jefe del Vacío)'; }

@@ -27,3 +27,4 @@ Todos los activos de la Zona 2 son **CC0 (dominio público)** de [Poly Haven](ht
 ## Generado por nosotros (sin terceros)
 - Relieve, ríos, lago y mapas de mezcla: `tools/forest.py` (ruido fBm + crestas, erosión de cauce; semilla fija) → `assets/zones/forest.bin`, `forest_ctl.png`, `forest_map.jpg`.
 - Agua, cascada y luciérnagas: shaders propios (`src/forest.js`). Cristales: geometría propia con material emisivo.
+- Poly Haven (CC0): `mossy_brick`, `mossy_cobblestone` → `assets/forest/tex/{brick,cobble}_{d,n}.jpg` (ruinas modulares, v51b).

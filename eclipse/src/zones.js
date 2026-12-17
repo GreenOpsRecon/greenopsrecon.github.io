@@ -102,7 +102,7 @@ export class Archi{
   bridge(x,z,pad=0){ for(const b of this.br){ const px=x-b.ax, pz=z-b.az, t=px*b.dx+pz*b.dz, lat=-px*b.dz+pz*b.dx; if(t>=-pad&&t<=b.len+pad&&Math.abs(lat)<=b.w+pad)return {b,t,lat}; } return null; }
   by(q){ return q.b.ay+(q.b.by-q.b.ay)*Math.min(1,Math.max(0,q.t/q.b.len)); }
   strip(x,z){ const q=this.bridge(x,z); return q&&q.t>=0&&q.t<=q.b.len&&this.open(q.b.from)?q:null; }     // tramo abierto del puente: transitable aunque la isla estorbe en los extremos
-  h(x,z){ const k=this.of(x,z), q=this.bridge(x,z); if(k>=0){ const F=this.isl[k].field; if(!(q&&!F.walk(x,z)&&this.open(q.b.from)))return F.h(x,z); } return q?this.by(q):this.base; }
+  h(x,z){ const k=this.of(x,z), q=this.bridge(x,z); if(k>=0){ const F=this.isl[k].field; if(q&&q.b.forest&&q.t>=0&&q.t<=q.b.len)return Math.max(this.by(q),F.walk(x,z)?F.h(x,z):-1e9); if(!(q&&!F.walk(x,z)&&this.open(q.b.from)))return F.h(x,z); } return q?this.by(q):this.base; }
   top(x,z){ const k=this.of(x,z); if(k>=0)return this.isl[k].field.top(x,z); const q=this.bridge(x,z,.6); return q?this.by(q)+1:this.base-30; }
   walk(x,z){ for(const b of this.br){ if(this.open(b.from))continue; const q=this.bridge(x,z); if(q&&q.b===b&&q.t>1.2)return false; }   // puerta cerrada: sin Ascensión no se cruza
     if(this.strip(x,z))return true; const k=this.of(x,z); return k>=0&&this.isl[k].field.walk(x,z); }

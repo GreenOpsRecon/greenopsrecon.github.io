@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=51';
 import {rng} from './data.js?v=51';
 import {loadProp} from './props.js?v=51';
+import {computePOI, buildPOI} from './forestpoi.js?v=51';
 import {forestTerrainMat, M} from './materials/animeMaterials.js?v=51';
 
 export const FZONE={key:'forest',name:'Bosque de los Ancestros',lvl:[5,9],hint:[.3,.62],arenaH:[.76,.3],dungeon:'Ruinas Arcanas',pal:{sky:['#16305a','#5fa6b8','#f6ecc4'],fog:0xa6cdb4,accent:0x7dff9a}};
@@ -33,7 +34,8 @@ const bbox=parts=>{ const b=new THREE.Box3(); for(const p of parts){ p.geo.compu
 
 export async function loadForest(){ if(FC)return FC;
   const [bin,bmp,...tx]=await Promise.all([fetch(new URL('zones/forest.bin?v=51',AS)).then(r=>r.arrayBuffer()), fetch(new URL('zones/forest_ctl.png?v=51',AS)).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})),
-    ...['grass','forest','mud','rock','sand','moss'].map(k=>ltex(k+'_d',true)), ...['grass','forest','rock','moss'].map(k=>ltex(k+'_n',false))]);
+    ...['grass','forest','mud','rock','sand','moss'].map(k=>ltex(k+'_d',true)), ...['grass','forest','rock','moss'].map(k=>ltex(k+'_n',false)), ltex('brick_d',true), ltex('brick_n',false), ltex('cobble_d',true), ltex('cobble_n',false)]);
+  const ptex={brick_d:tx[10],brick_n:tx[11],cobble_d:tx[12],cobble_n:tx[13]};
   const props={}; await Promise.all(DEFS.flatMap(d=>[d.file,...d.lod.map(l=>l[4]).filter(Boolean)]).filter((f,i,a)=>a.indexOf(f)===i).map(async f=>{ props[f]=await loadProp(f); }));
   const F=new Field(bin), N=F.N, cs=F.cs, T=F.T, cols=[]; for(let i=0;i<N-1;i+=2)cols.push(i); cols.push(N-1); const n=cols.length, P=new Float32Array(n*n*3), Nn=new Float32Array(n*n*3), Ix=new Uint32Array((n-1)*(n-1)*6), hh=(i,j)=>T[Math.min(N-1,Math.max(0,j))*N+Math.min(N-1,Math.max(0,i))];
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){ const i=cols[a], j=cols[b], k=(b*n+a)*3, nx=hh(i-1,j)-hh(i+1,j), nz=hh(i,j-1)-hh(i,j+1), l=Math.hypot(nx,2*cs,nz); P[k]=F.wx(i); P[k+1]=T[j*N+i]; P[k+2]=F.wz(j); Nn[k]=nx/l; Nn[k+1]=2*cs/l; Nn[k+2]=nz/l; }
@@ -43,8 +45,9 @@ export async function loadForest(){ if(FC)return FC;
   const cv=document.createElement('canvas'); cv.width=cv.height=N; const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(bmp,0,0,N,N); const cd=cx.getImageData(0,0,N,N).data;
   const ctl=new THREE.Texture(bmp); ctl.flipY=false; ctl.colorSpace=THREE.NoColorSpace; ctl.minFilter=ctl.magFilter=THREE.LinearFilter; ctl.generateMipmaps=false; ctl.needsUpdate=true;
   const dp=new Uint8Array(N*N); for(let k=0;k<N*N;k++)dp[k]=F.F[k]===2?0:Math.max(0,Math.min(255,(WL-T[k])/3*255)); const depth=new THREE.DataTexture(dp,N,N,THREE.RedFormat,THREE.UnsignedByteType); depth.minFilter=depth.magFilter=THREE.LinearFilter; depth.needsUpdate=true;
-  const an=(connect(F,FZONE.hint),analyse(F,FZONE.hint)), L=makeLayout(F,FZONE,4242,an), I={i:0,Z:FZONE,field:F,layout:L,geo,tex:null,ctlData:cd,ctlTex:ctl,depth,tx};
-  FC=new Archi([I],[]); FC.forest=true; FC.props=props; FC.base=F.h(L.spawn.x,L.spawn.z); return FC; }
+  const an=(connect(F,FZONE.hint),analyse(F,FZONE.hint)), L=makeLayout(F,FZONE,4242,an), I={i:0,Z:FZONE,field:F,layout:L,geo,tex:null,ctlData:cd,ctlTex:ctl,depth,tx:tx.slice(0,10),ptex};
+  const poi=computePOI(F,L,null); I.poi=poi; L.caves=poi.caves; L.ruins=poi.ruins;
+  FC=new Archi([I],poi.bridges); FC.forest=true; FC.props=props; FC.base=F.h(L.spawn.x,L.spawn.z); return FC; }
 
 const spr=()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'), gr=x.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'#fff'); gr.addColorStop(.35,'rgba(255,255,255,.6)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); };
 // construye la escena de la zona 2 dentro de `root`; devuelve update(t,posJugador)
@@ -64,9 +67,10 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
   // ---- vegetación y rocas: modelos glTF reales, instanciados por celdas de 96 m con LOD por distancia
   const cd=I.ctlData, ctlAt=(x,z)=>{ const i=Math.min(N-1,Math.max(0,Math.floor((x+EX)/(2*EX)*N))), j=Math.min(N-1,Math.max(0,Math.floor((z+EX)/(2*EX)*N))), k=(j*N+i)*4; return {r:cd[k]/255,g:cd[k+1]/255,b:cd[k+2]/255}; };
   const slope=(x,z)=>Math.hypot(H(x+1.5,z)-H(x-1.5,z),H(x,z+1.5)-H(x,z-1.5))/3;
-  const ex=[[L.spawn,15],[L.forge,7],[L.beacon,5],[L.arena,L.arena.r+8],[L.dungeon,8],[L.gate,6],...L.camps.map(c=>[c,8]),...L.chests.map(c=>[c,3]),...L.nodes.map(c=>[c,2.4])];
+  const ex=[[L.spawn,15],[L.forge,7],[L.beacon,5],[L.arena,L.arena.r+8],[L.dungeon,8],[L.gate,6],...L.camps.map(c=>[c,8]),...L.chests.map(c=>[c,3]),...(L.ruins||[]).map(c=>[c,11]),...(L.caves||[]).map(c=>[c,9]),...L.nodes.map(c=>[c,2.4])];
   const seg=(x,z,a,b)=>{ const dx=b.x-a.x, dz=b.z-a.z, t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz))); return Math.hypot(x-a.x-dx*t,z-a.z-dz*t); };
-  const free=(x,z,pad)=>{ for(const [p,r] of ex)if(Math.hypot(x-p.x,z-p.z)<r+pad)return false; return seg(x,z,L.spawn,L.dungeon)>3.2+pad; };
+  const rd=new Set(); for(const p of I.poi.roads)for(const q of p)rd.add(Math.round(q.x/3)+'_'+Math.round(q.z/3)); const onRoad=(x,z,pad)=>{ const a=Math.round(x/3), b=Math.round(z/3), k=pad>1.5?2:1; for(let i=-k;i<=k;i++)for(let j=-k;j<=k;j++)if(rd.has((a+i)+'_'+(b+j)))return true; return false; };
+  const free=(x,z,pad)=>{ for(const [p,r] of ex)if(Math.hypot(x-p.x,z-p.z)<r+pad)return false; return !onRoad(x,z,pad); };
   const face=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z), st=(x,z,to)=>[{x,z},face({x,z},to)], dg=L.dungeon, statues=[st(L.beacon.x+3.5,L.beacon.z,L.beacon),st(dg.x-4.5,dg.z-2,dg),st(dg.x+4.5,dg.z-2,dg),...[0,1,2,3].map(i=>{ const a=i*1.5708+.78; return st(L.arena.x+Math.cos(a)*(L.arena.r+3.5),L.arena.z+Math.sin(a)*(L.arena.r+3.5),L.arena); })];
   const cl=[], big=[], bigAt=(x,z,r)=>big.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r), CH=96, chunks=new Map(), sc=coarse?.7:1, M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), V3=new THREE.Vector3(), S3=new THREE.Vector3(), E=new THREE.Euler();
   for(const d of DEFS){ const parts=Z.props[d.file], bb=bbox(parts), nrm=d.size/Math.max(...bb.getSize(V3).toArray()), pts=[], nn=Math.round(d.n*(coarse?.7:1)); let tries=0; if(d.fixed)for(const [p,ry] of statues){ pts.push([p.x,p.z,1,ry]); big.push([p.x,p.z,d.r]); colliders.push({x:p.x,z:p.z,r:d.r}); }
@@ -91,7 +95,7 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
     for(let i=0;i<5;i++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:spr(),color:0xdff6ff,transparent:true,opacity:.3,depthWrite:false,fog:true})); m.position.set(p0.x+(R()-.5)*5,WL+1.2+R()*2,p0.z+(R()-.5)*5); m.scale.setScalar(7+R()*4); m.userData.b=[m.position.y,R()*6]; root.add(m); wfs.push(m); } }
   // ---- luciérnagas: puntos aditivos que derivan alrededor del jugador
   const NF=coarse?90:220, fp=new Float32Array(NF*3), fb=Array.from({length:NF},()=>[R()*60,R()*9,R()*60,R()*6.28,.3+R()*.7]), ff=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(fp,3)),new THREE.PointsMaterial({size:.22,map:spr(),color:0xd8ff9a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); ff.frustumCulled=false; root.add(ff);
-  let lt=-9;
-  return (t,pp)=>{ wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
+  let lt=-9; const PU=buildPOI(root,Z,H,colliders,coarse);
+  return (t,pp)=>{ PU?.(t); wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
     for(let i=0;i<NF;i++){ const b=fb[i], x=pp.x-30+((b[0]+t*b[4]*1.3+Math.sin(t*.5+b[3])*3)%60+60)%60, z=pp.z-30+((b[2]+t*b[4]*.9+Math.cos(t*.4+b[3])*3)%60+60)%60; fp[i*3]=x; fp[i*3+1]=H(x,z)+1+b[1]*.5+Math.sin(t*1.5+b[3])*.5; fp[i*3+2]=z; } ff.geometry.attributes.position.needsUpdate=true;
     if(t-lt<.3)return; lt=t; for(const q of cl){ const d=Math.hypot(q.cx-pp.x,q.cz-pp.z), v=d+q.r>q.a&&d-q.r<q.b; for(const m of q.grp)m.visible=v; } }; }

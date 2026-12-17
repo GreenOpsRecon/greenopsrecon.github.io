@@ -4,6 +4,8 @@ import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './reg
 import {Activity, grant, updateEvents, overlay} from './activities.js?v=51';
 import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=51';
 import {loadForest, forestCache, FZONE} from './forest.js?v=51';
+import {drawMap} from './minimap.js?v=51';
+import {CAVES} from './cave.js?v=51';
 import {Quests} from './quests.js?v=51';
 import {WorldUI} from './worldui.js?v=51';
 import {Sfx, loadCfg, saveCfg} from './audio.js?v=51';
@@ -35,9 +37,9 @@ g.selectClass=id=>{ g.pendingClass=id; goFull(); document.querySelectorAll('.car
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 // escalera de 7 zonas = regiones 0-6 (la zona 1 son las 4 islas del archipiélago). Cada Ascensión superada (save.asc) abre la siguiente.
 const asc=()=>g.player.save.asc||0; g.sz=0; g.spawn={x:0,z:3};
-g.ladder=(r=g.region)=>r; g.unlocked=r=>r===0||asc()>=r; g.zoneOK=()=>true; g.bossKey=L=>L?L:'z3'; g.bossDown=L=>!!(g.player.save.bossKills||{})[g.bossKey(L)];
+g.ladder=(r=g.region)=>r; g.unlocked=r=>r<=1||asc()>=r; g.zoneOK=()=>true; g.bossKey=L=>L?L:'z3'; g.bossDown=L=>!!(g.player.save.bossKills||{})[g.bossKey(L)];
 g.zoneName=(r=g.region,z=g.sz)=>r?REGIONS_DEF[r].name:ZONES[z].name;
-{ const sv=g.player.save, bk=sv.bossKills||{}; for(let r=6;r>=2;r--)if(bk[r-1]){ sv.asc=Math.max(sv.asc||0,r); break; } sv.asc=Math.min(sv.asc||0,6); }   // partidas antiguas: conservan las regiones ya abiertas
+{ const sv=g.player.save, bk=sv.bossKills||{}; for(let r=6;r>=2;r--)if(bk[r-1]){ sv.asc=Math.max(sv.asc||0,r); break; } sv.asc=Math.min(Math.max(sv.asc||0,1),6); }   // partidas antiguas: conservan las regiones ya abiertas
 g.timers=[]; g.later=(t,fn)=>g.timers.push({t,fn});
 g.minions=()=>g.enemies.filter(e=>e.minion&&!e.dead).length;
 g.alertGroup=e=>{ if(e.boss)return; for(const o of g.enemies) if(!o.dead&&!o.boss&&o.group===e.group&&o.state==='idle'&&Math.hypot(o.pos.x-e.pos.x,o.pos.z-e.pos.z)<26){ o.aggro=true; } };
@@ -52,7 +54,7 @@ let hubA=null;
 g.loadWorld=(r,mode='open',sz=g.sz)=>{ g.landFx=g.mode==='hub'&&mode==='open'; clearEnemies();
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
-  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } const zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal;
+  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } let zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal; if(mode==='instance'&&g.cave)Object.assign(zp={...zp},{sky:g.cave.sky,fog:g.cave.fog,accent:g.cave.glow,cave:g.cave});
   g.world=mode==='hub'?buildHub(scene,hubA):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:mode==='hub'?{forge:false,nodes:0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst&&mode!=='hub')spawnRegion();
   const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint();
@@ -69,14 +71,15 @@ g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.
   g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); };
 // nave nodriza (hub): punto de aparición y consola de despliegue
 g.loadHub=async()=>{ try{ hubA=hubA||await loadHubAssets(); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
-g.startActivity=(type,r)=>{ g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
+g.startActivity=(type,r,cave)=>{ g.cave=type==='cueva'?CAVES[cave|0]:null; g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
 // portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona
 g.gateUse=()=>{ const L=g.ladder(), a=asc(); if(a>L){ if(L>=6)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(L+1,0); }
   if(!g.bossDown(L))return g.ui.msg('Derrota al jefe de la zona para abrir la Ascensión');
   overlay(g,'ASCENSIÓN '+(L+1),`<p>Te enfrentarás a <b>tu reflejo maligno</b>: tu misma clase y tu mismo nivel, pero oscuro, más rápido y sin piedad. Sin muletillas: no hay nodos ni cofres en la arena.</p><p style="color:#ff8a8a">Superarla abre <b>${REGIONS_DEF[L+1].name}</b>. Si caes, vuelves a la zona sin penalización.</p>`,[['COMBATIR',()=>g.startActivity('ascension',g.region)],['AÚN NO',()=>{}]]); };
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
-g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
+g.openCave=i=>{ if(!g.started||g.player.dead||g.activity||g.menu)return; g.wui.cv=i; g.wui.tab='cave'; menuOpen('map',true); g.wui.render(); };
+g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&g.wui.tab==='cave')g.wui.tab='regions'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
 g.sz=Math.min(g.player.save.zone||0,3); if(!await g.loadHub()){ try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); g.loadWorld(0,'open',g.sz); }
 // ---- orbes de recuperación ----
 const orbG=new THREE.OctahedronGeometry(.28);
@@ -101,7 +104,7 @@ addEventListener('touchend',()=>{ if(g.started&&g.input.touch&&!document.fullscr
 const startEl=document.getElementById('start'), treeEl=document.getElementById('tree'), invEl=document.getElementById('inv'), modsEl=document.getElementById('mods'), craftEl=document.getElementById('craft'), worldEl=document.getElementById('world'), cfgEl=document.getElementById('cfg');
 g.showClassSelect=()=>{ g.menu='class'; startEl.style.display='flex'; startEl.querySelector('h2').textContent=g.started?'PAUSA':'LISTO PARA DESPLEGAR'; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===g.player.cid)); if(g.input.locked&&!g.input.touch)document.exitPointerLock(); };
 g.selectClass=id=>{ if(id!==g.player.cid)g.player.setClass(id); g.menu=null; begin(); };
-const menuOpen=(name,on)=>{ g.menu=on?name:null; treeEl.style.display=on&&name==='tree'?'flex':'none'; invEl.style.display=on&&name==='inv'?'flex':'none'; modsEl.style.display=on&&name==='mods'?'flex':'none'; craftEl.style.display=on&&name==='craft'?'flex':'none'; worldEl.style.display=on&&name==='map'?'flex':'none'; cfgEl.style.display=on&&name==='cfg'?'flex':'none'; if(on){ if(g.input.locked&&!g.input.touch)document.exitPointerLock(); } else { g.ui.treeHint(); if(!g.input.touch&&!TEST)canvas.requestPointerLock?.(); } };
+let mmT=0; const menuOpen=(name,on)=>{ g.menu=on?name:null; treeEl.style.display=on&&name==='tree'?'flex':'none'; invEl.style.display=on&&name==='inv'?'flex':'none'; modsEl.style.display=on&&name==='mods'?'flex':'none'; craftEl.style.display=on&&name==='craft'?'flex':'none'; worldEl.style.display=on&&name==='map'?'flex':'none'; cfgEl.style.display=on&&name==='cfg'?'flex':'none'; if(on){ if(g.input.locked&&!g.input.touch)document.exitPointerLock(); } else { g.ui.treeHint(); if(!g.input.touch&&!TEST)canvas.requestPointerLock?.(); } };
 g.toggleTree=on=>{ on=on??g.menu!=='tree'; if(on&&(!g.started||g.player.dead))return; menuOpen('tree',on); if(on)g.ui.tree(); };
 g.toggleCraft=on=>{ on=on??g.menu!=='craft'; if(on&&(!g.started||g.player.dead))return; menuOpen('craft',on); if(on)g.ui.craft.render(); };
 g.toggleMods=on=>{ on=on??g.menu!=='mods'; if(on&&(!g.started||g.player.dead))return; menuOpen('mods',on); if(on)g.ui.mods.render(); };
@@ -136,7 +139,7 @@ function step(rdt){
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5); }
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
-  g.world.update(g.time,P.pos); g.ui.update(dt); I.endFrame();
+  g.world.update(g.time,P.pos); g.ui.update(dt); mmT-=dt; if(mmT<=0){ mmT=.2; const mm=document.getElementById('mm'); mm.style.display=g.mode==='open'&&drawMap(mm,g,{local:90})?'block':'none'; } I.endFrame();
 }
 // resolución dinámica: si el fotograma tarda >24 ms baja el ratio de píxel (hasta 55 %); si va holgado (<15 ms) lo sube de nuevo
 const dyn={t:0,n:0,cd:0,up:0};

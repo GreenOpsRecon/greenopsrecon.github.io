@@ -17,10 +17,16 @@ function addDeco(deco,body,rig,T,mA,mAc){ const L=[]; if(!deco)return L;
   if(deco==='antlers'){ for(const s of[-1,1]){ const a=part(D.antler,T(0x6b4a2a),false); a.position.set(s*.15,2.2,0); a.rotation.z=-s*.45; body.add(a); const b=part(D.antler,T(0x6b4a2a),false); b.scale.setScalar(.55); b.position.set(s*.28,2.45,0); b.rotation.z=-s*1.0; body.add(b); } }
   else if(deco==='crystals'){ for(const [x,y,r] of[[-.45,1.85,.5],[.45,1.85,-.5],[0,2.3,0]]){ const c=part(D.shard,mAc,false); c.position.set(x,y,0); c.rotation.z=r; body.add(c); } }
   else if(deco==='spikes'){ for(const [x,y,z] of[[-.3,1.7,-.3],[.3,1.7,-.3],[0,1.9,-.34]]){ const c=part(D.spike,mAc,false); c.position.set(x,y,z); c.rotation.x=-1; body.add(c); } const t=part(D.tail,mA,false); t.position.set(0,1.0,-.3); t.rotation.x=.9; body.add(t); L.push(p=>{ t.rotation.x=.9+Math.sin(p)*.2; }); }
+  else if(deco==='carapace'){ for(const s of[-1,1]){ const c=part(D.shard,mA,false); c.position.set(s*.55,1.7,0); c.scale.set(1.5,1.3,1.5); c.rotation.z=-s*.9; body.add(c); const k=part(D.spike,mAc,false); k.position.set(s*.62,1.95,0); k.rotation.z=-s*.7; body.add(k); } }
   else if(deco==='wisps'){ const ws=[0,1,2].map(i=>{ const w=part(D.wisp,mAc,false); body.add(w); return w; }); L.push(p=>ws.forEach((w,i)=>{ const a=p*.5+i*2.09; w.position.set(Math.cos(a)*.7,1.4+Math.sin(p*.9+i)*.25,Math.sin(a)*.7); })); }
   else if(deco==='wings'){ const ws=[-1,1].map(s=>{ const w=part(D.wing,mAc,false); w.position.set(s*.2,1.6,-.3); body.add(w); return w; }); L.push(p=>ws.forEach((w,i)=>{ const s=i?1:-1; w.rotation.z=s*(.7+Math.sin(p*.8)*.18); w.rotation.y=s*.5; })); }
   else if(deco==='halo'){ const h=part(G.halo,mAc,false); h.position.y=2.6; h.scale.setScalar(1.4); body.add(h); const e=part(G.eye,mAc,false); e.scale.setScalar(3); e.position.set(0,1.3,.34); body.add(e); L.push((p)=>{ h.rotation.z=p*.3; h.position.y=2.6+Math.sin(p)*.05; }); }
   return L; }
+// cuerpo alienígena: cráneo alargado, 4 ojos, antenas, placas dorsales y tentáculos animados
+function alien({T,body,head,hr,torso,mAc,mA,mS}){ const L=[]; head.scale.set(.95,1.5,1.4); head.position.y+=.1; hr.visible=false; torso.scale.set(.9,1.05,.85);
+  for(const s of[-1,1]){ const e=new THREE.Mesh(G.eye,mAc); e.scale.setScalar(.7); e.position.set(s*.2,2.16,.3); body.add(e); const a=part(D.spike,mAc,false); a.position.set(s*.1,2.5,.1); a.scale.set(.5,1.9,.5); a.rotation.set(-.45,0,-s*.35); body.add(a); L.push(p=>{ a.rotation.x=-.45+Math.sin(p*1.3+s)*.12; }); }
+  for(let i=0;i<3;i++){ const pl=part(D.shard,mA,false); pl.position.set(0,1.75-i*.28,-.3); pl.scale.set(.6,.8-i*.12,.5); pl.rotation.x=-.5; body.add(pl); }
+  const tn=[-1,1].map(s=>{ const t=part(D.tail,mAc,false); t.position.set(s*.18,.95,-.3); t.rotation.x=.9; t.scale.setScalar(.8); body.add(t); return t; }); L.push(p=>tn.forEach((t,i)=>{ t.rotation.z=Math.sin(p*1.6+i*2)*.5; t.rotation.x=.9+Math.sin(p*1.1+i)*.15; })); return L; }
 export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='sword',scale=1,horns=false,cape=true,head:hd='none',deco=null,look=null}){
   const mats=[], T=(c,e=0x000000)=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:gm,emissive:e}); mats.push(m); return m;};
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
@@ -44,13 +50,14 @@ export function buildHumanoid({color,accent,hair=0x2a2236,skin=0xf2c9a8,weapon='
   else if(weapon==='tome'){ wp.visible=false; const o=part(G.orb,mAc,false); o.scale.setScalar(1.6); o.position.set(0,-.72,.15); armR.add(o); const bk=part(new THREE.BoxGeometry(.3,.38,.07),T(0x3a0a14),false); bk.position.set(0,-.65,.2); armL.add(bk); }
   else if(weapon==='bow'){ const b=part(G.bow,T(0x6b4a2a),false); b.rotation.set(0,0,Math.PI/2); armL.add(b); b.position.set(0,-.6,.15); b.rotation.set(Math.PI/2,0,Math.PI/2); wp.visible=false; }
   let capeM=null; if(cape){ capeM=part(G.cape,T(accent),false); capeM.position.set(0,1.6,-.3); body.add(capeM); }
+  const aliL=look==='alien'?alien({T,body,head,hr,torso,mAc,mA,mS}):null; if(aliL)look=null;
   if(horns) for(const s of[-1,1]){ const h=part(G.horn,T(0xd9d0e8),false); h.position.set(s*.2,2.2,0); h.rotation.z=-s*.5; body.add(h); }
   if(hd==='hat'){ const h=part(G.hat,mA,false); h.position.y=2.15; const br=part(G.brim,mA,false); br.position.y=2.15; body.add(h,br); hr.visible=true; }
   else if(hd==='hood'||hd==='cowl'){ body.add(part(G.hood,mA,false)); }
   else if(hd==='helm'){ body.add(part(G.helm,mW,false)); const ha=part(G.halo,mAc,false); ha.position.y=2.45; body.add(ha); }
   const core=new THREE.Mesh(G.core,mAc); core.position.set(0,1.3,.32); body.add(core); core.visible=horns||weapon==='club';
   root.scale.setScalar(scale);
-  const dec=addDeco(deco,body,null,T,mA,mAc); if(look==='revenant')dec.push(...revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp})); return {root,mats,weapon,mW,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core,dec}};
+  const dec=addDeco(deco,body,null,T,mA,mAc); if(aliL)dec.push(...aliL); if(look==='revenant')dec.push(...revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp})); return {root,mats,weapon,mW,rig:{body,torso,head,legL,legR,armL,armR,wp,cape:capeM,core,dec}};
 }
 // Nigromante «Revenant» (diseño de referencia): armadura de hueso sobre traje negro, media máscara de calavera, tabardo y capa espectral, calavera fantasma orbitando.
 function revenant({T,hr,body,torso,head,legL,legR,armL,armR,capeM,mAc,wp}){

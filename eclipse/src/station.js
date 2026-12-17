@@ -4,6 +4,7 @@ import {rng, ARENA, CAMPS} from './data.js?v=51';
 import {hullMesh} from './hub.js?v=51';
 import {NODES, gather, jobDone, BPM} from './crafting.js?v=51';
 import {ZONES} from './zones.js?v=51';
+import {CAVES} from './cave.js?v=51';
 import {M, outline} from './materials/animeMaterials.js?v=51';
 // Forja (base del jugador) + nodos de recolección en el mundo + sistema de interacción (E / botón táctil).
 export const FORGE={x:7,z:2};
@@ -23,6 +24,8 @@ export class Station {
     if(!inst){ const G=o.layout?.gate||{x:-10,z:-6}, ring=(x,z,c,lab,fn,hide)=>{ const y=H(x,z), pm=M.crystal(c), a=new THREE.Mesh(new THREE.TorusGeometry(2.4,.22,8,28),pm), b=new THREE.Mesh(new THREE.CircleGeometry(2.1,24),M.glow(c,{t:.28}));
         outline(a,.06,0x140c28); a.position.set(x,y+2.7,z); b.position.copy(a.position); a.castShadow=false; grp.add(a,b); if(!hide)g.world.colliders.push({x,z,r:1.2}); (this.portals=this.portals||[]).push({x,z,a,b,lab,fn,hide}); };
       if(!o.layout||g.sz===3||g.region>0)ring(G.x,G.z,0xb04aff,()=>{ const L=g.ladder(), a=g.player.save.asc||0; return a>L?'Portal: viajar a la siguiente zona':g.bossDown(L)?'Portal de Ascensión: enfrentar a tu reflejo':'Portal de Ascensión (cerrado: derrota al jefe de la última isla)'; },()=>g.gateUse());
+      this.poiL=[...(o.layout?.ruins||[]),...(o.layout?.caves||[])].map(c=>({...c}));
+      for(const C of o.layout?.caves||[])ring(C.x+Math.sin(C.ang)*2.6,C.z+Math.cos(C.ang)*2.6,CAVES[C.i%3].glow,()=>'Cueva: '+CAVES[C.i%3].n,()=>g.openCave(C.i));
       if(o.layout){ const D=o.layout.dungeon; ring(D.x,D.z,0xff8a3a,()=>'Mazmorra: '+(g.region?'Ruinas Arcanas':ZONES[g.sz].dungeon),()=>g.startActivity('mazmorra',g.region)); } }
   }
   /* tu nave aterrizada junto al spawn de la zona (baja del cielo si vienes de la nave); acercarte = «Volver a órbita» */
@@ -36,7 +39,7 @@ export class Station {
     if(n.kind==='ship'){ g.loadHub(); } else if(n.kind==='forge'){ g.toggleCraft(true); } else if(n.kind==='map'){ g.toggleMap(true); } else if(n.kind==='act'){ n.fn(); }
     else if(n.kind==='chest'){ const P=g.player; (P.save.chestT=P.save.chestT||{})[n.c.id]=Date.now(); g.reward(this.region,'chest'); P.persist(); g.fx.burst({x:n.c.x,y:n.c.mesh.position.y+.6,z:n.c.z},0xffd36a,26,6,4,.7); g.quest?.emit('chest',this.region); }
     else { gather(g,n.node.type); n.node.cd=o_cd(g); n.node.mesh.visible=false; g.fx.burst({x:n.node.x,y:n.node.mesh.position.y,z:n.node.z},NODES[n.node.type].color,18,5,4,.6); g.quest?.emit('gather',this.region); g.activity?.onGather?.(n.node); } }
-  update(dt){ const g=this.g,P=g.player; let best=null,bd=1e9; const near=(x,z,r,v)=>{ const d=Math.hypot(P.pos.x-x,P.pos.z-z); if(d<r&&d<bd){ bd=d; best=v; } };
+  update(dt){ const g=this.g,P=g.player; if(this.poiL){ for(const q of this.poiL)if(!q.f&&Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<10){ q.f=1; g.quest?.emit('poi',q.id); g.ui.msg('📍 Descubierto: '+(q.name||CAVES[q.i%3].n)); } } let best=null,bd=1e9; const near=(x,z,r,v)=>{ const d=Math.hypot(P.pos.x-x,P.pos.z-z); if(d<r&&d<bd){ bd=d; best=v; } };
     if(this.fire)near(FORGE.x,FORGE.z,6,{kind:'forge',label:'Forja'});
     const sh=this.ship; if(sh){ if(sh.t<3.5){ sh.t+=dt; const k=Math.min(1,sh.t/3.5), e=1-(1-k)*(1-k)*(1-k); sh.gr.position.y=sh.y+70*(1-e); if(k>=1){ g.fx.burst({x:sh.x,y:sh.y+.5,z:sh.z},0xd8c8a0,40,10,3,1); g.fx.shake=Math.max(g.fx.shake,.4); } } else for(const o of[-12,-6,0,6,12])near(sh.x+sh.ax*o,sh.z+sh.az*o,8,{kind:'ship',label:'🛰 Nave · Volver a órbita'}); }
     const bc=g.world.layout?.beacon||{x:0,z:-4}; if(!g.activity)near(bc.x,bc.z,g.mode==='hub'?3.4:4,{kind:'map',label:g.mode==='hub'?'Consola de despliegue · Elegir zona':'Mapa del mundo · Viajar y actividades'});

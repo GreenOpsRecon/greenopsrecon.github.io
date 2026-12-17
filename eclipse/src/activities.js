@@ -22,6 +22,7 @@ export const ACTS={
   infiltracion:{n:'Infiltración',i:'🥷',d:'Hackea 3 consolas sin dar la alarma. Sigilo perfecto = recompensa extra.'},
   mision:{n:'Misión de extracción',i:'🚁',d:'Hordas sin fin: cumple el objetivo (exterminio o hackeo) y llega al punto de extracción antes de caer. Botín completo + un mod garantizado.'},
   ascension:{n:'Ascensión',i:'⚡',d:'Duelo contra tu reflejo maligno.',hidden:1},
+  cueva:{n:'Cueva Xeno',i:'🕳',d:'Cavernas infestadas: 5 cámaras.',hidden:1},
   recoleccion:{n:'Recolección',i:'⛏',d:'80 s para recolectar los nodos de la región. Más nodos, mejores rondas.'},
 };
 // ---------- recompensas ----------
@@ -54,6 +55,7 @@ const T={
    start(a){ a.todo=6+2*a.round; a.wave(Math.ceil(a.todo/2)); a.later=a.todo-Math.ceil(a.todo/2); }, upd(a,dt){ a.cm.rotation.y+=dt; const c=a.crystal; if(a.later>0&&a.alive()<=2){ a.wave(a.later); a.later=0; } if(a.todo&&!a.alive()&&!a.later){ c.hp=Math.min(c.max,c.hp+c.max*.3); a.endRound(); } if(c.hp<=0)a.fail('El Cristal Ancestral ha caído'); },
    hud:a=>`Ronda ${a.round} · Cristal ${Math.max(0,Math.round(a.crystal.hp/a.crystal.max*100))}% · enemigos ${a.alive()}` },
  cronometrado:{ init(a){ a.startRound(); }, start(a){ a.dur=Math.max(50,95-6*a.round); a.quota=10+3*a.round; a.k0=a.kills; a.wave(6); }, upd(a,dt){ a.rt+=dt; const done=a.kills-a.k0; if(done>=a.quota){ a.endRound(); return; } if(a.alive()<6)a.wave(2); if(a.rt>=a.dur)a.finish(a.round>1,'Tiempo agotado'); }, hud:a=>`Ronda ${a.round} · ${Math.ceil(a.dur-a.rt)} s · bajas ${a.kills-a.k0}/${a.quota}` },
+ cueva:{ init(a){ a.room=-1; a.nextRoom(); }, upd(a,dt){ a.dungeon(dt); }, hud:a=>`${a.g.cave.n} · Cámara ${a.room+1}/5` },
  mazmorra:{ init(a){ a.room=-1; a.nextRoom(); }, upd(a,dt){ a.dungeon(dt); }, hud:a=>`Sala ${a.room+1}/5 · ${['Combate','Trampas','Minijefe','Tesoro','Jefe final'][a.room]}${a.elite?' · ÉLITE':''}` },
  jefe:{ init(a){ a.boss=a.spawnBoss(); a.g.ui.msg('CAZA DE JEFE'); }, upd(a){ if(a.boss.dead&&a.state==='run'){ a.state='end'; a.g.later(2.6,()=>{ addPend(a.pend,rewardFor(a.g,a.region,3,1.2)); addPend(a.pend,rewardFor(a.g,a.region,4,1.2)); a.finish(true,'Jefe derrotado'); }); } }, hud:a=>'Derrota a '+a.boss.def_.name },
  infiltracion:{ init(a){ const R=Math.random; a.hacked=0; for(let i=0;i<3;i++){ const ang=i*2.094+.5, x=Math.cos(ang)*34, z=Math.sin(ang)*34; a.console(x,z);
@@ -121,7 +123,7 @@ export class Activity {
     else { addPend(this.pend,rewardFor(g,this.region,3,this.elite?1.8:1.2)); addPend(this.pend,rewardFor(g,this.region,4,this.elite?1.8:1.2)); g.later(2.4,()=>this.finish(true,'Mazmorra completada')); } }
   update(dt){ if(this.state!=='run')return; this.T.upd(this,dt); const h=$('act'); h.style.display='block'; h.textContent=this.T.hud(this)+(Object.keys(this.pend.mats).length||this.pend.items.length?'  ·  Botín: '+pendText(this.pend):''); }
   // --- fin ---
-  finish(win,why){ if(this.state==='over')return; const g=this.g; this.state='over'; commit(g,this.pend); if(win)g.quest?.emit('act',this.region,this.type);
+  finish(win,why){ if(this.state==='over')return; const g=this.g; this.state='over'; commit(g,this.pend); if(win){ g.quest?.emit('act',this.region,this.type); if(this.type==='cueva')g.quest?.emit('cave',this.region); }
     overlay(g,(win?'COMPLETADO · ':'FIN · ')+ACTS[this.type].n.toUpperCase(),`<p>${why}</p><p>Botín obtenido: <b>${pendText(this.pend)}</b></p>`,[['VOLVER A '+this.R.name.toUpperCase(),()=>g.endActivity()]]); }
   fail(why){ if(this.state==='over')return; const p=this.pend; for(const k in p.mats)p.mats[k]=Math.floor(p.mats[k]/2); p.items=p.items.filter((_,i)=>i%2===0); p.xp=Math.round(p.xp/2); p.ess/=2; this.g.player.dead=false; this.g.ui.death(false); this.finish(false,why+' — conservas la mitad del botín'); }
   onDeath(){ this.fail('Has caído'); }
