@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=50';
-import {rng, ENEMIES, CAMPS, ARENA} from './data.js?v=50';
+import {readGlb} from './glbread.js?v=51';
+import {rng, ENEMIES, CAMPS, ARENA} from './data.js?v=51';
 // Las 4 zonas del Reino inicial (mapas glTF): malla visual + campo de altura/andabilidad horneado (assets/zones/<key>.bin) + trazado automático (spawn, forja, campamentos, arena del jefe, portal de ascensión…).
 export const ZSC=130, ZVR=.75;   // escala horizontal (1 unidad del modelo = 150 m) y relación vertical
 const H1=(g,a)=>({grunt:g,archer:a});
@@ -58,7 +58,7 @@ export class Field{
 function labelComps(B,N,val){ const comp=new Int32Array(N*N).fill(-1), sizes=[], q=new Int32Array(N*N), D=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
   for(let s=0;s<N*N;s++){ if(B[s]!==val||comp[s]>=0)continue; let h=0,t=0,id=sizes.length; q[t++]=s; comp[s]=id; while(h<t){ const k=q[h++], i=k%N, j=(k/N)|0; for(const nb of D){ const ii=i+nb[0], jj=j+nb[1]; if(ii<0||jj<0||ii>=N||jj>=N)continue; const n=jj*N+ii; if(B[n]===val&&comp[n]<0){ comp[n]=id; q[t++]=n; } } } sizes.push(t); }
   return {comp,sizes}; }
-function analyse(F,hint){ const N=F.N, B=F.blocked, q=new Int32Array(N*N), {comp,sizes}=labelComps(B,N,0);
+export function analyse(F,hint){ const N=F.N, B=F.blocked, q=new Int32Array(N*N), {comp,sizes}=labelComps(B,N,0);
   let big=0; sizes.forEach((s,i)=>{ if(s>sizes[big])big=i; });
   const bc=labelComps(B,N,1), op=new Float32Array(N*N); for(let k=0;k<N*N;k++)op[k]=B[k]&&bc.sizes[bc.comp[k]]>=80?0:1e4;   // los obstáculos pequeños (rocas) no cuentan para el espacio libre
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){ const k=j*N+i; let v=op[k]; if(i>0)v=Math.min(v,op[k-1]+1); if(j>0){ v=Math.min(v,op[k-N]+1); if(i>0)v=Math.min(v,op[k-N-1]+1.414); if(i<N-1)v=Math.min(v,op[k-N+1]+1.414); } op[k]=v; }
@@ -68,7 +68,7 @@ function analyse(F,hint){ const N=F.N, B=F.blocked, q=new Int32Array(N*N), {comp
   // distancia de ruta desde el spawn (BFS 4-vecinos, en celdas) y espacio libre (transformada de distancia chamfer, en celdas)
   const dist=new Float32Array(N*N).fill(-1); let h=0,t=0; q[t++]=best; dist[best]=0; while(h<t){ const k=q[h++], i=k%N, j=(k/N)|0; for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]]){ const ii=i+di,jj=j+dj; if(ii<0||jj<0||ii>=N||jj>=N)continue; const n=jj*N+ii; if(!B[n]&&dist[n]<0){ dist[n]=dist[k]+1; q[t++]=n; } } }
   return {spawn:best,dist,op}; }
-function connect(F,hint){ const N=F.N, {comp,sizes}=labelComps(F.blocked,N,0); let big=0; sizes.forEach((s,i)=>{ if(s>sizes[big])big=i; }); const hi=hint[0]*N, hj=hint[1]*N; let hn=-1,bd=1e9; for(let k=0;k<N*N;k++){ if(comp[k]<0)continue; const d=Math.hypot(k%N-hi,((k/N)|0)-hj); if(d<bd){ bd=d; hn=k; } }
+export function connect(F,hint){ const N=F.N, {comp,sizes}=labelComps(F.blocked,N,0); let big=0; sizes.forEach((s,i)=>{ if(s>sizes[big])big=i; }); const hi=hint[0]*N, hj=hint[1]*N; let hn=-1,bd=1e9; for(let k=0;k<N*N;k++){ if(comp[k]<0)continue; const d=Math.hypot(k%N-hi,((k/N)|0)-hj); if(d<bd){ bd=d; hn=k; } }
   if(hn<0||comp[hn]===big)return; const hx=hn%N, hy=(hn/N)|0; let bn=-1; bd=1e9; for(let k=0;k<N*N;k++){ if(comp[k]!==big)continue; const d=Math.hypot(k%N-hx,((k/N)|0)-hy); if(d<bd){ bd=d; bn=k; } } F.carve(hx,hy,bn%N,(bn/N)|0,2); }   // el claro del spawn queda unido al resto del mapa
 // extremo transitable de la isla hacia la dirección d (sitio del puente): lo más lejano con ≥2,6 m libres y la malla acabando pronto (borde de isla)
 function ahead(F,x,z,d){ const N=F.N, y0=F._bil(F.T,x,z); let t=0, rise=0; while(t<40){ const px=x+d[0]*t, pz=z+d[1]*t, i=Math.round(F.fx(px)), j=Math.round(F.fz(pz)); if(i<0||j<0||i>=N||j>=N||F.F[j*N+i]===2)break; rise=Math.max(rise,F._bil(F.T,px,pz)-y0); t+=F.cs*2; } return {t,rise}; }
@@ -102,7 +102,7 @@ export class Archi{
   bridge(x,z,pad=0){ for(const b of this.br){ const px=x-b.ax, pz=z-b.az, t=px*b.dx+pz*b.dz, lat=-px*b.dz+pz*b.dx; if(t>=-pad&&t<=b.len+pad&&Math.abs(lat)<=b.w+pad)return {b,t,lat}; } return null; }
   by(q){ return q.b.ay+(q.b.by-q.b.ay)*Math.min(1,Math.max(0,q.t/q.b.len)); }
   strip(x,z){ const q=this.bridge(x,z); return q&&q.t>=0&&q.t<=q.b.len&&this.open(q.b.from)?q:null; }     // tramo abierto del puente: transitable aunque la isla estorbe en los extremos
-  h(x,z){ const k=this.of(x,z), q=this.bridge(x,z); if(k>=0){ const F=this.isl[k].field; if(!(q&&!F.walk(x,z)&&this.open(q.b.from)))return F.h(x,z); } return q?this.by(q):this.base; }
+  h(x,z){ const k=this.of(x,z), q=this.bridge(x,z); if(k>=0){ const F=this.isl[k].field; if(q&&q.b.forest&&q.t>=0&&q.t<=q.b.len)return Math.max(this.by(q),F.walk(x,z)?F.h(x,z):-1e9); if(!(q&&!F.walk(x,z)&&this.open(q.b.from)))return F.h(x,z); } return q?this.by(q):this.base; }
   top(x,z){ const k=this.of(x,z); if(k>=0)return this.isl[k].field.top(x,z); const q=this.bridge(x,z,.6); return q?this.by(q)+1:this.base-30; }
   walk(x,z){ for(const b of this.br){ if(this.open(b.from))continue; const q=this.bridge(x,z); if(q&&q.b===b&&q.t>1.2)return false; }   // puerta cerrada: sin Ascensión no se cruza
     if(this.strip(x,z))return true; const k=this.of(x,z); return k>=0&&this.isl[k].field.walk(x,z); }
@@ -115,7 +115,7 @@ let AC=null;
 export const zoneCache=()=>AC;
 const get=u=>fetch(u).then(r=>r.arrayBuffer());
 const BASE=new URL('../assets/zones/',import.meta.url);
-async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=50',BASE));
+async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=51',BASE));
   const {acc,pr,T,S,image}=readGlb(gb), P=acc(pr.attributes.POSITION), Nn=acc(pr.attributes.NORMAL), UV=acc(pr.attributes.TEXCOORD_0), Ix=acc(pr.indices), nv=P.length/3, ky=ZSC*ZVR;
   for(let v=0;v<nv;v++){ P[v*3]=(P[v*3]*S[0]+T[0])*ZSC; P[v*3+1]=(P[v*3+1]*S[1]+T[1])*ky; P[v*3+2]=(P[v*3+2]*S[2]+T[2])*ZSC; let nx=Nn[v*3]/ZSC, ny=Nn[v*3+1]/ky, nz=Nn[v*3+2]/ZSC; const l=Math.hypot(nx,ny,nz)||1; Nn[v*3]=nx/l; Nn[v*3+1]=ny/l; Nn[v*3+2]=nz/l; }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); geo.setAttribute('uv',new THREE.BufferAttribute(UV,2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(Ix),1));
@@ -123,7 +123,7 @@ async function loadMesh(I){ const gb=await get(new URL(I.Z.key+'.glb?v=50',BASE)
   I.field.refine(P,Ix); I.geo=geo; I.tex=tex; I.field.ready=true; AC.onReady?.(I.i); }
 // Carga las islas (la 0 completa; las demás en segundo plano) y las coloca en cadena: 0 →E 1 →S 2 →O 3, con puentes rectos entre salida y entrada
 export async function loadArchi(){ if(AC)return AC;
-  const bins=await Promise.all(ZONES.map(Z=>get(new URL(Z.key+'.bin?v=50',BASE)))), D=[null,null,null,null];
+  const bins=await Promise.all(ZONES.map(Z=>get(new URL(Z.key+'.bin?v=51',BASE)))), D=[null,null,null,null];
   const fl=bins.map(b=>new Field(b)), an=ZONES.map((Z,i)=>{ connect(fl[i],Z.hint); return analyse(fl[i],Z.hint); }), C=[[1,0],[0,1],[-1,0],[0,-1]];
   const isl=ZONES.map((Z,i)=>({i,Z,field:fl[i],layout:makeLayout(fl[i],Z,1000+i*77,an[i]),geo:null,tex:null})), av=i=>[isl[i].layout.arena,isl[i].layout.arena.r+22];
   for(let k=0;k<3;k++){ let bd=1e9; for(const d of C){ if(k&&d[0]===-D[k-1][0]&&d[1]===-D[k-1][1])continue; const nd=[-d[0],-d[1]], e=edge(fl[k],an[k],d,...av(k)), s=edge(fl[k+1],an[k+1],nd,...av(k+1)), c=(e?e.ah:99)+(s?s.ah:99)+(e&&s?0:60); if(c<bd){ bd=c; D[k]=d; } }

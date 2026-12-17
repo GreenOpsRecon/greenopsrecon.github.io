@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=50';
-import {buildHumanoid, pose, newAnim} from './actors.js?v=50';
-import {collide, H} from './world.js?v=50';
-import {stun, releaseToken} from './combat.js?v=50';
-import {newStatus, tickStatus} from './status.js?v=50';
+import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=51';
+import {buildHumanoid, pose, newAnim} from './actors.js?v=51';
+import {collide, H} from './world.js?v=51';
+import {stun, releaseToken} from './combat.js?v=51';
+import {newStatus, tickStatus} from './status.js?v=51';
 
 export function spawnEnemy(g,type,x,z,level,group,opts={}){
   const d=ENEMIES[type], sc=enemyScale(level), s=d.scale, DF=g.dm||{hp:1,dmg:1};
-  const h=opts.model||buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer',deco:d.deco,hair:d.hair}); g.scene.add(h.root);
+  const h=opts.model||buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer',deco:d.deco,hair:d.hair,look:d.look,skin:d.skin}); g.scene.add(h.root);
   const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:d.kind==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp*DF.hp,maxHp:d.hp*sc.hp*DF.hp,bdmg:d.dmg*sc.dmg*DF.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
     state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:newStatus(),poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
   e.pos.set(x,H(x,z),z); e.anim.walk=0; e.anim.gait=d.gait; e.anim.leanX=d.lean; g.enemies.push(e); return e;
@@ -68,7 +68,7 @@ function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if
 function bossBrain(g,e,dt,dist,dx,dz){
   const d=e.def_, A=e.anim, ph=e.phase||0, spd=d.speed*(1+.18*ph);
   e.core?0:0;
-  if(e.state==='idle'){ A.walk=0; if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
+  if(e.state==='idle'){ A.walk=0; if(g.activity===null&&g.region>=1&&g.quest&&!g.quest.bossReady(g.region)){ e.hp=e.maxHp; if(Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r+4&&g.time-(g.sealT||-9)>7){ g.sealT=g.time; g.ui.msg('🔒 SELLADO: completa las misiones principales de la zona'); } return; } if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
   // transición de fase
   if(e.state!=='trans'&&e.state!=='intro'&&ph<2&&e.hp/e.maxHp<BOSS_PHASES[ph+1]){ e.state='trans'; e.t=0; e.invuln=2.4; e.phase=ph+1; e.atk=null; A.atk=null; g.zones.cancelOf(e); e.cd=0;
     g.ui.msg('FASE '+(e.phase+1)); g.fx.shake=1; g.fx.ring(e.pos,0xff4fa0,14,1); g.fx.burst({x:e.pos.x,y:e.pos.y+3,z:e.pos.z},0xff4fa0,70,12,8,1);
