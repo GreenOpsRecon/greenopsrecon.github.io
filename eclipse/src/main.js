@@ -1,26 +1,27 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=50';
-import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './regions.js?v=50';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=50';
-import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=50';
-import {Quests} from './quests.js?v=50';
-import {WorldUI} from './worldui.js?v=50';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=50';
-import {Input, setupTouch} from './input.js?v=50';
-import {buildWorld, H, PAL0} from './world.js?v=50';
-import {buildHub, loadHubAssets} from './hub.js?v=50';
-import {FX} from './fx.js?v=50';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=50';
-import {Player} from './player.js?v=50';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=50';
-import {UI} from './ui.js?v=50';
-import {Allies} from './allies.js?v=50';
-import {Loot} from './loot.js?v=50';
-import {Station, FORGE} from './station.js?v=50';
-import {rollDrops} from './crafting.js?v=50';
-import {loadNecro} from './glbmodel.js?v=50';
-import {loadHero} from './hero.js?v=50';
-import {Post} from './post.js?v=50';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=51';
+import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './regions.js?v=51';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=51';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=51';
+import {loadForest, forestCache, FZONE} from './forest.js?v=51';
+import {Quests} from './quests.js?v=51';
+import {WorldUI} from './worldui.js?v=51';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=51';
+import {Input, setupTouch} from './input.js?v=51';
+import {buildWorld, H, PAL0} from './world.js?v=51';
+import {buildHub, loadHubAssets} from './hub.js?v=51';
+import {FX} from './fx.js?v=51';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=51';
+import {Player} from './player.js?v=51';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=51';
+import {UI} from './ui.js?v=51';
+import {Allies} from './allies.js?v=51';
+import {Loot} from './loot.js?v=51';
+import {Station, FORGE} from './station.js?v=51';
+import {rollDrops} from './crafting.js?v=51';
+import {loadNecro} from './glbmodel.js?v=51';
+import {loadHero} from './hero.js?v=51';
+import {Post} from './post.js?v=51';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -51,7 +52,7 @@ let hubA=null;
 g.loadWorld=(r,mode='open',sz=g.sz)=>{ g.landFx=g.mode==='hub'&&mode==='open'; clearEnemies();
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
-  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=r===0&&mode==='open'?zoneCache():null; if(Z){ g.sz=Math.min(sz,3); Z.open=()=>true; } const zp=Z?{...REGIONS_DEF[0].pal,sky:ZONES[0].pal.sky,fog:ZONES[0].pal.fog,accent:ZONES[0].pal.accent}:REGIONS_DEF[r].pal;
+  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } const zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal;
   g.world=mode==='hub'?buildHub(scene,hubA):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:mode==='hub'?{forge:false,nodes:0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst&&mode!=='hub')spawnRegion();
   const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint();
@@ -61,6 +62,7 @@ g.setIsland=k=>{ const Z=zoneCache(); if(!Z||g.mode!=='open'||g.region!==0||k===
   applyLayout(L); Object.assign(ARENA,L.arena); Object.assign(FORGE,L.forge); g.spawn={x:L.spawn.x,z:L.spawn.z}; g.world.layout=L; g.world.setIsland?.(k); g.station.dispose(); g.station=new Station(g,0,{layout:L}); spawnRegion(); g.ui.msg(ZONES[k].name.toUpperCase()); const sv=g.player.save; sv.zone=k; g.player.persist(); };
 const loadEl=document.createElement('div'); loadEl.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0618;color:#e8d8ff;font:600 22px Georgia,serif;letter-spacing:.2em;z-index:99'; document.body.appendChild(loadEl);
 g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadArchi(); await ensureIsland(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
+  if(r===1){ loadEl.textContent='CARGANDO '+FZONE.name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadForest(); }catch(e){ console.warn('Zona 2 glTF no disponible; mundo procedural',e); } loadEl.style.display='none'; }
   if(r===0){ const Zc=zoneCache(); if(Zc)Zc.onReady=k=>g.world.addIsland?.(k); }
   if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.();
   if(r===0&&g.region===0&&g.mode==='open'&&g.world.field?.isl){ g.setIsland(sz); const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.ui.msg(ZONES[sz].name.toUpperCase()); return; }   // dentro del archipiélago: teletransporte

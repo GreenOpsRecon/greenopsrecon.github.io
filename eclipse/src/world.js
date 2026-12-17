@@ -1,9 +1,10 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=50';
-import {applyLayout} from './zones.js?v=50';
-import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=50';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=50';
-import {pathTex} from './textures/proceduralTextures.js?v=50';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=51';
+import {applyLayout} from './zones.js?v=51';
+import {buildForest} from './forest.js?v=51';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=51';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=51';
+import {pathTex} from './textures/proceduralTextures.js?v=51';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export const setField=f=>{ FIELD=f; if(f)FLAT=false; };
@@ -21,16 +22,16 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
   const sky=document.createElement('canvas'); sky.width=2; sky.height=256; const sc=sky.getContext('2d');
   const g=sc.createLinearGradient(0,0,0,256); g.addColorStop(0,pal.sky[0]); g.addColorStop(.55,pal.sky[1]); g.addColorStop(1,pal.sky[2]); sc.fillStyle=g; sc.fillRect(0,0,2,256);
   const skyTex=new THREE.CanvasTexture(sky); scene.background=skyTex; const SKP=Z?Z.isl.map(I=>I.Z.pal):null, cur=SKP&&{s:SKP[sz].sky.map(c=>new THREE.Color(c)),f:new THREE.Color(SKP[sz].fog),a:new THREE.Color(SKP[sz].accent)}, tmp=new THREE.Color(); let tgt=sz, trans=0, lt=0;
-  const drawSky=s=>{ const gr=sc.createLinearGradient(0,0,0,256); s.forEach((c,i)=>gr.addColorStop([0,.55,1][i],'#'+c.getHexString())); sc.fillStyle=gr; sc.fillRect(0,0,2,256); skyTex.needsUpdate=true; }; if(cur)drawSky(cur.s); scene.fog=new THREE.Fog(pal.fog,Z?110:60,Z?460:210);
+  const drawSky=s=>{ const gr=sc.createLinearGradient(0,0,0,256); s.forEach((c,i)=>gr.addColorStop([0,.55,1][i],'#'+c.getHexString())); sc.fillStyle=gr; sc.fillRect(0,0,2,256); skyTex.needsUpdate=true; }; if(cur)drawSky(cur.s); scene.fog=new THREE.Fog(pal.fog,Z?(Z.forest?45:110):60,Z?(Z.forest?310:460):210);
   let seaM=null; const ecl=new THREE.Group();
   ecl.add(new THREE.Mesh(new THREE.CircleGeometry(26,48),new THREE.MeshBasicMaterial({color:0x07040f,fog:false})));
   const corona=new THREE.Mesh(new THREE.RingGeometry(26,36,48),new THREE.MeshBasicMaterial({color:pal.accent,fog:false,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
   corona.position.z=-.1; ecl.add(corona); ecl.position.set(40,95,-300); ecl.lookAt(0,20,0); root.add(ecl);
   const {sun}=setupAnimeLighting(root,{coarse:matchMedia('(pointer:coarse)').matches,accent:pal.accent});
-  const isl=[], br=[]; let addIsland=()=>{};
+  const isl=[], br=[]; let addIsland=()=>{}, FU=null;
   if(Z){ const rock=M.stone(), gold=M.gold(), wood=M.wood(), under=M.rock(), glow=M.crystal(pal.accent);
-    addIsland=k=>{ const I=Z.isl[k]; if(!I.geo||isl[k])return; const gm=new THREE.Mesh(I.geo,terrainMat(I.tex)); gm.position.set(I.field.ox,I.field.oy,I.field.oz); gm.receiveShadow=true; gm.frustumCulled=false; gm.userData.keep=1; root.add(gm); isl[k]=gm; if(!inst&&I.layout.dungeon)root.add(pathRibbon(H,(x,z)=>Z.field.walk(x,z),I.layout.spawn,I.layout.dungeon,1.1)); };   /* sendero luminoso spawn→mazmorra */
-    Z.isl.forEach((I,k)=>addIsland(k));
+    addIsland=k=>{ const I=Z.isl[k]; if(Z.forest||!I.geo||isl[k])return; const gm=new THREE.Mesh(I.geo,terrainMat(I.tex)); gm.position.set(I.field.ox,I.field.oy,I.field.oz); gm.receiveShadow=true; gm.frustumCulled=false; gm.userData.keep=1; root.add(gm); isl[k]=gm; if(!inst&&I.layout.dungeon)root.add(pathRibbon(H,(x,z)=>Z.field.walk(x,z),I.layout.spawn,I.layout.dungeon,1.1)); };   /* sendero luminoso spawn→mazmorra */
+    Z.isl.forEach((I,k)=>addIsland(k)); if(Z.forest){ FU=buildForest(root,Z,scene,H,colliders,matchMedia('(pointer:coarse)').matches); if(!inst&&LY.dungeon)root.add(pathRibbon(H,(x,z)=>Z.field.walk(x,z),LY.spawn,LY.dungeon,1.1)); }
     for(const b of Z.field.br){ const g=new THREE.Group(), L=b.len, W=b.w, ang=Math.atan2(b.dx,b.dz); g.position.set(b.ax,b.ay,b.az); g.rotation.y=ang; const ad=(geo,mat,x,y,zz)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,zz); m.castShadow=m.receiveShadow=true; g.add(m); if(mat===rock)outline(m,.05); return m; };
       const wt=wood.clone(); wt.map=wood.map.clone(); wt.map.needsUpdate=true; wt.map.repeat.set(1,L/3.2); const deck=ad(new THREE.BoxGeometry(W*2,.35,L),wt,0,-.18,L/2); deck.userData.keep=0;
       ad(new THREE.BoxGeometry(W*1.5,1.5,L-2),under,0,-1.1,L/2);
@@ -84,7 +85,7 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
   if(!inst) for(const k of Z?Z.isl.flatMap(I=>I.layout.camps):CAMPS) for(let i=0;i<5;i++){ const a=i*1.3,x=k.x+Math.cos(a)*2.2,z=k.z+Math.sin(a)*2.2; const c2=new THREE.Mesh(corG,corM); c2.position.set(x,H(x,z),z); c2.rotation.z=(R()-.5)*.5; c2.scale.setScalar(.6+R()*.9); root.add(c2); }
   const bcs=(Z?Z.isl.map(I=>I.layout.beacon):[{x:0,z:-4}]).map(({x:bx,z:bz})=>{ const m=new THREE.Mesh(new THREE.OctahedronGeometry(.8),M.crystal(0x7fe8ff)); m.position.set(bx,H(bx,bz)+2.2,bz); m.scale.y=1.7; m.visible=!inst; outline(m,.06); m.userData.b=[bx,bz]; root.add(m); if(!inst)colliders.push({x:bx,z:bz,r:.9}); return m; });
   return {colliders,root,sun,field:Z?Z.field:null,layout:LY,addIsland,setIsland(k){ tgt=k; trans=4; },dispose(){ FIELD=null; root.traverse(o=>{ if(o.userData.keep){ const m=o.material; if(m){ m.map=null; m.dispose(); } return; } o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>{ x.userData.shared||x.dispose(); }); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ const dt=Math.min(.1,Math.max(0,t-lt)); lt=t; if(cur&&trans>0){ trans-=dt; const P=SKP[tgt], k=1-Math.exp(-dt*1.6); P.sky.forEach((c,i)=>{ tmp.set(c); cur.s[i].lerp(tmp,k); }); tmp.set(P.fog); cur.f.lerp(tmp,k); tmp.set(P.accent); cur.a.lerp(tmp,k); drawSky(cur.s); scene.fog.color.copy(cur.f); seaM.material.color.copy(cur.f); corona.material.color.copy(cur.a); } for(const m of bcs){ m.rotation.y=t; m.position.y=H(m.userData.b[0],m.userData.b[1])+2.2+Math.sin(t*2)*.15; } for(const o of br)o.bar.visible=!Z.field.open(o.b.from); if(Z){ ecl.position.set(playerPos.x+40,playerPos.y+95,playerPos.z-300); ecl.lookAt(playerPos.x,playerPos.y+20,playerPos.z); seaM.position.x=playerPos.x; seaM.position.z=playerPos.z; } corona.material.opacity=.45+Math.sin(t*.8)*.1;
-    sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};
+    FU?.(t,playerPos); sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};
 }
 // resuelve colisión círculo-vs-obstáculos y límites del mundo (muta pos)
 export function collide(world,pos,rad){

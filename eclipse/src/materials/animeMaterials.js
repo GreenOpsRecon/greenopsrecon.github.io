@@ -1,6 +1,6 @@
 // Fábrica de materiales anime (cel-shading de 4 tonos, rim light y especular escalonado) con caché: un material por tipo, compartido por todas las mallas.
 import * as THREE from '../../vendor/three.module.min.js';
-import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=50';
+import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../textures/proceduralTextures.js?v=51';
 
 const C={};
 const rimU={rimC:{value:new THREE.Color(0xffe0b0)},rimK:{value:.5}};
@@ -54,3 +54,24 @@ export function pathRibbon(H,walk,a,b,W=1.1,step=2){ const n=Math.max(2,Math.cei
   for(let i=0;i<=n;i++){ const t=i/n, x=a.x+dx*t, z=a.z+dz*t, w=Math.sin(t*Math.PI*3)*1.2*0, y=H(x,z)+.22; ok.push(!walk||walk(x,z)); pos.push(x-nx,H(x-nx,z-nz)+.22,z-nz,x+nx,H(x+nx,z+nz)+.22,z+nz); uv.push(0,t*L/4,1,t*L/4); }
   for(let i=0;i<n;i++) if(ok[i]&&ok[i+1]){ const k=i*2; idx.push(k,k+1,k+2,k+1,k+3,k+2); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); const m=new THREE.Mesh(g,M.path()); m.renderOrder=2; m.frustumCulled=false; return m; }
+
+// Terreno del Bosque de los Ancestros: mezcla de 6 capas PBR reales (Poly Haven CC0: hierba, suelo de bosque, barro, arena, musgo, roca) guiada por el mapa de control (R bosque, G barro, B arena) y la pendiente; roca triplanar; normal maps mezclados; sin repetición visible (2 escalas por capa).
+export function forestTerrainMat(T){ const m=new THREE.MeshToonMaterial({gradientMap:toonRamp([.3,.58,.82,1])}); patch(m,{rim:.2}); const prev=m.onBeforeCompile;
+  m.onBeforeCompile=sh=>{ prev(sh); const u=sh.uniforms, d=T.d, n=T.n; Object.assign(u,{tG:{value:d.grass},tF:{value:d.forest},tM:{value:d.mud},tR:{value:d.rock},tS:{value:d.sand},tO:{value:d.moss},nG:{value:n.grass},nF:{value:n.forest},nR:{value:n.rock},nO:{value:n.moss},tCtl:{value:T.ctl},tExt:{value:T.ext}});
+    sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vWP; varying vec3 vWN;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tG,tF,tM,tR,tS,tO,nG,nF,nR,nO,tCtl; uniform float tExt; varying vec3 vWP; varying vec3 vWN;
+void main() {`).replace('#include <map_fragment>',`
+ vec2 wq=vWP.xz; vec3 Nw=normalize(vWN); vec3 cc=texture2D(tCtl,wq/(2.*tExt)+.5).rgb; float sl=1.-Nw.y;
+ vec3 tw=pow(abs(Nw),vec3(6.)); tw/=dot(tw,vec3(1.));
+ vec3 cG=mix(texture2D(tG,wq*.21).rgb,texture2D(tG,wq*.047+.3).rgb,.45)*vec3(.68,.98,.6);
+ vec3 cF=mix(texture2D(tF,wq*.26).rgb,texture2D(tF,wq*.058+.6).rgb,.45)*vec3(.78,1.12,.6);
+ vec3 cM=texture2D(tM,wq*.2).rgb, cS=texture2D(tS,wq*.15).rgb*1.12;
+ float mn=texture2D(tG,wq*.017+.5).g, mossW=smoothstep(.5,.8,mn)*(1.-smoothstep(.28,.45,sl))*(.3+.7*cc.r);
+ vec3 cO=texture2D(tO,wq*.3).rgb*vec3(.9,1.05,.8);
+ vec3 cR=(texture2D(tR,vWP.zy*.11).rgb*tw.x+texture2D(tR,vWP.xz*.11).rgb*tw.y+texture2D(tR,vWP.xy*.11).rgb*tw.z)*1.2; cR=mix(vec3(dot(cR,vec3(.33))),cR,.45)*vec3(.9,.97,.98); float rockW=smoothstep(.2,.38,sl);
+ vec3 col=mix(cG,cF,smoothstep(.15,.75,cc.r)); col=mix(col,cM,cc.g); col=mix(col,cS,smoothstep(.3,.7,cc.b)); col=mix(col,cO,mossW); col=mix(col,cR,rockW);
+ float lu=dot(col,vec3(.299,.587,.114)); col=mix(vec3(lu),col,1.05); col=(col-.42)*1.22+.42; diffuseColor.rgb*=col*.95;`).replace('#include <normal_fragment_maps>',`
+ { vec2 dG=mix(texture2D(nG,wq*.21).xy,texture2D(nF,wq*.26).xy,smoothstep(.15,.75,cc.r))*2.-1.; dG=mix(dG,texture2D(nO,wq*.3).xy*2.-1.,mossW); vec3 gn=Nw+vec3(dG.x,0.,dG.y)*.8;
+   vec2 tx=texture2D(nR,vWP.zy*.11).xy*2.-1., ty=texture2D(nR,vWP.xz*.11).xy*2.-1., tz=texture2D(nR,vWP.xy*.11).xy*2.-1.; vec3 rn=Nw+tw.x*vec3(0.,tx.y,tx.x)+tw.y*vec3(ty.x,0.,ty.y)+tw.z*vec3(tz.x,tz.y,0.);
+   vec3 nW=normalize(mix(gn,rn,rockW)); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); }`); };
+  m.customProgramCacheKey=()=>'forestTerrain'; return m; }
