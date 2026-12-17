@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=46';
-import {animeMat, scythe, weaponModel, WSPEC} from './glbmodel.js?v=46';
+import {readGlb} from './glbread.js?v=47';
+import {animeMat, scythe, weaponModel, WSPEC} from './glbmodel.js?v=47';
 // PROTAGONISTA «Eclipse» (assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb, generado por tools/rig): esqueleto real de 57 huesos + 34 animaciones.
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
 let D=null; export const heroReady=()=>!!D;
 const H=2.1;
-export async function loadHero(){ try{ const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=46',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
+export async function loadHero(){ try{ const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=47',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
 async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(acc(A.POSITION),3)); g.setAttribute('normal',new THREE.BufferAttribute(acc(A.NORMAL),3)); if(A.TEXCOORD_0!=null)g.setAttribute('uv',new THREE.BufferAttribute(acc(A.TEXCOORD_0),2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
@@ -18,15 +18,38 @@ async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].pri
       if(p==='rotation')tr.push(new THREE.QuaternionKeyframeTrack(n.name+'.quaternion',t,v));
       else if(p==='translation'){ if(n.name==='root'){ const r0=n.translation||[0,0,0]; for(let i=0;i<v.length;i+=3){ v[i]=r0[0]; v[i+2]=r0[2]; } } tr.push(new THREE.VectorKeyframeTrack(n.name+'.position',t,v)); } }
     clips[an.name]=new THREE.AnimationClip(an.name,-1,tr); }
-  D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
+  paint(g,sk.joints,sk.joints.map(j=>js.nodes[j].name)); D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
 const ez=x=>x*x*(3-2*x);
-export function buildHero({accent=0x3ff0d8,tint=0xdfe6f2}={}){
+// TEXTURIZADO ANIME (sin imágenes): color por vértice por regiones del cuerpo (hueso dominante + posición en reposo) + atributo glowK (líneas emisivas). Paleta: azul marino, blanco-oro, turquesa.
+const PAL={hair:0xe9f1ff,hairD:0x4a5fa8,hairT:0x58f2e0,skin:0xf4cfb0,blush:0xf08a8a,lip:0xc9605f,eye:0x20e8d4,eyeD:0x10143a,suit:0x1b2347,suitL:0x2d3a6e,white:0xeef0f6,gold:0xd9b45c,dark:0x161a2c,cyan:0x3ff0d8};
+function paint(g,joints,names){ const P=g.attributes.position.array, N=g.attributes.normal.array, J=g.attributes.skinIndex.array, W=g.attributes.skinWeight.array, n=P.length/3, col=new Float32Array(n*3), glow=new Float32Array(n), c=new THREE.Color(), c2=new THREE.Color();
+  const set=(i,h,k=0)=>{ c.setHex(h); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; glow[i]=k; }, mix=(i,h,t)=>{ c2.setHex(h); col[i*3]=col[i*3]+(c2.r-col[i*3])*t; col[i*3+1]+=(c2.g-col[i*3+1])*t; col[i*3+2]+=(c2.b-col[i*3+2])*t; };
+  for(let i=0;i<n;i++){ let b=0,bw=-1; for(let k=0;k<4;k++)if(W[i*4+k]>bw){ bw=W[i*4+k]; b=J[i*4+k]; } const nm=names[b]||'', x=P[i*3], y=P[i*3+1], z=P[i*3+2], ax=Math.abs(x), L=nm.endsWith('_L');
+    if(nm==='head'||(nm==='neck'&&y>.55)){ const face=(z>.07&&y<.83+.025*Math.sin(x*70)&&y>.6&&ax<.14)||(ax>=.13&&ax<.2&&y>.66&&y<.78&&z>-.04&&z<.1);
+      if(!face){ const t=Math.min(1,Math.max(0,(y-.6)/.38)); set(i,PAL.hair); mix(i,PAL.hairD,(1-t)*.55+(z<0?.25:0)); if(z>-.05&&y>.86&&y<.97&&(Math.floor((x+1)*28)%3===0))mix(i,PAL.hairT,.7); }
+      else { set(i,PAL.skin); if(y<.72&&ax<.07)mix(i,PAL.lip,.0); mix(i,PAL.blush,Math.max(0,1-Math.hypot((ax-.08)/.045,(y-.685)/.03))*.5); if(y>.78&&y<.8&&ax>.03&&ax<.1&&z>.1)mix(i,PAL.hairD,.8); if(Math.abs(y-.655)<.006&&ax<.02&&z>.15)mix(i,PAL.lip,.9);
+        const ey=Math.hypot((ax-.06)/.036,(y-.742)/.027); if(ey<1&&z>.1)set(i,PAL.eyeD); if(ey<.68&&z>.1)set(i,PAL.eye,.8); if(ey<.28&&z>.1)set(i,PAL.white,.6); }
+    } else if(nm==='neck'){ set(i,PAL.skin); if(y<.52)set(i,PAL.suit); if(y>.49&&y<.53)set(i,PAL.cyan,.9); }
+    else if(/^(index|middle|ring|pinky|thumb)_|^hand_/.test(nm)){ set(i,PAL.dark); if(nm.startsWith('hand_')&&Math.abs(y+.1)<.02)mix(i,PAL.gold,.9); }
+    else if(nm.startsWith('forearm_')){ set(i,PAL.white); mix(i,PAL.suitL,y>.0?.0:.0); if(y>.06&&y<.1)set(i,PAL.cyan,.9); if(y<-.04)set(i,PAL.gold); }
+    else if(nm.startsWith('upperarm_')){ set(i,PAL.suit); if(y<.16)set(i,PAL.gold); }
+    else if(nm.startsWith('clavicle_')||nm==='spine_03'||nm==='spine_02'||nm==='spine_01'){ set(i,PAL.suit); const front=N[i*3+2]>.3; if(nm==='spine_03'||nm.startsWith('clavicle_')){ if(front||y>.4)mix(i,PAL.white,.95); if(y>.3&&y<.33)set(i,PAL.cyan,.9); } else { mix(i,PAL.suitL,Math.max(0,(Math.sin(y*40)))*.35); }
+      if(nm==='spine_01'&&front&&ax<.025)set(i,PAL.cyan,.8); }
+    else if(nm==='pelvis'){ set(i,PAL.dark); if(y>-.02)set(i,PAL.gold); if(y>-.1&&y<-.05)set(i,PAL.gold); }
+    else if(nm.startsWith('thigh_')){ set(i,PAL.dark); if(y<-.24&&y>-.29)set(i,PAL.gold); else if(y<-.29)set(i,PAL.suit); if(y<-.5)set(i,PAL.suitL); }
+    else if(nm.startsWith('calf_')){ set(i,PAL.suit); if(y<-.62)set(i,PAL.white); if(y<-.62&&y>-.66)set(i,PAL.gold); if(y<-.78&&y>-.82)set(i,PAL.cyan,.9); if(y<-.62&&ax>0&&(N[i*3+2]>.5))mix(i,PAL.suitL,.4); }
+    else if(nm.startsWith('foot_')||nm.startsWith('toes_')){ set(i,PAL.white); if(y<-.96)set(i,PAL.dark); if(nm.startsWith('toes_')&&y>-.97)set(i,PAL.suitL); }
+    else set(i,PAL.suit);
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('glowK',new THREE.BufferAttribute(glow,1)); }
+export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const {js}=D, nodes=js.nodes.map((n,i)=>{ const o=D.joints.includes(i)?new THREE.Bone():new THREE.Object3D(); o.name=n.name||('n'+i); if(n.translation)o.position.fromArray(n.translation); if(n.rotation)o.quaternion.fromArray(n.rotation); if(n.scale)o.scale.fromArray(n.scale); return o; });
   js.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));
   const mats=[], root=new THREE.Group(), body=new THREE.Group(), dummy=()=>new THREE.Object3D();
   const holder=new THREE.Group(); holder.scale.setScalar(D.sc*1.0); holder.position.y=D.y0*D.sc; body.add(holder);
   for(const r of js.scenes[0].nodes)holder.add(nodes[r]); root.add(body); holder.updateMatrixWorld(true);
-  const mm=animeMat({cloak:1,color:tint,...(D.tex?{map:D.tex,color:0xffffff}:{})},0xc4d6ff); mm.emissive.setHex(0x0c0e10); mats.push(mm);
+  const mm=animeMat({cloak:1,vertexColors:!D.tex,color:tint,...(D.tex?{map:D.tex}:{})},0xc4d6ff); mm.emissive.setHex(0x0c0e10); mats.push(mm);
+  { const ob=mm.onBeforeCompile; mm.onBeforeCompile=sh=>{ ob(sh); sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float glowK; varying float vGK;\nvoid main() { vGK=glowK;'); sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vGK;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n #ifdef USE_COLOR\n totalEmissiveRadiance+=vColor.rgb*vGK*1.4;\n#endif'); }; }
   const mi=js.nodes.findIndex(n=>n.mesh!=null), mesh=new THREE.SkinnedMesh(D.geo,mm); mesh.castShadow=true; mesh.frustumCulled=false; if(js.nodes[mi].translation)mesh.position.fromArray(js.nodes[mi].translation); holder.add(mesh); holder.updateMatrixWorld(true);
   const bones=D.joints.map(i=>nodes[i]), B={}; bones.forEach(b=>B[b.name]=b);
   mesh.bind(new THREE.Skeleton(bones,Array.from(D.ibm).reduce((a,v,i)=>{ (a[i>>4]??=new THREE.Matrix4()).elements[i&15]=v; return a; },[])),mesh.matrixWorld);

@@ -1,11 +1,11 @@
-import {REGIONS_DEF, variantOf, mobType, bossType, DIFF, regMat} from './regions.js?v=46';
-import {spawnEnemy} from './enemies.js?v=46';
-import {addMat, discover, BP, MATS} from './crafting.js?v=46';
-import {generateItem} from './items.js?v=46';
-import {H} from './world.js?v=46';
-import {ZONES} from './zones.js?v=46';
-import {ENEMIES} from './data.js?v=46';
-import {rollMod} from './mods.js?v=46';
+import {REGIONS_DEF, variantOf, mobType, bossType, DIFF, regMat} from './regions.js?v=47';
+import {spawnEnemy} from './enemies.js?v=47';
+import {addMat, discover, BP, MATS} from './crafting.js?v=47';
+import {generateItem} from './items.js?v=47';
+import {H} from './world.js?v=47';
+import {ZONES} from './zones.js?v=47';
+import {ENEMIES} from './data.js?v=47';
+import {rollMod} from './mods.js?v=47';
 // Actividades de farmeo (instancias planas) + sistema de recompensas rotativas A-D + eventos del mundo.
 const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const ring=(a,b)=>{ const t=Math.random()*6.283, r=a+Math.random()*(b-a); return [Math.cos(t)*r,Math.sin(t)*r]; };
