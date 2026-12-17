@@ -22,6 +22,8 @@ M={
    tail=[(0,.08,-.05),(-.02,0,-.2),(-.06,-.25,-.18),(-.12,-.38,-.31),(-.2,-.31,-.44),(-.26,-.1,-.47),(-.28,.08,-.39)]),
 'winged':dict(P=dict(pel=(0,0),sp1=(0,.2),chest=(0,.42),neck=(0,.62),head=(0,.8),top=(0,1.0),sho=(.2,.55),elb=(.55,.5),wri=(.8,.45),tip=(.97,.4),hip=(.1,-.05),knee=(.13,-.45),ank=(.15,-.85),toe=(.15,-.97),rt=.14,rn=.06,rh=.12,ra=.06,rl=.08),
    wings=[[(.1,.45),(.28,.25),(.45,-.05),(.6,-.4),(.65,-.7)],[(.3,.5),(.6,.3),(.85,.12),(.95,-.07)],[(.4,.15),(.55,-.2),(.56,-.5),(.5,-.65)]],wr=[.13,.05,.05]),
+'deity':dict(P=dict(pel=(0,-.05),sp1=(0,.15),chest=(0,.35),neck=(0,.55),head=(0,.72),top=(0,1.0),sho=(.22,.47),elb=(.5,.43),wri=(.75,.42),tip=(.97,.42),hip=(.1,-.08),knee=(.14,-.5),ank=(.16,-.88),toe=(.17,-.97),rt=.18,rn=.07,rh=.13,ra=.07,rl=.09),
+   capes=[[(0,.4),(0,0),(0,-.3),(0,-.6)],[(.2,.42),(.35,.1),(.45,-.25),(.5,-.6)],[(.3,.4),(.6,.2),(.8,-.1),(.85,-.45)],[(.12,.4),(.22,0),(.25,-.4),(.28,-.6)]],cr=[.1,.1,.08,.08]),
 'entity':dict(P=dict(pel=(0,-.05),sp1=(0,.15),chest=(0,.36),neck=(0,.55),head=(0,.7),top=(0,1.0),sho=(.28,.47),elb=(.6,.43),wri=(.85,.4),tip=(1.0,.4),hip=(.11,-.08),knee=(.2,-.5),ank=(.25,-.85),toe=(.26,-.95),rt=.2,rn=.09,rh=.14,ra=.09,rl=.11),
    capes=[[(0,.42),(0,.1),(0,-.3),(0,-.65)],[(.33,.42),(.38,0),(.45,-.4),(.55,-.68)]],cr=[.12,.1]),
 }
@@ -30,6 +32,7 @@ ob=[o for o in bpy.data.objects if o.type=='MESH'][0]; ob.parent=None; bpy.conte
 bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 if RATIO<1:
     m=ob.modifiers.new('d','DECIMATE'); m.ratio=RATIO; m.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d')
+bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(ob.data); bm.free()  # vértices sueltos tras decimar
 me=ob.data; n=len(me.vertices); co=np.empty(n*3); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); G=np.stack([co[:,0],co[:,2],-co[:,1]],1)  # a espacio glTF
 print(NAME,'tris',len(me.polygons),'verts',n)
 D=M[NAME]; B=humanoid(D['P'])

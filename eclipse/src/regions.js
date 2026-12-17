@@ -61,6 +61,7 @@ export function registerRegions(){
   /* variantes: mismo comportamiento (kind), otras estadísticas; clave = base+'_'+sufijo */
   for(const [id,b] of Object.entries(ENEMIES)){ const k=b.kind; if(!VARS[k]||id.endsWith('_boss')||b.kind==='boss')continue;
     for(const [s,v] of Object.entries(VARS[k])){ const{n,hp=1,sp=1,dm=1,df=0,sc=1,...o}=v; ENEMIES[id+'_'+s]={...b,...o,name:n+' · '+b.name,hp:Math.round(b.hp*hp),speed:b.speed*sp,dmg:b.dmg*dm,def:b.def+df,scale:(b.scale||1)*sc,xp:Math.round(b.xp*1.4),variant:s,accent:v.accent||b.accent}; } }
+  { const b=ENEMIES.r1_brute; ENEMIES.r1_brute_alpha={...b,name:'Alfa de la Colmena',alien:'deity',scale:1.9,hp:Math.round(b.hp*1.6),speed:b.speed*1.15,dmg:b.dmg*1.1,xp:Math.round(b.xp*2.2),variant:'alpha',accent:0xc080ff}; }
 }
 registerRegions();
 if(typeof window!=='undefined')window.__bossName=r=>ENEMIES[bossType(r)]?.name;
