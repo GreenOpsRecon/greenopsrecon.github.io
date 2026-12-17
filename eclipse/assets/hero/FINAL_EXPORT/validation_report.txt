@@ -1,4 +1,4 @@
-PASS glb: archivo no vacío (6993 KB)
+PASS glb: archivo no vacío (9775 KB)
 PASS glb: 1 malla + 1 armature (1/1)
 PASS glb: vértices 76873 (original 63459, glTF/FBX pueden dividir por UV)
 PASS glb: huesos clave presentes 
@@ -45,7 +45,7 @@ PASS glb clip turn_right: 16 frames
 PASS glb clip victory: 60 frames
 PASS glb clip walk_backward: 29 frames
 PASS glb clip walk_forward: 26 frames
-PASS fbx: archivo no vacío (14323 KB)
+PASS fbx: archivo no vacío (15085 KB)
 PASS fbx: 1 malla + 1 armature (1/1)
 PASS fbx: vértices 63459 (original 63459, glTF/FBX pueden dividir por UV)
 PASS fbx: huesos clave presentes 
