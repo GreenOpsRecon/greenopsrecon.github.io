@@ -1,15 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=48';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=48';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=48';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=48';
-import {glbReady, buildNecro} from './glbmodel.js?v=48';
-import {heroReady, buildHero} from './hero.js?v=48';
-import {collide, H} from './world.js?v=48';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=48';
-import {castDef} from './skills.js?v=48';
-import {initCrafting, mat} from './crafting.js?v=48';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=48';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=49';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=49';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=49';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=49';
+import {glbReady, buildNecro} from './glbmodel.js?v=49';
+import {heroReady, buildHero} from './hero.js?v=49';
+import {collide, H} from './world.js?v=49';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=49';
+import {castDef} from './skills.js?v=49';
+import {initCrafting, mat} from './crafting.js?v=49';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=49';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
