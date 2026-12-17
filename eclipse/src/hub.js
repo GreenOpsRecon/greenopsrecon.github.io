@@ -1,10 +1,10 @@
 // Nave nodriza: interior procedural (suelo, paredes, techos, puertas) con las piezas glTF como mobiliario, en primera persona. Aquí apareces al iniciar y desde la consola de la sala central eliges la zona de despliegue.
 // Ejes (metros): proa +X, popa −X, Y arriba, Z lateral. Piezas optimizadas en assets/ship (tools/optmap.mjs) con rejilla de colisión horneada por tools/bakehub.mjs (modo room).
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=49';
-import {setField} from './world.js?v=49';
-import {toonRamp} from './textures/proceduralTextures.js?v=49';
-import {rng} from './data.js?v=49';
+import {readGlb} from './glbread.js?v=50';
+import {setField} from './world.js?v=50';
+import {toonRamp} from './textures/proceduralTextures.js?v=50';
+import {rng} from './data.js?v=50';
 
 const CH=2.8, DH=2.2, WT=.3, HT=WT/2, RISE=1.6, TOPH=4.4, EYE=1.7, RAD=.28;
 // salas: [x0,x1,z0,z1] (ejes de pared)
@@ -17,7 +17,7 @@ const PROPS=[{id:'central',k:2,rot:0,at:[7,0]},{id:'cabina',k:3.2,rot:0,at:[18.8
 const LIGHTS=[[18,0,0xaaf0ff,26],[7,0,0xfff0dc,40],[-4,0,0xfff0dc,16],[-4,4.2,0xffc890,22],[-4,-4.2,0xfff0dc,22],[-13,0,0xffb070,18]];
 
 let CACHE=null;
-const url=f=>new URL('../assets/ship/'+f+'?v=49',import.meta.url);
+const url=f=>new URL('../assets/ship/'+f+'?v=50',import.meta.url);
 const fetchBuf=(f,id)=>fetch(url(f)).then(r=>{ if(!r.ok)throw new Error(id+' '+r.status); return r.arrayBuffer(); });
 async function readGeo(id,a){ const {acc,pr,T,S,image}=readGlb(a||await fetchBuf(id+'.glb',id));
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
@@ -56,7 +56,7 @@ export function buildHub(scene,A){
   const mats=[wallM,floorM,ceilM,orange,ledM], KG=(w,h,d)=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0), KI={wall:[],floor:[],ceil:[]}, kstat={}, D=new THREE.Object3D();
   /* instancia: tipo, posición (centro cara inferior), giro Y, giro Z, escala */
   const kput=(t,x,y,z,ry,sx,sy,sz,rz=0,room='')=>{ KI[t].push([x,y,z,ry,sx,sy,sz,rz]); kstat[room]=kstat[room]||{wall:0,floor:0,ceil:0}; kstat[room][t]++; };
-  const DOORS=[], HANG=[{p:[22,1.7,0],rx:0,ry:Math.PI/2,w:5.2,h:1.8,bars:[-1.3,0,1.3]}], ANIM=[];
+  const DOORS=[], HANG=[{p:[22,1.7,0],rx:0,ry:Math.PI/2,w:5.2,h:1.8}], ANIM=[];
   /* divide un tramo L en paneles de m: [inicio, fracción]; el último se solapa en vez de dejar hueco */
   const tile=(L,m)=>{ if(L<=m+1e-6)return [[0,L/m,0]]; const k=Math.ceil(L/m-1e-6), o=[]; for(let i=0;i<k;i++)o.push([Math.min(i*m,L-m),1,i>0&&(k-1)*m>L-m+1e-6&&i===k-1?1:0]); return o; };
   /* el panel que solapa se hace .04 más grueso para evitar z-fighting con el vecino coplanar */
@@ -69,7 +69,7 @@ export function buildHub(scene,A){
     /* techo (la sala de la rampa es más alta; el tramo superior x<-16 queda abierto: claraboya al espacio) */
     const cy=id==='ram'?TOPH:CH;
     for(const [su,fu,o1] of tile(b-a,2)) for(const [sv,fv,o2] of tile(e-c,2)){ if(id==='ram'&&su===0)continue; const ov=o1||o2; kput('ceil',a+su+fu,cy-(ov?.004:0),c+sv+fv,0,fu*.99,ov?1.04:1,fv*.99,0,id); }
-    if(id==='ram')HANG.push({p:[-17,cy,0],rx:-Math.PI/2,ry:0,w:2.2,h:3.2,bars:[0,1]});
+    if(id==='ram')HANG.push({p:[-17,cy,0],rx:-Math.PI/2,ry:0,w:2.2,h:3.2});
     else box((a+b)/2-(b-a)*.35,(a+b)/2+(b-a)*.35,CH-.06,CH-.02,(c+e)/2-.1,(c+e)/2+.1,ledM,inner); }
   /* paredes: panel 2x2,8 (grosor x2 = 0,3 m, el de la colisión), último panel solapado; huecos de puerta/ventanal */
   for(const [ax,pos,a,b,doors=[],opt] of WALLS){ const hi=(ax==='x'&&pos===-18)||(ax==='z'&&b<=-8), y0=0, TP=hi?TOPH:CH, ops=doors.map(([c,w])=>[c-w/2,c+w/2,DH,0]).concat(opt==='win'?[[-2.5,2.5,2.5,.9]]:[]).sort((p,q)=>p[0]-q[0]), rm=Object.entries(ROOMS).find(([,r])=>ax==='x'?pos>=r[0]-.01&&pos<=r[1]+.01&&a>=r[2]-.01&&b<=r[3]+.01:pos>=r[2]-.01&&pos<=r[3]+.01&&a>=r[0]-.01&&b<=r[1]+.01)?.[0]||'';
@@ -87,11 +87,10 @@ export function buildHub(scene,A){
   const FM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 u;uniform float t;void main(){float e=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float rim=smoothstep(.07,0.,e);float sc=.5+.5*sin(u.y*60.-t*2.5);float sh=smoothstep(.0,1.,.5+.5*sin(u.x*9.+u.y*5.+t*.7));gl_FragColor=vec4(mix(vec3(.2,.55,1.),vec3(.7,.95,1.),rim),.1+.06*sc*sh+.5*rim);}'}),
     steel=new THREE.MeshToonMaterial({color:0x353c4c,gradientMap:toonRamp([.42,.68,.9,1])}), glow=new THREE.MeshBasicMaterial({color:0xff9a3c}), glowB=new THREE.MeshBasicMaterial({color:0x6fd0ff}); mats.push(FM,steel,glow,glowB);
-  for(const {p,rx,ry,w,h,bars} of HANG){ const g=new THREE.Group(), bx=(x,y,z,sx,sy,sz,m)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m); o.position.set(x,y,z); g.add(o); }, b=.24;
-    bx(0,h/2+b/2,0,w+2*b,b,.5,steel); bx(0,-h/2-b/2,0,w+2*b,b,.5,steel); bx(-w/2-b/2,0,0,b,h,.5,steel); bx(w/2+b/2,0,0,b,h,.5,steel);   /* bisel */
-    bx(0,h/2-.03,.26,w,.06,.02,glow); bx(0,-h/2+.03,.26,w,.06,.02,glow); bx(0,h/2-.03,-.26,w,.06,.02,glow); bx(0,-h/2+.03,-.26,w,.06,.02,glow);   /* tiras de luz */
-    for(const x of bars){ bx(x,0,0,.12,h,.2,steel); bx(x,0,.11,.03,h-.1,.02,glowB); }   /* montantes */
-    for(let i=-2;i<=2;i++){ bx(i*w/5,h/2+b/2,.26,.16,.12,.02,glowB); bx(i*w/5,-h/2-b/2,.26,.16,.12,.02,glowB); }
+  /* marco de puerta (puerta_marco.glb) estirado a w×h por «9-slice»: se desplazan los vértices a cada lado de un corte interior al hueco (1,2×1,9 m) */
+  const fd=A.DR.frame, fk=DH/1.97, frameGeo=(w,h)=>{ const g=fd.geo.clone(), P=g.attributes.position, n=P.count; g.computeBoundingBox(); const bb=g.boundingBox, cx=((bb.min.x+bb.max.x)/2*fd.S[0]+fd.T[0])*fk, cz=((bb.min.z+bb.max.z)/2*fd.S[2]+fd.T[2])*fk, y0=(bb.min.y*fd.S[1]+fd.T[1])*fk, dx=(w-1.2)/2, dy=h-1.9;
+    for(let i=0;i<n;i++){ let x=(P.getX(i)*fd.S[0]+fd.T[0])*fk-cx, y=(P.getY(i)*fd.S[1]+fd.T[1])*fk-y0, z=(P.getZ(i)*fd.S[2]+fd.T[2])*fk-cz; x+=x>.3?dx:x<-.3?-dx:0; if(y>1.1)y+=dy; P.setXYZ(i,x,y-(1.1+dy/2)+.05,z); } g.attributes.position.needsUpdate=true; g.computeBoundingSphere(); return g; };
+  for(const {p,rx,ry,w,h} of HANG){ const g=new THREE.Group(), fr=new THREE.Mesh(frameGeo(w,h),DM); fr.frustumCulled=false; g.add(fr);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(w,h),FM); g.add(f); g.position.set(...p); g.rotation.set(rx,ry,0); inner.add(g); }
   // mobiliario (piezas glTF)
   const pm=new Map(); for(const q of A.patches){ const d=q.d; let m=pm.get(d); if(!m){ m=new THREE.MeshToonMaterial({map:d.tex,gradientMap:toonRamp([.34,.62,.86,1]),emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.16,side:THREE.DoubleSide}); pm.set(d,m); mats.push(m); }
@@ -124,6 +123,9 @@ export function buildHub(scene,A){
     dispose(){ setField(null); const keep=new Set([...Object.values(A.P).map(d=>d.geo),HULL?.geo]); root.traverse(o=>{ if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose(); }); mats.forEach(m=>{ m.map=null; m.emissiveMap=null; m.dispose(); }); scene.remove(root); scene.background=null; },
     update(t,pp){ stars.position.copy(pp); const dt=Math.min(.1,t-(this._t||t)); this._t=t; FM.uniforms.t.value=t; for(const a of ANIM){ const near=Math.hypot(pp.x-a.cx,pp.z-a.cz)<2.1&&Math.abs(pp.y)<2.5; a.o+=Math.sign((near?1:0)-a.o)*Math.min(Math.abs((near?1:0)-a.o),dt*2.2); const e=a.o*a.o*(3-2*a.o); a.lf.position.x=e*(a.w+.15); } } };
 }
+/* casco de la nave como objeto suelto (aterrizaje en las zonas): grupo con la base en y=0, centrado en XZ, proa +Z; k = escala (el interior de la nave usa 22) */
+export async function hullMesh(k){ const d=await readHull(); d.geo.computeBoundingBox(); const bb=d.geo.boundingBox, ax=[d.S[0]*k,d.S[1]*k,d.S[2]*k], ce=bb.getCenter(new THREE.Vector3()), m=new THREE.Mesh(d.geo,new THREE.MeshToonMaterial({map:d.tex,gradientMap:toonRamp([.34,.62,.86,1]),emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.18}));
+  m.scale.set(...ax); m.position.set(-ce.x*ax[0],-bb.min.y*ax[1],-ce.z*ax[2]); m.frustumCulled=false; m.castShadow=true; const gr=new THREE.Group(); gr.add(m); return {gr,len:(bb.max.z-bb.min.z)*ax[2],wid:(bb.max.x-bb.min.x)*ax[0]}; }
 let HULL=null; async function readHull(){ if(HULL)return HULL; const r=await fetch(url('casco.glb')); if(!r.ok)throw new Error('casco '+r.status); const {acc,pr,T,S,image}=readGlb(await r.arrayBuffer());
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3)); geo.setAttribute('normal',new THREE.BufferAttribute(acc(pr.attributes.NORMAL),3)); geo.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1));
   const tex=new THREE.Texture(await image()); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; return HULL={geo,tex,S,T}; }

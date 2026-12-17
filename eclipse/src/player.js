@@ -1,15 +1,15 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=49';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=49';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=49';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=49';
-import {glbReady, buildNecro} from './glbmodel.js?v=49';
-import {heroReady, buildHero} from './hero.js?v=49';
-import {collide, H} from './world.js?v=49';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=49';
-import {castDef} from './skills.js?v=49';
-import {initCrafting, mat} from './crafting.js?v=49';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=49';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=50';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=50';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=50';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=50';
+import {glbReady, buildNecro} from './glbmodel.js?v=50';
+import {heroReady, buildHero} from './hero.js?v=50';
+import {collide, H} from './world.js?v=50';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=50';
+import {castDef} from './skills.js?v=50';
+import {initCrafting, mat} from './crafting.js?v=50';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=50';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -98,7 +98,7 @@ export class Player {
     if(W.kind==='gun'&&I.hit('KeyR')&&P.reload<=0&&P.ammo[P.wi]<P.magOf(P.wi))P.reload=P.reloadDur=W.reload/(1+(WM.rel||0));
     if(P.reload>0&&!P._rl){ P._rl=1; g.sfx?.play('rel_a'); } else if(P.reload<=0)P._rl=0;
     if(P.reload>0&&(P.reload-=dt)<=0){ P.reload=0; P._rl=0; P.ammo[P.wi]=P.magOf(P.wi); g.sfx?.play('rel_b'); }
-    const sprint=!hub&&mv&&(I.down('ShiftLeft')||(I.touch&&I.joy&&Math.hypot(I.joy.x,I.joy.y)>.93))&&P.state==='free'&&!(P.jy>0);
+    const sprint=!hub&&mv&&(I.down('ShiftLeft')||(I.touch&&I.joy&&I.joy.run))&&P.state==='free'&&!(P.jy>0);
     const canAct=P.state==='free'||P.state==='shoot'||(P.state==='attack'&&P.anim.atk&&P.anim.atk.t>P.anim.atk.dur*P.anim.atk.hitAt)||P.state==='charge';
     if(P.stag<=0){
       if(!hub&&(I.hit('KeyC')||I.hit('ControlLeft'))&&mv&&P.state==='free'&&!(P.jy>0)&&P.slideCd<=0){ P.state='slide'; P.stateT=0; P.slideT=.8; P.slideDir=mv; P.slideCd=1; P.facing=Math.atan2(mv.x,mv.z); P.anim.atk=null; g.sfx?.play('dodge'); }
