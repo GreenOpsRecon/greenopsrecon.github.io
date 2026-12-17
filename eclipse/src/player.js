@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=43';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=43';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=43';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=43';
-import {glbReady, buildNecro} from './glbmodel.js?v=43';
-import {collide, H} from './world.js?v=43';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=43';
-import {castDef} from './skills.js?v=43';
-import {initCrafting, mat} from './crafting.js?v=43';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=43';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=44';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=44';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=44';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=44';
+import {glbReady, buildNecro} from './glbmodel.js?v=44';
+import {collide, H} from './world.js?v=44';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=44';
+import {castDef} from './skills.js?v=44';
+import {initCrafting, mat} from './crafting.js?v=44';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=44';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -95,7 +95,8 @@ export class Player {
     if((I.hit('KeyX')||I.hit('WheelDown'))&&P.state==='free'){ P.wi=((P.wi||0)+1)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
     if(I.hit('WheelUp')&&P.state==='free'){ P.wi=((P.wi||0)+2)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
     if(W.kind==='gun'&&I.hit('KeyR')&&P.reload<=0&&P.ammo[P.wi]<P.magOf(P.wi))P.reload=W.reload/(1+(WM.rel||0));
-    if(P.reload>0&&(P.reload-=dt)<=0){ P.reload=0; P.ammo[P.wi]=P.magOf(P.wi); }
+    if(P.reload>0&&!P._rl){ P._rl=1; g.sfx?.play('rel_a'); } else if(P.reload<=0)P._rl=0;
+    if(P.reload>0&&(P.reload-=dt)<=0){ P.reload=0; P._rl=0; P.ammo[P.wi]=P.magOf(P.wi); g.sfx?.play('rel_b'); }
     const sprint=!hub&&mv&&(I.down('ShiftLeft')||(I.touch&&I.joy&&Math.hypot(I.joy.x,I.joy.y)>.93))&&P.state==='free'&&!(P.jy>0);
     const canAct=P.state==='free'||P.state==='shoot'||(P.state==='attack'&&P.anim.atk&&P.anim.atk.t>P.anim.atk.dur*P.anim.atk.hitAt)||P.state==='charge';
     if(P.stag<=0){
@@ -154,9 +155,9 @@ export class Player {
     if(P.state==='dodge'){ P.h.rig.body.rotation.x=.7; }
     if(P.state==='slide'){ P.h.rig.body.rotation.x=-.8; }
   }
-  startAttack(){ const P=this,cb=P.mcombo(); P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo];
+  startAttack(){ const P=this,cb=P.mcombo(); P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo]; P.g.sfx?.play('sw_'+(P.wlist()[P.wi]?.id||'melee'));
     P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; const d=P.aim(); P.vel.x+=d.x*c.lunge; P.vel.z+=d.z*c.lunge; }
-  fireGun(W,WM){ const P=this,g=P.g,d=P.aim(); P.gunFace=P.facing; P.gunT=.7; P.ammo[P.wi]--; P.rateT=W.rate/(1+(WM.rate||0)); P.state='shoot'; P.stateT=0; P.shootDur=Math.max(.1,P.rateT*1.3);
+  fireGun(W,WM){ const P=this,g=P.g,d=P.aim(); P.gunFace=P.facing; P.gunT=.7; P.ammo[P.wi]--; g.sfx?.play('w_'+W.id); P.rateT=W.rate/(1+(WM.rate||0)); P.state='shoot'; P.stateT=0; P.shootDur=Math.max(.1,P.rateT*1.3);
     const n=(W.pellets||1)+Math.floor(WM.pel||0), sp=W.spread*(1-Math.min(.85,WM.spread||0)), pierce=(W.pierce||0)+Math.floor(WM.pierce||0), mult=W.mult*(1+(WM.dmg||0));
     for(let i=0;i<n;i++){ const a=(n>1&&W.pellets?(Math.random()-.5)*2:(Math.random()-.5)*2)*sp+(n>1&&!W.pellets?(i-(n-1)/2)*.08:0), c=Math.cos(a), s=Math.sin(a), dx=d.x*c-d.z*s, dz=d.x*s+d.z*c;
       g.projectiles.add({x:P.pos.x+dx*.9,y:P.pos.y+1.3,z:P.pos.z+dz*.9,dx,dz,speed:W.speed,mult,element:W.el,from:'player',r:W.r,life:W.life,size:W.size,pierce:pierce||undefined}); }
