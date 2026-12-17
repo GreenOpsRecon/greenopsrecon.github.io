@@ -1,6 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=51';
 import {CLASSES, WEAPONS, WBY} from './classes.js?v=51';
+/* Arsenal fijo: 4 armas (menú inferior) */
+const WSET=['dual','melee','sword','spear'].map(i=>WBY[i]);
 import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=51';
 import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=51';
 import {glbReady, buildNecro} from './glbmodel.js?v=51';
@@ -20,10 +22,11 @@ export class Player {
     this.ult=0; this.buffs={}; this.mods=new Proxy({}, {get:(t,k)=>t[k]||0});
     this.setClass('necromancer');   /* personaje único (sin clases, estilo Warframe) */
   }
-  wlist(){ const a=this.save.arm; return [WBY[a.primary],WBY[a.secondary],WBY[a.melee]]; }
-  wmods(i){ return (this.wm||{})[['primary','secondary','melee'][i]]||{}; }
+  wlist(){ return WSET; }
+  wmods(i){ return (this.wm||{})[i?'melee':'secondary']||{}; }
+  selWeapon(i){ const P=this; if(i===P.wi)return; P.wi=i; P.reload=0; if(P.state==='shoot'){ P.state='free'; P.anim.atk=null; } P.comboT=0; if(P.wlist()[i].kind==='melee')P.mi=i; P.g.ui.msg(P.wlist()[i].icon+' '+P.wlist()[i].name); P.g.sfx?.play('ui'); }
   magOf(i){ const W=this.wlist()[i]; return Math.round((W.mag||0)*(1+(this.wmods(i).mag||0))); }
-  mcombo(){ return this.wlist()[2].combo; }
+  mcombo(){ return WSET[this.mi||1].combo; }
   fillAmmo(){ this.ammo=this.wlist().map((w,i)=>this.magOf(i)); }
   /* mods */
   addMod(id){ const S=this.save; if(id in S.mods){ const v=8+MODS[id].rar*10; S.ess+=v; this.g.ui.float(this.pos,'MOD repetido · +'+v+' esencia','xp',2.4); } else { S.mods[id]=0; this.g.ui.msg('MOD: '+MODS[id].n); this.g.ui.float(this.pos,MODS[id].i+' '+MODS[id].n,'loot',2.6); } this.persist(); }
@@ -65,7 +68,7 @@ export class Player {
     if(n.excl&&this.prog.nodes[n.excl])return 'Excluyente'; return ''; }
   buy(id){ const n=this.cls.tree.find(x=>x.id===id); if(!n||this.can(n))return false; this.prog.nodes[id]=(this.prog.nodes[id]||0)+1; this.recalc(); this.persist(); return true; }
   respec(){ this.prog.nodes={}; this.recalc(); this.persist(); }
-  reset(){ this.shield=this.stats.maxSh; this.shT=0; this.fillAmmo(); this.reload=0; this.slideT=0; this.slideCd=0; this.gunT=0; this.wi=this.wi||0; this.dj=false; this.jy=0; this.vy=0; this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=0; this.pos.set(this.pos.x||0,0,this.pos.z||3); this.pos.y=H(this.pos.x,this.pos.z); this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.rateT=0; this.fm=null; this.buffs={}; this.wrap.rotation.set(0,0,0); this.anim.atk=null; }
+  reset(){ this.shield=this.stats.maxSh; this.shT=0; this.fillAmmo(); this.reload=0; this.slideT=0; this.slideCd=0; this.gunT=0; this.wi=this.wi||0; this.mi=this.mi||1; this.dj=false; this.jy=0; this.vy=0; this.hp=this.stats.maxHp; this.en=this.stats.maxEn; this.ult=0; this.pos.set(this.pos.x||0,0,this.pos.z||3); this.pos.y=H(this.pos.x,this.pos.z); this.vel={x:0,z:0}; this.facing=Math.PI; this.state='free'; this.dead=false; this.cds=[0,0,0,0]; this.barrier=0; this.iframes=0; this.dodgeCd=0; this.combo=-1; this.comboT=0; this.hitDone=false; this.buf=false; this.holdT=0; this.chargeT=0; this.stag=0; this.stateT=0; this.rateT=0; this.fm=null; this.buffs={}; this.wrap.rotation.set(0,0,0); this.anim.atk=null; }
   aim(){ const g=this.g, f=g.input.fwd; const t=nearestEnemy(g,this.pos,14,f,1.0); let d=f; if(t){ const dx=t.pos.x-this.pos.x,dz=t.pos.z-this.pos.z,l=Math.hypot(dx,dz)||1; d={x:dx/l,z:dz/l}; } this.facing=Math.atan2(d.x,d.z); return d; }
   dir(){ return {x:Math.sin(this.facing),z:Math.cos(this.facing)}; }
   cast(kind,t){ this.state='cast'; this.stateT=0; this.stateDur=t; this.anim.atk={t:0,dur:t,hitAt:.3,kind,side:1}; }
@@ -93,8 +96,9 @@ export class Player {
     const st=P.buffs.stealth>0?1:0; if(st!==P._st){ P._st=st; for(const m of P.model.mats){ m.transparent=true; m.opacity=st?.3:1; } }
     P.stateT+=dt; const mv=I.moveVec(); let speedMul=1; const basic=C.basic, hub=g.mode==='hub', W=P.wlist()[P.wi||0], WM=P.wmods(P.wi||0);
     /* armas: X o rueda = cambiar, R = recargar */
-    if((I.hit('KeyX')||I.hit('WheelDown'))&&P.state==='free'){ P.wi=((P.wi||0)+1)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
-    if(I.hit('WheelUp')&&P.state==='free'){ P.wi=((P.wi||0)+2)%3; P.reload=0; g.ui.msg(P.wlist()[P.wi].icon+' '+P.wlist()[P.wi].name); g.sfx?.play('ui'); }
+    if((I.hit('KeyX')||I.hit('WheelDown'))&&P.state==='free'){ P.selWeapon(((P.wi||0)+1)%4); }
+    if(I.hit('WheelUp')&&P.state==='free'){ P.selWeapon(((P.wi||0)+3)%4); }
+    for(let i=0;i<4;i++)if(I.hit('Digit'+(i+5))&&P.state==='free')P.selWeapon(i);
     if(W.kind==='gun'&&I.hit('KeyR')&&P.reload<=0&&P.ammo[P.wi]<P.magOf(P.wi))P.reload=P.reloadDur=W.reload/(1+(WM.rel||0));
     if(P.reload>0&&!P._rl){ P._rl=1; g.sfx?.play('rel_a'); } else if(P.reload<=0)P._rl=0;
     if(P.reload>0&&(P.reload-=dt)<=0){ P.reload=0; P._rl=0; P.ammo[P.wi]=P.magOf(P.wi); g.sfx?.play('rel_b'); }
@@ -117,7 +121,7 @@ export class Player {
     if(P.state==='charge'){ P.chargeT=Math.min(1,P.chargeT+dt/(C.charge.time||.8)); speedMul=.4; if(P.chargeT>.5&&Math.random()<.5)g.fx.burst({x:P.pos.x,y:P.pos.y+1.5,z:P.pos.z},C.accent,1,2,2,.4);
       if(!I.attackDown){ if(P.chargeT>=.55){ castDef(g,P,C.charge,'c'); } else P.state='free'; P.chargeT=0; } }
     if(P.state==='shoot'){ speedMul=W.mv||.6; if(P.stateT>=(P.shootDur||.2)){ P.state='free'; P.anim.atk=null; } else if(P.anim.atk)P.anim.atk.t+=dt; }
-    if(P.state==='attack'){ const k=P.anim.atk, c=P.mcombo()[P.combo]; k.t+=dt*(1+(P.wmods(2).spd||0)); speedMul=.25;
+    if(P.state==='attack'){ const k=P.anim.atk, c=P.mcombo()[P.combo]; k.t+=dt*(1+(P.wmods(P.mi||1).spd||0)); speedMul=.25;
       if(!P.hitDone&&k.t>=k.dur*k.hitAt){ P.hitDone=true; P.meleeHit(c); }
       if(k.t>=k.dur){ P.anim.atk=null; if(P.buf){P.buf=false;P.startAttack();} else {P.state='free'; P.comboT=.45;} } }
     if(P.state==='cast'){ const k=P.anim.atk; if(k)k.t+=dt; speedMul=.35; if(P.stateT>=P.stateDur){P.state='free';P.anim.atk=null;} }
@@ -146,7 +150,7 @@ export class Player {
       else if(!P.slam&&I.hit('KeyC')||!P.slam&&I.hit('ControlLeft')){ P.slam=true; P.vy=-34; P.fm=null; g.fx.ring(P.pos,0xff9a3c,2,.3); }   /* golpe de aterrizaje */
       else if(!P.slam&&P.vy<0&&I.down('KeyF')&&P.dj){ P.vy=Math.max(P.vy,-3.2); P.glide=true; } else P.glide=false; }
     if(P.jy>0){ P.vy-=(P.wall?0:P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; P.wall=null; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
-      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.wpn=P.wlist()[P.wi]?.id;
+      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.wpn=WSET[(P.state==='attack'||P.anim.atk)&&P.wlist()[P.wi].kind==='gun'?(P.mi||1):P.wi||0].id;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     if(P.gunT>0&&(P.state==='free'||P.state==='shoot'))P.facing=P.gunFace;
@@ -163,7 +167,7 @@ export class Player {
     for(let i=0;i<n;i++){ const a=(n>1&&W.pellets?(Math.random()-.5)*2:(Math.random()-.5)*2)*sp+(n>1&&!W.pellets?(i-(n-1)/2)*.08:0), c=Math.cos(a), s=Math.sin(a), dx=d.x*c-d.z*s, dz=d.x*s+d.z*c;
       g.projectiles.add({x:P.pos.x+dx*.9,y:P.pos.y+1.3,z:P.pos.z+dz*.9,dx,dz,speed:W.speed,mult,element:W.el,from:'player',r:W.r,life:W.life,size:W.size,pierce:pierce||undefined}); }
     P.anim.atk={t:0,dur:.18,hitAt:.3,kind:'cast',side:1}; g.fx.burst({x:P.pos.x+d.x*.9,y:P.pos.y+1.3,z:P.pos.z+d.z*.9},P.cls.accent,2,2,1,.2); g.fx.shake=Math.max(g.fx.shake,.03+(W.pellets?.04:0)); g.sfx?.play('shot'); }
-  meleeHit(c){ const g=this.g,P=this,d=P.dir(), el=c.el||'physical'; const org={x:P.pos.x,z:P.pos.z}; let hit=0; const last=P.combo===P.mcombo().length-1, WM=P.wmods(2), rg=c.range*(1+(WM.rng||0));
+  meleeHit(c){ const g=this.g,P=this,d=P.dir(), el=c.el||'physical'; const org={x:P.pos.x,z:P.pos.z}; let hit=0; const last=P.combo===P.mcombo().length-1, WM=P.wmods(P.mi||1), rg=c.range*(1+(WM.rng||0));
     g.fx.slash({x:P.pos.x,y:P.pos.y,z:P.pos.z},d,last?P.cls.accent:0xcfe4ff,rg*.85,.2,1.1); if(last)g.fx.shake=Math.max(g.fx.shake,.3);
     enemiesIn(g,e=>{ if(inCone(org,d,rg+e.rad,c.half,e.pos,0)){ hit++; dealToEnemy(g,e,{mult:c.mult*(1+(WM.dmg||0)),element:el,kb:{x:d.x,z:d.z,f:c.kb},poise:last?e.def_.poiseMax*.5:undefined,energy:2.5}); } });
     if(hit) g.fx.hitstop=Math.max(g.fx.hitstop,.05); }
