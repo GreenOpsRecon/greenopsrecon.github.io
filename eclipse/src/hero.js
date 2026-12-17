@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
 import {animeMat} from './glbmodel.js?v=51';
-import {loadWeapons, buildWeapons, WP} from './weapons3d.js?v=51';
+import {loadWeapons, buildWeapons, WP, Trail, TR} from './weapons3d.js?v=51';
 // PROTAGONISTA «Eclipse» (assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb, generado por tools/rig): esqueleto real de 57 huesos + 34 animaciones.
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
 let D=null; export const heroReady=()=>!!D;
@@ -58,7 +58,7 @@ export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const mount=new THREE.Group(), mountL=new THREE.Group(); B.socket_hand_R.add(mount); B.socket_hand_L.add(mountL); const WM=buildWeapons(mats,accent); for(const id in WM){ mount.add(WM[id].r); if(WM[id].l)mountL.add(WM[id].l); }
   const mx=new THREE.AnimationMixer(holder), act={}; for(const k in D.clips){ const a=mx.clipAction(D.clips[k]); act[k]=a; }
   const rig={body:dummy(),torso:dummy(),head:dummy(),legL:dummy(),legR:dummy(),armL:dummy(),armR:dummy(),wp:mount,cape:null,core:null,dec:[],bones:B};
-  const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,mountL,WM}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
+  const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,mountL,WM,root,B,trail:new Trail()}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
   return {root,mats,weapon:'scythe',mW:null,glb:true,hero:true,rig,mx,act};
 }
 const ONCE={jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
@@ -87,10 +87,24 @@ function drive(a,dt,S,mx,act,rig){
   else name=S.fight>0?'combat_idle':'relaxed_idle';
   if(name!==S.cur||S.force)play(S,act,name,o); else if(S.cur==='walk_forward'||S.cur==='sprint')act[S.cur].setEffectiveTimeScale(o.ts);
   mx.update(dt);
-  // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) que se levantan al apuntar/disparar/recargar
+  // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) con apuntado propio (brazos hacia delante aunque camines)
   const wid=a.wpn, spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
-  const up=isG?(['ranged_aim','ranged_fire','reload'].includes(S.cur)?1:0):0; S.gt=(S.gt||0)+(up-(S.gt||0))*Math.min(1,dt*12);
-  const P=WP[wid], lerp=(h,m)=>h.r.map((v,i)=>v+(m.r[i]-v)*S.gt), lp=(h,m)=>h.p.map((v,i)=>v+(m.p[i]-v)*S.gt);
-  S.mount.rotation.set(...(isG?lerp(P.hold,P.aim):P.hold.r)); S.mount.position.set(...(isG?lp(P.hold,P.aim):P.hold.p)); if(rig.mr)S.mount.rotation.set(...rig.mr);
-  if(isG){ S.mountL.rotation.set(...lerp(P.holdL,P.aimL)); S.mountL.position.set(...lp(P.holdL,P.aimL)); }
+  const P=WP[wid], aimOn=isG&&a.aim>0&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:0)-(S.ga||0))*Math.min(1,dt*14);
+  if(S.ga>.01){ aimArms(S,S.ga); S.root.updateWorldMatrix(true,true); }
+  const hq=(h)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...h.r));
+  const place=(mt,sock,h,hp,aq)=>{ mt.position.set(...hp); if(S.ga>.01){ const pw=sock.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.copy(hq(h)).slerp(pw.invert().multiply(aq),S.ga); } else mt.quaternion.copy(hq(h)); };
+  if(isG){ const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), x=new THREE.Vector3().crossVectors(f,u), aq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,f,u));
+    place(S.mount,S.B.socket_hand_R,P.hold,P.hold.p,aq); place(S.mountL,S.B.socket_hand_L,P.holdL,P.holdL.p,aq); }
+  else { S.mount.position.set(...P.hold.p); S.mount.quaternion.copy(hq(P.hold)); if(rig.mr)S.mount.rotation.set(...rig.mr); }
+  /* estela del arma de melé */
+  const tr=TR[wid]; if(tr){ S.root.updateWorldMatrix(true,true); const on=!!k&&!spell&&k.kind!=='shoot'&&(k.t/k.dur)>.18&&(k.t/k.dur)<.9; if(!S.trail.mesh.parent){ let o=S.root; while(o.parent)o=o.parent; if(o.isScene)o.add(S.trail.mesh); }
+    const m=cw.r.matrixWorld; S.trail.update(dt,on,new THREE.Vector3(0,tr[0],0).applyMatrix4(m),new THREE.Vector3(0,tr[1],0).applyMatrix4(m),tr[2]); } else S.trail.update(dt,false);
 }
+
+const _p1=new THREE.Vector3(), _p2=new THREE.Vector3(), _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _q3=new THREE.Quaternion();
+function rotTo(b,child,dir,w){ b.updateWorldMatrix(true,false); child.updateWorldMatrix(true,false); b.getWorldPosition(_p1); child.getWorldPosition(_p2); _p2.sub(_p1).normalize();
+  _q1.setFromUnitVectors(_p2,dir); _q2.identity().slerp(_q1,w); b.getWorldQuaternion(_q1); _q2.multiply(_q1); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q2)); b.updateMatrixWorld(true); }
+/* brazos hacia delante (pistolas): orientación horizontal según el frente del modelo */
+function aimArms(S,w){ S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), x=new THREE.Vector3(1,0,0).applyQuaternion(rq);
+  for(const [sn,s] of [['R',-1],['L',1]]){ const B=S.B, tU=f.clone().multiplyScalar(.9).addScaledVector(x,.2*s).add(new THREE.Vector3(0,-.18,0)).normalize(), tF=f.clone().addScaledVector(x,.07*s).add(new THREE.Vector3(0,.03,0)).normalize();
+    rotTo(B['upperarm_'+sn],B['forearm_'+sn],tU,w); rotTo(B['forearm_'+sn],B['hand_'+sn],tF,w); } }

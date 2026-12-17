@@ -1,13 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {ENEMIES, BOSS_PHASES, enemyScale, ARENA, angDiff, clamp} from './data.js?v=51';
 import {buildHumanoid, pose, newAnim} from './actors.js?v=51';
+import {buildAlien, aliensReady, loadAliens} from './alien.js?v=51';
 import {collide, H} from './world.js?v=51';
 import {stun, releaseToken} from './combat.js?v=51';
 import {newStatus, tickStatus} from './status.js?v=51';
 
 export function spawnEnemy(g,type,x,z,level,group,opts={}){
   const d=ENEMIES[type], sc=enemyScale(level), s=d.scale, DF=g.dm||{hp:1,dmg:1};
-  const h=opts.model||buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer',deco:d.deco,hair:d.hair,look:d.look,skin:d.skin}); g.scene.add(h.root);
+  const h=opts.model||(d.alien&&aliensReady()?buildAlien(d.alien,2.3*s):buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer',deco:d.deco,hair:d.hair,look:d.look,skin:d.skin})); g.scene.add(h.root);
   const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:d.kind==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp*DF.hp,maxHp:d.hp*sc.hp*DF.hp,bdmg:d.dmg*sc.dmg*DF.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
     state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:newStatus(),poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
   e.pos.set(x,H(x,z),z); e.anim.walk=0; e.anim.gait=d.gait; e.anim.leanX=d.lean; g.enemies.push(e); return e;

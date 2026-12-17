@@ -17,3 +17,14 @@ export const weaponsReady=()=>!!D.scythe;
 function mesh(k,mats,accent){ const d=D[k], m=new THREE.MeshToonMaterial({map:d.tex,gradientMap:gm,emissive:0xffffff,emissiveMap:d.tex,emissiveIntensity:.22}); mats.push(m); const o=new THREE.Mesh(d.g,m); o.castShadow=true; if(d.T)o.position.fromArray(d.T); if(d.S)o.scale.fromArray(d.S); const gr=new THREE.Group(); gr.add(o); gr.visible=false; return gr; }
 /* devuelve {id:{r,l?,gun}}: r = mano derecha, l = mano izquierda (solo pistolas) */
 export function buildWeapons(mats,accent){ const W={}; if(!weaponsReady())return W; for(const id in WP){ const s=WP[id]; W[id]={gun:!!s.gun,r:mesh(s.gun?'pistolR':s.key,mats,accent),l:s.gun?mesh('pistolL',mats,accent):null}; } return W; }
+
+/* Estela de golpe: cinta aditiva entre dos puntos de la hoja, en coordenadas de mundo */
+export const TR={melee:[.45,.98,0x66ffee],sword:[.2,1.02,0xbfe8ff],spear:[.6,1.2,0xffd27a]};
+export class Trail{ constructor(n=16){ this.n=n; this.pts=[]; const g=new THREE.BufferGeometry(); this.pos=new Float32Array(n*6); this.col=new Float32Array(n*8); g.setAttribute('position',new THREE.BufferAttribute(this.pos,3)); g.setAttribute('color',new THREE.BufferAttribute(this.col,4));
+    const ix=[]; for(let i=0;i<n-1;i++){ const a=i*2; ix.push(a,a+1,a+2,a+1,a+3,a+2); } g.setIndex(ix); this.c=new THREE.Color();
+    this.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); this.mesh.frustumCulled=false; this.mesh.renderOrder=6; this.mesh.visible=false; }
+  update(dt,on,a,b,hex){ const P=this.pts; for(const p of P)p.t+=dt; while(P.length&&P[P.length-1].t>.3)P.pop(); if(on){ P.unshift({a:a.clone(),b:b.clone(),t:0}); if(P.length>this.n)P.pop(); this.c.setHex(hex); }
+    this.mesh.visible=P.length>1; if(!this.mesh.visible)return; const n=this.n, ps=this.pos, cl=this.col, c=this.c;
+    for(let i=0;i<n;i++){ const p=P[Math.min(i,P.length-1)], al=i<P.length?Math.max(0,1-p.t/.3)*.85:0; ps.set([p.a.x,p.a.y,p.a.z,p.b.x,p.b.y,p.b.z],i*6); cl.set([c.r,c.g,c.b,al*.35,c.r,c.g,c.b,al],i*8); }
+    this.mesh.geometry.attributes.position.needsUpdate=true; this.mesh.geometry.attributes.color.needsUpdate=true; }
+}

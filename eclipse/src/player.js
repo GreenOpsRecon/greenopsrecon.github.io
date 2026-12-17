@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=51';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=51';
+import {CLASSES, WBY} from './classes.js?v=51';
 /* Arsenal fijo: 4 armas (menú inferior) */
 const WSET=['dual','melee','sword','spear'].map(i=>WBY[i]);
 import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=51';
@@ -36,8 +36,6 @@ export class Player {
   equipMod(slot,id){ const S=this.save, m=MODS[id]; if(!m||!(id in S.mods)||m.cat!==catOf(slot)||this.modUsed().includes(id)||S.load[slot].length>=8||modCost(id,S.mods[id])>this.modFree(slot))return false; S.load[slot].push(id); this.recalc(); this.fillAmmoKeep(); this.persist(); return true; }
   unequipMod(slot,id){ const L=this.save.load[slot], i=L.indexOf(id); if(i<0)return false; L.splice(i,1); this.recalc(); this.fillAmmoKeep(); this.persist(); return true; }
   upgradeMod(id){ const S=this.save, r=S.mods[id], m=MODS[id]; if(r===undefined||r>=m.max)return false; const c=upgradeCost(id,r); if(S.ess<c)return false; const slot=Object.keys(S.load).find(k=>S.load[k].includes(id)); if(slot&&modCost(id,r+1)-modCost(id,r)>this.modFree(slot))return false; S.ess-=c; S.mods[id]++; this.recalc(); this.fillAmmoKeep(); this.persist(); return true; }
-  buyWeapon(id){ const w=WBY[id], S=this.save; if(!w||S.wown.includes(id)||S.ess<w.price)return false; S.ess-=w.price; S.wown.push(id); this.persist(); return true; }
-  equipWeapon(id){ const w=WBY[id], S=this.save; if(!w||!S.wown.includes(id))return false; S.arm[w.slot]=id; this.fillAmmo(); this.persist(); return true; }
   fillAmmoKeep(){ if(!this.ammo)return; this.wlist().forEach((w,i)=>{ this.ammo[i]=Math.min(this.ammo[i],this.magOf(i)); }); }
   get level(){return this.prog.level} get xp(){return this.prog.xp}
   persist(){ if(this.g.TEST)return; this.save.last=this.cid; this.save.cls[this.cid]=this.prog; try{ localStorage.setItem(KEY,JSON.stringify(this.save)); }catch(e){} }
@@ -150,7 +148,7 @@ export class Player {
       else if(!P.slam&&I.hit('KeyC')||!P.slam&&I.hit('ControlLeft')){ P.slam=true; P.vy=-34; P.fm=null; g.fx.ring(P.pos,0xff9a3c,2,.3); }   /* golpe de aterrizaje */
       else if(!P.slam&&P.vy<0&&I.down('KeyF')&&P.dj){ P.vy=Math.max(P.vy,-3.2); P.glide=true; } else P.glide=false; }
     if(P.jy>0){ P.vy-=(P.wall?0:P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; P.wall=null; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
-      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.wpn=WSET[(P.state==='attack'||P.anim.atk)&&P.wlist()[P.wi].kind==='gun'?(P.mi||1):P.wi||0].id;
+      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.aim=(P.wlist()[P.wi||0].kind==='gun'&&(P.gunT>0||P.state==='shoot'))?1:0; P.anim.wpn=WSET[(P.state==='attack'||P.anim.atk)&&P.wlist()[P.wi].kind==='gun'?(P.mi||1):P.wi||0].id;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     if(P.gunT>0&&(P.state==='free'||P.state==='shoot'))P.facing=P.gunFace;

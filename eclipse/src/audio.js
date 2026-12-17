@@ -29,15 +29,8 @@ export class Sfx {
       case 'hurt':this.tone(110,.22,'sawtooth',.3,.5); this.noise(.12,.25,900); break; case 'kill':this.tone(300,.25,'triangle',.18,.35); break;
       case 'skill':this.noise(.22,.22,1200); this.tone(260,.2,'sine',.15,2); break; case 'dodge':this.noise(.12,.18,5000); break;
       case 'loot':this.tone(880,.12,'sine',.2); this.tone(1320,.18,'sine',.15); break; case 'msg':this.tone(440,.3,'triangle',.18); this.tone(660,.4,'triangle',.14); break;
-      case 'w_rifle':this.noise(.05,.16,3200); this.tone(620,.06,'square',.08,.4); break; case 'w_shotgun':this.noise(.22,.45,900); this.tone(90,.2,'sawtooth',.25,.4); break;
-      case 'w_sniper':this.noise(.3,.4,1500); this.tone(1400,.25,'sine',.15,.2); this.tone(70,.3,'sawtooth',.3,.5); break; case 'w_lmg':this.noise(.04,.2,1800); this.tone(130,.05,'square',.12); break;
-      case 'w_arc':this.tone(900,.18,'sawtooth',.14,.3); this.noise(.1,.2,6000); break; case 'w_cryo':this.tone(1200,.15,'sine',.14,.5); this.noise(.08,.18,7000); break;
-      case 'w_pistol':this.noise(.05,.15,3000); this.tone(500,.06,'square',.08,.5); break; case 'w_smg':this.noise(.035,.14,2600); this.tone(330,.04,'square',.08); break;
-      case 'w_revolver':this.noise(.2,.4,1100); this.tone(100,.15,'square',.2,.4); break; case 'w_dual':this.noise(.05,.15,3400); this.tone(380,.06,'square',.08,.5); break;
-      case 'w_sgp':this.noise(.14,.35,1300); this.tone(120,.12,'sawtooth',.2,.5); break;
-      case 'rel_a':this.noise(.03,.15,4000); this.tone(300,.05,'square',.08); break; case 'rel_b':this.tone(520,.04,'square',.1); this.noise(.04,.15,5000); break;
-      case 'sw_melee':this.noise(.2,.22,1400); break; case 'sw_sword':this.noise(.12,.2,4200); this.tone(900,.1,'sine',.05,.5); break; case 'sw_hammer':this.noise(.3,.3,700); this.tone(80,.25,'sawtooth',.2,.5); break;
-      case 'sw_spear':this.noise(.1,.2,3000); this.tone(400,.08,'triangle',.08,1.6); break; case 'sw_claws':this.noise(.07,.18,5200); break;
-      case 'shot':this.noise(.05,.16,3200); this.tone(440,.06,'square',.08,.5); break; case 'ui':this.tone(700,.06,'square',.08); break; case 'boss':this.tone(70,.9,'sawtooth',.35,.6); this.noise(.5,.3,500); break; } }
+                              case 'w_dual':this.noise(.05,.15,3400); this.tone(380,.06,'square',.08,.5); break;
+            case 'rel_a':this.noise(.03,.15,4000); this.tone(300,.05,'square',.08); break; case 'rel_b':this.tone(520,.04,'square',.1); this.noise(.04,.15,5000); break;
+      case 'sw_melee':this.noise(.2,.22,1400); break; case 'sw_sword':this.noise(.12,.2,4200); this.tone(900,.1,'sine',.05,.5); break;       case 'sw_spear':this.noise(.1,.2,3000); this.tone(400,.08,'triangle',.08,1.6); break;       case 'shot':this.noise(.05,.16,3200); this.tone(440,.06,'square',.08,.5); break; case 'ui':this.tone(700,.06,'square',.08); break; case 'boss':this.tone(70,.9,'sawtooth',.35,.6); this.noise(.5,.3,500); break; } }
 }
 export function saveCfg(g){ if(g.TEST)return; try{ localStorage.setItem(KEY,JSON.stringify(g.cfg)); }catch(e){} }

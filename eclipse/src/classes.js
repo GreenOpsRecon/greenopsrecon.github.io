@@ -8,22 +8,10 @@ const nodes=(sk,A,B,cap)=>[
   {id:'cap',name:cap.name,desc:cap.desc,max:1,cost:3,eff:cap.eff,req:{spec:true}}];
 /* Armas estilo Warframe: primaria y secundaria a distancia (mantener = ráfaga, cargador + recarga), cuerpo a cuerpo = basic.combo del personaje */
 export const WEAPONS=[
- {id:'rifle',slot:'primary',name:'Fusil de Plasma',icon:'🔫',kind:'gun',rate:.1,mag:42,reload:1.7,mult:.3,speed:72,spread:.045,r:.55,life:.75,size:.7,mv:.8,el:'arcane',price:0},
- {id:'shotgun',slot:'primary',name:'Escopeta de Fragmentación',icon:'💥',kind:'gun',rate:.8,mag:8,reload:2,mult:.24,pellets:8,speed:55,spread:.2,r:.6,life:.35,size:.6,mv:.75,el:'physical',price:400},
- {id:'sniper',slot:'primary',name:'Rifle de Riel',icon:'🎯',kind:'gun',rate:1,mag:6,reload:2.2,mult:3.4,speed:130,spread:.004,r:.6,life:.8,size:1.1,mv:.7,el:'lightning',pierce:3,price:700},
- {id:'pistol',slot:'secondary',name:'Pistola de Pulsos',icon:'🔹',kind:'gun',rate:.2,mag:18,reload:1.1,mult:.7,speed:62,spread:.015,r:.6,life:.8,size:.9,mv:.9,el:'arcane',price:0},
- {id:'smg',slot:'secondary',name:'Subfusil de Plasma',icon:'🔸',kind:'gun',rate:.07,mag:36,reload:1.4,mult:.22,speed:60,spread:.07,r:.5,life:.6,size:.6,mv:.9,el:'fire',price:300},
- {id:'revolver',slot:'secondary',name:'Revólver Pesado',icon:'🔶',kind:'gun',rate:.5,mag:6,reload:1.5,mult:1.9,speed:80,spread:.01,r:.7,life:.8,size:1.1,mv:.9,el:'physical',pierce:1,price:350},
- {id:'lmg',slot:'primary',name:'Ametralladora Pesada',icon:'🔩',kind:'gun',rate:.065,mag:90,reload:3,mult:.2,speed:70,spread:.09,r:.5,life:.7,size:.6,mv:.65,el:'physical',price:900},
- {id:'arc',slot:'primary',name:'Cañón de Arco',icon:'⚡',kind:'gun',rate:.38,mag:18,reload:1.9,mult:.95,speed:90,spread:.02,r:.8,life:.5,size:1,mv:.8,el:'lightning',pierce:2,price:650},
- {id:'cryo',slot:'primary',name:'Carabina Criogénica',icon:'❄',kind:'gun',rate:.14,mag:30,reload:1.6,mult:.38,speed:68,spread:.03,r:.55,life:.7,size:.7,mv:.85,el:'ice',price:500},
  {id:'dual',slot:'secondary',name:'Pistolas Gemelas',icon:'🔻',kind:'gun',rate:.11,mag:30,reload:1.3,mult:.4,speed:64,spread:.04,r:.5,life:.7,size:.6,mv:.95,el:'shadow',price:250},
- {id:'sgp',slot:'secondary',name:'Escopeta de Mano',icon:'🔺',kind:'gun',rate:.55,mag:6,reload:1.4,mult:.2,pellets:5,speed:55,spread:.16,r:.55,life:.3,size:.55,mv:.9,el:'fire',price:300},
  {id:'melee',slot:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee',price:0,combo:[M(.28,.4,.9,3.4,1.3,5,1,'swing',8),M(.28,.4,1,3.4,1.3,5,-1,'swing',8),M(.5,.46,1.8,4,1.3,10,1,'swing',9)]},
  {id:'sword',slot:'melee',name:'Espada de Energía',icon:'🗡',kind:'melee',price:300,combo:[M(.2,.4,.7,3,1.4,3,1,'stab',9),M(.2,.4,.7,3,1.4,3,-1,'swing',9),M(.2,.4,.8,3,1.4,3,1,'stab',9),M(.4,.45,1.6,3.6,1.4,7,-1,'swing',10)]},
- {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.4,.8,4,1,'stab',9),M(.3,.45,1.1,4.4,.8,4,-1,'stab',9),M(.5,.5,1.9,5,1,9,1,'stab',11)]},
- {id:'claws',slot:'melee',name:'Garras Cinéticas',icon:'🐾',kind:'melee',price:350,combo:[M(.14,.3,.5,2.6,1.5,2,1,'swing',6),M(.14,.3,.5,2.6,1.5,2,-1,'swing',6),M(.14,.3,.5,2.6,1.5,2,1,'swing',6),M(.14,.3,.5,2.6,1.5,2,-1,'swing',6),M(.4,.42,1.5,3,1.5,6,1,'swing',7)]},
- {id:'hammer',slot:'melee',name:'Martillo Gravitón',icon:'🔨',kind:'melee',price:500,combo:[M(.6,.5,2.2,3.4,1.2,12,1,'slam',6),M(.8,.55,3.4,4.4,1.5,16,1,'slam',5)]}];
+ {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.4,.8,4,1,'stab',9),M(.3,.45,1.1,4.4,.8,4,-1,'stab',9),M(.5,.5,1.9,5,1,9,1,'stab',11)]}];
 export const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 export const CLASSES={
 warrior:{name:'Guerrero',icon:'⚔',color:0x2f5fa8,accent:0xffd36a,hair:0xe6e4ff,weapon:'greatsword',head:'none',st:{hp:1.25,en:.9,atk:1,armor:1.4,speed:1},

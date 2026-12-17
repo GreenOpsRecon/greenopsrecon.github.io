@@ -28,7 +28,7 @@ Q.push({id:'sx',r:1,t:'Artesano: fabrica 3 objetos en la Forja',ev:'craft',n:3,x
     {id:'f1j',main:1,r:1,t:'Cuevas: limpia una Cueva Xeno (entrada en la ladera)',ev:'cave',n:1,xp:230,mats:{[M('c')]:3,aleacion:1}},
     {id:'f1k',main:1,r:1,t:'Recolección: completa una misión de Recolección',...A('recoleccion',1),xp:210,mats:{[M('b')]:8,aleacion:1}},
     {id:'f1l',main:1,r:1,t:'Extracción: completa una Misión de extracción',...A('mision',1),xp:260,mats:{[M('c')]:4,aleacion:2}},
-    {id:'f1m',main:1,r:1,boss:1,t:'JEFE FINAL: derrota a la Reina de la Colmena y abre la Zona 2',ev:'boss',n:1,xp:500,mats:{[M('c')]:4,[M('d')]:2,aleacion:3}},
+    {id:'f1m',main:1,r:1,boss:1,t:'JEFE FINAL: derrota a la Entidad de la Colmena y abre la Zona 2',ev:'boss',n:1,xp:500,mats:{[M('c')]:4,[M('d')]:2,aleacion:3}},
     {id:'s1a',r:1,t:'Oleadas: completa una Supervivencia',...A('survival',1),xp:80,mats:{[M('a')]:6}},
     {id:'s1b',r:1,t:'Exterminio: completa un Exterminio',...A('exterminio',1),xp:80,mats:{[M('b')]:5}},
     {id:'s1c',r:1,t:'Guardián: defiende el Cristal Ancestral',...A('defensa',1),xp:100,mats:{[M('c')]:2}},
