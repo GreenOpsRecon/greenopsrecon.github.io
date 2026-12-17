@@ -5,6 +5,9 @@ import {Activity, grant, updateEvents, overlay} from './activities.js?v=51';
 import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=51';
 import {loadForest, forestCache, FZONE} from './forest.js?v=51';
 import {drawMap} from './minimap.js?v=51';
+import {Story} from './story.js?v=51';
+import {QMark} from './qmark.js?v=51';
+import {THEME,THEMES} from './maps.js?v=51';
 import {CAVES} from './cave.js?v=51';
 import {Quests} from './quests.js?v=51';
 import {WorldUI} from './worldui.js?v=51';
@@ -54,7 +57,7 @@ let hubA=null;
 g.loadWorld=(r,mode='open',sz=g.sz)=>{ g.landFx=g.mode==='hub'&&mode==='open'; clearEnemies();
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
-  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } let zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal; if(mode==='instance'&&g.cave)Object.assign(zp={...zp},{sky:g.cave.sky,fog:g.cave.fog,accent:g.cave.glow,cave:g.cave});
+  /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } let zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal; if(mode==='instance'&&g.theme&&r>=1){ const T=THEMES[g.theme]; zp={...zp,sky:T.sky,fog:T.fog,accent:T.accent,g:T.g,theme:g.theme}; } if(mode==='instance'&&g.cave)Object.assign(zp={...zp},{sky:g.cave.sky,fog:g.cave.fog,accent:g.cave.glow,cave:g.cave});
   g.world=mode==='hub'?buildHub(scene,hubA):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:mode==='hub'?{forge:false,nodes:0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst&&mode!=='hub')spawnRegion();
   const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint();
@@ -68,15 +71,13 @@ g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.
   if(r===0){ const Zc=zoneCache(); if(Zc)Zc.onReady=k=>g.world.addIsland?.(k); }
   if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.();
   if(r===0&&g.region===0&&g.mode==='open'&&g.world.field?.isl){ g.setIsland(sz); const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.ui.msg(ZONES[sz].name.toUpperCase()); return; }   // dentro del archipiélago: teletransporte
-  g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); };
+  g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); if(r===1)for(const k of['talk','console','deploy'])g.quest?.emit('story',1,k); };
 // nave nodriza (hub): punto de aparición y consola de despliegue
 g.loadHub=async()=>{ try{ hubA=hubA||await loadHubAssets(); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
-g.startActivity=(type,r,cave)=>{ g.cave=type==='cueva'?CAVES[cave|0]:null; g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
+g.startActivity=(type,r,cave)=>{ g.cave=type==='cueva'?CAVES[cave|0]:null; g.theme=g.cave?null:(THEME[type]||'hive'); g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
 // portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona
-g.gateUse=()=>{ const L=g.ladder(), a=asc(); if(a>L){ if(L>=6)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(L+1,0); }
-  if(!g.bossDown(L))return g.ui.msg('Derrota al jefe de la zona para abrir la Ascensión');
-  overlay(g,'ASCENSIÓN '+(L+1),`<p>Te enfrentarás a <b>tu reflejo maligno</b>: tu misma clase y tu mismo nivel, pero oscuro, más rápido y sin piedad. Sin muletillas: no hay nodos ni cofres en la arena.</p><p style="color:#ff8a8a">Superarla abre <b>${REGIONS_DEF[L+1].name}</b>. Si caes, vuelves a la zona sin penalización.</p>`,[['COMBATIR',()=>g.startActivity('ascension',g.region)],['AÚN NO',()=>{}]]); };
+g.gateUse=()=>{ const L=g.ladder(); if(asc()>L){ if(L>=6)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(L+1,0); } g.ui.msg(g.quest.bossReady(L)?'Derrota al jefe final de la zona para abrir el portal':'Completa las misiones principales y derrota al jefe final'); };
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
 g.openCave=i=>{ if(!g.started||g.player.dead||g.activity||g.menu)return; g.wui.cv=i; g.wui.tab='cave'; menuOpen('map',true); g.wui.render(); };
 g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&g.wui.tab==='cave')g.wui.tab='regions'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
@@ -93,7 +94,8 @@ g.killEnemy=e=>{ if(e.dead)return; e.dead=true; e.deadT=0; e.state='dead'; e.ani
   if(e.boss){ g.bossDead=true; g.fx.shake=1; g.enemies.forEach(o=>{ if(o.minion&&!o.dead)g.killEnemy(o); }); g.projectiles.clear(); g.zones.clear(); g.onBossKilled(e); }
   const c=camps.find(c=>c.list.includes(e)); if(c&&c.list.every(o=>o.dead)) c.respawnAt=g.time+35; };
 g.onBossKilled=e=>{ if(e.def_.doppel)return; const rg=e.def_.zkey&&e.def_.zkey!=='z0'?e.def_.zkey:e.def_.region, sv=g.player.save; const first=!(sv.bossKills||{})[rg]; (sv.bossKills=sv.bossKills||{})[rg]=((sv.bossKills||{})[rg]||0)+1; g.player.persist();
-  if(g.activity)return; g.later(1.8,()=>{ g.ui.victory(`${e.def_.name} ha caído.`+(first?' <b>La Ascensión está disponible</b>: busca el portal violeta de la zona.':'')); if(first)g.ui.msg('PORTAL DE ASCENSIÓN ABIERTO'); }); };
+  if(rg>=1&&rg<6&&(sv.asc||0)<rg+1){ sv.asc=rg+1; g.player.persist(); }
+  if(g.activity)return; g.later(1.8,()=>{ g.ui.victory(`${e.def_.name} ha caído.`+(first&&rg<6?` <b>${REGIONS_DEF[rg+1].name} desbloqueado</b>: usa el portal violeta para viajar.`:'')); if(first)g.ui.msg('ZONA SIGUIENTE DESBLOQUEADA'); }); };
 g.onPlayerDeath=()=>{ if(g.activity&&g.activity.state!=='over'){ g.activity.onDeath(); return; } g.ui.death(true); if(document.exitPointerLock&&!TEST)document.exitPointerLock(); };
 g.respawn=()=>{ const P=g.player; g.timers.length=0; g.allies.clear(); P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.projectiles.clear(); g.zones.clear(); g.tokens=0; g.ui.death(false);
   for(const e of g.enemies){ if(e.dead)continue; e.hasToken=false; if(e.boss){ e.state='idle'; e.hp=e.maxHp; e.phase=0; e.atk=null; e.anim.atk=null; e.pos.set(ARENA.x,H(ARENA.x,ARENA.z-4),ARENA.z-4); e.facing=0; g.ui.bossE=null; document.getElementById('boss').style.display='none'; }
@@ -104,7 +106,7 @@ addEventListener('touchend',()=>{ if(g.started&&g.input.touch&&!document.fullscr
 const startEl=document.getElementById('start'), treeEl=document.getElementById('tree'), invEl=document.getElementById('inv'), modsEl=document.getElementById('mods'), craftEl=document.getElementById('craft'), worldEl=document.getElementById('world'), cfgEl=document.getElementById('cfg');
 g.showClassSelect=()=>{ g.menu='class'; startEl.style.display='flex'; startEl.querySelector('h2').textContent=g.started?'PAUSA':'LISTO PARA DESPLEGAR'; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===g.player.cid)); if(g.input.locked&&!g.input.touch)document.exitPointerLock(); };
 g.selectClass=id=>{ if(id!==g.player.cid)g.player.setClass(id); g.menu=null; begin(); };
-let mmT=0; const menuOpen=(name,on)=>{ g.menu=on?name:null; treeEl.style.display=on&&name==='tree'?'flex':'none'; invEl.style.display=on&&name==='inv'?'flex':'none'; modsEl.style.display=on&&name==='mods'?'flex':'none'; craftEl.style.display=on&&name==='craft'?'flex':'none'; worldEl.style.display=on&&name==='map'?'flex':'none'; cfgEl.style.display=on&&name==='cfg'?'flex':'none'; if(on){ if(g.input.locked&&!g.input.touch)document.exitPointerLock(); } else { g.ui.treeHint(); if(!g.input.touch&&!TEST)canvas.requestPointerLock?.(); } };
+g.story=new Story(g); g.qm=new QMark(g); let mmT=0; const menuOpen=(name,on)=>{ g.menu=on?name:null; treeEl.style.display=on&&name==='tree'?'flex':'none'; invEl.style.display=on&&name==='inv'?'flex':'none'; modsEl.style.display=on&&name==='mods'?'flex':'none'; craftEl.style.display=on&&name==='craft'?'flex':'none'; worldEl.style.display=on&&name==='map'?'flex':'none'; cfgEl.style.display=on&&name==='cfg'?'flex':'none'; if(on){ if(g.input.locked&&!g.input.touch)document.exitPointerLock(); } else { g.ui.treeHint(); if(!g.input.touch&&!TEST)canvas.requestPointerLock?.(); } };
 g.toggleTree=on=>{ on=on??g.menu!=='tree'; if(on&&(!g.started||g.player.dead))return; menuOpen('tree',on); if(on)g.ui.tree(); };
 g.toggleCraft=on=>{ on=on??g.menu!=='craft'; if(on&&(!g.started||g.player.dead))return; menuOpen('craft',on); if(on)g.ui.craft.render(); };
 g.toggleMods=on=>{ on=on??g.menu!=='mods'; if(on&&(!g.started||g.player.dead))return; menuOpen('mods',on); if(on)g.ui.mods.render(); };
@@ -139,7 +141,7 @@ function step(rdt){
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5); }
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
-  g.world.update(g.time,P.pos); g.ui.update(dt); mmT-=dt; if(mmT<=0){ mmT=.2; const mm=document.getElementById('mm'); mm.style.display=g.mode==='open'&&drawMap(mm,g,{local:90})?'block':'none'; } I.endFrame();
+  g.world.update(g.time,P.pos); g.ui.update(dt); g.story.update(dt); g.qm.update(dt); mmT-=dt; if(mmT<=0){ mmT=.2; const mm=document.getElementById('mm'); mm.style.display=g.mode==='open'&&drawMap(mm,g,{local:90})?'block':'none'; } I.endFrame();
 }
 // resolución dinámica: si el fotograma tarda >24 ms baja el ratio de píxel (hasta 55 %); si va holgado (<15 ms) lo sube de nuevo
 const dyn={t:0,n:0,cd:0,up:0};

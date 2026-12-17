@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=51';
 import {applyLayout} from './zones.js?v=51';
 import {buildForest} from './forest.js?v=51';
+import {buildTheme} from './maps.js?v=51';
 import {buildCave, caveFloor} from './cave.js?v=51';
 import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=51';
 import {setupAnimeLighting} from './scene/animeLighting.js?v=51';
@@ -58,7 +59,7 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
   const pr=pal.prop, trunkG=new THREE.CylinderGeometry(pr==='crystal'?.05:.25,.4,pr==='dead'?3.4:2.2,6).translate(0,1.1,0), leafG=pr==='pine'?new THREE.ConeGeometry(1.2,6,7).translate(0,4.4,0):pr==='dead'?new THREE.ConeGeometry(.35,2.4,4).translate(0,3.8,0):pr==='crystal'?new THREE.OctahedronGeometry(1.1).scale(.8,3,.8).translate(0,3,0):new THREE.ConeGeometry(1.7,4.2,7).translate(0,4,0);
   gradientGeo(leafG,0x2a3a5c,0xffffff);
   const spots=[]; const free=(x,z)=>{ if(inst)return Math.hypot(x,z)>10&&Math.hypot(x,z)<42; return free0(x,z); }, free0=(x,z)=>{ if(Math.hypot(x,z)<14)return false; if(Math.hypot(x-ARENA.x,z-ARENA.z)<ARENA.r+8)return false; for(const k of CAMPS) if(Math.hypot(x-k.x,z-k.z)<13)return false; return true; };
-  const NT=cv?0:inst?24:pal.trees; while(spots.length<NT){ const a=R()*Math.PI*2, r=(inst?12:14)+R()*((inst?30:WORLD_R-10)), x=Math.cos(a)*r, z=Math.sin(a)*r; if(free(x,z))spots.push([x,z,.8+R()*.9]); }
+  const NT=cv||(inst&&pal.theme)?0:inst?24:pal.trees; while(spots.length<NT){ const a=R()*Math.PI*2, r=(inst?12:14)+R()*((inst?30:WORLD_R-10)), x=Math.cos(a)*r, z=Math.sin(a)*r; if(free(x,z))spots.push([x,z,.8+R()*.9]); }
   const trunks=new THREE.InstancedMesh(trunkG,M.bark(),spots.length);
   const leaves=new THREE.InstancedMesh(leafG,M.leaf(),spots.length);
   const tc=new THREE.Color(pal.trunk).lerp(new THREE.Color(0x8a78a8),.55), m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3();
@@ -66,7 +67,7 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
     leaves.setColorAt(i,new THREE.Color().setHSL(pal.leaf[0]+R()*.06,pal.leaf[1],pal.leaf[2]+R()*.12)); colliders.push({x,z,r:.7*k}); });
   trunks.castShadow=leaves.castShadow=true; root.add(trunks,leaves); outline(leaves,.07); outline(trunks,.05);
   // rocas
-  const NR=cv?0:inst?14:pal.rocks, rockG=new THREE.DodecahedronGeometry(1,0), rocks=new THREE.InstancedMesh(rockG,M.rock(),NR), rc=new THREE.Color(pal.rock).lerp(new THREE.Color(0x8c80b4),.5); let ri=0;
+  const NR=cv||(inst&&pal.theme)?0:inst?14:pal.rocks, rockG=new THREE.DodecahedronGeometry(1,0), rocks=new THREE.InstancedMesh(rockG,M.rock(),NR), rc=new THREE.Color(pal.rock).lerp(new THREE.Color(0x8c80b4),.5); let ri=0;
   while(ri<NR){ const a=R()*Math.PI*2,r=12+R()*(inst?30:WORLD_R-8),x=Math.cos(a)*r,z=Math.sin(a)*r; if(!free(x,z))continue; const k=.8+R()*1.6;
     m.compose(new THREE.Vector3(x,H(x,z)+k*.3,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(R(),R()*6,R())),s.set(k,k*.8,k)); rocks.setColorAt(ri,rc); rocks.setMatrixAt(ri++,m); colliders.push({x,z,r:k*.85}); }
   rocks.castShadow=true; root.add(rocks); outline(rocks,.05);
@@ -85,6 +86,7 @@ export function buildWorld(scene,pal=PAL0,mode='open',Z=null,sz=0){
   const corG=new THREE.ConeGeometry(.6,3,5).translate(0,1.5,0), corM=M.crystal(pal.accent);
   if(!inst) for(const k of Z?Z.isl.flatMap(I=>I.layout.camps):CAMPS) for(let i=0;i<5;i++){ const a=i*1.3,x=k.x+Math.cos(a)*2.2,z=k.z+Math.sin(a)*2.2; const c2=new THREE.Mesh(corG,corM); c2.position.set(x,H(x,z),z); c2.rotation.z=(R()-.5)*.5; c2.scale.setScalar(.6+R()*.9); root.add(c2); }
   const bcs=(Z?Z.isl.map(I=>I.layout.beacon):[{x:0,z:-4}]).map(({x:bx,z:bz})=>{ const m=new THREE.Mesh(new THREE.OctahedronGeometry(.8),M.crystal(0x7fe8ff)); m.position.set(bx,H(bx,bz)+2.2,bz); m.scale.y=1.7; m.visible=!inst; outline(m,.06); m.userData.b=[bx,bz]; root.add(m); if(!inst)colliders.push({x:bx,z:bz,r:.9}); return m; });
+  if(inst&&pal.theme&&!cv)buildTheme(root,pal.theme,colliders,H);
   const cvL=[]; if(cv){ hemi.intensity=.35; fill.intensity=.08; rim.intensity=.1; sun.intensity=.12; buildCave(root,scene,pal.cave,colliders,H,cvL); }
   return {colliders,root,sun,field:Z?Z.field:null,layout:LY,addIsland,setIsland(k){ tgt=k; trans=4; },dispose(){ FIELD=null; root.traverse(o=>{ if(o.userData.keep){ const m=o.material; if(m){ m.map=null; m.dispose(); } return; } o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>{ x.userData.shared||x.dispose(); }); }); scene.remove(root); skyTex.dispose(); }, update(t,playerPos){ const dt=Math.min(.1,Math.max(0,t-lt)); lt=t; if(cur&&trans>0){ trans-=dt; const P=SKP[tgt], k=1-Math.exp(-dt*1.6); P.sky.forEach((c,i)=>{ tmp.set(c); cur.s[i].lerp(tmp,k); }); tmp.set(P.fog); cur.f.lerp(tmp,k); tmp.set(P.accent); cur.a.lerp(tmp,k); drawSky(cur.s); scene.fog.color.copy(cur.f); seaM.material.color.copy(cur.f); corona.material.color.copy(cur.a); } for(const m of bcs){ m.rotation.y=t; m.position.y=H(m.userData.b[0],m.userData.b[1])+2.2+Math.sin(t*2)*.15; } for(const o of br)o.bar.visible=!Z.field.open(o.b.from); if(Z){ ecl.position.set(playerPos.x+40,playerPos.y+95,playerPos.z-300); ecl.lookAt(playerPos.x,playerPos.y+20,playerPos.z); seaM.position.x=playerPos.x; seaM.position.z=playerPos.z; } corona.material.opacity=.45+Math.sin(t*.8)*.1;
     FU?.(t,playerPos); sun.position.set(playerPos.x+40,60,playerPos.z+25); sun.target.position.copy(playerPos); }};

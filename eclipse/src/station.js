@@ -23,7 +23,7 @@ export class Station {
     if(!inst&&g.mode==='open')this.landShip(o.layout?.spawn||{x:0,z:3});
     if(!inst){ const G=o.layout?.gate||{x:-10,z:-6}, ring=(x,z,c,lab,fn,hide)=>{ const y=H(x,z), pm=M.crystal(c), a=new THREE.Mesh(new THREE.TorusGeometry(2.4,.22,8,28),pm), b=new THREE.Mesh(new THREE.CircleGeometry(2.1,24),M.glow(c,{t:.28}));
         outline(a,.06,0x140c28); a.position.set(x,y+2.7,z); b.position.copy(a.position); a.castShadow=false; grp.add(a,b); if(!hide)g.world.colliders.push({x,z,r:1.2}); (this.portals=this.portals||[]).push({x,z,a,b,lab,fn,hide}); };
-      if(!o.layout||g.sz===3||g.region>0)ring(G.x,G.z,0xb04aff,()=>{ const L=g.ladder(), a=g.player.save.asc||0; return a>L?'Portal: viajar a la siguiente zona':g.bossDown(L)?'Portal de Ascensión: enfrentar a tu reflejo':'Portal de Ascensión (cerrado: derrota al jefe de la última isla)'; },()=>g.gateUse());
+      if(!o.layout||g.sz===3||g.region>0)ring(G.x,G.z,0xb04aff,()=>{ const L=g.ladder(), a=g.player.save.asc||0; return a>L?'Portal: viajar a la siguiente zona':'Portal (cerrado: derrota al jefe final de la zona)'; },()=>g.gateUse());
       this.poiL=[...(o.layout?.ruins||[]),...(o.layout?.caves||[])].map(c=>({...c}));
       for(const C of o.layout?.caves||[])ring(C.x+Math.sin(C.ang)*2.6,C.z+Math.cos(C.ang)*2.6,CAVES[C.i%3].glow,()=>'Cueva: '+CAVES[C.i%3].n,()=>g.openCave(C.i));
       if(o.layout){ const D=o.layout.dungeon; ring(D.x,D.z,0xff8a3a,()=>'Mazmorra: '+(g.region?'Ruinas Arcanas':ZONES[g.sz].dungeon),()=>g.startActivity('mazmorra',g.region)); } }
@@ -36,12 +36,13 @@ export class Station {
   dispose(){ this.dead=true; this.grp.traverse(o=>{ o.geometry?.dispose(); const m=o.material; if(m)[].concat(m).forEach(x=>x.userData.shared||x.dispose()); }); this.g.scene.remove(this.grp); }
   chestReady(c){ const t=this.g.player.save.chestT; return !t||!t[c.id]||Date.now()-t[c.id]>6e5; }
   interact(){ const g=this.g,n=this.near; if(!n||g.menu||!g.started||g.player.dead)return;
-    if(n.kind==='ship'){ g.loadHub(); } else if(n.kind==='forge'){ g.toggleCraft(true); } else if(n.kind==='map'){ g.toggleMap(true); } else if(n.kind==='act'){ n.fn(); }
+    if(n.kind==='ship'){ g.loadHub(); } else if(n.kind==='forge'){ g.toggleCraft(true); } else if(n.kind==='holo'){ g.story.talk(); } else if(n.kind==='map'){ if(g.mode==='hub'&&(g.player.save.story||0)<2)g.story.console(); else g.toggleMap(true); } else if(n.kind==='act'){ n.fn(); }
     else if(n.kind==='chest'){ const P=g.player; (P.save.chestT=P.save.chestT||{})[n.c.id]=Date.now(); g.reward(this.region,'chest'); P.persist(); g.fx.burst({x:n.c.x,y:n.c.mesh.position.y+.6,z:n.c.z},0xffd36a,26,6,4,.7); g.quest?.emit('chest',this.region); }
     else { gather(g,n.node.type); n.node.cd=o_cd(g); n.node.mesh.visible=false; g.fx.burst({x:n.node.x,y:n.node.mesh.position.y,z:n.node.z},NODES[n.node.type].color,18,5,4,.6); g.quest?.emit('gather',this.region); g.activity?.onGather?.(n.node); } }
   update(dt){ const g=this.g,P=g.player; if(this.poiL){ for(const q of this.poiL)if(!q.f&&Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<10){ q.f=1; g.quest?.emit('poi',q.id); g.ui.msg('📍 Descubierto: '+(q.name||CAVES[q.i%3].n)); } } let best=null,bd=1e9; const near=(x,z,r,v)=>{ const d=Math.hypot(P.pos.x-x,P.pos.z-z); if(d<r&&d<bd){ bd=d; best=v; } };
     if(this.fire)near(FORGE.x,FORGE.z,6,{kind:'forge',label:'Forja'});
     const sh=this.ship; if(sh){ if(sh.t<3.5){ sh.t+=dt; const k=Math.min(1,sh.t/3.5), e=1-(1-k)*(1-k)*(1-k); sh.gr.position.y=sh.y+70*(1-e); if(k>=1){ g.fx.burst({x:sh.x,y:sh.y+.5,z:sh.z},0xd8c8a0,40,10,3,1); g.fx.shake=Math.max(g.fx.shake,.4); } } else for(const o of[-12,-6,0,6,12])near(sh.x+sh.ax*o,sh.z+sh.az*o,8,{kind:'ship',label:'🛰 Nave · Volver a órbita'}); }
+    if(g.holo)near(g.holo.x,g.holo.z,3,{kind:'holo',label:'Hablar con ORÁCULO'});
     const bc=g.world.layout?.beacon||{x:0,z:-4}; if(!g.activity)near(bc.x,bc.z,g.mode==='hub'?3.4:4,{kind:'map',label:g.mode==='hub'?'Consola de despliegue · Elegir zona':'Mapa del mundo · Viajar y actividades'});
     for(const p of this.portals||[]){ const hd=p.hide?.(); p.a.visible=p.b.visible=!hd; if(hd)continue; p.a.rotation.z+=dt*.8; p.b.scale.setScalar(1+Math.sin(g.time*2)*.04); near(p.x,p.z,4.2,{kind:'act',label:p.lab(),fn:p.fn}); }
     for(const p of g.activity?.points||[]) if(!p.done)near(p.x,p.z,3.4,{kind:'act',label:p.label,fn:p.fn});

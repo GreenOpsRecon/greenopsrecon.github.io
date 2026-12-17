@@ -68,7 +68,7 @@ function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if
 function bossBrain(g,e,dt,dist,dx,dz){
   const d=e.def_, A=e.anim, ph=e.phase||0, spd=d.speed*(1+.18*ph);
   e.core?0:0;
-  if(e.state==='idle'){ A.walk=0; if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
+  if(e.state==='idle'){ A.walk=0; if(g.activity===null&&g.region>=1&&g.quest&&!g.quest.bossReady(g.region)){ e.hp=e.maxHp; if(Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r+4&&g.time-(g.sealT||-9)>7){ g.sealT=g.time; g.ui.msg('🔒 SELLADO: completa las misiones principales de la zona'); } return; } if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
   // transición de fase
   if(e.state!=='trans'&&e.state!=='intro'&&ph<2&&e.hp/e.maxHp<BOSS_PHASES[ph+1]){ e.state='trans'; e.t=0; e.invuln=2.4; e.phase=ph+1; e.atk=null; A.atk=null; g.zones.cancelOf(e); e.cd=0;
     g.ui.msg('FASE '+(e.phase+1)); g.fx.shake=1; g.fx.ring(e.pos,0xff4fa0,14,1); g.fx.burst({x:e.pos.x,y:e.pos.y+3,z:e.pos.z},0xff4fa0,70,12,8,1);
