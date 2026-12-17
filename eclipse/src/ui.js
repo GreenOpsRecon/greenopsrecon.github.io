@@ -1,9 +1,9 @@
-import {xpFor, MAX_LVL} from './data.js?v=44';
-import {InvUI} from './invui.js?v=44';
-import {CraftUI} from './craftui.js?v=44';
-import {ModUI} from './modui.js?v=44';
-import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=44';
-import {ELEMENTS} from './data.js?v=44';
+import {xpFor, MAX_LVL} from './data.js?v=45';
+import {InvUI} from './invui.js?v=45';
+import {CraftUI} from './craftui.js?v=45';
+import {ModUI} from './modui.js?v=45';
+import {CLASSES, CLASS_IDS, SPECIAL_IDS} from './classes.js?v=45';
+import {ELEMENTS} from './data.js?v=45';
 const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 export class UI {
@@ -19,7 +19,7 @@ export class UI {
     $('cards').innerHTML=ids.map(id=>{ const c=CLASSES[id]; return `<div class="card" data-id="${id}" style="--c:${hex(c.accent)}"><div class="ci">${c.icon}</div><b>▶ ${g.started?'CONTINUAR':'DESPLEGAR'}</b><small>${c.name} · ${c.desc}</small></div>`; }).join(''); }
   craftHint(){}
   cfgRender(){ const C=this.g.cfg, ch=(k,opts)=>opts.map(([v,n])=>`<button class="btn sm ${C[k]===v?'on':''}" data-c="${k}" data-v="${v}">${n}</button>`).join('');
-    $('cfg').innerHTML=`<div class="trbox frame"><div class="trh"><h3>⚙ Ajustes</h3><button class="btn sm" data-c="close">Cerrar</button></div><div class="cfgr"><b>Sonido</b><button class="btn sm ${C.mute?'':'on'}" data-c="mute">${C.mute?'🔇 Silenciado':'🔊 Activado'}</button></div><div class="cfgr"><b>Volumen</b>${ch('vol',[[.2,'20%'],[.4,'40%'],[.6,'60%'],[.8,'80%'],[1,'100%']])}</div><div class="cfgr"><b>Sensibilidad de cámara</b>${ch('sens',[[.5,'Baja'],[1,'Media'],[1.6,'Alta'],[2.4,'Muy alta']])}</div><div class="cfgr"><b>Calidad gráfica</b>${ch('q',[[0,'Baja'],[1,'Media'],[2,'Alta']])}</div><div class="cfgr"><b>Filtro anime</b><button class="btn sm ${C.anime?'on':''}" data-c="anime">${C.anime?'Activado':'Desactivado'}</button></div><div class="cfgr"><b>Sombras</b><button class="btn sm ${C.shadows?'on':''}" data-c="shadows">${C.shadows?'Activadas':'Desactivadas'}</button></div><small style="color:#9a90b8">Los ajustes se guardan en este dispositivo. Baja la calidad y las sombras si el juego va lento en móvil.</small></div>`; }
+    $('cfg').innerHTML=`<div class="trbox frame"><div class="trh"><h3>⚙ Ajustes</h3><button class="btn sm" data-c="close">Cerrar</button></div><div class="cfgr"><b>Sonido</b><button class="btn sm ${C.mute?'':'on'}" data-c="mute">${C.mute?'🔇 Silenciado':'🔊 Activado'}</button></div><div class="cfgr"><b>Volumen</b>${ch('vol',[[.2,'20%'],[.4,'40%'],[.6,'60%'],[.8,'80%'],[1,'100%']])}</div><div class="cfgr"><b>Música</b>${ch('mus',[[0,'No'],[.5,'Normal'],[1,'Alta']])}</div><div class="cfgr"><b>Sensibilidad de cámara</b>${ch('sens',[[.5,'Baja'],[1,'Media'],[1.6,'Alta'],[2.4,'Muy alta']])}</div><div class="cfgr"><b>Calidad gráfica</b>${ch('q',[[0,'Baja'],[1,'Media'],[2,'Alta']])}</div><div class="cfgr"><b>Filtro anime</b><button class="btn sm ${C.anime?'on':''}" data-c="anime">${C.anime?'Activado':'Desactivado'}</button></div><div class="cfgr"><b>Sombras</b><button class="btn sm ${C.shadows?'on':''}" data-c="shadows">${C.shadows?'Activadas':'Desactivadas'}</button></div><small style="color:#9a90b8">Los ajustes se guardan en este dispositivo. Baja la calidad y las sombras si el juego va lento en móvil.</small></div>`; }
   rebuild(){ const P=this.g.player, C=P.cls, bar=$('skills'); bar.innerHTML=''; this.slots=[];
     const add=(cls,ic,key,nm)=>{ const d=document.createElement('div'); d.className='slot '+cls; d.innerHTML=`<span class=ic>${ic}</span><i class=cd></i><b>${key}</b><em class=nm>${nm}</em>`; bar.appendChild(d); this.slots.push(d); };
     C.skills.forEach((s,i)=>add('',s.icon,i+1,s.name)); add('ult',C.ult.icon,'Q',C.ult.name); add('dodge','💨','␣','Esquiva'); this.g.bindSlots?.(); $('cname').textContent=C.icon+' '+C.name; this.treeHint(); }
