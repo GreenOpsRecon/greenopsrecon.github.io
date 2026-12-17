@@ -13,16 +13,16 @@ const AS=new URL('../assets/',import.meta.url), TL=new THREE.TextureLoader();
 const ltex=(n,srgb)=>TL.loadAsync(new URL('forest/tex/'+n+'.jpg?v=51',AS)).then(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; return t; });
 // definición de la vegetación/rocas: size = dimensión máxima objetivo (m); lod = [[dmin,dmax,fracción de hojas,escala],…]; ground = pendiente máxima
 const DEFS=[
- {id:'tree',file:'tree',size:17,n:760,minD:11,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,24,1,1,'tree'],[24,80,1,1,'tree_l1'],[80,210,1,1,'tree_l2']],cast:1,sl:.5,tint:[.8,1.3,.62]},
- {id:'pine',file:'pine',size:8,n:520,minD:6.5,s:[.8,1.25],r:1.1,dens:c=>.05+.95*c.r,lod:[[0,22,1,1,'pine'],[22,75,1,1,'pine_l1'],[75,160,1,1,'pine_l1']],cast:1,sl:.6,tint:[.7,1.3,.6]},
+ {id:'tree',file:'tree',size:17,n:300,minD:12,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,18,1,1,'tree'],[18,60,1,1,'tree_l1'],[60,150,1,1,'tree_l2']],cast:1,sl:.5,tint:[.8,1.3,.62]},
+ {id:'pine',file:'pine',size:8,n:200,minD:8,s:[.8,1.25],r:1.1,dens:c=>.05+.95*c.r,lod:[[0,18,1,1,'pine'],[18,60,1,1,'pine_l1'],[60,120,1,1,'pine_l1']],cast:1,sl:.6,tint:[.7,1.3,.6]},
  {id:'rocks',file:'rocks1',size:7.5,n:70,minD:14,s:[.7,1.4],r:2.4,dens:()=>1,lod:[[0,220,1,1]],cast:1,sl:1.6,sink:.35},
- {id:'rock9',file:'rock9',size:2.3,n:160,minD:5,s:[.6,1.5],r:.9,dens:()=>1,lod:[[0,150,1,1]],cast:1,sl:1.6,sink:.25},
- {id:'rock7',file:'rock7',size:1.7,n:170,minD:4,s:[.6,1.5],r:.7,dens:()=>1,lod:[[0,130,1,1]],cast:1,sl:1.6,sink:.2},
- {id:'stump',file:'stump',size:1.5,n:60,minD:8,s:[.8,1.4],r:.6,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.5},
- {id:'trunk',file:'trunk',size:4,n:45,minD:9,s:[.8,1.3],r:0,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.4},
+ {id:'rock9',file:'rock9',size:2.3,n:80,minD:6,s:[.6,1.5],r:.9,dens:()=>1,lod:[[0,150,1,1]],cast:1,sl:1.6,sink:.25},
+ {id:'rock7',file:'rock7',size:1.7,n:80,minD:5,s:[.6,1.5],r:.7,dens:()=>1,lod:[[0,130,1,1]],cast:1,sl:1.6,sink:.2},
+ {id:'stump',file:'stump',size:1.5,n:30,minD:10,s:[.8,1.4],r:.6,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.5},
+ {id:'trunk',file:'trunk',size:4,n:22,minD:12,s:[.8,1.3],r:0,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.4},
  {id:'statue',file:'statue',size:3.4,n:0,minD:0,s:[1,1],r:.9,dens:()=>1,lod:[[0,300,1,1]],cast:1,sl:9,fixed:1},
- {id:'fern',file:'fern',size:1.3,n:2000,minD:1.5,s:[.6,1.3],r:0,dens:c=>.1+c.r*.9,lod:[[0,40,1,1]],cast:0,sl:.7,snd:1,tint:[.75,1.25,.6]},
- {id:'shrub',file:'shrub',size:1.9,n:900,minD:2.4,s:[.7,1.4],r:0,dens:c=>.2+c.r*.6,lod:[[0,46,1,1]],cast:0,sl:.7,snd:1,tint:[.8,1.2,.65]}];
+ {id:'fern',file:'fern',size:1.3,n:650,minD:2,s:[.6,1.3],r:0,dens:c=>.1+c.r*.9,lod:[[0,30,1,1]],cast:0,sl:.7,snd:1,tint:[.75,1.25,.6]},
+ {id:'shrub',file:'shrub',size:1.9,n:320,minD:3,s:[.7,1.4],r:0,dens:c=>.2+c.r*.6,lod:[[0,34,1,1]],cast:0,sl:.7,snd:1,tint:[.8,1.2,.65]}];
 const hash=t=>((Math.imul(t,2654435761)>>>8)&1023)/1023;
 // copia reducida de una malla de hojas: conserva una fracción de las tarjetas y las agranda para mantener la cobertura (LOD barato sin impostores)
 function thin(geo,keep,sc){ const ix=geo.index.array, P=geo.attributes.position.array, Nn=geo.attributes.normal.array, UV=geo.attributes.uv.array, sel=[]; for(let t=0;t<ix.length/3;t++)if(hash(t>>1)<keep)sel.push(t);
@@ -46,7 +46,7 @@ export async function loadForest(){ if(FC)return FC;
   const ctl=new THREE.Texture(bmp); ctl.flipY=false; ctl.colorSpace=THREE.NoColorSpace; ctl.minFilter=ctl.magFilter=THREE.LinearFilter; ctl.generateMipmaps=false; ctl.needsUpdate=true;
   const dp=new Uint8Array(N*N); for(let k=0;k<N*N;k++)dp[k]=F.F[k]===2?0:Math.max(0,Math.min(255,(WL-T[k])/3*255)); const depth=new THREE.DataTexture(dp,N,N,THREE.RedFormat,THREE.UnsignedByteType); depth.minFilter=depth.magFilter=THREE.LinearFilter; depth.needsUpdate=true;
   const an=(connect(F,FZONE.hint),analyse(F,FZONE.hint)), L=makeLayout(F,FZONE,4242,an), I={i:0,Z:FZONE,field:F,layout:L,geo,tex:null,ctlData:cd,ctlTex:ctl,depth,tx:tx.slice(0,10),ptex};
-  const poi=computePOI(F,L,null); I.poi=poi; L.caves=poi.caves; L.ruins=poi.ruins;
+  const poi=computePOI(F,L,null); I.poi=poi; { cx.lineCap=cx.lineJoin='round'; const px=v=>(v/ZSC-F.X0)/(F.X1-F.X0)*N, pz=v=>(v/ZSC-F.Z0)/(F.Z1-F.Z0)*N; for(const [w,a] of [[7.5,.55],[4.6,1]]){ cx.lineWidth=w; cx.strokeStyle=`rgba(0,95,200,${a})`; for(const r of poi.roads){ cx.beginPath(); r.forEach((q,i)=>i?cx.lineTo(px(q.x),pz(q.z)):cx.moveTo(px(q.x),pz(q.z))); cx.stroke(); } } I.ctlData=cx.getImageData(0,0,N,N).data; const t2=new THREE.Texture(cv); t2.flipY=false; t2.colorSpace=THREE.NoColorSpace; t2.minFilter=t2.magFilter=THREE.LinearFilter; t2.generateMipmaps=false; t2.needsUpdate=true; I.ctlTex=t2; } L.caves=poi.caves; L.ruins=poi.ruins;
   FC=new Archi([I],poi.bridges); FC.forest=true; FC.props=props; FC.base=F.h(L.spawn.x,L.spawn.z); return FC; }
 
 const spr=()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'), gr=x.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'#fff'); gr.addColorStop(.35,'rgba(255,255,255,.6)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); };
@@ -73,14 +73,14 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
   const free=(x,z,pad)=>{ for(const [p,r] of ex)if(Math.hypot(x-p.x,z-p.z)<r+pad)return false; return !onRoad(x,z,pad); };
   const face=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z), st=(x,z,to)=>[{x,z},face({x,z},to)], dg=L.dungeon, statues=[st(L.beacon.x+3.5,L.beacon.z,L.beacon),st(dg.x-4.5,dg.z-2,dg),st(dg.x+4.5,dg.z-2,dg),...[0,1,2,3].map(i=>{ const a=i*1.5708+.78; return st(L.arena.x+Math.cos(a)*(L.arena.r+3.5),L.arena.z+Math.sin(a)*(L.arena.r+3.5),L.arena); })];
   const cl=[], big=[], bigAt=(x,z,r)=>big.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r), CH=96, chunks=new Map(), sc=coarse?.7:1, M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), V3=new THREE.Vector3(), S3=new THREE.Vector3(), E=new THREE.Euler();
-  for(const d of DEFS){ const parts=Z.props[d.file], bb=bbox(parts), nrm=d.size/Math.max(...bb.getSize(V3).toArray()), pts=[], nn=Math.round(d.n*(coarse?.7:1)); let tries=0; if(d.fixed)for(const [p,ry] of statues){ pts.push([p.x,p.z,1,ry]); big.push([p.x,p.z,d.r]); colliders.push({x:p.x,z:p.z,r:d.r}); }
+  for(const d of DEFS){ const parts=Z.props[d.file], bb=bbox(parts), nrm=d.size/Math.max(...bb.getSize(V3).toArray()), pts=[], nn=Math.round(d.n*(coarse?.6:1)); let tries=0; if(d.fixed)for(const [p,ry] of statues){ pts.push([p.x,p.z,1,ry]); big.push([p.x,p.z,d.r]); colliders.push({x:p.x,z:p.z,r:d.r}); }
     while(pts.length<nn&&tries++<nn*60){ const x=(R()*2-1)*EX*.9, z=(R()*2-1)*EX*.9; if(!F.walk(x,z))continue; const c=ctlAt(x,z); if(R()>d.dens(c)||(!d.snd&&c.b>.4))continue; if(slope(x,z)>d.sl||H(x,z)<.2||!free(x,z,d.r))continue;
       if(d.minD&&pts.some(p=>Math.hypot(p[0]-x,p[1]-z)<d.minD))continue; if(d.r&&bigAt(x,z,d.r))continue; const s=d.s[0]+R()*(d.s[1]-d.s[0]); pts.push([x,z,s,R()*6.283]); if(d.r){ big.push([x,z,d.r*s]); colliders.push({x,z,r:d.r*s}); } }
     d.P=pts; d.pts=pts.map(([x,z,s,ry])=>[x,z,s*nrm,ry,-bb.min.y*s*nrm-(d.sink||0)]);
     // geometrías de cada LOD (hojas reducidas)
     d.geos=d.lod.map(([a,b,keep,k,fl])=>(fl?Z.props[fl]:parts).map(p=>{ const lf=p.mat.alphaTest>0; if(!lf)return p; let mt=p.mat; if(d.tint){ mt=p.mat.clone(); mt.color.setRGB(...d.tint); } return {geo:keep>=1&&k===1?p.geo:thin(p.geo,keep,k),mat:mt}; }));
     d.lod.forEach(([a,b],li)=>{ const cs=d.lod.length>1?[24,48,96][li]:64, gr=new Map(); for(const it of d.pts){ const kx=Math.floor((it[0]+EX)/cs), kz=Math.floor((it[1]+EX)/cs), key=kx+'_'+kz; let q=gr.get(key); if(!q){ q={cx:(kx+.5)*cs-EX,cz:(kz+.5)*cs-EX,r:cs*.71,a:a*sc,b:b*sc,it:[],grp:[]}; gr.set(key,q); } q.it.push(it); }
-      for(const q of gr.values()){ for(const p of d.geos[li]){ const im=new THREE.InstancedMesh(p.geo,p.mat,q.it.length); q.it.forEach(([x,z,s,ry,dy],i)=>{ E.set(0,ry,0); Q.setFromEuler(E); M4.compose(V3.set(x,H(x,z)+dy,z),Q,S3.setScalar(s)); im.setMatrixAt(i,M4); }); im.castShadow=!!d.cast&&li===0; im.visible=false; root.add(im); q.grp.push(im); } cl.push(q); } }); }
+      for(const q of gr.values()){ for(const p of d.geos[li]){ const im=new THREE.InstancedMesh(p.geo,p.mat,q.it.length); q.it.forEach(([x,z,s,ry,dy],i)=>{ E.set(0,ry,0); Q.setFromEuler(E); M4.compose(V3.set(x,H(x,z)+dy,z),Q,S3.setScalar(s)); im.setMatrixAt(i,M4); }); im.castShadow=!!d.cast&&li===0&&!coarse; im.visible=false; root.add(im); q.grp.push(im); } cl.push(q); } }); }
   // ---- cristales arcanos junto a las formaciones rocosas (emisivos, instanciados)
   { const cp=[]; for(const [x,z,s] of DEFS.find(d=>d.id==='rocks').P) if(R()<.7)for(let i=0,n=3+Math.floor(R()*3);i<n;i++){ const a=R()*6.283, rr=2.2+R()*2.4*s, cx=x+Math.cos(a)*rr, cz=z+Math.sin(a)*rr; if(F.walk(cx,cz)&&slope(cx,cz)<1.2)cp.push([cx,cz,.7+R()*1.5,a]); }
     const geo=new THREE.OctahedronGeometry(.5).scale(.55,1.9,.55).translate(0,.9,0), im=new THREE.InstancedMesh(geo,M.crystal(0x7dff9a),cp.length), im2=new THREE.InstancedMesh(geo,M.crystal(0x5fe8ff),Math.ceil(cp.length/3)); let j=0;
