@@ -1,7 +1,7 @@
-import {rollMod} from './mods.js?v=46';
+import {rollMod} from './mods.js?v=47';
 import * as THREE from '../vendor/three.module.min.js';
-import {H} from './world.js?v=46';
-import {generateItem, RARITY, SLOTS} from './items.js?v=46';
+import {H} from './world.js?v=47';
+import {generateItem, RARITY, SLOTS} from './items.js?v=47';
 // Botín en el suelo: haz de luz por rareza, recogida automática, tablas de drop.
 const boxG=new THREE.OctahedronGeometry(.32), beamG=new THREE.CylinderGeometry(.07,.07,7,8,1,true).translate(0,3.5,0);
 export class Loot {
