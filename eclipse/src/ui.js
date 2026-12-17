@@ -40,7 +40,9 @@ export class UI {
   death(on){ $('death').style.display=on?'flex':'none'; }
   victory(t){ $('vtext').innerHTML=t; $('victory').style.display='flex'; }
   update(dt){ const g=this.g,P=g.player,cam=g.camera,C=P.cls;
-    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const L=P.wlist(), W=L[P.wi||0]; $('wpn').innerHTML=L.map((w,i)=>`<span style="opacity:${i===(P.wi||0)?1:.4}">${w.icon}</span>`).join(' ')+' '+W.name+(W.kind==='gun'?(P.reload>0?' · RECARGANDO…':' · '+P.ammo[P.wi||0]+'/'+P.magOf(P.wi||0)):''); }
+    $('sh').style.width=Math.max(0,(P.shield||0)/P.stats.maxSh*100)+'%'; { const L=P.wlist(), wi=P.wi||0, el=$('wpn'); if(!el._b){ el.innerHTML='<div class="wr">'+L.map((w,i)=>`<div class="ws" data-i="${i}" title="${w.name}"><img src="assets/weapons/ico_${w.id}.png" draggable="false"><b>${i+5}</b><small></small></div>`).join('')+'</div><div class="wn"></div>'; el.onpointerdown=e=>{ const s=e.target.closest('.ws'); if(!s)return; e.stopPropagation(); e.preventDefault(); const i=+s.dataset.i; P.selWeapon(i===(P.wi||0)?(i+1)%4:i); }; el._b=[...el.firstChild.children]; el._n=el.lastChild; }
+      el._b.forEach((s,i)=>{ s.classList.toggle('on',i===wi); const w=L[i], t=w.kind==='gun'?(P.reload>0&&i===wi?'↻':((P.ammo||[])[i]??'')+'/'+P.magOf(i)):''; if(s._t!==t){ s._t=t; s.lastChild.textContent=t; } }); const nm=L[wi].icon+' '+L[wi].name; if(el._nm!==nm){ el._nm=nm; el._n.textContent=nm; } }
+
     $('hp').style.width=Math.max(0,P.hp/P.stats.maxHp*100)+'%'; $('hpt').textContent=Math.ceil(P.hp)+' / '+P.stats.maxHp;
     $('en').style.width=P.en/P.stats.maxEn*100+'%'; $('ent').textContent=Math.floor(P.en);
     $('lvl').textContent=P.level; $('xp').style.width=(P.level>=MAX_LVL?100:P.xp/xpFor(P.level)*100)+'%'; $('ult').style.width=P.ult+'%';

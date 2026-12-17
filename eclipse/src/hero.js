@@ -1,11 +1,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
-import {animeMat, scythe, weaponModel, WSPEC} from './glbmodel.js?v=51';
+import {animeMat} from './glbmodel.js?v=51';
+import {loadWeapons, buildWeapons, WP} from './weapons3d.js?v=51';
 // PROTAGONISTA «Eclipse» (assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb, generado por tools/rig): esqueleto real de 57 huesos + 34 animaciones.
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
 let D=null; export const heroReady=()=>!!D;
 const H=2.1;
-export async function loadHero(){ try{ const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=51',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
+export async function loadHero(){ try{ await loadWeapons(); const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=51',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
 async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(acc(A.POSITION),3)); g.setAttribute('normal',new THREE.BufferAttribute(acc(A.NORMAL),3)); if(A.TEXCOORD_0!=null)g.setAttribute('uv',new THREE.BufferAttribute(acc(A.TEXCOORD_0),2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
@@ -54,10 +55,10 @@ export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const bones=D.joints.map(i=>nodes[i]), B={}; bones.forEach(b=>B[b.name]=b);
   mesh.bind(new THREE.Skeleton(bones,Array.from(D.ibm).reduce((a,v,i)=>{ (a[i>>4]??=new THREE.Matrix4()).elements[i&15]=v; return a; },[])),mesh.matrixWorld);
   // armas: el modelo procedural cuelga del socket de la mano derecha (+Y = dirección del arma)
-  const mount=new THREE.Group(); B.socket_hand_R.add(mount); const sc=scythe(mats,accent), WM={}; mount.add(sc.gr); for(const id in WSPEC){ WM[id]=weaponModel(id,mats,accent); mount.add(WM[id]); }
+  const mount=new THREE.Group(), mountL=new THREE.Group(); B.socket_hand_R.add(mount); B.socket_hand_L.add(mountL); const WM=buildWeapons(mats,accent); for(const id in WM){ mount.add(WM[id].r); if(WM[id].l)mountL.add(WM[id].l); }
   const mx=new THREE.AnimationMixer(holder), act={}; for(const k in D.clips){ const a=mx.clipAction(D.clips[k]); act[k]=a; }
   const rig={body:dummy(),torso:dummy(),head:dummy(),legL:dummy(),legR:dummy(),armL:dummy(),armR:dummy(),wp:mount,cape:null,core:null,dec:[],bones:B};
-  const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,sc,WM}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
+  const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,mountL,WM}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
   return {root,mats,weapon:'scythe',mW:null,glb:true,hero:true,rig,mx,act};
 }
 const ONCE={jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
@@ -86,8 +87,10 @@ function drive(a,dt,S,mx,act,rig){
   else name=S.fight>0?'combat_idle':'relaxed_idle';
   if(name!==S.cur||S.force)play(S,act,name,o); else if(S.cur==='walk_forward'||S.cur==='sprint')act[S.cur].setEffectiveTimeScale(o.ts);
   mx.update(dt);
-  // arma: pistola/rifle apuntando hacia delante desde la mano; melé con la hoja sobre el puño
-  const wid=a.wpn, spell=k&&(k.kind==='cast'||k.kind==='slam'), M=!spell&&S.WM[wid], isG=M&&WSPEC[wid].k==='g'; S.sc.gr.visible=!M; for(const id in S.WM)S.WM[id].visible=M===S.WM[id];
-  const up=isG?(['ranged_aim','ranged_fire','reload'].includes(S.cur)?1:0):1; S.gt=(S.gt||0)+(up-(S.gt||0))*Math.min(1,dt*12); S.mount.rotation.set(isG?-S.gt*Math.PI/2:Math.PI/2,0,0); if(rig.mr)S.mount.rotation.set(...rig.mr); S.mount.position.set(0,0,0);
-  if(!(a.flash>0)&&!a.tint)S.sc.glow.emissiveIntensity=1.1;
+  // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) que se levantan al apuntar/disparar/recargar
+  const wid=a.wpn, spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
+  const up=isG?(['ranged_aim','ranged_fire','reload'].includes(S.cur)?1:0):0; S.gt=(S.gt||0)+(up-(S.gt||0))*Math.min(1,dt*12);
+  const P=WP[wid], lerp=(h,m)=>h.r.map((v,i)=>v+(m.r[i]-v)*S.gt), lp=(h,m)=>h.p.map((v,i)=>v+(m.p[i]-v)*S.gt);
+  S.mount.rotation.set(...(isG?lerp(P.hold,P.aim):P.hold.r)); S.mount.position.set(...(isG?lp(P.hold,P.aim):P.hold.p)); if(rig.mr)S.mount.rotation.set(...rig.mr);
+  if(isG){ S.mountL.rotation.set(...lerp(P.holdL,P.aimL)); S.mountL.position.set(...lp(P.holdL,P.aimL)); }
 }
