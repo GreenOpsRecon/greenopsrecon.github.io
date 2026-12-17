@@ -89,10 +89,10 @@ function drive(a,dt,S,mx,act,rig){
   mx.update(dt);
   // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) con apuntado propio (brazos hacia delante aunque camines)
   const wid=a.wpn, spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
-  const P=WP[wid], aimOn=isG&&a.aim>0&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:0)-(S.ga||0))*Math.min(1,dt*14);
+  const P=WP[wid], aimOn=isG&&a.aim>0&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; const rdy=isG&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:rdy?.55:0)-(S.ga||0))*Math.min(1,dt*14);
   if(S.ga>.01){ aimArms(S,S.ga); S.root.updateWorldMatrix(true,true); }
   const hq=(h)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...h.r));
-  const place=(mt,sock,h,hp,aq)=>{ mt.position.set(...hp); if(S.ga>.01){ const pw=sock.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.copy(hq(h)).slerp(pw.invert().multiply(aq),S.ga); } else mt.quaternion.copy(hq(h)); };
+  const place=(mt,sock,h,hp,aq)=>{ mt.position.set(...hp); if(S.ga>.01){ const pw=sock.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.copy(hq(h)).slerp(pw.invert().multiply(aq),Math.min(1,S.ga*1.8)); } else mt.quaternion.copy(hq(h)); };
   if(isG){ const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), x=new THREE.Vector3().crossVectors(f,u), aq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,f,u));
     place(S.mount,S.B.socket_hand_R,P.hold,P.hold.p,aq); place(S.mountL,S.B.socket_hand_L,P.holdL,P.holdL.p,aq); }
   else { S.mount.position.set(...P.hold.p); S.mount.quaternion.copy(hq(P.hold)); if(rig.mr)S.mount.rotation.set(...rig.mr); }

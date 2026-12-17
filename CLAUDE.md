@@ -93,4 +93,5 @@ Pendiente: rendimiento real en móvil (4×220k tris), minimapa con `_map.jpg`, s
 
 **v56 · Alfa de la Colmena:** `deity.glb` (278 k tris) → `tools/aliens/rigalien.py deity` (decimado a 30 k tris; el script ahora borra vértices sueltos tras decimar; 4 cadenas de plumas del manto = «capas») → `assets/aliens/deity.glb`. Enemigo `r1_brute_alpha` («Alfa de la Colmena», variante élite del bruto: IA de bruto, ×1,6 vida, +15 % velocidad, escala 1,9, `alien:'deity'`, estilo `ST.deity` = entidad más rápida) que sale como variante en campamentos/oleadas de la zona 1 (`variantOf`). Sin cambios de IA.
 
+**v58:** menú de armas en táctil arriba al centro (50 px, más visible; `#act` baja a 76 px). Pistolas en reposo = posición «lista» (`S.ga` objetivo .55: brazos a medias y cañones al frente, apuntando = 1) en vez de colgar con el cañón hacia abajo.
 **v57:** la pantalla de inicio mostraba «Fase 7 · v51» (etiqueta fija obsoleta); ahora indica «v56». `?v=51` en los imports es solo anti-caché, no la versión.
