@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=42';
-import {CLASSES, WEAPONS, WBY} from './classes.js?v=42';
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=42';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=42';
-import {glbReady, buildNecro} from './glbmodel.js?v=42';
-import {collide, H} from './world.js?v=42';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=42';
-import {castDef} from './skills.js?v=42';
-import {initCrafting, mat} from './crafting.js?v=42';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=42';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=43';
+import {CLASSES, WEAPONS, WBY} from './classes.js?v=43';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=43';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=43';
+import {glbReady, buildNecro} from './glbmodel.js?v=43';
+import {collide, H} from './world.js?v=43';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=43';
+import {castDef} from './skills.js?v=43';
+import {initCrafting, mat} from './crafting.js?v=43';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=43';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -144,7 +144,7 @@ export class Player {
       else if(!P.slam&&I.hit('KeyC')||!P.slam&&I.hit('ControlLeft')){ P.slam=true; P.vy=-34; P.fm=null; g.fx.ring(P.pos,0xff9a3c,2,.3); }   /* golpe de aterrizaje */
       else if(!P.slam&&P.vy<0&&I.down('KeyF')&&P.dj){ P.vy=Math.max(P.vy,-3.2); P.glide=true; } else P.glide=false; }
     if(P.jy>0){ P.vy-=(P.wall?0:P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; P.wall=null; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
-      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0;
+      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.wpn=P.wlist()[P.wi]?.id;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     if(P.gunT>0&&(P.state==='free'||P.state==='shoot'))P.facing=P.gunFace;
