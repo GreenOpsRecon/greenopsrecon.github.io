@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
 /* Aliens GLB riggeados con tools/aliens/rigalien.py (Blender): huesos hips/spine/chest/neck/head, up_/fo_/hand_ (L/R), thigh_/shin_/foot_, + cola (tail), alas (wingKL/R n) y capas (capeK*).
    Animación PROCEDURAL por estilo: cada hueso recibe un delta de rotación en ejes del personaje (+Z frente, +Y arriba, L = +X); los miembros se apuntan por dirección (arco desde la dirección de reposo). */
-const NAMES=['creature','humanoid','winged','entity'], D={}; let loading=null;
+const NAMES=['creature','humanoid','winged','entity','deity'], D={}; let loading=null;
 const gm=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), AX=V(1,0,0), AY=V(0,1,0), AZ=V(0,0,1), QI=Q();
 const qa=(ax,a)=>Q().setFromAxisAngle(ax,a), arc=(a,b)=>Q().setFromUnitVectors(a,b), ez=x=>x*x*(3-2*x), lp=(a,b,t)=>a+(b-a)*t;
@@ -43,6 +43,7 @@ const ST={
   stab:[[-.1,-.4,0,-.03,.2,0, -.3,.4,1.3, .3,.6,1],[.6,.2,-.05,.16,.4,.1, 1.6,.1,.1, .3,.5,.8]],
   slam:[[-.45,0,.08,0,0,-.5, 3,.5,.3, 3,.5,.3],[.8,0,-.12,.05,.5,.4, .3,.3,.1, .3,.3,.1]],
   cast:[[-.25,0,.04,0,0,-.55, 1.2,1.5,.3, 1.2,1.5,.3],[-.1,0,.06,0,0,-.35, 1.57,1.45,.05, 1.57,1.45,.05]], shoot:'cast', spin:[[.1,-.8,0,0,.2,0, 1.5,1.5,.1, 1.5,1.5,.1],[.1,.3,0,0,.2,0, 1.5,1.5,.1, 1.5,1.5,.1]]}};
+ST.deity={...ST.entity,rate:1.15,stride:.5,lean:.18,ao:.25};
 export function buildAlien(name,size=2.3,tint=0xffffff){ const d=D[name], st=ST[name], js=d.js;
   const nodes=js.nodes.map((n,i)=>{ const o=d.joints.includes(i)?new THREE.Bone():new THREE.Object3D(); o.name=n.name||('n'+i); if(n.translation)o.position.fromArray(n.translation); if(n.rotation)o.quaternion.fromArray(n.rotation); if(n.scale)o.scale.fromArray(n.scale); return o; });
   js.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c]))); const holder=new THREE.Group(); js.scenes[0].nodes.forEach(i=>holder.add(nodes[i]));
