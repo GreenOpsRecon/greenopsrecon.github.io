@@ -31,3 +31,5 @@ Todos los activos de la Zona 2 son **CC0 (dominio público)** de [Poly Haven](ht
 
 ## Enemigos animados (v61)
 Quaternius «Easy Animated Enemy Pack», «Alien Animated», «Monster Pack Animated» (Spider, Wasp, Alien, Slime, Bat, Dragon, Skeleton) — CC0 1.0. Origen: repositorio espejo beep2bleep/FreeAssetsByKenneyNLandQuaternius (licencia CC0 del autor). Convertidos FBX→GLB con `tools/enemies/fbx2glb.py` (Blender/bpy); `assets/enemies/*.glb` conservan rig y clips originales.
+
+- `assets/hero/q_sword_slash.glb`: animación «Man_SwordSlash» de Quaternius (Animated Men Characters, CC0) retargeteada al héroe con `tools/enemies/retarget_to_hero.py`.

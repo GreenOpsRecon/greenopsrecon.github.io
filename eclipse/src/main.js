@@ -139,11 +139,11 @@ function step(rdt){
   // cámara (primera persona o exterior en la nave; tercera persona en el resto)
   if(g.world.fpv)g.world.camera(camera,P,I); else {
   const cd=g.input; const tx=P.pos.x,ty=P.pos.y+1.9,tz=P.pos.z, cp=Math.cos(cd.pitch), dist=g.input.touch?7.8:9.5;
-  const f=cd.fwd; let cx=tx-f.x*cp*dist, cy=ty+Math.sin(cd.pitch)*dist, cz=tz-f.z*cp*dist; const F=g.world.field; if(F){ cy=Math.min(Math.max(cy,F.top(cx,cz)+1.6),ty+9); let t=1; for(;t>.2;t-=.08){ if(ty+(cy-ty)*t>F.top(tx+(cx-tx)*t,tz+(cz-tz)*t)+1)break; } cx=tx+(cx-tx)*t; cy=ty+(cy-ty)*t; cz=tz+(cz-tz)*t; } cy=Math.max(cy,H(cx,cz)+1.2);
+  const f=cd.fwd; let cx=tx-f.x*cp*dist, cy=ty+Math.sin(cd.pitch)*dist, cz=tz-f.z*cp*dist; const F=g.world.field; if(F){ cy=Math.min(Math.max(cy,F.top(cx,cz)+1.6),ty+9); let t=1; for(;t>.2;t-=.08){ if(ty+(cy-ty)*t>F.top(tx+(cx-tx)*t,tz+(cz-tz)*t)+1)break; } cx=tx+(cx-tx)*t; cy=ty+(cy-ty)*t; cz=tz+(cz-tz)*t; } { const t=g.juice.pull(tx,ty,tz,cx,cy,cz); if(t<1){ cx=tx+(cx-tx)*t; cy=ty+(cy-ty)*t; cz=tz+(cz-tz)*t; } } cy=Math.max(cy,H(cx,cz)+1.2);
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5); }
-  g.juice.update(dt); if(!g.world.fpv)g.juice.applyCam(camera);
+  g.juice.update(dt); if(!g.world.fpv){ g.juice.applyCam(camera); g.juice.lens(camera); }
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); g.story.update(dt); g.qm.update(dt); mmT-=dt; if(mmT<=0){ mmT=.2; const mm=document.getElementById('mm'); mm.style.display=g.mode==='open'&&drawMap(mm,g,{local:90})?'block':'none'; } I.endFrame();
 }

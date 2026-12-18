@@ -6,10 +6,26 @@ export const CAVES=[
  {id:0,n:'Cueva Fúngica',sky:['#02100c','#06241a','#0a3a2a'],fog:0x082a20,glow:0x5fffd0,tint:0x6a8a78,desc:'Esporas bioluminiscentes y zánganos en enjambre.'},
  {id:1,n:'Cueva de Cristales',sky:['#0a0620','#1a0e44','#2a1a6a'],fog:0x140c34,glow:0x9a7aff,tint:0x7a7090,desc:'Una geoda gigante: los espinadores acechan entre los cristales.'},
  {id:2,n:'Nido de la Colmena',sky:['#1a0804','#3a140a','#5a2410'],fog:0x2a100a,glow:0xff8a4a,tint:0x8a6a5a,desc:'El corazón del nido: coloso quitinoso y ovoides ardientes.'}];
-export function caveFloor(c){ const tx=forestCache()?.isl[0].tx; if(!tx)return null; const [,,mu,ro,,,, ,rn]=tx, d=ro.clone(), n=rn.clone(); for(const t of[d,n]){ t.repeat.set(10,10); t.needsUpdate=true; } const m=new THREE.MeshToonMaterial({map:d,normalMap:n,color:c.tint}); return m; }
+/* Material propio de cueva: triplanar procedural (sin UVs, vale para cúpula, suelo y mallas): roca de 2 octavas de ruido con vetas y humedad, teñida por cueva */
+const cm={};
+export function caveMat(c,floor,side){ const k=c.id+(floor?'f':'w'); if(cm[k])return cm[k]; const m=new THREE.MeshToonMaterial({color:c.tint,side:side||THREE.FrontSide}); const gl=new THREE.Color(c.glow);
+  m.onBeforeCompile=sh=>{ sh.uniforms.uGlow={value:gl}; sh.uniforms.uSc={value:floor?.55:.32};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 wp4=modelMatrix*vec4(transformed,1.); vWp=wp4.xyz; vWn=normalize(mat3(modelMatrix)*normal);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWp; varying vec3 vWn; uniform vec3 uGlow; uniform float uSc;
+float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fb(vec3 p){ return vn(p)*.55+vn(p*2.3)*.3+vn(p*5.1)*.15; }`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+{ vec3 w=abs(normalize(vWn)); w=pow(w,vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vWp*uSc;
+ float n=fb(q.yzx)*w.x+fb(q.xzy*1.07)*w.y+fb(q.xyz*.93)*w.z;
+ float vein=1.-smoothstep(0.,.07,abs(fb(q*.7+3.)-.5)); float strata=.5+.5*sin(vWp.y*2.1+n*5.);
+ diffuseColor.rgb*=mix(.35,1.25,n)*(.85+.15*strata); diffuseColor.rgb+=uGlow*vein*.18*(1.-w.y*.5); }`); };
+  return cm[k]=m; }
+export function caveFloor(c){ return caveMat(c,true); }
 export function buildCave(root,scene,c,colliders,H,lights){ const FC=forestCache(), R=rng(900+c.id*31); if(!FC)return;
   const P=FC.props, M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), S=new THREE.Vector3(), E=new THREE.Euler(), tx=FC.isl[0].tx;
-  const dm=tx[3].clone(); dm.repeat.set(14,5); dm.needsUpdate=true; const rock=new THREE.MeshToonMaterial({map:dm,color:c.tint,side:THREE.BackSide});
+  const rock=caveMat(c,false,THREE.BackSide);
   const dome=new THREE.Mesh(new THREE.SphereGeometry(64,40,14,0,Math.PI*2,0,Math.PI/2).scale(1,.5,1),rock); dome.userData.keep=0; root.add(dome);
   const put=(name,n,fn)=>{ const parts=P[name]; if(!parts)return; const bb=new THREE.Box3(); for(const p of parts){ p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); } const sz=bb.getSize(V.clone()), ims=parts.map(p=>new THREE.InstancedMesh(p.geo,p.mat,n)); for(let i=0;i<n;i++){ const t=fn(i,sz,bb); E.set(t.rx||0,t.ry||0,t.rz||0); Q.setFromEuler(E); M4.compose(V.set(t.x,t.y,t.z),Q,S.set(t.sx,t.sy,t.sz)); ims.forEach(m=>m.setMatrixAt(i,M4)); } ims.forEach(m=>{ m.castShadow=false; root.add(m); }); };
   // muro perimetral de rocas (2 anillos) + colisiones
