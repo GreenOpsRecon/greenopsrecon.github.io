@@ -76,10 +76,10 @@ function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if
 function bossBrain(g,e,dt,dist,dx,dz){
   const d=e.def_, A=e.anim, ph=e.phase||0, spd=d.speed*(1+.18*ph);
   e.core?0:0;
-  if(e.state==='idle'){ A.walk=0; if(g.activity===null&&g.region>=1&&g.quest&&!g.quest.bossReady(g.region)){ e.hp=e.maxHp; if(Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r+4&&g.time-(g.sealT||-9)>7){ g.sealT=g.time; g.ui.msg('🔒 SELLADO: completa las misiones principales de la zona'); } return; } if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
+  if(e.state==='idle'){ A.walk=0; if(g.activity===null&&g.region>=1&&g.quest&&!g.quest.bossReady(g.region)){ e.hp=e.maxHp; if(Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r+4&&g.time-(g.sealT||-9)>7){ g.sealT=g.time; g.ui.msg('🔒 SELLADO: completa las misiones principales de la zona'); } return; } if(Math.hypot(e.pos.x-ARENA.x,e.pos.z-ARENA.z)>=0&&Math.hypot(g.player.pos.x-ARENA.x,g.player.pos.z-ARENA.z)<ARENA.r-2){ e.state='intro'; e.t=0; e.phase=0; g.ui.boss(e); g.ui.msg(d.name.toUpperCase()); g.juice?.cinema(v=>v.set(e.pos.x,e.pos.y+e.h*.5,e.pos.z),{dur:2.4,dist:e.h*2.4,h:e.h*.15,ang:-1.2,a0:.4,fov:6}); g.fx.shake=.8; g.fx.ring(e.pos,0xff4fa0,10,.9); } return; }
   // transición de fase
   if(e.state!=='trans'&&e.state!=='intro'&&ph<2&&e.hp/e.maxHp<BOSS_PHASES[ph+1]){ e.state='trans'; e.t=0; e.invuln=2.4; e.phase=ph+1; e.atk=null; A.atk=null; g.zones.cancelOf(e); e.cd=0;
-    g.ui.msg('FASE '+(e.phase+1)); g.fx.shake=1; g.fx.ring(e.pos,0xff4fa0,14,1); g.fx.burst({x:e.pos.x,y:e.pos.y+3,z:e.pos.z},0xff4fa0,70,12,8,1);
+    g.ui.msg('FASE '+(e.phase+1)); g.juice?.cinema(v=>v.set(e.pos.x,e.pos.y+e.h*.45,e.pos.z),{dur:2.3,dist:e.h*2.2,h:e.h*.25,ang:1.3,a0:2.6,fov:9,ts:.45,tsT:.6}); g.fx.shake=1; g.fx.ring(e.pos,0xff4fa0,14,1); g.fx.burst({x:e.pos.x,y:e.pos.y+3,z:e.pos.z},0xff4fa0,70,12,8,1);
     const D=g.player.pos; const l=Math.hypot(D.x-e.pos.x,D.z-e.pos.z); if(l<12){ g.player.vel.x+=(D.x-e.pos.x)/l*18; g.player.vel.z+=(D.z-e.pos.z)/l*18; } }
   turnRate(e,dt,dx,dz);
   const scaleT=1-.12*e.phase;

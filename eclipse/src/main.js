@@ -21,6 +21,7 @@ import {Player} from './player.js?v=51';
 import {spawnEnemy, updateEnemy} from './enemies.js?v=51';
 import {loadAliens} from './alien.js?v=51';
 import {loadClips} from './clipmodel.js?v=51';
+import {Juice} from './juice.js?v=51';
 import {UI} from './ui.js?v=51';
 import {Allies} from './allies.js?v=51';
 import {Loot} from './loot.js?v=51';
@@ -39,7 +40,7 @@ await Promise.all([loadNecro(),loadHero()]);
 // pantalla completa (solo táctil; debe pedirse dentro de un gesto) y clase elegida mientras aún carga la nave
 const goFull=()=>{ if(!g.input.touch)return; const d=document.documentElement; if(!document.fullscreenElement)try{ (d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{}); }catch(e){} screen.orientation?.lock?.('landscape').catch(()=>{}); };
 g.selectClass=id=>{ g.pendingClass=id; goFull(); document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===id)); document.querySelector('#start h2').textContent='CARGANDO LA NAVE…'; };
-g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
+g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.juice=new Juice(g); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 // escalera de 7 zonas = regiones 0-6 (la zona 1 son las 4 islas del archipiélago). Cada Ascensión superada (save.asc) abre la siguiente.
 const asc=()=>g.player.save.asc||0; g.sz=0; g.spawn={x:0,z:3};
 g.ladder=(r=g.region)=>r; g.unlocked=r=>r<=1||asc()>=r; g.zoneOK=()=>true; g.bossKey=L=>L?L:'z3'; g.bossDown=L=>!!(g.player.save.bossKills||{})[g.bossKey(L)];
@@ -93,7 +94,7 @@ g.killEnemy=e=>{ if(e.dead)return; e.dead=true; e.deadT=0; e.state='dead'; e.ani
   if(!e.minion&&!e.def_.doppel){ g.loot.dropFrom(e); rollDrops(g,e); }
   const n=e.boss?6:1; for(let i=0;i<n;i++){ if(Math.random()<(e.boss?1:.32))dropOrb(e.pos,'hp'); if(Math.random()<(e.boss?1:.28))dropOrb(e.pos,'en'); }
   g.sfx?.play('kill'); g.activity?.onKill?.(e); g.quest.emit('kill',e);
-  if(e.boss){ g.bossDead=true; g.fx.shake=1; g.enemies.forEach(o=>{ if(o.minion&&!o.dead)g.killEnemy(o); }); g.projectiles.clear(); g.zones.clear(); g.onBossKilled(e); }
+  if(e.boss){ g.bossDead=true; g.fx.shake=1; g.juice.cinema(v=>v.set(e.pos.x,e.pos.y+e.h*.4,e.pos.z),{dur:2.6,dist:e.h*2.6,h:e.h*.2,ang:1.1,a0:2.4,fov:10,ts:.22,tsT:1}); g.enemies.forEach(o=>{ if(o.minion&&!o.dead)g.killEnemy(o); }); g.projectiles.clear(); g.zones.clear(); g.onBossKilled(e); }
   const c=camps.find(c=>c.list.includes(e)); if(c&&c.list.every(o=>o.dead)) c.respawnAt=g.time+35; };
 g.onBossKilled=e=>{ if(e.def_.doppel)return; const rg=e.def_.zkey&&e.def_.zkey!=='z0'?e.def_.zkey:e.def_.region, sv=g.player.save; const first=!(sv.bossKills||{})[rg]; (sv.bossKills=sv.bossKills||{})[rg]=((sv.bossKills||{})[rg]||0)+1; g.player.persist();
   if(rg>=1&&rg<6&&(sv.asc||0)<rg+1){ sv.asc=rg+1; g.player.persist(); }
@@ -120,7 +121,7 @@ document.getElementById('retry').onclick=()=>{ g.respawn(); canvas.requestPointe
 document.addEventListener('pointerlockchange',()=>{ if(g.started&&!g.input.locked&&!g.player.dead&&!g.bossDead&&!TEST&&!g.menu){ g.showClassSelect(); startEl.querySelector('h2').textContent='PAUSA'; } });
 const clock=new THREE.Clock(); let acc=0;
 function step(rdt){
-  if(g.fx.hitstop>0){ g.fx.hitstop-=rdt; rdt*=.06; } const dt=Math.min(rdt,.05); g.time+=dt; const I=g.input;
+  g.rawDt=rdt; if(g.fx.hitstop>0){ g.fx.hitstop-=rdt; rdt*=.06; } rdt*=g.juice.ts; const dt=Math.min(rdt,.05); g.time+=dt; const I=g.input;
   for(let i=g.timers.length-1;i>=0;i--){ const T=g.timers[i]; T.t-=dt; if(T.t<=0){ g.timers.splice(i,1); T.fn(); } }
   I.update(dt); g.player.update(dt);
   { const F=g.world.field; if(F?.isl&&!g.activity&&g.mode==='open'){ const k=F.of(g.player.pos.x,g.player.pos.z); if(k>=0&&k!==g.sz)g.setIsland(k); } }
@@ -142,6 +143,7 @@ function step(rdt){
   const k=1-Math.pow(.0005,dt); camera.position.x+=(cx-camera.position.x)*k; camera.position.y+=(cy-camera.position.y)*k; camera.position.z+=(cz-camera.position.z)*k;
   const sh=g.fx.shake*.35; camera.position.x+=(Math.random()-.5)*sh; camera.position.y+=(Math.random()-.5)*sh;
   camera.lookAt(tx+f.x*2.5,ty-.3,tz+f.z*2.5); }
+  g.juice.update(dt); if(!g.world.fpv)g.juice.applyCam(camera);
   if(g.camO){ camera.position.copy(g.camO.p); camera.lookAt(g.camO.l); }
   g.world.update(g.time,P.pos); g.ui.update(dt); g.story.update(dt); g.qm.update(dt); mmT-=dt; if(mmT<=0){ mmT=.2; const mm=document.getElementById('mm'); mm.style.display=g.mode==='open'&&drawMap(mm,g,{local:90})?'block':'none'; } I.endFrame();
 }
