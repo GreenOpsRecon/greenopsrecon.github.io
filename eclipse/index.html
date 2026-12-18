@@ -39,7 +39,7 @@
 .ov h1,.ov h2{margin:0;letter-spacing:8px;color:var(--gold);text-shadow:0 0 20px #a050ff;font-size:46px}
 .ov p{margin:2px;color:#cfc6e8;max-width:620px;line-height:1.5}.ov kbd{background:#000a;border:1px solid var(--gold2);padding:1px 7px;border-radius:4px;color:var(--gold)}
 .btn{margin-top:14px;padding:10px 34px;font:inherit;font-size:18px;color:#fff;background:linear-gradient(#6a3ac0,#3a1a80);border:2px solid var(--gold);border-radius:6px;cursor:pointer;letter-spacing:3px}
-#start{display:flex;overflow:auto;justify-content:flex-start;padding:20px 10px}
+#start{display:none;overflow:auto;justify-content:flex-start;padding:20px 10px}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(150px,200px));gap:12px;margin:8px 0;pointer-events:auto}
 .card{border:2px solid var(--gold2);border-radius:8px;padding:10px;background:linear-gradient(#2a1c4a,#120a24);cursor:pointer;text-align:center;transition:.15s;pointer-events:auto}
 .card:hover,.card.sel{border-color:var(--c);box-shadow:0 0 16px var(--c);transform:translateY(-3px)}.card .ci{font-size:34px}.card b{display:block;color:var(--c);letter-spacing:2px;margin:2px 0}.card small{display:block;font-size:11px;color:#cfc6e8;line-height:1.3}
@@ -123,6 +123,24 @@ body:not(.touch) #pl{top:auto!important;bottom:18px!important;left:16px!importan
 body:not(.touch) #wpn{left:auto!important;right:16px!important;bottom:104px!important;transform:none!important}
 body:not(.touch) #wpn .wr{flex-direction:column;align-items:flex-end}
 body:not(.touch) #skills{left:auto!important;right:16px!important;transform:none!important}
+
+#intro{position:fixed;inset:0;z-index:99999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .8s;font-family:inherit;color:#fff;user-select:none}
+#intro.out{opacity:0;pointer-events:none}
+#ivw{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
+#iv{position:absolute;inset:0;width:100%;height:100%;background:#000}
+#gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9%;cursor:pointer;background:url(assets/intro/poster.jpg) center/cover}
+#gate b{font-size:clamp(16px,2.6vw,34px);letter-spacing:.3em;font-style:italic;text-shadow:0 0 18px #2fb4ff,2px 2px 0 #000;animation:ib 1.4s infinite}
+@keyframes ib{50%{opacity:.35}}
+#skip{display:none;position:absolute;right:2%;top:3%;z-index:4;padding:6px 14px;border:1px solid #fff8;border-radius:4px;background:#0008;font-size:13px;letter-spacing:2px;cursor:pointer}
+#lb{display:none;position:absolute;left:78.2%;top:87.6%;width:20.4%;height:10.8%;z-index:2;background:linear-gradient(#0b0f18f2,#05070cf7);border:1px solid #ffa83a88;border-radius:6px;padding:.7% 1.2%;box-sizing:border-box;flex-direction:column;justify-content:center;gap:3%;box-shadow:0 0 14px #000}
+#intro.ld #lb{display:flex}
+#lb div.h{display:flex;justify-content:space-between;font-size:clamp(9px,1.25vw,17px);letter-spacing:.18em;font-weight:800;font-style:italic}
+#lbl{color:#ffd9a0;white-space:nowrap;overflow:hidden}#lbp{color:#fff}
+#lb .tr{height:28%;background:#222a;border:1px solid #ffa83a;border-radius:3px;overflow:hidden}
+#lbf{height:100%;width:0;background:linear-gradient(90deg,#ff7a1a,#ffd36b);box-shadow:0 0 10px #ff9a2a;transition:width .1s}
+#imenu{display:none;position:absolute;left:0;right:0;bottom:7%;z-index:2;flex-direction:column;align-items:center;gap:10px}
+#intro.menu #imenu{display:flex}#intro.menu #lb{border-color:#6fe8ff}
+#imenu .btn{min-width:min(280px,60vw);margin:0;font-size:clamp(14px,1.9vw,24px)}
 </style></head><body>
 <canvas id="c"></canvas><div id="floats"></div><div id="hurt"></div><div id="flash"></div>
 <div id="hud"><canvas id="mm" width="190" height="190"></canvas>
@@ -133,7 +151,7 @@ body:not(.touch) #skills{left:auto!important;right:16px!important;transform:none
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
  <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="prompt"></div><div id="tAct" class="tb">✋</div><div id="tJmp">⤒</div><div id="tWpn">🔫</div><div id="tSld">⇩</div><div id="tDsh">⚡</div><div id="wpn"></div><div id="tCam">👁</div><div id="tExt">🛰</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
-<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">LISTO PARA DESPLEGAR</h2><small style="color:#8a80a8">v79</small>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">PAUSA</h2><small style="color:#8a80a8">v80</small>
  <div id="cards"></div>
  <p style="font-size:13px"><span class=pc><kbd>WASD</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic</kbd>/<kbd>J</kbd> ataque (mantener = cargado) · <kbd>Espacio</kbd> esquivar · <kbd>1-4</kbd> habilidades · <kbd>Q</kbd> definitiva · <kbd>T</kbd> árbol de habilidades</span><span class=tc style=display:none>Joystick izq. mover · arrastra a la derecha para la cámara · ⚔ ataca (mantén = cargado) · botones de habilidad · ⚙ árbol de habilidades</span></p>
  <p style="font-size:13px;color:#9a90b8">Fuego derrite hielo · Impacto quiebra hielo · Rayo sobre quemadura = Sobrecarga · Rayo sobre hielo = Electrocutar · Arcano sobre maldición = Vacío</p></div>
@@ -145,4 +163,8 @@ body:not(.touch) #skills{left:auto!important;right:16px!important;transform:none
 <div id="victory" class="ov"><h1>VICTORIA</h1><p id="vtext"></p><button class="btn" onclick="this.parentNode.style.display='none'">SEGUIR EXPLORANDO</button><button class="btn" onclick="this.parentNode.style.display='none';__E.toggleMap(true)">ABRIR MAPA</button></div>
 <div id="dlg" class="ov"><div class="dbox"><h4>◈ ORÁCULO · I.A. de la nave</h4><p></p><small>[Enter / E / clic] continuar</small></div></div><div id="world" class="ov"></div><div id="cfg" class="ov"></div><div id="actui" class="ov"><h1 id="auT"></h1><div id="auB"></div><div id="auBtn"></div></div>
 <script>if(matchMedia('(pointer:coarse)').matches){document.querySelectorAll('.pc').forEach(e=>e.style.display='none');document.querySelectorAll('.tc').forEach(e=>e.style.display='inline')}</script>
+<div id="intro"><div id="ivw"><video id="iv" src="assets/intro/intro.mp4" playsinline preload="auto"></video><div id="gate"><b>PULSA PARA INICIAR</b></div><div id="skip">SALTAR ▸</div>
+ <div id="lb"><div class="h"><span id="lbl">INICIANDO</span><span id="lbp">0%</span></div><div class="tr"><div id="lbf"></div></div></div>
+ <div id="imenu"><button class="btn" id="bNew">NUEVA PARTIDA</button><button class="btn" id="bCont">CARGAR PARTIDA</button></div></div></div>
+<script src="src/intro.js?v=2"></script>
 <script type="module" src="src/main.js?v=51"></script></body></html>

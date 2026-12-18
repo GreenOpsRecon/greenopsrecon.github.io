@@ -28,7 +28,7 @@ import {Loot} from './loot.js?v=51';
 import {Station, FORGE} from './station.js?v=51';
 import {rollDrops} from './crafting.js?v=51';
 import {loadNecro} from './glbmodel.js?v=51';
-import {loadHero} from './hero.js?v=51';
+import {loadHero,heroReady} from './hero.js?v=51';
 import {Post} from './post.js?v=51';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
@@ -36,10 +36,9 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'h
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
 g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,1.5,2][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
-await Promise.all([loadNecro(),loadHero()]);
+BOOT.stage(.02,'Cargando personaje'); await loadHero(); if(!heroReady())await loadNecro(); BOOT.stage(.3,'Ensamblando personaje');
 // pantalla completa (solo táctil; debe pedirse dentro de un gesto) y clase elegida mientras aún carga la nave
 const goFull=()=>{ if(!g.input.touch)return; const d=document.documentElement; if(!document.fullscreenElement)try{ (d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{}); }catch(e){} screen.orientation?.lock?.('landscape').catch(()=>{}); };
-g.selectClass=id=>{ g.pendingClass=id; goFull(); document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===id)); document.querySelector('#start h2').textContent='CARGANDO LA NAVE…'; };
 g.region=0; g.mode='open'; g.dm=DIFF[0]; g.eventT=90; g.world=buildWorld(scene,PAL0,'open'); g.fx=new FX(scene); g.juice=new Juice(g); g.zones=new Zones(g); g.projectiles=new Projectiles(g); g.allies=new Allies(g); g.loot=new Loot(g); g.player=new Player(g); g.station=new Station(g,0); g.ui=new UI(g); if(g.input.touch)setupTouch(g); g.ui.rebuild(); g.dm=DIFF[g.player.save.diff||0]; g.quest=new Quests(g); g.wui=new WorldUI(g); g.reward=(r,s)=>grant(g,r,s);
 // escalera de 7 zonas = regiones 0-6 (la zona 1 son las 4 islas del archipiélago). Cada Ascensión superada (save.asc) abre la siguiente.
 const asc=()=>g.player.save.asc||0; g.sz=0; g.spawn={x:0,z:3};
@@ -84,7 +83,7 @@ g.gateUse=()=>{ const L=g.ladder(); if(asc()>L){ if(L>=6)return g.ui.msg('HAS CO
 g.toggleCfg=on=>{ on=on??g.menu!=='cfg'; if(on&&!g.started)return; menuOpen('cfg',on); if(on)g.ui.cfgRender(); };
 g.openCave=i=>{ if(!g.started||g.player.dead||g.activity||g.menu)return; g.wui.cv=i; g.wui.tab='cave'; menuOpen('map',true); g.wui.render(); };
 g.toggleMap=on=>{ on=on??g.menu!=='map'; if(on&&g.wui.tab==='cave')g.wui.tab='regions'; if(on&&(!g.started||g.player.dead||g.activity))return; menuOpen('map',on); if(on)g.wui.render(); };
-g.sz=Math.min(g.player.save.zone||0,3); if(!await g.loadHub()){ try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); g.loadWorld(0,'open',g.sz); }
+BOOT.stage(.35,'Construyendo la nave'); g.sz=Math.min(g.player.save.zone||0,3); if(!await g.loadHub()){ try{ await loadArchi(); await ensureIsland(g.sz); }catch(e){ console.warn('Mapa glTF no disponible; mundo procedural',e); } zoneCache()&&(zoneCache().onReady=k=>g.world.addIsland?.(k)); g.loadWorld(0,'open',g.sz); }
 // ---- orbes de recuperación ----
 const orbG=new THREE.OctahedronGeometry(.28);
 function dropOrb(p,type){ const m=new THREE.Mesh(orbG,new THREE.MeshBasicMaterial({color:type==='hp'?0x5dff8a:0x5cb8ff})); m.position.set(p.x+(Math.random()-.5)*1.5,p.y+.8,p.z+(Math.random()-.5)*1.5); scene.add(m); g.orbs.push({m,type,t:0,life:25}); }
@@ -115,7 +114,7 @@ g.toggleCraft=on=>{ on=on??g.menu!=='craft'; if(on&&(!g.started||g.player.dead))
 g.toggleMods=on=>{ on=on??g.menu!=='mods'; if(on&&(!g.started||g.player.dead))return; menuOpen('mods',on); if(on)g.ui.mods.render(); };
 g.toggleInv=on=>{ on=on??g.menu!=='inv'; if(on&&(!g.started||g.player.dead))return; menuOpen('inv',on); if(on)g.ui.inv.render(); };
 const begin=()=>{ g.sfx.init(); g.applyCfg(); g.started=true; startEl.style.display='none'; if(g.input.touch)goFull(); else try{ canvas.requestPointerLock?.()?.catch?.(()=>{}); }catch(e){} };
-g.showClassSelect(); if(g.pendingClass)g.selectClass(g.pendingClass); if(TEST){ g.started=true; g.menu=null; startEl.style.display='none'; }
+g.startGame=()=>{ g.menu=null; begin(); }; BOOT.ready(g.startGame); if(TEST){ g.started=true; g.menu=null; startEl.style.display='none'; }
 addEventListener('keydown',e=>{ if(e.code==='KeyR'&&g.player.dead)g.respawn(); if(e.code==='KeyT')g.toggleTree(); if(e.code==='KeyI')g.toggleInv(); if(e.code==='KeyN')g.toggleMods(); if(e.code==='KeyM')g.toggleMap(); if(e.code==='KeyV'&&g.mode==='hub')g.world.toggleView(); if(e.code==='KeyC'&&g.mode==='hub')g.world.togglePerson(); if(e.code==='KeyE'){ if(g.menu==='craft')g.toggleCraft(false); else g.station.interact(); } });
 document.getElementById('retry').onclick=()=>{ g.respawn(); canvas.requestPointerLock?.(); };
 document.addEventListener('pointerlockchange',()=>{ if(g.started&&!g.input.locked&&!g.player.dead&&!g.bossDead&&!TEST&&!g.menu){ g.showClassSelect(); startEl.querySelector('h2').textContent='PAUSA'; } });
