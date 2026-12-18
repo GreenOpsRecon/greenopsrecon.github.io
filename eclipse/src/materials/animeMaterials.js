@@ -63,15 +63,22 @@ export function forestTerrainMat(T){ const m=new THREE.MeshToonMaterial({gradien
 void main() {`).replace('#include <map_fragment>',`
  vec2 wq=vWP.xz; vec3 Nw=normalize(vWN); vec3 cc=texture2D(tCtl,wq/(2.*tExt)+.5).rgb; float sl=1.-Nw.y;
  vec3 tw=pow(abs(Nw),vec3(6.)); tw/=dot(tw,vec3(1.));
- vec3 cG=mix(texture2D(tG,wq*.21).rgb,texture2D(tG,wq*.047+.3).rgb,.45)*vec3(.68,.98,.6);
- vec3 cF=mix(texture2D(tF,wq*.26).rgb,texture2D(tF,wq*.058+.6).rgb,.45)*vec3(.78,1.12,.6);
+ vec3 cG=mix(texture2D(tG,wq*.21).rgb,texture2D(tG,wq*.047+.3).rgb,.45)*vec3(.82,1.12,.55);
+ vec3 cF=mix(texture2D(tF,wq*.26).rgb,texture2D(tF,wq*.058+.6).rgb,.45)*vec3(.9,1.1,.52);
  vec3 cM=texture2D(tM,wq*.2).rgb, cS=texture2D(tS,wq*.15).rgb*1.12;
  float mn=texture2D(tG,wq*.017+.5).g, mossW=smoothstep(.5,.8,mn)*(1.-smoothstep(.28,.45,sl))*(.3+.7*cc.r);
  vec3 cO=texture2D(tO,wq*.3).rgb*vec3(.9,1.05,.8);
  vec3 cR=(texture2D(tR,vWP.zy*.11).rgb*tw.x+texture2D(tR,vWP.xz*.11).rgb*tw.y+texture2D(tR,vWP.xy*.11).rgb*tw.z)*1.2; cR=mix(vec3(dot(cR,vec3(.33))),cR,.45)*vec3(.9,.97,.98); float rockW=smoothstep(.2,.38,sl);
  vec3 col=mix(cG,cF,smoothstep(.15,.75,cc.r)); col=mix(col,cM,cc.g); col=mix(col,cS,smoothstep(.3,.7,cc.b)); col=mix(col,cO,mossW); col=mix(col,cR,rockW);
- float lu=dot(col,vec3(.299,.587,.114)); col=mix(vec3(lu),col,1.05); col=(col-.42)*1.22+.42; diffuseColor.rgb*=col*.95;`).replace('#include <normal_fragment_maps>',`
+ float lu=dot(col,vec3(.299,.587,.114)); col=mix(vec3(lu),col,1.05); col=(col-.42)*1.22+.42; { vec3 lo=vec3(dot(col,vec3(.333))); col=mix(lo+(col-lo)*.55,col,.5); col=mix(col,floor(col*7.+.5)/7.,.25); col*=vec3(1.0,1.03,.96); } diffuseColor.rgb*=col*1.05;`).replace('#include <normal_fragment_maps>',`
  { vec2 dG=mix(texture2D(nG,wq*.21).xy,texture2D(nF,wq*.26).xy,smoothstep(.15,.75,cc.r))*2.-1.; dG=mix(dG,texture2D(nO,wq*.3).xy*2.-1.,mossW); vec3 gn=Nw+vec3(dG.x,0.,dG.y)*.8;
    vec2 tx=texture2D(nR,vWP.zy*.11).xy*2.-1., ty=texture2D(nR,vWP.xz*.11).xy*2.-1., tz=texture2D(nR,vWP.xy*.11).xy*2.-1.; vec3 rn=Nw+tw.x*vec3(0.,tx.y,tx.x)+tw.y*vec3(ty.x,0.,ty.y)+tw.z*vec3(tz.x,tz.y,0.);
    vec3 nW=normalize(mix(gn,rn,rockW)); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); }`); };
   m.customProgramCacheKey=()=>'forestTerrain'; return m; }
+
+/* Contorno de tinta para mallas con esqueleto: casco invertido que comparte el esqueleto, engrosado por la normal; el grosor crece un poco con la distancia (no se pierde de lejos ni empasta de cerca). w = grosor en unidades locales. */
+const inkCache={};
+export function skinOutline(o,w,color=0x1b1230){ const k=w.toFixed(5)+color; let m=inkCache[k];
+  if(!m){ m=inkCache[k]=new THREE.MeshBasicMaterial({color,side:THREE.BackSide,fog:true}); m.userData.shared=true; m.customProgramCacheKey=()=>'ink'+k;
+    m.onBeforeCompile=sh=>{ sh.uniforms.uW={value:w}; sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uW;\nvoid main() {').replace('#include <skinning_vertex>','#include <skinning_vertex>\n { float dd=length((modelViewMatrix*vec4(transformed,1.)).xyz); transformed+=normalize(objectNormal)*uW*clamp(dd*.07,.7,2.4); }'); }; }
+  const l=o.isSkinnedMesh?new THREE.SkinnedMesh(o.geometry,m):new THREE.Mesh(o.geometry,m); l.position.copy(o.position); l.quaternion.copy(o.quaternion); l.scale.copy(o.scale); l.frustumCulled=false; l.userData.ink=1; if(o.isSkinnedMesh)l.bind(o.skeleton,o.bindMatrix); o.parent.add(l); return l; }

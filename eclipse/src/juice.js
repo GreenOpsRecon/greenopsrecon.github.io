@@ -10,7 +10,7 @@ export class Juice{
   ghost(color,op=.5,life=.32){ const g=this.g, P=g.player, root=P.model?.root; if(!root||!P.wrap.visible)return;
     if(this.sr!==root){ for(const o of [...this.gh,...this.pool])this.free(o); this.gh=[]; this.pool=[]; this.sr=root; this.src=[]; root.traverse(o=>this.src.push(o)); }
     const cap=Math.min(g.input.touch?3:6,(g.rawDt||0)>.034?2:9); while(this.gh.length>=cap)this.release(this.gh.shift());
-    let o=this.pool.pop(); if(!o){ const c=clone(root), m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}), nodes=[]; c.traverse(n=>{ nodes.push(n); if(n.isMesh||n.isSkinnedMesh){ n.material=m; n.castShadow=false; n.frustumCulled=false; } }); o={c,m,nodes}; }
+    let o=this.pool.pop(); if(!o){ const c=clone(root), m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}), nodes=[]; c.traverse(n=>{ nodes.push(n); if(n.isMesh||n.isSkinnedMesh){ n.material=m; n.castShadow=false; n.frustumCulled=false; if(n.userData.ink)n.visible=false; } }); o={c,m,nodes}; }
     const s=this.src, n=o.nodes; for(let i=0;i<n.length;i++){ n[i].position.copy(s[i].position); n[i].quaternion.copy(s[i].quaternion); n[i].scale.copy(s[i].scale); }
     root.updateWorldMatrix(true,false); root.matrixWorld.decompose(wp,wq,ws); o.c.position.copy(wp); o.c.quaternion.copy(wq); o.c.scale.copy(ws); o.m.color.setHex(color); o.col=color; o.m.opacity=op; o.t=0; o.life=life; o.op=op; g.scene.add(o.c); this.gh.push(o); }
   release(o){ this.g.scene.remove(o.c); this.pool.push(o); }
@@ -37,8 +37,8 @@ export class Juice{
     return t; }
   /* enemigos muy cerca de la lente: se desvanecen (opacidad) y desaparecen a <.9 m */
   lens(cam){ for(const e of this.g.enemies){ const A=e.anim; if(!A||!A.mats||!e.root)continue; const d=Math.hypot(e.pos.x-cam.position.x,e.pos.y+(e.h||2)*.5-cam.position.y,e.pos.z-cam.position.z)-(e.rad||.5), o=d>3?1:Math.max(0,(d-.9)/2.1);
-    if(o>=1){ if(e._fd){ e._fd=0; e.root.visible=true; for(const m of A.mats)if(!m.userData.shared){ m.opacity=1; m.transparent=!!m.userData.tr0; } } continue; }
-    e._fd=1; e.root.visible=o>0; for(const m of A.mats){ if(m.userData.shared)continue; if(m.userData.tr0===undefined)m.userData.tr0=m.transparent?1:0; m.transparent=true; m.opacity=o; } } }
+    if(o>=1){ if(e._fd){ e._fd=0; e.root.visible=true; e.root.traverse(n=>{ if(n.userData.ink)n.visible=true; }); for(const m of A.mats)if(!m.userData.shared){ m.opacity=1; m.transparent=!!m.userData.tr0; } } continue; }
+    e._fd=1; e.root.visible=o>0; e.root.traverse(n=>{ if(n.userData.ink)n.visible=o>.97; }); for(const m of A.mats){ if(m.userData.shared)continue; if(m.userData.tr0===undefined)m.userData.tr0=m.transparent?1:0; m.transparent=true; m.opacity=o; } } }
   applyCam(cam){ const c=this.cine; if(!c)return; const k=c.t/c.dur; c.get(tg); const a=c.a0+c.ang*k+(this.g.player.facing||0), w=ease(Math.min(1,k*5))*(1-ease(Math.max(0,(k-.8)/.2)));
     let best=null; for(const o of OFF){ for(const m of [1,.7]){ const d=c.dist*(1.15-.25*ease(k))*m, x=tg.x+Math.sin(a+o)*d, z=tg.z+Math.cos(a+o)*d, y=Math.max(tg.y+c.h+k*.6,H(x,z)+2); if(this.clear(x,y,z,1.4)){ best=[o,x,y,z]; break; } } if(best)break; }
     if(!best){ best=[c.off||0,tg.x,tg.y+c.dist*.8,tg.z]; }   /* sin hueco: vista cenital */
