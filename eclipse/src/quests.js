@@ -40,6 +40,11 @@ Q.push({id:'sx',r:1,t:'Artesano: fabrica 3 objetos en la Forja',ev:'craft',n:3,x
     {id:'s1i',r:1,t:'Francotirador: abate 10 Espinadores Vorax',ev:'kill',k:'archer',n:10,xp:90,mats:{[M('b')]:5}},
     {id:'s1j',r:1,t:'Recolector: obtén recursos en el Bosque',ev:'gather',n:6,xp:50,mats:{[M('b')]:5}},
     {id:'s1k',r:1,t:'Tesorero: abre un cofre',ev:'chest',n:1,xp:30,mats:{[M('a')]:4}},
+    {id:'s1m',r:1,t:'Plaga de patas: abate 8 Arañas de la Colmena',ev:'kill',v:'spider',n:8,xp:110,mats:{m1_quitina:6,m1_veneno:2}},
+    {id:'s1n',r:1,t:'Cielos limpios: abate 6 Avispas Aguijón',ev:'kill',v:'wasp',n:6,xp:110,mats:{m1_veneno:4,m1_ala:3}},
+    {id:'s1o',r:1,t:'Descanso eterno: abate 6 Caídos de las Ruinas',ev:'kill',v:'fallen',n:6,xp:110,mats:{m1_hueso:5,m1_ambar:2}},
+    {id:'s1p',r:1,t:'Cazadragones: abate 2 Dragones de la Colmena',ev:'kill',v:'drake',n:2,xp:220,mats:{m1_escama:3,m1_umbral:1}},
+    {id:'s1q',r:1,t:'Minero: extrae 5 minerales (Cuarzo o Hierro Meteórico)',ev:'gather',n:5,xp:90,mats:{m1_cuarzo:3,m1_hierro:2}},
     {id:'s1l',r:1,t:'Emboscada: sobrevive a un ataque sorpresa',ev:'event',n:1,xp:70,mats:{[M('c')]:1}}); }
 export const QUESTS=Q;
 export class Quests {
@@ -47,7 +52,7 @@ export class Quests {
   get st(){ const s=this.g.player.save; return s.q=s.q||{p:{},done:{}}; }
   open(q){ return !this.st.done[q.id]&&this.g.unlocked(q.r)&&(q.z===undefined||this.g.zoneOK(q.z))&&(!q.main||q.id.endsWith('a')||this.st.done[q.id.slice(0,-1)+String.fromCharCode(q.id.charCodeAt(q.id.length-1)-1)]); }
   emit(ev,a,b){ const g=this.g, st=this.st; for(const q of Q){ if(q.ev!==ev||!this.open(q))continue; let ok;
-      if(ev==='kill'||ev==='boss')ok=a.def_.region===q.r&&!a.def_.doppel&&!a.minion&&(!q.k||a.def_.kind===q.k)&&(q.r||q.z===undefined||(a.def_.zone||0)===q.z); else if(ev==='craft')ok=true; else if(ev==='asc')ok=a===q.L; else if(ev==='poi')ok=q.poi==='*'||a===q.poi; else if(ev==='cave')ok=a===q.r; else ok=a===q.r&&(q.r||q.z===undefined||g.sz===q.z)&&(!q.at||q.at===b);
+      if(ev==='kill'||ev==='boss')ok=a.def_.region===q.r&&!a.def_.doppel&&!a.minion&&(!q.k||a.def_.kind===q.k)&&(!q.v||a.def_.variant===q.v)&&(q.r||q.z===undefined||(a.def_.zone||0)===q.z); else if(ev==='craft')ok=true; else if(ev==='asc')ok=a===q.L; else if(ev==='poi')ok=q.poi==='*'||a===q.poi; else if(ev==='cave')ok=a===q.r; else ok=a===q.r&&(q.r||q.z===undefined||g.sz===q.z)&&(!q.at||q.at===b);
       if(!ok)continue; st.p[q.id]=(st.p[q.id]||0)+1; if(st.p[q.id]>=q.n){ st.done[q.id]=1; const P=g.player; for(const [id,n] of Object.entries(q.mats||{}))addMat(P,id,n); P.gainXp(q.xp); g.ui.msg('MISIÓN COMPLETADA: '+q.t.split(':')[0].toUpperCase()); if(q.main){ const nx=Q.find(x=>x.main&&this.open(x)); if(nx)g.later(2.6,()=>g.ui.msg('NUEVO OBJETIVO: '+nx.t)); } g.ui.float(P.pos,'+'+q.xp+' XP · '+Object.entries(q.mats||{}).map(([id,n])=>MATS[id].i+n).join(' '),'xp',3); } g.player.persist(); }
     // 'kill' también cuenta para 'boss'
     if(ev==='kill'&&a.boss)this.emit('boss',a); }

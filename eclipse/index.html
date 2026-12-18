@@ -91,6 +91,31 @@ body.touch #treeBtn{top:8px;right:8px}body.touch #cards{grid-template-columns:re
 body.touch #menuBtn{display:block}body.touch #treeBtn,body.touch #classBtn,body.touch #modsBtn,body.touch #invBtn,body.touch #mapBtn,body.touch #cfgBtn{display:none}
 body.touch.mopen #treeBtn,body.touch.mopen #classBtn,body.touch.mopen #modsBtn,body.touch.mopen #invBtn,body.touch.mopen #mapBtn,body.touch.mopen #cfgBtn{display:block;right:8px}
 body.touch.mopen #treeBtn{top:48px}body.touch.mopen #classBtn{top:88px}body.touch.mopen #invBtn{top:128px}body.touch.mopen #modsBtn{top:168px}body.touch.mopen #mapBtn{top:208px}body.touch.mopen #cfgBtn{top:248px}
+/* ===== HUD estilo anime (v62): paneles cristalinos, barras en paralelogramo, rótulos en cursiva con tajo ===== */
+:root{--gold:#ffd86b;--gold2:#4fe0ff;--ink:#fff;--panel:linear-gradient(135deg,rgba(14,22,48,.82),rgba(36,16,64,.78));--aq:#4fe0ff;--pk:#ff5fa8}
+html,body{font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif}
+.frame{border:0;border-radius:4px 18px 4px 18px;background:var(--panel);box-shadow:0 0 0 1px rgba(79,224,255,.55),0 0 0 3px rgba(0,0,0,.35),0 6px 22px rgba(0,0,0,.45);backdrop-filter:blur(3px);position:relative}
+.frame::after{content:'';position:absolute;left:10px;right:40%;top:-2px;height:3px;background:linear-gradient(90deg,var(--aq),transparent);border-radius:2px}
+#pl{width:330px;transform:skewX(-6deg);transform-origin:left top}#pl>*{transform:skewX(6deg)}
+#lv{width:58px;height:58px;border:0;background:conic-gradient(from 200deg,#4fe0ff,#8a5cff,#ff5fa8,#4fe0ff);color:#fff;box-shadow:0 0 14px #4fe0ff99;position:relative}
+#lv::before{content:'';position:absolute;inset:4px;border-radius:50%;background:radial-gradient(#25306a,#0b0f2a)}#lv>*{position:relative}#lv b{font-style:italic;text-shadow:0 0 8px #4fe0ff}
+.bar{height:15px;border:0;border-radius:2px;background:rgba(0,0,0,.55);transform:skewX(-22deg);box-shadow:0 0 0 1px rgba(255,255,255,.35);margin:4px 0;overflow:hidden}
+.bar>span{transform:skewX(22deg);font-weight:700;font-size:11px;letter-spacing:1px}.bar>i{box-shadow:inset 0 -5px 8px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.35)}
+#hp{background:linear-gradient(#ff9ab8,#ff3d6e 55%,#c1123f)}#en{background:linear-gradient(#a4f0ff,#2fb4ff 55%,#1c6ad8)}#xp{background:linear-gradient(#fff1a6,#ffc83a 60%,#e08a10)}#ult{background:linear-gradient(#f4c8ff,#b05cff 60%,#6a22d0)}
+#skills{gap:8px;padding:8px 14px;border:0;border-radius:6px 20px 6px 20px;background:var(--panel);box-shadow:0 0 0 1px rgba(79,224,255,.55),0 8px 24px rgba(0,0,0,.5);bottom:18px}
+.slot{width:60px;height:60px;border:0;border-radius:6px 16px 6px 16px;background:linear-gradient(160deg,#27306e,#120c2c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 2px 8px rgba(0,0,0,.5);transform:skewX(-6deg)}
+.slot>*{transform:skewX(6deg)}.slot b{font-size:13px;font-style:italic;color:#fff;background:var(--pk);padding:0 5px;left:0;top:0;border-radius:0 0 8px 0;line-height:15px}
+.slot .nm{font-size:9px;font-weight:700;letter-spacing:.5px;color:#cfe8ff}.slot.ult{box-shadow:inset 0 0 0 2px #c07bff,0 0 12px #8a5cff}.slot.dodge{box-shadow:inset 0 0 0 2px #4fe0ff}
+.slot.ready{box-shadow:inset 0 0 0 2px #fff,0 0 20px #4fe0ff,0 0 8px #ff5fa8;animation:rdy 1s infinite alternate}@keyframes rdy{to{filter:brightness(1.35)}}
+#obj{border-radius:18px 4px 18px 4px;color:#fff;font-size:13px;line-height:1.35}#obj b{color:var(--gold)}
+#boss{top:16px;width:min(680px,66vw)}#bossname{font-size:20px;font-style:italic;font-weight:800;letter-spacing:5px;color:#fff;text-shadow:0 0 10px var(--pk),2px 2px 0 #000}
+#boss .bar{height:22px;transform:skewX(-22deg);box-shadow:0 0 0 2px #fff,0 0 0 4px #000,0 0 18px #ff5fa8aa}#bossbar{background:linear-gradient(#ffb0d0,#ff3d86 55%,#a0104a)}
+#msg{font-style:italic;font-weight:900;letter-spacing:8px;text-transform:uppercase;font-size:46px;text-shadow:3px 3px 0 #000,0 0 22px var(--aq),0 0 6px var(--pk)}
+#msg::after{content:'';display:block;height:4px;margin:6px -30px 0;background:linear-gradient(90deg,transparent,var(--aq),var(--pk),transparent);transform:skewX(-30deg)}
+.fl{font-family:'Trebuchet MS',system-ui,sans-serif;font-style:italic;font-weight:900;-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #000}.fl.crit{font-size:34px;color:#ffe45a;text-shadow:0 0 12px #ff8a00,2px 2px 0 #000}
+.ov h1,.ov h2{font-style:italic;font-weight:900;text-shadow:3px 3px 0 #000,0 0 24px var(--aq)}.btn{border:0;border-radius:4px 14px 4px 14px;background:linear-gradient(135deg,#2fb4ff,#8a5cff 60%,#ff5fa8);font-weight:800;font-style:italic;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
+#prompt{border:0;border-radius:4px 16px 4px 16px;background:var(--panel);box-shadow:0 0 0 1px var(--aq);color:#fff;font-weight:700}
+.card{border:0;border-radius:6px 16px 6px 16px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
 </style></head><body>
 <canvas id="c"></canvas><div id="floats"></div><div id="hurt"></div><div id="flash"></div>
 <div id="hud"><canvas id="mm" width="190" height="190"></canvas>

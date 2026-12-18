@@ -74,7 +74,7 @@ export function claim(P,ji,now=Date.now()){ const j=P.save.jobs[ji]; if(!j||!job
   if(craftLevel(P.save.craftXp)>before)P.g.ui.msg('FABRICACIÓN NIVEL '+craftLevel(P.save.craftXp)); return res; }
 // ---- drops de materiales y planos ----
 export function rollDrops(g,e){ const P=g.player, r=Math.random, lk=1+P.mods.luck, out=[], D=g.dm||{loot:0}, d=e.def_, rg=d.region||0, kind=d.kind||e.type, give=(id,n)=>{ n=Math.max(1,Math.round(n*(1+D.loot))); addMat(P,id,n); out.push([id,n]); };
-  const T=(DROPS[rg]||DROPS[0])[kind]||[];
+  const T=[...((DROPS[rg]||DROPS[0])[kind]||[]),...(DROPS[e.type]||[])];
   for(const [id,a,b,p] of T) if(r()<p*(p<1?lk*(1+D.loot*.5):1))give(id,a+Math.floor(r()*(b-a+1)));
   const ck={grunt:.03,archer:.03,brute:.08,boss:.3}[kind]||.03;
   for(const b of BP){ if(P.save.bp[b.id])continue; const c=b.src.enemy&&b.src.enemy[e.type]; if(c&&r()<c*lk){ discover(P,b.id); continue; }
