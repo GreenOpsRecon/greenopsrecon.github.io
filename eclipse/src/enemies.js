@@ -11,7 +11,7 @@ export function spawnEnemy(g,type,x,z,level,group,opts={}){
   const h=opts.model||(d.alien&&aliensReady()?buildAlien(d.alien,2.3*s):buildHumanoid({color:d.color,accent:d.accent,weapon:d.weapon,scale:s,horns:d.horns,cape:d.kind!=='archer',deco:d.deco,hair:d.hair,look:d.look,skin:d.skin})); g.scene.add(h.root);
   const e={type,def_:d,level,group,h:2.3*s,rad:.5*s,boss:d.kind==='boss',pos:h.root.position,root:h.root,anim:newAnim(h),hp:d.hp*sc.hp*DF.hp,maxHp:d.hp*sc.hp*DF.hp,bdmg:d.dmg*sc.dmg*DF.dmg,get dmg(){return this.bdmg*(this.status.curse>0?.75:1)},
     state:'idle',t:0,facing:Math.random()*6.28,kb:{x:0,z:0},status:newStatus(),poise:0,aggro:false,cd:1+Math.random()*1.5,home:{x,z},wander:{x,z,t:0},orbit:Math.random()<.5?1:-1,dead:false,stunT:0,hasToken:false,atk:null,recDur:1,dormant:false};
-  e.pos.set(x,H(x,z),z); e.anim.walk=0; e.anim.gait=d.gait; e.anim.leanX=d.lean; g.enemies.push(e); return e;
+  e.pos.set(x,H(x,z),z); e.anim.walk=0; e.anim.gait=d.gait; e.anim.leanX=d.lean; g.enemies.push(e); pose(e.anim,0); return e;
 }
 const turn=(e,tx,tz,dt,rate)=>{ const want=Math.atan2(tx,tz); e.facing+=clamp(angDiff(e.facing,want),-rate*dt,rate*dt); };
 function move(e,g,dx,dz,sp,dt){ const l=Math.hypot(dx,dz)||1; const slow=e.status.chill>0?.6:1; e.pos.x+=dx/l*sp*slow*dt; e.pos.z+=dz/l*sp*slow*dt; e.anim.walk=Math.min(1,sp*slow/6); }
@@ -35,13 +35,13 @@ export function updateEnemy(g,e,dt){
   if(e.dormant) return;
   // estados alterados
   tickStatus(g,e,dt); if(e.dead)return;
-  if(e.invuln>0)e.invuln-=dt; e.poise=Math.max(0,e.poise-8*dt); e.t+=dt; e.cd-=dt;
+  if(e.invuln>0)e.invuln-=dt; if(A.alert>0)A.alert-=dt; e.poise=Math.max(0,e.poise-8*dt); e.t+=dt; e.cd-=dt;
   const dx=P.x-e.pos.x,dz=P.z-e.pos.z,dist=Math.hypot(dx,dz);
   if(e.boss){ bossBrain(g,e,dt,dist,dx,dz); }
   else switch(e.state){
     case 'idle': { const w=e.wander; w.t-=dt; if(w.t<=0){ w.t=2+Math.random()*3; const a=Math.random()*6.28,r=Math.random()*4; w.x=e.home.x+Math.cos(a)*r; w.z=e.home.z+Math.sin(a)*r; }
       const wx=w.x-e.pos.x,wz=w.z-e.pos.z; if(Math.hypot(wx,wz)>.6){ turn(e,wx,wz,dt,4); move(e,g,wx,wz,d.speed*.35,dt); } else A.walk=0;
-      if(dist<(e.aggroR??d.aggro)||e.aggro){ e.aggro=true; e.state='chase'; g.alertGroup(e); g.activity?.onAggro?.(e); } break; }
+      if(dist<(e.aggroR??d.aggro)||e.aggro){ e.aggro=true; e.state='chase'; A.alert=.75; g.alertGroup(e); g.activity?.onAggro?.(e); } break; }
     case 'chase': { if(g.player.buffs.stealth>0&&dist>2.5){ A.walk=0; if(e.hasToken)releaseToken(g,e); break; } turn(e,dx,dz,dt,d.turn||8); const melee=d.range!==undefined;
       if(melee){ if(dist>d.range+.3){ if(!e.hasToken&&dist<9&&g.tokens>=g.maxTokens){ // sin ficha: rodea al jugador
               const tx=-dz*e.orbit,tz=dx*e.orbit; move(e,g,tx+dx*(dist-5)*.15,tz+dz*(dist-5)*.15,d.speed*.7,dt); } else move(e,g,dx,dz,d.speed,dt); }

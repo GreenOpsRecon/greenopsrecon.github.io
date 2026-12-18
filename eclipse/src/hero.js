@@ -95,7 +95,12 @@ function drive(a,dt,S,mx,act,rig){
   const place=(mt,sock,h,hp,aq)=>{ mt.position.set(...hp); if(S.ga>.01){ const pw=sock.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.copy(hq(h)).slerp(pw.invert().multiply(aq),Math.min(1,S.ga*1.8)); } else mt.quaternion.copy(hq(h)); };
   if(isG){ const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), x=new THREE.Vector3().crossVectors(f,u), aq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,f,u));
     place(S.mount,S.B.socket_hand_R,P.hold,P.hold.p,aq); place(S.mountL,S.B.socket_hand_L,P.holdL,P.holdL.p,aq); }
-  else { S.mount.position.set(...P.hold.p); S.mount.quaternion.copy(hq(P.hold)); if(rig.mr)S.mount.rotation.set(...rig.mr); }
+  else { S.mount.position.set(...P.hold.p); S.mount.quaternion.copy(hq(P.hold)); if(rig.mr)S.mount.rotation.set(...rig.mr);
+    /* porte en reposo: el arma sale de la mano apuntando arriba/afuera (sin atravesar piernas ni torso); durante ataques/acciones = agarre original del clip */
+    S.cr=(S.cr||0)+(((!k&&!a.slide&&!a.slam&&!a.dodge&&!a.dead&&!a.stun&&!a.reload)?1:0)-(S.cr||0))*Math.min(1,dt*9);
+    if(S.cr>.01&&P.carry){ S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), xr=new THREE.Vector3().crossVectors(f,u), [cx,cy,cf]=P.carry,
+      Y=new THREE.Vector3().addScaledVector(xr,cx).addScaledVector(u,cy).addScaledVector(f,cf).normalize(), Z=u.clone().addScaledVector(Y,-u.dot(Y)).normalize(), X=new THREE.Vector3().crossVectors(Y,Z), aq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)), pw=S.B.socket_hand_R.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(aq);
+      S.mount.quaternion.slerp(pw,S.cr); } }
   /* estela del arma de melé */
   const tr=TR[wid]; if(tr){ S.root.updateWorldMatrix(true,true); const on=!!k&&!spell&&k.kind!=='shoot'&&(k.t/k.dur)>.18&&(k.t/k.dur)<.9; if(!S.trail.mesh.parent){ let o=S.root; while(o.parent)o=o.parent; if(o.isScene)o.add(S.trail.mesh); }
     const m=cw.r.matrixWorld; S.trail.update(dt,on,new THREE.Vector3(0,tr[0],0).applyMatrix4(m),new THREE.Vector3(0,tr[1],0).applyMatrix4(m),tr[2]); } else S.trail.update(dt,false);

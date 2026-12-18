@@ -53,7 +53,7 @@ export function buildAlien(name,size=2.3,tint=0xffffff){ const d=D[name], st=ST[
   mesh.bind(new THREE.Skeleton(bones,Array.from(d.ibm).reduce((a,v,i)=>{ (a[i>>4]??=new THREE.Matrix4()).elements[i&15]=v; return a; },[])),mesh.matrixWorld);
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body); body.add(holder); body.scale.setScalar(size/2); body.position.y=size/2; const dummy=()=>new THREE.Object3D();
   const rig={body:dummy(),torso:dummy(),head:dummy(),legL:dummy(),legR:dummy(),armL:dummy(),armR:dummy(),wp:dummy(),cape:null,core:null,dec:[],bones:B};
-  const S={t:0,pose:new Array(12).fill(0),k:null,rd:d.rd}; rig.pose2=(a,dt)=>drive(name,d,st,S,B,a,dt||0);
+  const S={t:Math.random()*20,ph0:Math.random()*6.28,pose:new Array(12).fill(0),k:null,rd:d.rd}; rig.pose2=(a,dt)=>drive(name,d,st,S,B,a,dt||0);
   return {root,mats:[m],weapon:'none',mW:null,glb:true,alien:name,rig,height:2}; }
 /* ---- animación ---- */
 function drive(name,d,st,S,B,a,dt){ S.t+=dt*st.rate; const t=S.t, w=a.walk||0, ph=a.phase, rest=d.rest, rd=d.rd, P=S.pose, cos=Math.cos, sin=Math.sin;
@@ -61,6 +61,9 @@ function drive(name,d,st,S,B,a,dt){ S.t+=dt*st.rate; const t=S.t, w=a.walk||0, p
   const side=a.atk&&(a.atk.side||1)<0?-1:1, br=sin(t*2.2), sw=sin(ph), cw=cos(ph), base=new Array(12).fill(0), sg=side>0?1:-1;
   base[0]=w*st.lean+br*.015+(st.crouch||0)*.4; base[1]=sw*st.sway*w*.5; base[2]=-Math.abs(cw)*st.bob*w+br*.01-(st.crouch||0)*.1; base[4]=(st.crouch||0)+w*.1; base[5]=-br*.03;
   base[6]=sg*sw*st.asw*w+br*.03; base[9]=-sg*sw*st.asw*w-br*.03; base[7]=base[10]=st.ao; base[8]=base[11]=st.ae+w*.3;
+  /* reposo vivo: mira alrededor, se estira de vez en cuando; rugido al detectarte (a.alert) */
+  const rl=Math.max(0,1-w*4), fx=Math.max(0,sin(t*.7+S.ph0)*2-1.2)*rl; base[1]+=sin(t*.55+S.ph0)*.3*rl; base[5]+=sin(t*.9+S.ph0)*.1*rl-fx*.1; base[6]+=fx*1.1; base[9]+=fx*1.1; base[8]+=fx*.4; base[11]+=fx*.4;
+  if(a.alert>0){ const q=Math.min(1,a.alert/.75), r=Math.sin(q*Math.PI); base[0]-=.35*r; base[5]-=.5*r; base[6]+=2.2*r; base[9]+=2.2*r; base[7]=base[10]=.6; base[8]=base[11]=.5; }
   let pose=base; let spin=0, extra=0;
   const k=a.atk; if(k&&!a.stun){ const p=Math.min(1,k.t/k.dur), h=k.hitAt||.4; let tb=st[k.kind]; if(typeof tb==='string')tb=st[tb]; if(!Array.isArray(tb))tb=st.swing;
     let W=tb[0], Sx=tb[1]; const sd=k.side||1; const mir=x=>{ if(sd>0)return x; const y=x.slice(); y[1]=-y[1]; return y; }; W=mir(W); Sx=mir(Sx);
