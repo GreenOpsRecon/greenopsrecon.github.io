@@ -20,7 +20,7 @@ async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].pri
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
   g.setAttribute('cloakW',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1)); let mn=1e9,mx=-1e9; const P=g.attributes.position.array; for(let i=1;i<P.length;i+=3){ mn=Math.min(mn,P[i]); mx=Math.max(mx,P[i]); }
   const sk=js.skins[0], ibm=acc(sk.inverseBindMatrices); let tex=null;
-  if(js.images?.length){ try{ const bmp=await R.image(); tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; }catch(e){} }
+  if(js.images?.length&&0){ try{ const bmp=await R.image(); tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; }catch(e){} }
   // clips (se quita el desplazamiento X/Z de la raíz: el movimiento lo lleva el jugador)
   const clips=readClips(js,acc);
   paint(g,sk.joints,sk.joints.map(j=>js.nodes[j].name)); D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
