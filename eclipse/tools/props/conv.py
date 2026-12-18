@@ -26,6 +26,7 @@ for i,t in enumerate(tl):
     md=o.modifiers.new('d','DECIMATE'); md.ratio=min(1,t/n0); md.use_collapse_triangulate=True
     bpy.ops.object.modifier_apply(modifier='d')
     # vértices sueltos fuera
+    bpy.ops.object.shade_smooth()
     sfx='' if i==0 else f'_l{i}'
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     print('LOD',i,len(o.data.polygons))

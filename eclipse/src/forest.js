@@ -15,10 +15,9 @@ const AS=new URL('../assets/',import.meta.url), TL=new THREE.TextureLoader();
 const ltex=(n,srgb)=>TL.loadAsync(new URL('forest/tex/'+n+'.jpg?v=51',AS)).then(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; return t; });
 // definición de la vegetación/rocas: size = dimensión máxima objetivo (m); lod = [[dmin,dmax,fracción de hojas,escala],…]; ground = pendiente máxima
 const DEFS=[
- {id:'atree',file:'atree',size:11,n:170,minD:11,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,18,1,1,'atree'],[18,60,1,1,'atree_l1'],[60,150,1,1,'atree_l2']],cast:1,sl:.5},
- {id:'gtree',file:'gtree',size:10.5,n:70,minD:11,s:[.75,1.15],r:.8,dens:c=>.1+.6*c.r,lod:[[0,18,1,1,'gtree'],[18,60,1,1,'gtree_l1'],[60,150,1,1,'gtree_l2']],cast:1,sl:.5},
- {id:'wtree',file:'wtree',size:12,n:60,minD:12,s:[.8,1.2],r:.6,dens:c=>.05+.5*c.r,lod:[[0,18,1,1,'wtree'],[18,60,1,1,'wtree_l1'],[60,150,1,1,'wtree_l2']],cast:1,sl:.5},
- {id:'pine',file:'pine',size:8,n:200,minD:8,s:[.8,1.25],r:1.1,dens:c=>.05+.95*c.r,lod:[[0,18,1,1,'pine'],[18,60,1,1,'pine_l1'],[60,120,1,1,'pine_l1']],cast:1,sl:.6,tint:[.7,1.3,.6]},
+ {id:'atree',file:'atree',size:11,n:170,minD:11,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,24,1,1,'atree'],[18,60,1,1,'atree_l1'],[60,150,1,1,'atree_l2']],cast:1,sl:.5},
+ {id:'gtree',file:'gtree',size:10.5,n:70,minD:11,s:[.75,1.15],r:.8,dens:c=>.1+.6*c.r,lod:[[0,24,1,1,'gtree'],[18,60,1,1,'gtree_l1'],[60,150,1,1,'gtree_l2']],cast:1,sl:.5},
+ {id:'wtree',file:'wtree',size:12,n:60,minD:12,s:[.8,1.2],r:.6,dens:c=>.05+.5*c.r,lod:[[0,24,1,1,'wtree'],[18,60,1,1,'wtree_l1'],[60,150,1,1,'wtree_l2']],cast:1,sl:.5},
  {id:'rocks',file:'rocks1',size:7.5,n:70,minD:14,s:[.7,1.4],r:2.4,dens:()=>1,lod:[[0,220,1,1]],cast:1,sl:1.6,sink:.35},
  {id:'rock9',file:'rock9',size:2.3,n:80,minD:6,s:[.6,1.5],r:.9,dens:()=>1,lod:[[0,150,1,1]],cast:1,sl:1.6,sink:.25},
  {id:'rock7',file:'rock7',size:1.7,n:80,minD:5,s:[.6,1.5],r:.7,dens:()=>1,lod:[[0,130,1,1]],cast:1,sl:1.6,sink:.2},
