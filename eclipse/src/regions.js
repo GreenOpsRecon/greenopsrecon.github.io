@@ -61,6 +61,10 @@ export function registerRegions(){
   /* variantes: mismo comportamiento (kind), otras estadísticas; clave = base+'_'+sufijo */
   for(const [id,b] of Object.entries(ENEMIES)){ const k=b.kind; if(!VARS[k]||id.endsWith('_boss')||b.kind==='boss')continue;
     for(const [s,v] of Object.entries(VARS[k])){ const{n,hp=1,sp=1,dm=1,df=0,sc=1,...o}=v; ENEMIES[id+'_'+s]={...b,...o,name:n+' · '+b.name,hp:Math.round(b.hp*hp),speed:b.speed*sp,dmg:b.dmg*dm,def:b.def+df,scale:(b.scale||1)*sc,xp:Math.round(b.xp*1.4),variant:s,accent:v.accent||b.accent}; } }
+  /* especies nuevas de la zona 1: GLB con rig y animaciones propias (clipmodel.js); comparten la IA de su tipo */
+  for(const [base,v,clip,n,o] of [['grunt','spider','spider','Araña de la Colmena',{hp:.75,sp:1.3,scale:1.15}],['grunt','bat','bat','Murciélago Sangriento',{hp:.55,sp:1.5,scale:1}],['grunt','soldier','alien','Soldado Alienígena',{hp:1.1,sp:1,scale:1}],['grunt','fallen','skeleton','Caído de las Ruinas',{hp:1.2,sp:.95,scale:1}],
+    ['archer','wasp','wasp','Avispa Aguijón',{hp:.9,sp:1.1,scale:1}],['brute','slime','slime','Baba Ácida',{hp:1.2,sp:.8,scale:1.5,dm:.9}],['brute','drake','dragon','Dragón de la Colmena',{hp:1.8,sp:1,scale:1.35,dm:1.2}]]){
+    const b=ENEMIES['r1_'+base]; ENEMIES[`r1_${base}_${v}`]={...b,name:n,clip,alien:undefined,variant:v,scale:o.scale,hp:Math.round(b.hp*o.hp),speed:b.speed*o.sp,dmg:b.dmg*(o.dm||1),xp:Math.round(b.xp*1.3),deco:undefined}; }
   { const b=ENEMIES.r1_brute; ENEMIES.r1_brute_alpha={...b,name:'Alfa de la Colmena',alien:'deity',scale:1.9,hp:Math.round(b.hp*1.6),speed:b.speed*1.15,dmg:b.dmg*1.1,xp:Math.round(b.xp*2.2),variant:'alpha',accent:0xc080ff}; }
 }
 registerRegions();
@@ -71,4 +75,4 @@ export const campMobs=(r,c)=>c.mob.map(k=>mobType(r,k));
 export const campLevel=(r,c)=>Math.min(REGIONS_DEF[r].lvl[1],REGIONS_DEF[r].lvl[0]+c.lvl-1);
 
 /* con probabilidad p convierte un tipo base en una de sus variantes */
-export const variantOf=(t,p=.22)=>{ if(Math.random()>p)return t; const o=Object.keys(ENEMIES).filter(k=>k.startsWith(t+'_')&&ENEMIES[k].variant); return o.length?o[Math.floor(Math.random()*o.length)]:t; };
+export const variantOf=(t,p=.22)=>{ if(t.startsWith('r1_'))p=Math.max(p,.55); if(Math.random()>p)return t; const o=Object.keys(ENEMIES).filter(k=>k.startsWith(t+'_')&&ENEMIES[k].variant); return o.length?o[Math.floor(Math.random()*o.length)]:t; };
