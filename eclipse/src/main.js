@@ -33,7 +33,7 @@ import {Post} from './post.js?v=51';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600);
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600); scene.userData.cam=camera;
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
 g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,1.5,2][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
 BOOT.stage(.02,'Cargando personaje'); await loadHero(); if(!heroReady())await loadNecro(); BOOT.stage(.3,'Ensamblando personaje');
@@ -149,7 +149,7 @@ function step(rdt){
 // resolución dinámica: si el fotograma tarda >24 ms baja el ratio de píxel (hasta 55 %); si va holgado (<15 ms) lo sube de nuevo
 const dyn={t:0,n:0,cd:0,up:0};
 function dynRes(raw){ if(TEST||!g.started||g.paused||raw>.25)return; dyn.t+=raw; dyn.n++; dyn.cd-=raw; if(dyn.n<45)return; const avg=dyn.t/dyn.n; dyn.t=dyn.n=0; if(dyn.cd>0)return;
-  const s0=g.dynS||1; let s=s0; dyn.up-=avg*45; if(avg>.024){ s=Math.max(.55,s0-.15); dyn.up=12; } else if(avg<.0185&&dyn.up<=0)s=Math.min(1,s0+.1); if(s!==s0){ g.dynS=s; dyn.cd=1.5; renderer.setPixelRatio(g.baseRatio*s); renderer.setSize(innerWidth,innerHeight,false); g.post.resize(); } }
+  const s0=g.dynS||1; let s=s0; dyn.up-=avg*45; if(avg>.024){ s=Math.max(.7,s0-.12); dyn.up=12; } else if(avg<.0185&&dyn.up<=0)s=Math.min(1,s0+.1); if(s!==s0){ g.dynS=s; dyn.cd=1.5; renderer.setPixelRatio(g.baseRatio*s); renderer.setSize(innerWidth,innerHeight,false); g.post.resize(); } }
 function loop(){ requestAnimationFrame(loop); const rdt=Math.min(clock.getDelta(),.1); dynRes(rdt);
   if(g.started&&!g.menu&&(g.input.locked||TEST||g.player.dead||g.bossDead)&&!g.paused) step(rdt); else clock.getDelta();
   if(g.post.on)g.post.render(scene,camera); else renderer.render(scene,camera); }
