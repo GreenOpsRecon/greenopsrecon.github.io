@@ -9,9 +9,9 @@ const nodes=(sk,A,B,cap)=>[
 /* Armas estilo Warframe: primaria y secundaria a distancia (mantener = ráfaga, cargador + recarga), cuerpo a cuerpo = basic.combo del personaje */
 export const WEAPONS=[
  {id:'dual',slot:'secondary',name:'Pistolas Gemelas',icon:'🔻',kind:'gun',rate:.11,mag:30,reload:1.3,mult:.4,speed:64,spread:.04,r:.5,life:.7,size:.6,mv:.95,el:'shadow',price:250},
- {id:'melee',slot:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee',price:0,combo:[M(.28,.4,.9,3.4,1.3,5,1,'swing',8),M(.28,.4,1,3.4,1.3,5,-1,'swing',8),M(.5,.46,1.8,4,1.3,10,1,'swing',9)]},
- {id:'sword',slot:'melee',name:'Espada de Energía',icon:'🗡',kind:'melee',price:300,combo:[M(.2,.4,.7,3,1.4,3,1,'stab',9),M(.2,.4,.7,3,1.4,3,-1,'swing',9),M(.2,.4,.8,3,1.4,3,1,'stab',9),M(.4,.45,1.6,3.6,1.4,7,-1,'swing',10)]},
- {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.4,.8,4,1,'stab',9),M(.3,.45,1.1,4.4,.8,4,-1,'stab',9),M(.5,.5,1.9,5,1,9,1,'stab',11)]}];
+ {id:'melee',slot:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee',price:0,combo:[M(.34,.4,.9,3.4,1.2,5,1,'swing',8),M(.34,.4,1,3.4,1.2,5,-1,'swing',8),M(.42,.45,1.25,3.6,1.7,7,1,'rise',7),M(.62,.5,2.1,4.2,3.1,12,1,'spin',9)]},
+ {id:'sword',slot:'melee',name:'Espada de Energía',icon:'🗡',kind:'melee',price:300,combo:[M(.2,.4,.7,3,1.3,3,1,'swing',9),M(.2,.4,.7,3,1.3,3,-1,'swing',9),M(.24,.4,.9,3.6,.7,4,1,'stab',13),M(.3,.42,1,3.2,1.5,5,-1,'rise',8),M(.5,.46,1.9,3.8,3.1,9,1,'spin',11)]},
+ {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.4,.7,4,1,'stab',9),M(.3,.45,1.1,4.4,.7,4,-1,'stab',9),M(.42,.45,1.3,4.6,1.7,7,1,'swing',7),M(.55,.5,2.1,6,.6,11,1,'stab',15)]}];
 export const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 export const CLASSES={
 warrior:{name:'Guerrero',icon:'⚔',color:0x2f5fa8,accent:0xffd36a,hair:0xe6e4ff,weapon:'greatsword',head:'none',st:{hp:1.25,en:.9,atk:1,armor:1.4,speed:1},
@@ -58,11 +58,11 @@ necromancer:{name:'Eclipse',icon:'🌘',color:0x16161f,accent:0x3ff0d8,hair:0xf4
  desc:'Portador del Eclipse: luz y sombra en combate cuerpo a cuerpo y a distancia.',
  basic:{kind:'melee',combo:[M(.28,.4,.9,3.4,1.3,5,1,'swing',8),M(.28,.4,1,3.4,1.3,5,-1,'swing',8),M(.5,.46,1.8,4,1.3,10,1,'swing',9)]},
  charge:{pose:'slam',t:.5,time:.9,fx:[{t:'circle',d:.2,r:5.2,mult:2.6,el:'arcane',kb:6,shake:.4}]},
- skills:[{name:'Lanza de Eclipse',icon:'✦',cost:20,cd:3,el:'arcane',pose:'cast',t:.3,fx:[{t:'proj',mult:2.4,speed:28,r:1,life:.7,size:2,pierce:3,slash:1}]},
-  {name:'Nova Solar',icon:'☀',cost:26,cd:7,el:'fire',pose:'slam',t:.45,fx:[{t:'circle',d:.2,r:6,mult:2.5,kb:9,shake:.5}]},
-  {name:'Salto Umbral',icon:'🌑',cost:20,cd:6,el:'shadow',pose:'cast',t:.2,fx:[{t:'dash',dist:8,mult:1.4,w:1.4,el:'shadow'},{t:'circle',d:.2,r:4,mult:1.8,el:'shadow',kb:4}]},
+ skills:[{name:'Lanza de Eclipse',icon:'✦',cost:20,cd:3,el:'arcane',pose:'sk_spear',skw:'spear',hit:.44,t:.5,fx:[{t:'proj',d:.22,mult:2.4,speed:28,r:1,life:.7,size:2,pierce:3,slash:1}]},
+  {name:'Nova Solar',icon:'☀',cost:26,cd:7,el:'fire',pose:'sk_nova',skw:'dual',hit:.5,t:.75,fx:[{t:'circle',d:.38,r:6,mult:2.5,kb:9,shake:.5}]},
+  {name:'Salto Umbral',icon:'🌑',cost:20,cd:6,el:'shadow',pose:'sk_umbral',skw:'sword',hit:.4,t:.35,fx:[{t:'dash',dist:8,mult:1.4,w:1.4,el:'shadow'},{t:'circle',d:.2,r:4,mult:1.8,el:'shadow',kb:4}]},
   {name:'Velo Lunar',icon:'🌙',cost:30,cd:14,el:'arcane',pose:'cast',t:.35,fx:[{t:'buff',barrier:7,heal:.12}]}],
- ult:{name:'Eclipse Total',icon:'🌘',el:'arcane',pose:'slam',t:.9,iframes:.9,fx:[{t:'circle',d:.4,r:11,mult:3.5,stun:1.5,kb:10,shake:.8},{t:'buff',d:.4,heal:.2}]},
+ ult:{name:'Eclipse Total',icon:'🌘',el:'arcane',pose:'sk_total',skw:'melee',hit:.56,t:1.1,iframes:1.1,fx:[{t:'circle',d:.62,r:11,mult:3.5,stun:1.5,kb:10,shake:.8},{t:'buff',d:.4,heal:.2}]},
  tree:nodes(['Lanza de Eclipse','Nova Solar','Salto Umbral','Velo Lunar'],{name:'Guardián Solar',desc:'+25% armadura, +15% vida, escudos +3 s',eff:{armor:.25,hp:.15,barrierT:3}},{name:'Cazador Umbral',desc:'+18% daño, 10% robo de vida, +8% crítico',eff:{atk:.18,ls:.1,crit:.08}},{name:'Avatar del Eclipse',desc:'+50% daño de definitiva, +30% energía',eff:{ultDmg:.5,en:.3}})},
 paladin:{name:'Paladín',icon:'🛡',color:0xd8d0b0,accent:0xffe070,hair:0xe0c060,weapon:'swordshield',head:'helm',st:{hp:1.3,en:1,atk:.95,armor:1.5,speed:.95},
  desc:'Espada y escudo con magia sagrada: protege, cura y golpea con luz.',

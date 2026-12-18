@@ -87,14 +87,15 @@ function drive(a,dt,S,mx,act,rig){
   else name=S.fight>0?'combat_idle':'relaxed_idle';
   if(name!==S.cur||S.force)play(S,act,name,o); else if(S.cur==='walk_forward'||S.cur==='sprint')act[S.cur].setEffectiveTimeScale(o.ts);
   mx.update(dt);
+  { const wp=WP[k?.skw||a.wpn]; if(k&&wp&&!wp.gun&&STK[k.kind]&&!a.stun&&!a.dodge&&!a.dead)strike(S,k); }
   // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) con apuntado propio (brazos hacia delante aunque camines)
-  const wid=a.wpn, spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
-  const P=WP[wid], aimOn=isG&&a.aim>0&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; const rdy=isG&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:rdy?.55:0)-(S.ga||0))*Math.min(1,dt*14);
-  if(S.ga>.01){ aimArms(S,S.ga); S.root.updateWorldMatrix(true,true); }
+  const wid=(k&&k.skw)||a.wpn, nova=k&&k.kind==='sk_nova', spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
+  const P=WP[wid], aimOn=isG&&(a.aim>0||nova)&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; const rdy=isG&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:rdy?.55:0)-(S.ga||0))*Math.min(1,dt*14);
+  if(S.ga>.01){ aimArms(S,S.ga); S.root.updateWorldMatrix(true,true); } if(nova&&isG){ novaPose(S,k); S.root.updateWorldMatrix(true,true); }
   const hq=(h)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...h.r));
   const place=(mt,sock,h,hp,aq)=>{ mt.position.set(...hp); if(S.ga>.01){ const pw=sock.getWorldQuaternion(new THREE.Quaternion()); mt.quaternion.copy(hq(h)).slerp(pw.invert().multiply(aq),Math.min(1,S.ga*1.8)); } else mt.quaternion.copy(hq(h)); };
   if(isG){ const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), x=new THREE.Vector3().crossVectors(f,u), aq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,f,u));
-    place(S.mount,S.B.socket_hand_R,P.hold,P.hold.p,aq); place(S.mountL,S.B.socket_hand_L,P.holdL,P.holdL.p,aq); }
+    place(S.mount,S.B.socket_hand_R,P.hold,P.hold.p,nova&&S.nd?basisY(S.nd.R):aq); place(S.mountL,S.B.socket_hand_L,P.holdL,P.holdL.p,nova&&S.nd?basisY(S.nd.L):aq); }
   else { S.mount.position.set(...P.hold.p); S.mount.quaternion.copy(hq(P.hold)); if(rig.mr)S.mount.rotation.set(...rig.mr);
     /* porte en reposo: el arma sale de la mano apuntando arriba/afuera (sin atravesar piernas ni torso); durante ataques/acciones = agarre original del clip */
     S.cr=(S.cr||0)+(((!k&&!a.slide&&!a.slam&&!a.dodge&&!a.dead&&!a.stun&&!a.reload)?1:0)-(S.cr||0))*Math.min(1,dt*9);
@@ -105,6 +106,35 @@ function drive(a,dt,S,mx,act,rig){
   const tr=TR[wid]; if(tr){ S.root.updateWorldMatrix(true,true); const on=!!k&&!spell&&k.kind!=='shoot'&&(k.t/k.dur)>.18&&(k.t/k.dur)<.9; if(!S.trail.mesh.parent){ let o=S.root; while(o.parent)o=o.parent; if(o.isScene)o.add(S.trail.mesh); }
     const m=cw.r.matrixWorld; S.trail.update(dt,on,new THREE.Vector3(0,tr[0],0).applyMatrix4(m),new THREE.Vector3(0,tr[1],0).applyMatrix4(m),tr[2]); } else S.trail.update(dt,false);
 }
+
+/* Combos de melé: superposición procedural sobre el clip (torso + brazo derecho) según el tipo de golpe: swing=barrido horizontal, stab=estocada, rise=tajo ascendente, slam=martillazo, spin=giro de 360° */
+const ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); };
+function wrot(b,axis,ang){ b.updateWorldMatrix(true,false); b.getWorldQuaternion(_q1); _q2.setFromAxisAngle(axis,ang).multiply(_q1); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q2)); b.updateMatrixWorld(true); }
+const STK={swing:1,stab:1,rise:1,slam:1,spin:1,sk_spear:1,sk_umbral:1,sk_total:1};
+function strike(S,k){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.4, sd=k.side||1, a=p<h?ease(p/h):1, b=p<h?0:ease((p-h)/Math.max(.05,(1-h)*.3)), wg=Math.min(1,p*9)*(1-ease((p-.76)/.24)), kd=k.kind;
+  S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), r=new THREE.Vector3().crossVectors(f,u), lf=r.clone().negate(), mx=(A,Bv)=>A+(Bv-A)*b, V=(x,y,z)=>new THREE.Vector3().addScaledVector(r,x).addScaledVector(u,y).addScaledVector(f,z).normalize();
+  let tw=0, bow=0, d0, d1, sp=0, low=0, sp0=0, b2=-1; /* tw: giro del torso (+ = a la izquierda), bow: inclinación adelante, d0/d1: dirección del brazo (arma) en preparación/golpe */
+  if(kd==='swing'){ tw=mx(-.8*a*sd,.9*sd); bow=.12*a; d0=V(-1.1*sd,.15,-.1); d1=V(1.1*sd,.1,.9); }
+  else if(kd==='stab'){ tw=mx(-.5*a*sd,.25*sd); bow=mx(-.2*a,.35); d0=V(-.45*sd,.1,-.9); d1=V(0,.05,1); }
+  else if(kd==='rise'){ tw=mx(-.55*a*sd,.5*sd); bow=mx(.3*a,-.35); d0=V(-.7*sd,-.75,.2); d1=V(.35*sd,.85,.55); }
+  else if(kd==='slam'){ tw=0; bow=mx(-.45*a,.7); d0=V(0,.95,-.3); d1=V(0,-.55,.85); }
+  else if(kd==='sk_spear'){ tw=mx(-.55*a,.3); bow=mx(-.3*a,.55); low=.18*a; d0=V(-.25,.35,-1); d1=V(0,.05,1); }
+  else if(kd==='sk_umbral'){ tw=mx(-.95*a,.85); bow=mx(.25*a,.9); low=.28*a*(1-b); d0=V(-.9,-.15,-.5); d1=V(1,.15,.85); }
+  else if(kd==='sk_total'){ const s1=ease(sp0=(p-h)/.22), s2=ease((p-h-.22)/.4); tw=p<h?-1.1*a:(p<h+.22?-1.1+2.1*s1:1+ -1*0+s2*6.28*sd); bow=p<h?.15*a:(p<h+.22?.5:.5-.8*s2); low=p<h+.22?.25*Math.min(1,a):.25*(1-s2); d0=V(-.7,.85,-.5);
+    d1=p<h+.22?V(0,-.25,1).applyAxisAngle(u,-1.57+3.14*s1):V(1,.55,.2).applyAxisAngle(u,s2*6.28); b2=p<h?0:1; }
+  else { sp=p<h?0:(p-h)/(1-h); tw=mx(-.5*a*sd,.5*sd)+sd*Math.min(1,sp*1.4)*3.2*(1-ease((sp-.55)/.45)); bow=.1; d0=V(-1.1*sd,.2,-.2); d1=V(1.1*sd,.1,.7); }
+  if(low&&B.pelvis)B.pelvis.position.y-=low*wg; const q=wg*(kd==='spin'?.75:1); [['spine_01',.3],['spine_02',.35],['spine_03',.35]].forEach(([n,m])=>{ if(!B[n])return; wrot(B[n],u,tw*m*q); wrot(B[n],lf,bow*m*q); });
+  let dn=b2>=0?(b2?d1.clone():d0.clone()):d0.clone().lerp(d1,b).normalize(); if(kd==='spin'){ dn=d0.clone().applyAxisAngle(u,sd*(p<h?0:sp*Math.PI*2.1)).normalize(); }
+  const aw=wg*(p<h?a:1)*.92, tU=dn.clone().multiplyScalar(.85).addScaledVector(u,-.22).addScaledVector(r,.12).normalize(); rotTo(B.upperarm_R,B.forearm_R,tU,aw); rotTo(B.forearm_R,B.hand_R,dn,aw); }
+
+/* Nova Solar (pistolas): brazos cruzados -> salva en diagonal -> cruz de 180° en cuclillas -> recuperación */
+function novaPose(S,k){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.45, wg=Math.min(1,p*9)*(1-ease((p-.8)/.2)); S.root.updateWorldMatrix(true,true);
+  const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), r=new THREE.Vector3().crossVectors(f,u), V=(x,y,z)=>new THREE.Vector3().addScaledVector(r,x).addScaledVector(u,y).addScaledVector(f,z).normalize();
+  const t1=ease(p/(h*.4)), t2=ease((p-h*.4)/(h*.6)), t3=ease((p-h)/.12);
+  const R=V(-.7,.55,.5).lerp(V(.55,.85,.35),t1).lerp(V(1,.02,.1),t3).normalize(), L=V(.7,.55,.5).lerp(V(-.55,-.6,.5),t1).lerp(V(-1,.02,.1),t3).normalize();
+  if(B.pelvis)B.pelvis.position.y-=(.35*t3+.1*t1)*wg; const lf=r.clone().negate(); [['spine_01',.3],['spine_02',.35],['spine_03',.35]].forEach(([n,m])=>{ if(B[n]){ wrot(B[n],lf,(.25*t1+.1*t3)*m*wg); wrot(B[n],u,.35*t1*(1-t3)*m*wg); } });
+  for(const [sn,d] of [['R',R],['L',L]]){ const tU=d.clone().multiplyScalar(.9).addScaledVector(u,-.15).normalize(); rotTo(B['upperarm_'+sn],B['forearm_'+sn],tU,wg); rotTo(B['forearm_'+sn],B['hand_'+sn],d,wg); } S.nd={R,L}; }
+const basisY=(d)=>{ const u=new THREE.Vector3(0,1,0), Z=u.clone().addScaledVector(d,-u.dot(d)).normalize(), X=new THREE.Vector3().crossVectors(d,Z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,d,Z)); };
 
 const _p1=new THREE.Vector3(), _p2=new THREE.Vector3(), _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _q3=new THREE.Quaternion();
 function rotTo(b,child,dir,w){ b.updateWorldMatrix(true,false); child.updateWorldMatrix(true,false); b.getWorldPosition(_p1); child.getWorldPosition(_p2); _p2.sub(_p1).normalize();

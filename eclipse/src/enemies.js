@@ -20,9 +20,15 @@ function startAtk(e,g,spec){ // spec:{kind,dur,hitAt,lock,events:[{t,fn}]}
   e.anim.atk={t:0,dur:spec.dur,hitAt:spec.hitAt,kind:spec.kind,side:e.orbit}; }
 const pv=g=>g.player.pos;
 
-function meleeAttack(e,g){ const d=e.def_, W=d.windup, dur=W+.4, hit=W/dur, P=pv(g);
-  if(d.kind==='brute') startAtk(e,g,{kind:'slam',dur,hitAt:hit,lock:.5,events:[{t:0,fn:()=>{ const f={x:Math.sin(e.facing),z:Math.cos(e.facing)}; g.zones.add({shape:'circle',x:e.pos.x+f.x*2.6,z:e.pos.z+f.z*2.6,r:4.3,delay:W,dmg:e.dmg,owner:e,element:'impact'}); }}]});
-  else startAtk(e,g,{kind:'swing',dur,hitAt:hit,lock:.6,events:[{t:0,fn:()=>g.zones.add({shape:'cone',x:e.pos.x,z:e.pos.z,dir:{x:Math.sin(e.facing),z:Math.cos(e.facing)},range:d.range+.7,half:.95,delay:W,dmg:e.dmg,owner:e,follow:e,lock:.6})}]}); }
+/* combo enemigo: step 0 = golpe inicial, 1-2 = encadenados con aviso más corto (cada golpe sigue telegrafiado y esquivable) */
+function meleeAttack(e,g,step=0){ const d=e.def_, br=d.kind==='brute', W=d.windup*(step?.62:1), dur=W+.4*(step?.8:1), hit=W/dur, dm=e.dmg*(step?.8:1), f=()=>({x:Math.sin(e.facing),z:Math.cos(e.facing)});
+  if(!step){ const r=Math.random(); e.chain=br?(r<.45?1:0):(r<.25?0:r<.7?1:2); e.step=0; }
+  const sd=step%2?-1:1;
+  if(br&&!step) startAtk(e,g,{kind:'slam',dur,hitAt:hit,lock:.5,events:[{t:0,fn:()=>{ const q=f(); g.zones.add({shape:'circle',x:e.pos.x+q.x*2.6,z:e.pos.z+q.z*2.6,r:4.3,delay:W,dmg:dm,owner:e,element:'impact'}); }}]});
+  else if(br) startAtk(e,g,{kind:'punch',dur,hitAt:hit,lock:.4,events:[{t:0,fn:()=>g.zones.add({shape:'cone',x:e.pos.x,z:e.pos.z,dir:f(),range:d.range+1.3,half:1.3,delay:W,dmg:dm,owner:e,follow:e,lock:.4})}]});
+  else if(step===2) startAtk(e,g,{kind:'stab',dur,hitAt:hit,lock:.45,events:[{t:0,fn:()=>g.zones.add({shape:'cone',x:e.pos.x,z:e.pos.z,dir:f(),range:d.range+2.2,half:.5,delay:W,dmg:dm*1.2,owner:e,follow:e,lock:.45})},{t:W*.6,fn:()=>{ const q=f(); e.lunge={x:q.x*8,z:q.z*8,t:.16}; }}]});
+  else startAtk(e,g,{kind:'swing',dur,hitAt:hit,lock:.6,events:[{t:0,fn:()=>g.zones.add({shape:'cone',x:e.pos.x,z:e.pos.z,dir:f(),range:d.range+.7,half:step?1.1:.95,delay:W,dmg:dm,owner:e,follow:e,lock:.6})}]});
+  e.anim.atk.side=sd; }
 function rangedAttack(e,g){ const d=e.def_, W=d.windup, dur=W+.4;
   startAtk(e,g,{kind:'shoot',dur,hitAt:W/dur,lock:.8,events:[
     {t:0,fn:()=>g.zones.add({shape:'line',x:e.pos.x,z:e.pos.z,dir:{x:Math.sin(e.facing),z:Math.cos(e.facing)},len:20,width:.7,delay:W,dmg:0,owner:e,follow:e,lock:.8})},
@@ -53,7 +59,7 @@ export function updateEnemy(g,e,dt){
         if(e.cd<=0&&dist<d.keepMax+4&&dist>3) rangedAttack(e,g); }
       break; }
     case 'windup': { const k=e.atk; if(e.t<k.lockT) turn(e,dx,dz,dt,d.kind==='brute'?2.5:7); A.walk=0; runAtk(e,k);
-      if(e.t>=k.dur){ e.state='recover'; e.t=0; e.recDur=d.recover; A.atk=null; e.cd=d.recover*.8+Math.random()*.8; releaseToken(g,e); if(Math.random()<.5)e.orbit*=-1; } break; }
+      if(e.t>=k.dur){ if(e.chain>0&&dist<d.range+1.5&&!g.player.dead){ e.chain--; e.step++; A.atk=null; meleeAttack(e,g,e.step); break; } e.state='recover'; e.t=0; e.recDur=d.recover*(1+.3*(e.step||0)); A.atk=null; e.cd=d.recover*.8+Math.random()*.8; releaseToken(g,e); if(Math.random()<.5)e.orbit*=-1; } break; }
     case 'recover': A.walk=0; if(e.t>=(e.recDur||.4)){ e.state='chase'; } break;
     case 'stun': A.walk=0; A.stun=true; e.stunT-=dt; if(e.stunT<=0){ e.state='chase'; A.stun=false; e.cd=.5; } break;
   }
@@ -61,7 +67,7 @@ export function updateEnemy(g,e,dt){
   e.pos.x+=e.kb.x*dt; e.pos.z+=e.kb.z*dt; const dec=Math.exp(-7*dt); e.kb.x*=dec; e.kb.z*=dec;
   for(const o of g.enemies){ if(o===e||o.dead||o.dormant)continue; const ox=e.pos.x-o.pos.x,oz=e.pos.z-o.pos.z,od=Math.hypot(ox,oz),m=(e.rad+o.rad)*.9; if(od<m&&od>1e-3){ const k=(m-od)*.5; e.pos.x+=ox/od*k; e.pos.z+=oz/od*k; } }
   if(!e.boss||true){ const pd=Math.hypot(e.pos.x-P.x,e.pos.z-P.z),m=e.rad+g.player.rad*.8; if(pd<m&&pd>1e-3){ e.pos.x=P.x+(e.pos.x-P.x)/pd*m; e.pos.z=P.z+(e.pos.z-P.z)/pd*m; } }
-  collide(g.world,e.pos,e.rad); e.root.rotation.y=e.facing; A.mats; pose(A,dt);
+  if(e.lunge&&e.lunge.t>0){ e.pos.x+=e.lunge.x*dt; e.pos.z+=e.lunge.z*dt; e.lunge.t-=dt; } collide(g.world,e.pos,e.rad); e.root.rotation.y=e.facing; A.mats; pose(A,dt);
 }
 function runAtk(e,k){ const a=e.anim.atk; if(a)a.t=e.t; for(const ev of k.ev) if(!ev.done&&e.t>=ev.t){ ev.done=true; ev.fn(); } }
 
