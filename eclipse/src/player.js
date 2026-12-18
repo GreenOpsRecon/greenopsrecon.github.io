@@ -161,7 +161,7 @@ export class Player {
     if(P.state==='slide'){ P.h.rig.body.rotation.x=-.8; }
   }
   startAttack(){ const P=this,cb=P.mcombo(); P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo]; P.g.sfx?.play('sw_'+(P.wlist()[P.wi]?.id||'melee'));
-    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; let d=P.aim(), ls=c.lunge*1.5;
+    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side,clip:'c_'+(P.wlist()[P.mi||1]?.id||'melee')+'_'+P.combo}; let d=P.aim(), ls=c.lunge*1.5;
     /* magnetismo: se orienta al enemigo más cercano en el cono frontal y frena el impulso para no pasarse */
     const t=nearestEnemy(P.g,P.pos,7.5,d,.9); if(t){ const dx=t.pos.x-P.pos.x, dz=t.pos.z-P.pos.z, l=Math.hypot(dx,dz)||1; d={x:dx/l,z:dz/l}; P.facing=Math.atan2(d.x,d.z); ls=Math.max(0,Math.min(ls,(l-t.rad-1.4)*7)); }
     P.vel.x+=d.x*ls; P.vel.z+=d.z*ls; P.g.fx.shake=Math.max(P.g.fx.shake,.12); }
