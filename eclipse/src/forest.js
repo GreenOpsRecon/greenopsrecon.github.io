@@ -4,6 +4,7 @@ import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=51';
 import {rng} from './data.js?v=51';
 import {loadProp} from './props.js?v=51';
 import {buildGrass} from './grass.js?v=51';
+import {toonRamp} from './textures/proceduralTextures.js?v=51';
 import {computePOI, buildPOI} from './forestpoi.js?v=51';
 import {forestTerrainMat, M} from './materials/animeMaterials.js?v=51';
 
@@ -98,6 +99,10 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
   // ---- luciérnagas: puntos aditivos que derivan alrededor del jugador
   const NF=coarse?90:220, fp=new Float32Array(NF*3), fb=Array.from({length:NF},()=>[R()*60,R()*9,R()*60,R()*6.28,.3+R()*.7]), ff=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(fp,3)),new THREE.PointsMaterial({size:.22,map:spr(),color:0xd8ff9a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); ff.frustumCulled=false; root.add(ff);
   let lt=-9; const PU=buildPOI(root,Z,H,colliders,coarse);
+  { const td=DEFS.find(d=>d.id==='tree'); if(td&&td.P&&td.P.length){ const N3=td.P.length*3, bg=new THREE.IcosahedronGeometry(1,2), bm=new THREE.MeshToonMaterial({gradientMap:toonRamp([.42,.68,.9,1])}), im=new THREE.InstancedMesh(bg,bm,N3), Mx=new THREE.Matrix4(), Qq=new THREE.Quaternion(), Ee=new THREE.Euler(), Vv=new THREE.Vector3(), Ss=new THREE.Vector3(), Cc=new THREE.Color(); let n=0;
+      bm.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vBY;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n vBY=position.y;'); sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vBY;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.7,1.25,smoothstep(-.8,.9,vBY));'); }; bm.customProgramCacheKey=()=>'canopy';
+      for(const [x,z,s,ry] of td.P){ const h=td.size*s, y0=H(x,z); for(let k=0;k<3;k++){ const a=ry+k*2.1, rr=h*.16, bx=x+Math.cos(a)*rr, bz=z+Math.sin(a)*rr, by=y0+h*(.56+.06*k), br=h*(.145+.025*((k+1)%3)); Mx.compose(Vv.set(bx,by,bz),Qq.setFromEuler(Ee.set(0,a,0)),Ss.set(br*1.15,br*.85,br*1.15)); im.setMatrixAt(n,Mx); Cc.setHSL(.3+.04*((x*7+z*3)%1+1)%1*.5,.62,.3+.05*k); im.setColorAt(n,Cc); n++; } }
+      im.count=n; im.userData.keep=0; root.add(im); } }
   const GU=buildGrass(root,H,ctlAt,F,coarse);
   return (t,pp)=>{ GU(t,pp); PU?.(t); wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
     for(let i=0;i<NF;i++){ const b=fb[i], x=pp.x-30+((b[0]+t*b[4]*1.3+Math.sin(t*.5+b[3])*3)%60+60)%60, z=pp.z-30+((b[2]+t*b[4]*.9+Math.cos(t*.4+b[3])*3)%60+60)%60; fp[i*3]=x; fp[i*3+1]=H(x,z)+1+b[1]*.5+Math.sin(t*1.5+b[3])*.5; fp[i*3+2]=z; } ff.geometry.attributes.position.needsUpdate=true;
