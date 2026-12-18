@@ -60,6 +60,8 @@ export function forestTerrainMat(T){ const m=new THREE.MeshToonMaterial({gradien
   m.onBeforeCompile=sh=>{ prev(sh); const u=sh.uniforms, d=T.d, n=T.n; Object.assign(u,{tG:{value:d.grass},tF:{value:d.forest},tM:{value:d.mud},tR:{value:d.rock},tS:{value:d.sand},tO:{value:d.moss},nG:{value:n.grass},nF:{value:n.forest},nR:{value:n.rock},nO:{value:n.moss},tCtl:{value:T.ctl},tExt:{value:T.ext}});
     sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vWP; varying vec3 vWN;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tG,tF,tM,tR,tS,tO,nG,nF,nR,nO,tCtl; uniform float tExt; varying vec3 vWP; varying vec3 vWN;
+float h2v(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2v(i),h2v(i+vec2(1,0)),f.x),mix(h2v(i+vec2(0,1)),h2v(i+vec2(1,1)),f.x),f.y); }
 void main() {`).replace('#include <map_fragment>',`
  vec2 wq=vWP.xz; vec3 Nw=normalize(vWN); vec3 cc=texture2D(tCtl,wq/(2.*tExt)+.5).rgb; float sl=1.-Nw.y;
  vec3 tw=pow(abs(Nw),vec3(6.)); tw/=dot(tw,vec3(1.));
@@ -70,8 +72,15 @@ void main() {`).replace('#include <map_fragment>',`
  vec3 cO=texture2D(tO,wq*.3).rgb*vec3(.9,1.05,.8);
  vec3 cR=(texture2D(tR,vWP.zy*.11).rgb*tw.x+texture2D(tR,vWP.xz*.11).rgb*tw.y+texture2D(tR,vWP.xy*.11).rgb*tw.z)*1.2; cR=mix(vec3(dot(cR,vec3(.33))),cR,.45)*vec3(.9,.97,.98); float rockW=smoothstep(.2,.38,sl);
  vec3 col=mix(cG,cF,smoothstep(.15,.75,cc.r)); col=mix(col,cM,cc.g); col=mix(col,cS,smoothstep(.3,.7,cc.b)); col=mix(col,cO,mossW); col=mix(col,cR,rockW);
- float lu=dot(col,vec3(.299,.587,.114)); col=mix(vec3(lu),col,1.05); col=(col-.42)*1.22+.42; { vec3 lo=vec3(dot(col,vec3(.333))); col=mix(lo+(col-lo)*.55,col,.5); col=mix(col,floor(col*7.+.5)/7.,.25); col*=vec3(1.0,1.03,.96); } diffuseColor.rgb*=col*1.05;`).replace('#include <normal_fragment_maps>',`
- { vec2 dG=mix(texture2D(nG,wq*.21).xy,texture2D(nF,wq*.26).xy,smoothstep(.15,.75,cc.r))*2.-1.; dG=mix(dG,texture2D(nO,wq*.3).xy*2.-1.,mossW); vec3 gn=Nw+vec3(dG.x,0.,dG.y)*.8;
+ float ph=dot(col,vec3(.299,.587,.114));   /* la foto solo aporta micro-variación; el color es pintado a mano */
+ float nA=vn2(wq*.35), nB=vn2(wq*1.7), nS=vn2(wq*vec2(7.,1.6)+vn2(wq*.5)*3.);
+ vec3 gA=mix(vec3(.2,.58,.12),vec3(.5,.82,.18),smoothstep(.25,.75,nA)); gA=mix(gA,vec3(.74,.9,.26),smoothstep(.62,.9,nB)*.35); gA*=.9+.2*nS;
+ vec3 gF=mix(vec3(.1,.4,.14),vec3(.2,.55,.16),nA); vec3 sg=mix(gA,gF,smoothstep(.2,.8,cc.r));
+ vec3 sm=mix(vec3(.74,.58,.34),vec3(.86,.72,.45),nA), ss=mix(vec3(.84,.76,.55),vec3(.92,.86,.68),nA);
+ vec3 sr=mix(vec3(.4,.48,.62),vec3(.76,.8,.84),smoothstep(.3,.7,vn2(vWP.xz*.12+vWP.y*.25)+nB*.2));
+ vec3 st=mix(sg,sm,cc.g); st=mix(st,ss,smoothstep(.3,.7,cc.b)); st=mix(st,mix(sg,vec3(.16,.5,.2),.5),mossW*.5); st=mix(st,sr,rockW);
+ st*=.92+.16*ph; st=mix(st,floor(st*6.+.5)/6.,.3); diffuseColor.rgb*=st*.86;`).replace('#include <normal_fragment_maps>',`
+ { vec2 dG=mix(texture2D(nG,wq*.21).xy,texture2D(nF,wq*.26).xy,smoothstep(.15,.75,cc.r))*2.-1.; dG=mix(dG,texture2D(nO,wq*.3).xy*2.-1.,mossW); vec3 gn=Nw+vec3(dG.x,0.,dG.y)*.3;
    vec2 tx=texture2D(nR,vWP.zy*.11).xy*2.-1., ty=texture2D(nR,vWP.xz*.11).xy*2.-1., tz=texture2D(nR,vWP.xy*.11).xy*2.-1.; vec3 rn=Nw+tw.x*vec3(0.,tx.y,tx.x)+tw.y*vec3(ty.x,0.,ty.y)+tw.z*vec3(tz.x,tz.y,0.);
    vec3 nW=normalize(mix(gn,rn,rockW)); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); }`); };
   m.customProgramCacheKey=()=>'forestTerrain'; return m; }

@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=51';
 import {rng} from './data.js?v=51';
 import {loadProp} from './props.js?v=51';
+import {buildGrass} from './grass.js?v=51';
 import {computePOI, buildPOI} from './forestpoi.js?v=51';
 import {forestTerrainMat, M} from './materials/animeMaterials.js?v=51';
 
@@ -97,6 +98,7 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
   // ---- luciérnagas: puntos aditivos que derivan alrededor del jugador
   const NF=coarse?90:220, fp=new Float32Array(NF*3), fb=Array.from({length:NF},()=>[R()*60,R()*9,R()*60,R()*6.28,.3+R()*.7]), ff=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(fp,3)),new THREE.PointsMaterial({size:.22,map:spr(),color:0xd8ff9a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); ff.frustumCulled=false; root.add(ff);
   let lt=-9; const PU=buildPOI(root,Z,H,colliders,coarse);
-  return (t,pp)=>{ PU?.(t); wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
+  const GU=buildGrass(root,H,ctlAt,F,coarse);
+  return (t,pp)=>{ GU(t,pp); PU?.(t); wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
     for(let i=0;i<NF;i++){ const b=fb[i], x=pp.x-30+((b[0]+t*b[4]*1.3+Math.sin(t*.5+b[3])*3)%60+60)%60, z=pp.z-30+((b[2]+t*b[4]*.9+Math.cos(t*.4+b[3])*3)%60+60)%60; fp[i*3]=x; fp[i*3+1]=H(x,z)+1+b[1]*.5+Math.sin(t*1.5+b[3])*.5; fp[i*3+2]=z; } ff.geometry.attributes.position.needsUpdate=true;
     if(t-lt<.3)return; lt=t; for(const q of cl){ const d=Math.hypot(q.cx-pp.x,q.cz-pp.z), v=d+q.r>q.a&&d-q.r<q.b; for(const m of q.grp)m.visible=v; } }; }
