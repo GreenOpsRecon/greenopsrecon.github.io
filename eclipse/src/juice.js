@@ -23,6 +23,8 @@ export class Juice{
     for(let i=this.gh.length-1;i>=0;i--){ const o=this.gh[i]; o.t+=dt; const k=o.t/o.life; if(k>=1){ this.release(o); this.gh.splice(i,1); } else { o.m.opacity=o.op*(1-k)*(1-k); if(k>.35)o.m.color.setHex(o.col).lerp(VIO,(k-.35)*.9); } }
     const cam=g.camera, base=g.mode==='hub'?72:58; let tf=0; if(g.mode==='open'){ tf=st==='dodge'?9:st==='slide'?7:(P.fm&&P.fm.t>0)?8:sp>P.stats.speed*1.4?5:0; }
     if(this.cine){ const c=this.cine; c.t+=dt; tf+=c.fov*Math.sin(Math.min(1,c.t/c.dur)*Math.PI); if(c.t>=c.dur)this.cine=null; }
+    if(!this.sl){ const d=document.createElement('div'); d.id='spl'; document.body.appendChild(d); this.sl=d; this.slo=0; }
+    this.slo+=(Math.min(1,tf/9)*(g.mode==='open'&&!g.menu?1:0)-this.slo)*Math.min(1,dt*9); this.sl.style.opacity=this.slo<.02?0:this.slo.toFixed(2);   /* líneas de velocidad anime */
     this.fov+=(tf-this.fov)*Math.min(1,dt*7); if(g.mode!=='hub'||this.fov>.05){ const f=base+this.fov; if(Math.abs(cam.fov-f)>.02){ cam.fov=f; cam.updateProjectionMatrix(); } }
     if(this.slowT>0){ this.slowT-=g.rawDt||dt; if(this.slowT<=0)this.ts=1; } else if(this.ts<1)this.ts=1; }
   /* se llama tras la cámara normal: sustituye posición/mirada mientras dura la escena. Elige el ángulo de órbita libre de enemigos, árboles/rocas y suelo (nunca atraviesa personajes ni escenario) */

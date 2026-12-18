@@ -148,7 +148,7 @@ export class Player {
       else if(!P.slam&&I.hit('KeyC')||!P.slam&&I.hit('ControlLeft')){ P.slam=true; P.vy=-34; P.fm=null; g.fx.ring(P.pos,0xff9a3c,2,.3); }   /* golpe de aterrizaje */
       else if(!P.slam&&P.vy<0&&I.down('KeyF')&&P.dj){ P.vy=Math.max(P.vy,-3.2); P.glide=true; } else P.glide=false; }
     if(P.jy>0){ P.vy-=(P.wall?0:P.glide?10:36)*dt; P.jy+=P.vy*dt; if(P.jy<=0){ P.jy=0; P.vy=0; P.dj=false; P.ad=false; P.wall=null; g.fx.ring(P.pos,0xcfe4ff,1.4,.25);
-      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.aim=(P.wlist()[P.wi||0].kind==='gun'&&(P.gunT>0||P.state==='shoot'))?1:0; P.anim.wpn=WSET[(P.state==='attack'||P.anim.atk)&&P.wlist()[P.wi].kind==='gun'?(P.mi||1):P.wi||0].id;
+      if(P.slam){ P.slam=false; g.fx.ring(P.pos,0xff9a3c,5,.5); g.fx.burst({x:P.pos.x,y:P.pos.y+.3,z:P.pos.z},0xffb35a,30,6,4,.7); g.fx.shake=Math.max(g.fx.shake,.6); g.sfx?.play('boss'); enemiesIn(g,e=>{ const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz); if(d<5.5+e.rad){ dealToEnemy(g,e,{mult:2.4*(1+(0)),element:'impact',kb:{x:dx/(d||1),z:dz/(d||1),f:6},poise:e.def_.poiseMax*.6,energy:3}); } }); } } } P.pos.y+=P.jy||0; P.anim.air=P.jy>0?1:0; P.anim.aim=(P.wlist()[P.wi||0].kind==='gun'&&(P.gunT>0||P.state==='shoot'))?1:0; P.anim.wpn=WSET[P.state==='attack'&&P.wlist()[P.wi].kind==='gun'?(P.mi||1):P.wi||0].id;
     const sp=Math.hypot(P.vel.x,P.vel.z);
     if(P.state==='free'&&mv&&P.stag<=0){ P.facing=Math.atan2(P.vel.x,P.vel.z); }
     if(P.gunT>0&&(P.state==='free'||P.state==='shoot'))P.facing=P.gunFace;
@@ -159,7 +159,7 @@ export class Player {
     if(P.state==='slide'){ P.h.rig.body.rotation.x=-.8; }
   }
   startAttack(){ const P=this,cb=P.mcombo(); P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo]; P.g.sfx?.play('sw_'+(P.wlist()[P.wi]?.id||'melee'));
-    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; const d=P.aim(); P.vel.x+=d.x*c.lunge; P.vel.z+=d.z*c.lunge; }
+    P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; const d=P.aim(); P.vel.x+=d.x*c.lunge*1.5; P.vel.z+=d.z*c.lunge*1.5; P.g.fx.shake=Math.max(P.g.fx.shake,.12); }
   fireGun(W,WM){ const P=this,g=P.g,d=P.aim(); P.gunFace=P.facing; P.gunT=.7; P.ammo[P.wi]--; g.sfx?.play('w_'+W.id); P.rateT=W.rate/(1+(WM.rate||0)); P.state='shoot'; P.stateT=0; P.shootDur=Math.max(.1,P.rateT*1.3);
     const dbl=W.id==='dual'&&((P.gc=(P.gc||0)+1)%4===0), n=(W.pellets||1)+Math.floor(WM.pel||0)+(dbl?1:0), sp=W.spread*(1-Math.min(.85,WM.spread||0)), pierce=(W.pierce||0)+Math.floor(WM.pierce||0), mult=W.mult*(1+(WM.dmg||0));
     for(let i=0;i<n;i++){ const a=(n>1&&W.pellets?(Math.random()-.5)*2:(Math.random()-.5)*2)*sp+(n>1&&!W.pellets?(i-(n-1)/2)*.08:0), c=Math.cos(a), s=Math.sin(a), dx=d.x*c-d.z*s, dz=d.x*s+d.z*c;

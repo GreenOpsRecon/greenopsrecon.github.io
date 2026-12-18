@@ -13,7 +13,7 @@ function readClips(js,acc){ const clips={}; for(const an of js.animations||[]){ 
       else if(p==='translation'){ if(n.name==='root'){ const r0=n.translation||[0,0,0]; for(let i=0;i<v.length;i+=3){ v[i]=r0[0]; v[i+2]=r0[2]; } } tr.push(new THREE.VectorKeyframeTrack(n.name+'.position',t,v)); } }
     clips[an.name]=new THREE.AnimationClip(an.name,-1,tr); } return clips; }
 /* clips extra CC0 (Quaternius, retargeteados con tools/enemies/retarget_to_hero.py); si faltan, el héroe usa sus clips propios */
-async function loadExtra(){ try{ const r=await fetch(new URL('../assets/hero/q_sword_slash.glb?v=64',import.meta.url)); if(r.ok){ const R=readGlb(await r.arrayBuffer()); Object.assign(D.clips,readClips(R.js,R.acc)); } }catch(e){ console.warn('clips extra no disponibles',e); } }
+async function loadExtra(){ try{ for(const f of ['q_sword_slash','q_stab']){ const r=await fetch(new URL('../assets/hero/'+f+'.glb?v=64',import.meta.url)); if(r.ok){ const R=readGlb(await r.arrayBuffer()); Object.assign(D.clips,readClips(R.js,R.acc)); } } }catch(e){ console.warn('clips extra no disponibles',e); } }
 async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(acc(A.POSITION),3)); g.setAttribute('normal',new THREE.BufferAttribute(acc(A.NORMAL),3)); if(A.TEXCOORD_0!=null)g.setAttribute('uv',new THREE.BufferAttribute(acc(A.TEXCOORD_0),2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
@@ -64,14 +64,14 @@ export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,mountL,WM,root,B,trail:new Trail()}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
   return {root,mats,weapon:'scythe',mW:null,glb:true,hero:true,rig,mx,act};
 }
-const ONCE={q_sword_slash:1,jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
+const ONCE={q_sword_slash:1,q_stab:1,jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
 function play(S,act,name,{fade=.15,ts=1,t0=0,loop}={}){ const a=act[name]; if(!a)return; if(S.cur===name&&!S.force)return; S.force=false;
   const p=S.cur&&act[S.cur]; a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.setEffectiveTimeScale(ts); a.time=t0;
   if(ONCE[name]&&loop!==true){ a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished=true; } else { a.setLoop(THREE.LoopRepeat,Infinity); a.clampWhenFinished=false; }
   a.play(); if(p&&p!==a)p.crossFadeTo(a,fade,false); S.cur=name; }
 function drive(a,dt,S,mx,act,rig){
   const k=a.atk, w=a.walk, air=!!a.air; let name='relaxed_idle', o={};
-  if(k&&k!==S.atk){ S.atk=k; S.n=(S.n+1)%3; S.akind=k.kind; S.fight=4; S.aname=({slam:'heavy_attack',spin:'charged_attack',cast:'ranged_fire',shoot:'ranged_fire'})[k.kind]||(a.wpn==='sword'&&k.kind==='swing'&&k.side>0&&act.q_sword_slash?'q_sword_slash':['melee_attack_1','melee_attack_2','melee_attack_3'][S.n]); S.adur=act[S.aname]?.getClip().duration||.5; S.force=true; }
+  if(k&&k!==S.atk){ S.atk=k; S.n=(S.n+1)%3; S.akind=k.kind; S.fight=4; S.aname=({slam:'heavy_attack',spin:'charged_attack',cast:'ranged_fire',shoot:'ranged_fire'})[k.kind]||(a.wpn==='sword'&&k.kind==='swing'&&k.side>0&&act.q_sword_slash?'q_sword_slash':a.wpn==='spear'&&k.kind==='stab'&&act.q_stab?'q_stab':['melee_attack_1','melee_attack_2','melee_attack_3'][S.n]); S.adur=act[S.aname]?.getClip().duration||.5; S.force=true; }
   if(!k)S.atk=null; S.fight=Math.max(0,S.fight-dt);
   if(a.dead)name='defeat';
   else if(a.dodge)name='forward_roll';
@@ -92,7 +92,7 @@ function drive(a,dt,S,mx,act,rig){
   mx.update(dt);
   { const wp=WP[k?.skw||a.wpn]; if(k&&wp&&!wp.gun&&STK[k.kind]&&!a.stun&&!a.dodge&&!a.dead)strike(S,k); }
   // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) con apuntado propio (brazos hacia delante aunque camines)
-  const wid=(k&&k.skw)||a.wpn, nova=k&&k.kind==='sk_nova', spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
+  const wid=a.wpn, nova=k&&k.kind==='sk_nova', spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
   const P=WP[wid], aimOn=isG&&(a.aim>0||nova)&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; const rdy=isG&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:rdy?.55:0)-(S.ga||0))*Math.min(1,dt*14);
   if(S.ga>.01){ aimArms(S,S.ga); S.root.updateWorldMatrix(true,true); } if(nova&&isG){ novaPose(S,k); S.root.updateWorldMatrix(true,true); }
   const hq=(h)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...h.r));
