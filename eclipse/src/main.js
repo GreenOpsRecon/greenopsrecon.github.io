@@ -72,7 +72,7 @@ g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.
   if(r===0){ const Zc=zoneCache(); if(Zc)Zc.onReady=k=>g.world.addIsland?.(k); }
   if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.();
   if(r===0&&g.region===0&&g.mode==='open'&&g.world.field?.isl){ g.setIsland(sz); const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.ui.msg(ZONES[sz].name.toUpperCase()); return; }   // dentro del archipiélago: teletransporte
-  g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); if(r===1)for(const k of['talk','console','deploy'])g.quest?.emit('story',1,k); };
+  g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); if(r===1)for(const k of['talk','console','deploy'])g.quest?.emit('story',1,k); if(r===1)g.later(3,()=>{ const q=g.quest?.cur(); if(q&&g.mode==='open')g.ui.msg('OBJETIVO: '+q.t+' · sigue el ◆ amarillo'); }); };
 // nave nodriza (hub): punto de aparición y consola de despliegue
 g.loadHub=async()=>{ try{ hubA=hubA||await loadHubAssets(); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
 g.startActivity=(type,r,cave)=>{ if(r===1)loadAliens(); g.cave=type==='cueva'?CAVES[cave|0]:null; g.theme=g.cave?null:(THEME[type]||'hive'); g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };

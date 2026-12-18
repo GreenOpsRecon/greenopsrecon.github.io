@@ -95,3 +95,5 @@ Pendiente: rendimiento real en móvil (4×220k tris), minimapa con `_map.jpg`, s
 
 **v58:** menú de armas en táctil arriba al centro (50 px, más visible; `#act` baja a 76 px). Pistolas en reposo = posición «lista» (`S.ga` objetivo .55: brazos a medias y cañones al frente, apuntando = 1) en vez de colgar con el cañón hacia abajo.
 **v57:** la pantalla de inicio mostraba «Fase 7 · v51» (etiqueta fija obsoleta); ahora indica «v56». `?v=51` en los imports es solo anti-caché, no la versión.
+
+**v59:** (1) armas de melé en reposo con porte propio (`WP[id].carry` [derecha,arriba,frente], `S.cr` en hero.js): salen de la mano hacia arriba/afuera en vez de atravesar piernas/torso; en ataques/acciones vuelve al agarre del clip. (2) Aliens: pose inicial al `spawnEnemy` (sin T-pose el primer fotograma), reposo vivo (mira alrededor, se estira; fase aleatoria por enemigo) y rugido al detectarte (`anim.alert` .75 s). (3) Marcador de misión: elipse más estrecha en táctil (centro .42W, ancho .2W) para no quedar tapado por los botones ⚡🔫⇩⤒, icono 40 px y etiqueta con fondo; al desplegar en la zona 1 aparece «OBJETIVO: …» a los 3 s.
