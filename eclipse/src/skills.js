@@ -39,7 +39,7 @@ const PRIM={
   hp(c,f){ const {P}=c; P.hp=Math.max(1,P.hp-P.stats.maxHp*f.pct); c.boost*=f.boost||1; P.anim.flash=.2; },
 };
 export function castDef(g,P,def,idx){
-  const d=P.aim(); P.cast(def.pose||'cast',def.t||.3); if(def.gun){ P.gunT=Math.max(P.gunT,def.t+.5); P.gunFace=P.facing; } if(def.skw){ P.anim.atk.skw=def.skw; if(def.hit)P.anim.atk.hitAt=def.hit; } if(def.iframes)P.iframes=Math.max(P.iframes,def.iframes);
+  const d=P.aim(); P.cast(def.pose||'cast',def.t||.3); if(def.gun){ P.gunT=Math.max(P.gunT,def.t+.5); P.gunFace=P.facing; } if(def.clip)P.anim.atk.clip=def.clip; if(def.skw){ P.anim.atk.skw=def.skw; if(def.hit)P.anim.atk.hitAt=def.hit; } if(def.iframes)P.iframes=Math.max(P.iframes,def.iframes);
   if(def.iframes>=.9)g.juice?.cinema(v=>v.set(P.pos.x,P.pos.y+1,P.pos.z),{dur:1.2,dist:8,h:3.6,ang:1.3,a0:.35,fov:10,ts:.5,tsT:.35});
   const c={g,P,idx,d,el:def.el||'physical',boost:1};
   for(const f of def.fx){ const run=()=>{ if(!P.dead)PRIM[f.t](c,f); }; if(f.d)g.later(f.d,run); else run(); } }

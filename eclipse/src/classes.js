@@ -99,12 +99,12 @@ warlock:{name:'Brujo',icon:'😈',color:0x5a1a2a,accent:0xff5a3a,hair:0x300a14,w
 export const WSK={
  dual:[{name:'Ráfaga Gemela',icon:'🔫',cost:22,cd:6,el:'shadow',pose:'shoot',gun:1,t:.8,fx:[{t:'hop',v:10,tt:.16},{t:'volley',n:14,dt:.045,mult:.55,spread:.16,speed:62,r:.5,life:.6,size:.7}]},
   {name:'Nova Solar',icon:'☀',cost:26,cd:7,el:'fire',pose:'sk_nova',skw:'dual',hit:.5,t:.75,fx:[{t:'circle',d:.38,r:6,mult:2.5,kb:9,shake:.5}]}],
- melee:[{name:'Siega Lunar',icon:'🌙',cost:22,cd:5,el:'arcane',pose:'reap',skw:'melee',hit:.45,t:.55,fx:[{t:'cone',d:.24,range:5.4,half:1.7,mult:2,kb:9,shake:.3},{t:'proj',d:.26,mult:1.5,speed:26,pierce:5,r:1.7,life:.7,size:3,slash:1}]},
-  {name:'Cosecha del Eclipse',icon:'🌀',cost:30,cd:9,el:'shadow',pose:'spin',skw:'melee',hit:.35,t:.8,fx:[{t:'drain',d:.3,r:5,mult:1.4,heal:.5},{t:'drain',d:.58,r:5.6,mult:2.2,heal:.7,kb:11,shake:.5}]}],
- sword:[{name:'Tajo Cruzado',icon:'✖',cost:20,cd:4,el:'physical',pose:'cut_dl',skw:'sword',hit:.3,t:.5,fx:[{t:'hop',v:-13,tt:.12},{t:'cone',d:.15,range:4.2,half:1.4,mult:1.5,kb:5},{t:'cone',d:.3,range:4.4,half:1.4,mult:1.9,kb:7,shake:.35}]},
-  {name:'Danza de Filos',icon:'⚔',cost:28,cd:8,el:'arcane',pose:'lunge',skw:'sword',hit:.25,t:.95,fx:[{t:'dashto',d:0,dist:8,r:2.6,mult:1.3},{t:'dashto',d:.3,dist:8,r:2.6,mult:1.4},{t:'dashto',d:.6,dist:8,r:3.4,mult:2,kb:8,shake:.4}]}],
+ melee:[{name:'Siega Lunar',clip:'s_melee0',icon:'🌙',cost:22,cd:5,el:'arcane',pose:'reap',skw:'melee',hit:.45,t:.55,fx:[{t:'cone',d:.24,range:5.4,half:1.7,mult:2,kb:9,shake:.3},{t:'proj',d:.26,mult:1.5,speed:26,pierce:5,r:1.7,life:.7,size:3,slash:1}]},
+  {name:'Cosecha del Eclipse',clip:'s_melee1',icon:'🌀',cost:30,cd:9,el:'shadow',pose:'spin',skw:'melee',hit:.35,t:.8,fx:[{t:'drain',d:.3,r:5,mult:1.4,heal:.5},{t:'drain',d:.58,r:5.6,mult:2.2,heal:.7,kb:11,shake:.5}]}],
+ sword:[{name:'Tajo Cruzado',clip:'s_sword0',icon:'✖',cost:20,cd:4,el:'physical',pose:'cut_dl',skw:'sword',hit:.3,t:.5,fx:[{t:'hop',v:-13,tt:.12},{t:'cone',d:.15,range:4.2,half:1.4,mult:1.5,kb:5},{t:'cone',d:.3,range:4.4,half:1.4,mult:1.9,kb:7,shake:.35}]},
+  {name:'Danza de Filos',clip:'s_sword1',icon:'⚔',cost:28,cd:8,el:'arcane',pose:'lunge',skw:'sword',hit:.25,t:.95,fx:[{t:'dashto',d:0,dist:8,r:2.6,mult:1.3},{t:'dashto',d:.3,dist:8,r:2.6,mult:1.4},{t:'dashto',d:.6,dist:8,r:3.4,mult:2,kb:8,shake:.4}]}],
  spear:[{name:'Lanza de Eclipse',icon:'✦',cost:20,cd:3,el:'arcane',pose:'sk_spear',skw:'spear',hit:.44,t:.5,fx:[{t:'proj',d:.22,mult:2.4,speed:28,r:1,life:.7,size:2,pierce:3,slash:1}]},
-  {name:'Embestida del Vacío',icon:'🔱',cost:26,cd:8,el:'arcane',pose:'lunge',skw:'spear',hit:.3,t:.6,fx:[{t:'dash',d:.12,dist:12,mult:2,w:1.6},{t:'circle',d:.3,r:3.8,mult:1.6,stun:.9,kb:9,shake:.4}]}]};
+  {name:'Embestida del Vacío',clip:'s_spear1',icon:'🔱',cost:26,cd:8,el:'arcane',pose:'lunge',skw:'spear',hit:.3,t:.6,fx:[{t:'dash',d:.12,dist:12,mult:2,w:1.6},{t:'circle',d:.3,r:3.8,mult:1.6,stun:.9,kb:9,shake:.4}]}]};
 export const CLASS_IDS=Object.keys(CLASSES);
 // Clases especiales: se desbloquean fabricando su plano (ver crafting.js). `base` = clase cuyas armas pueden usar.
 export const SPECIAL_IDS=['sun_paladin','necro_lich'];
