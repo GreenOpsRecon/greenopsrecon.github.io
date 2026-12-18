@@ -1,3 +1,4 @@
+import {tintShadows} from './materials/animeMaterials.js?v=51';
 import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
 import {autoSkin} from './autorig.js?v=51';
@@ -37,7 +38,7 @@ export async function loadNecro(){ try{ const r=await fetch(new URL('../assets/n
 // ---- materiales «anime»: toon de 4 bandas suaves + luz de contorno (rim) ----
 const gm4=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm4.minFilter=gm4.magFilter=THREE.NearestFilter; gm4.needsUpdate=true;
 export function animeMat({cloak,...p},rim){ const m=new THREE.MeshToonMaterial({gradientMap:gm4,...p});
-  m.onBeforeCompile=sh=>{ sh.uniforms.rimC={value:new THREE.Color(rim)};
+  m.onBeforeCompile=sh=>{ tintShadows(sh); sh.uniforms.rimC={value:new THREE.Color(rim)};
     if(cloak){ sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float cloakW; varying float vCW;\nvoid main() { vCW=cloakW;'); } sh.fragmentShader=(cloak?'varying float vCW;\n':'')+sh.fragmentShader; sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); float hm=smoothstep(.42,.55,tl)*(1.-smoothstep(.1,.22,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.9)*(.72+.38*tl),hm*.85); diffuseColor.rgb*=mix(.78,1.,smoothstep(.06,.25,tl)); float gr=smoothstep(.04,.14,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*.8)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.3+vec3(.01,.02,.025),gr*smoothstep(.3,.8,vCW)); rimK=1.-hm*.6-(1.-smoothstep(.08,.3,tl))*.9;').replace('uniform vec3 rimC;','uniform vec3 rimC; float rimK=1.;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n float rimF=pow(1.0-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.0); totalEmissiveRadiance+=rimC*smoothstep(.55,.95,rimF)*.1*rimK;'); };
   return m; }
 // ---- guadaña procedural (el GLB no trae arma): mango oscuro con anillos dorados y hoja creciente verde ----
