@@ -3,6 +3,20 @@ import * as THREE from '../vendor/three.module.min.js';
 import {toonRamp} from './textures/proceduralTextures.js?v=51';
 const RD={5120:['getInt8',1,127],5121:['getUint8',1,255],5122:['getInt16',2,32767],5123:['getUint16',2,65535],5125:['getUint32',4,0],5126:['getFloat32',4,0]}, NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
 const BASE=new URL('../assets/forest/',import.meta.url), cache=new Map();
+/* plantas estilo anime (árboles, arbustos, hierba y helechos de los modelos del usuario): toon + color realzado + viento (uniform WIND.value = tiempo, fase por instancia; amplitud ∝ altura²) */
+export const WIND={value:0};
+const PLANT=/^(atree|gtree|wtree|bush|tuft\d|fern2)/;
+function plantMat(map,name){ const tr=/tree/.test(name), amp=tr?.02:/bush/.test(name)?.03:.09, mat=new THREE.MeshToonMaterial({gradientMap:toonRamp([.5,.74,.9,1]),map,side:THREE.DoubleSide});
+  mat.onBeforeCompile=sh=>{ sh.uniforms.uW=WIND; sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uW;\nvoid main() {').replace('#include <begin_vertex>',`#include <begin_vertex>
+ { float hh=clamp(position.y,0.,1.5); float ph=0.;
+ #ifdef USE_INSTANCING
+  ph=instanceMatrix[3].x*.37+instanceMatrix[3].z*.29;
+ #endif
+  float w=sin(uW*1.3+ph)+.45*sin(uW*2.7+ph*1.7+position.x*7.); transformed.x+=w*${amp.toFixed(3)}*hh*hh; transformed.z+=cos(uW*1.1+ph)*${(amp*.6).toFixed(3)}*hh*hh;
+  transformed.y+=sin(uW*3.3+position.x*38.+position.z*31.+ph)*${(amp*.12).toFixed(4)}*hh; }`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ { vec3 c=diffuseColor.rgb; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.22); c=mix(c,floor(c*5.+.5)/5.,.3); diffuseColor.rgb=c*vec3(1.05,1.03,.95); }`); };
+  mat.customProgramCacheKey=()=>'plant'+(tr?'T':'S')+amp; return mat; }
 export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); const p=(async()=>{ const buf=await (await fetch(new URL('props/'+name+'.glb?v=51',BASE))).arrayBuffer(), dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8;
   const acc=i=>{ const a=js.accessors[i], bv=js.bufferViews[a.bufferView], [fn,es,nm]=RD[a.componentType], n=NC[a.type], off=bin+(bv.byteOffset||0)+(a.byteOffset||0), st=bv.byteStride||n*es, out=new Float32Array(a.count*n), k=a.normalized?1/nm:1;
     for(let v=0;v<a.count;v++)for(let c=0;c<n;c++){ let x=dv[fn](off+v*st+c*es,true)*k; if(a.normalized&&x<-1)x=-1; out[v*n+c]=x; } return out; };
@@ -13,6 +27,7 @@ export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); 
       for(let k=0;k<P.length;k+=3){ v.set(P[k],P[k+1],P[k+2]).applyMatrix4(M4); P[k]=v.x; P[k+1]=v.y; P[k+2]=v.z; v.set(Nn[k],Nn[k+1],Nn[k+2]).applyMatrix3(nm).normalize(); Nn[k]=v.x; Nn[k+1]=v.y; Nn[k+2]=v.z; }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3)); geo.setAttribute('uv',new THREE.BufferAttribute(UV,2)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(Ix),1));
       let mat=mats.get(pr.material); if(!mat){ const jm=js.materials[pr.material], pb=jm.pbrMetallicRoughness||{}, mask=jm.alphaMode==='MASK';
+        if(PLANT.test(name)){ mat=plantMat(pb.baseColorTexture?await img(pb.baseColorTexture.index,true):null,name); mats.set(pr.material,mat); out.push({geo,mat}); continue; }
         mat=new THREE.MeshToonMaterial({gradientMap:toonRamp([.34,.62,.86,1]),map:pb.baseColorTexture?await img(pb.baseColorTexture.index,true):null,normalMap:jm.normalTexture&&!mask?await img(jm.normalTexture.index,false):null,alphaTest:mask?(jm.alphaCutoff??.5):0,side:mask?THREE.DoubleSide:THREE.FrontSide});
         if(mask){ mat.onBeforeCompile=sh=>{ /* follaje anime: rampa de 3 colores por luminancia de la textura (verde profundo → verde vivo → amarillo luz), más claro hacia la copa y con variación por árbol; bandas duras */
           sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vLY; varying float vLH;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n vLY=position.y;\n#ifdef USE_INSTANCING\n vLH=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\n#else\n vLH=.5;\n#endif');
