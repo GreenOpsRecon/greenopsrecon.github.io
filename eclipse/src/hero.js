@@ -28,14 +28,14 @@ async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].pri
   if(js.images?.length&&g.attributes.uv){ try{ const bmp=await R.image(); let w=bmp.width,h=bmp.height,cv=document.createElement('canvas'); cv.width=w;cv.height=h; cv.getContext('2d').drawImage(bmp,0,0); while(w>128){ const c2=document.createElement('canvas'); w>>=1;h>>=1; c2.width=w;c2.height=h; const x2=c2.getContext('2d'); x2.imageSmoothingQuality='high'; x2.drawImage(cv,0,0,w,h); cv=c2; }
     const px=cv.getContext('2d').getImageData(0,0,w,h).data, UV=g.attributes.uv.array, C=g.attributes.color.array, cc=new THREE.Color(), PAL=[[.93,.45,.12],[.97,.94,.88],[.17,.2,.3],[.93,.72,.55]];
     const nv=UV.length/2, F=g.index.array, S=new Float32Array(nv*3); for(let i=0;i<nv;i++){ const x=Math.min(w-1,Math.max(0,UV[i*2]*w|0)), y=Math.min(h-1,Math.max(0,UV[i*2+1]*h|0)), k=(y*w+x)*4; S[i*3]=px[k]/255; S[i*3+1]=px[k+1]/255; S[i*3+2]=px[k+2]/255; }
-    for(let it=0;it<10;it++){ const A=new Float32Array(nv*3), Cn=new Float32Array(nv); for(let f=0;f<F.length;f+=3) for(let e=0;e<3;e++){ const p=F[f+e], q=F[f+(e+1)%3]; for(let c=0;c<3;c++){ A[p*3+c]+=S[q*3+c]; A[q*3+c]+=S[p*3+c]; } Cn[p]++; Cn[q]++; } for(let i=0;i<nv;i++) if(Cn[i]) for(let c=0;c<3;c++) S[i*3+c]=.4*S[i*3+c]+.6*A[i*3+c]/Cn[i]; }
-    for(let i=0;i<nv;i++){ const k=i*3; let bd=9,bp=PAL[0]; for(const p of PAL){ if(p===PAL[3]&&P[i*3+1]<mn+(mx-mn)*.87)continue; const d=(p[0]-S[k])**2+(p[1]-S[k+1])**2+(p[2]-S[k+2])**2; if(d<bd){bd=d;bp=p;} } cc.setRGB(bp[0],bp[1],bp[2],THREE.SRGBColorSpace); C[i*3]=cc.r; C[i*3+1]=cc.g; C[i*3+2]=cc.b; }
+    for(let it=0;it<28;it++){ const A=new Float32Array(nv*3), Cn=new Float32Array(nv); for(let f=0;f<F.length;f+=3) for(let e=0;e<3;e++){ const p=F[f+e], q=F[f+(e+1)%3]; for(let c=0;c<3;c++){ A[p*3+c]+=S[q*3+c]; A[q*3+c]+=S[p*3+c]; } Cn[p]++; Cn[q]++; } for(let i=0;i<nv;i++) if(Cn[i]) for(let c=0;c<3;c++) S[i*3+c]=.4*S[i*3+c]+.6*A[i*3+c]/Cn[i]; }
+    for(let i=0;i<nv;i++){ if(g.userData.keep[i])continue; const k=i*3; let bd=9,bp=PAL[0]; for(const p of PAL){ if(p===PAL[3]&&P[i*3+1]<mn+(mx-mn)*.87)continue; const d=(p[0]-S[k])**2+(p[1]-S[k+1])**2+(p[2]-S[k+2])**2; if(d<bd){bd=d;bp=p;} } cc.setRGB(bp[0],bp[1],bp[2],THREE.SRGBColorSpace); C[i*3]=cc.r; C[i*3+1]=cc.g; C[i*3+2]=cc.b; }
     g.attributes.color.needsUpdate=true; }catch(e){ console.warn('albedo no horneado',e); } }
   D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
 const ez=x=>x*x*(3-2*x);
 // TEXTURIZADO ANIME (sin imágenes): color por vértice por regiones del cuerpo (hueso dominante + posición en reposo) + atributo glowK (líneas emisivas). Paleta: azul marino, blanco-oro, turquesa.
 const PAL={hair:0xe9f1ff,hairD:0x4a5fa8,hairT:0x58f2e0,skin:0xf4cfb0,blush:0xf08a8a,lip:0xc9605f,eye:0x20e8d4,eyeD:0x10143a,suit:0x1b2347,suitL:0x2d3a6e,white:0xeef0f6,gold:0xd9b45c,dark:0x161a2c,cyan:0x3ff0d8};
-function paint(g,joints,names){ const P=g.attributes.position.array, N=g.attributes.normal.array, J=g.attributes.skinIndex.array, W=g.attributes.skinWeight.array, n=P.length/3, col=new Float32Array(n*3), glow=new Float32Array(n), c=new THREE.Color(), c2=new THREE.Color();
+function paint(g,joints,names){ const P=g.attributes.position.array, N=g.attributes.normal.array, J=g.attributes.skinIndex.array, W=g.attributes.skinWeight.array, n=P.length/3, col=new Float32Array(n*3), glow=new Float32Array(n), keep=new Uint8Array(n), c=new THREE.Color(), c2=new THREE.Color(), cg=new THREE.Color(PAL.gold);
   const set=(i,h,k=0)=>{ c.setHex(h); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; glow[i]=k; }, mix=(i,h,t)=>{ c2.setHex(h); col[i*3]=col[i*3]+(c2.r-col[i*3])*t; col[i*3+1]+=(c2.g-col[i*3+1])*t; col[i*3+2]+=(c2.b-col[i*3+2])*t; };
   for(let i=0;i<n;i++){ let b=0,bw=-1; for(let k=0;k<4;k++)if(W[i*4+k]>bw){ bw=W[i*4+k]; b=J[i*4+k]; } const nm=names[b]||'', x=P[i*3], y=P[i*3+1], z=P[i*3+2], ax=Math.abs(x), L=nm.endsWith('_L');
     if(nm==='head'||(nm==='neck'&&y>.55)){ const face=(z>.07&&y<.83+.025*Math.sin(x*70)&&y>.6&&ax<.14)||(ax>=.13&&ax<.2&&y>.66&&y<.78&&z>-.04&&z<.1);
@@ -53,8 +53,10 @@ function paint(g,joints,names){ const P=g.attributes.position.array, N=g.attribu
     else if(nm.startsWith('calf_')){ set(i,PAL.suit); if(y<-.62)set(i,PAL.white); if(y<-.62&&y>-.66)set(i,PAL.gold); if(y<-.78&&y>-.82)set(i,PAL.cyan,.9); if(y<-.62&&ax>0&&(N[i*3+2]>.5))mix(i,PAL.suitL,.4); }
     else if(nm.startsWith('foot_')||nm.startsWith('toes_')){ set(i,PAL.white); if(y<-.96)set(i,PAL.dark); if(nm.startsWith('toes_')&&y>-.97)set(i,PAL.suitL); }
     else set(i,PAL.suit);
+    /* zonas de diseño (manos, botas, bandas doradas y líneas de brillo) que el horneado de textura respeta */
+    if(/^(index|middle|ring|pinky|thumb)_|^(hand|foot|toes)_/.test(nm)||glow[i]>0||Math.abs(col[i*3]-cg.r)+Math.abs(col[i*3+1]-cg.g)+Math.abs(col[i*3+2]-cg.b)<.02)keep[i]=1;
   }
-  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('glowK',new THREE.BufferAttribute(glow,1)); }
+  g.userData.keep=keep; g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('glowK',new THREE.BufferAttribute(glow,1)); }
 export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const {js}=D, nodes=js.nodes.map((n,i)=>{ const o=D.joints.includes(i)?new THREE.Bone():new THREE.Object3D(); o.name=n.name||('n'+i); if(n.translation)o.position.fromArray(n.translation); if(n.rotation)o.quaternion.fromArray(n.rotation); if(n.scale)o.scale.fromArray(n.scale); return o; });
   js.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));
