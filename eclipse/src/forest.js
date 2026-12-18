@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=51';
 import {rng} from './data.js?v=51';
-import {loadProp} from './props.js?v=51';
+import {loadProp,WIND} from './props.js?v=51';
 import {buildGrass} from './grass.js?v=51';
 import {toonRamp} from './textures/proceduralTextures.js?v=51';
 import {computePOI, buildPOI} from './forestpoi.js?v=51';
@@ -15,7 +15,9 @@ const AS=new URL('../assets/',import.meta.url), TL=new THREE.TextureLoader();
 const ltex=(n,srgb)=>TL.loadAsync(new URL('forest/tex/'+n+'.jpg?v=51',AS)).then(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; return t; });
 // definición de la vegetación/rocas: size = dimensión máxima objetivo (m); lod = [[dmin,dmax,fracción de hojas,escala],…]; ground = pendiente máxima
 const DEFS=[
- {id:'tree',file:'tree',size:17,n:300,minD:12,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,18,1,1,'tree'],[18,60,1,1,'tree_l1'],[60,150,1,1,'tree_l2']],cast:1,sl:.5,tint:[.8,1.3,.62]},
+ {id:'atree',file:'atree',size:11,n:170,minD:11,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,18,1,1,'atree'],[18,60,1,1,'atree_l1'],[60,150,1,1,'atree_l2']],cast:1,sl:.5},
+ {id:'gtree',file:'gtree',size:10.5,n:70,minD:11,s:[.75,1.15],r:.8,dens:c=>.1+.6*c.r,lod:[[0,18,1,1,'gtree'],[18,60,1,1,'gtree_l1'],[60,150,1,1,'gtree_l2']],cast:1,sl:.5},
+ {id:'wtree',file:'wtree',size:12,n:60,minD:12,s:[.8,1.2],r:.6,dens:c=>.05+.5*c.r,lod:[[0,18,1,1,'wtree'],[18,60,1,1,'wtree_l1'],[60,150,1,1,'wtree_l2']],cast:1,sl:.5},
  {id:'pine',file:'pine',size:8,n:200,minD:8,s:[.8,1.25],r:1.1,dens:c=>.05+.95*c.r,lod:[[0,18,1,1,'pine'],[18,60,1,1,'pine_l1'],[60,120,1,1,'pine_l1']],cast:1,sl:.6,tint:[.7,1.3,.6]},
  {id:'rocks',file:'rocks1',size:7.5,n:70,minD:14,s:[.7,1.4],r:2.4,dens:()=>1,lod:[[0,220,1,1]],cast:1,sl:1.6,sink:.35},
  {id:'rock9',file:'rock9',size:2.3,n:80,minD:6,s:[.6,1.5],r:.9,dens:()=>1,lod:[[0,150,1,1]],cast:1,sl:1.6,sink:.25},
@@ -23,8 +25,10 @@ const DEFS=[
  {id:'stump',file:'stump',size:1.5,n:30,minD:10,s:[.8,1.4],r:.6,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.5},
  {id:'trunk',file:'trunk',size:4,n:22,minD:12,s:[.8,1.3],r:0,dens:c=>c.r,lod:[[0,110,1,1]],cast:1,sl:.4},
  {id:'statue',file:'statue',size:3.4,n:0,minD:0,s:[1,1],r:.9,dens:()=>1,lod:[[0,300,1,1]],cast:1,sl:9,fixed:1},
- {id:'fern',file:'fern',size:1.3,n:650,minD:2,s:[.6,1.3],r:0,dens:c=>.1+c.r*.9,lod:[[0,30,1,1]],cast:0,sl:.7,snd:1,tint:[.75,1.25,.6]},
- {id:'shrub',file:'shrub',size:1.9,n:320,minD:3,s:[.7,1.4],r:0,dens:c=>.2+c.r*.6,lod:[[0,34,1,1]],cast:0,sl:.7,snd:1,tint:[.8,1.2,.65]}];
+ {id:'fern',file:'fern2',size:1.6,n:550,minD:2,s:[.6,1.3],r:0,dens:c=>.1+c.r*.9,lod:[[0,32,1,1]],cast:0,sl:.7,snd:1},
+ {id:'tuft1',file:'tuft1',size:1.3,n:700,minD:1.4,s:[.6,1.3],r:0,dens:c=>.25+c.r*.5,lod:[[0,38,1,1]],cast:0,sl:.7},
+ {id:'tuft2',file:'tuft2',size:1.2,n:450,minD:1.6,s:[.6,1.3],r:0,dens:c=>.15+c.r*.4,lod:[[0,38,1,1]],cast:0,sl:.7},
+ {id:'shrub',file:'bush',size:2.3,n:300,minD:3,s:[.7,1.4],r:0,dens:c=>.2+c.r*.6,lod:[[0,40,1,1]],cast:0,sl:.7,snd:1}];
 const DMS=new Map(), dm=m=>{ let d=DMS.get(m); if(!d){ d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:THREE.DoubleSide}); DMS.set(m,d); } return d; };
 const hash=t=>((Math.imul(t,2654435761)>>>8)&1023)/1023;
 // copia reducida de una malla de hojas: conserva una fracción de las tarjetas y las agranda para mantener la cobertura (LOD barato sin impostores)
@@ -99,7 +103,7 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
   // ---- luciérnagas: puntos aditivos que derivan alrededor del jugador
   const NF=coarse?90:220, fp=new Float32Array(NF*3), fb=Array.from({length:NF},()=>[R()*60,R()*9,R()*60,R()*6.28,.3+R()*.7]), ff=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(fp,3)),new THREE.PointsMaterial({size:.22,map:spr(),color:0xd8ff9a,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); ff.frustumCulled=false; root.add(ff);
   let lt=-9; const PU=buildPOI(root,Z,H,colliders,coarse);
-  let canopyMat=null; { const td=DEFS.find(d=>d.id==='tree'); if(td&&td.P&&td.P.length){ const N3=td.P.length*3, bg=new THREE.IcosahedronGeometry(1,2), bm=new THREE.MeshToonMaterial({gradientMap:toonRamp([.42,.68,.9,1])}), im=new THREE.InstancedMesh(bg,bm,N3), Mx=new THREE.Matrix4(), Qq=new THREE.Quaternion(), Ee=new THREE.Euler(), Vv=new THREE.Vector3(), Ss=new THREE.Vector3(), Cc=new THREE.Color(); let n=0;
+  let canopyMat=null; { const td={P:[],size:1}; { /* copas de esfera retiradas: los árboles nuevos traen copa propia */ const N3=td.P.length*3, bg=new THREE.IcosahedronGeometry(1,2), bm=new THREE.MeshToonMaterial({gradientMap:toonRamp([.42,.68,.9,1])}), im=new THREE.InstancedMesh(bg,bm,N3), Mx=new THREE.Matrix4(), Qq=new THREE.Quaternion(), Ee=new THREE.Euler(), Vv=new THREE.Vector3(), Ss=new THREE.Vector3(), Cc=new THREE.Color(); let n=0;
       bm.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vBY;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n vBY=position.y;'); sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vBY;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.7,1.25,smoothstep(-.8,.9,vBY));'); }; bm.customProgramCacheKey=()=>'canopy';
       for(const [x,z,s,ry] of td.P){ const h=td.size*s, y0=H(x,z); for(let k=0;k<3;k++){ const a=ry+k*2.1, rr=h*.16, bx=x+Math.cos(a)*rr, bz=z+Math.sin(a)*rr, by=y0+h*(.56+.06*k), br=h*(.145+.025*((k+1)%3)); Mx.compose(Vv.set(bx,by,bz),Qq.setFromEuler(Ee.set(0,a,0)),Ss.set(br*1.15,br*.85,br*1.15)); im.setMatrixAt(n,Mx); Cc.setHSL(.3+.04*((x*7+z*3)%1+1)%1*.5,.62,.3+.05*k); im.setColorAt(n,Cc); n++; } }
       im.count=n; im.userData.keep=0; root.add(im); canopyMat=bm; } }
@@ -107,6 +111,6 @@ export function buildForest(root,Z,scene,H,colliders,coarse){
       for(const [x,z,s,ry] of pd.P){ const h=pd.size*s, y0=H(x,z); for(let k=0;k<T;k++){ const rr=h*(.3-.07*k), hh=h*.3; Mx.compose(Vv.set(x,y0+h*(.2+.2*k),z),Qq.setFromEuler(Ee.set(0,ry+k,0)),Ss.set(rr,hh,rr)); im.setMatrixAt(n,Mx); Cc.setHSL(.36+.02*k,.62,.19+.05*k); im.setColorAt(n,Cc); n++; } }
       im.count=n; im.userData.keep=0; root.add(im); } }   /* pinos: 3 pisos cónicos con bandas */
   const GU=buildGrass(root,H,ctlAt,F,coarse);
-  return (t,pp)=>{ GU(t,pp); PU?.(t); wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
+  return (t,pp)=>{ GU(t,pp); PU?.(t); WIND.value=t; wm.uniforms.t.value=t; for(const w of wfs){ if(w.uniforms)w.uniforms.t.value=t; else { w.position.y=w.userData.b[0]+Math.sin(t*.8+w.userData.b[1])*.5; w.material.opacity=.22+.1*Math.sin(t*1.3+w.userData.b[1]); } } wm.uniforms.fogC.value=scene.fog.color; wm.uniforms.fogN.value=scene.fog.near; wm.uniforms.fogF.value=scene.fog.far;
     for(let i=0;i<NF;i++){ const b=fb[i], x=pp.x-30+((b[0]+t*b[4]*1.3+Math.sin(t*.5+b[3])*3)%60+60)%60, z=pp.z-30+((b[2]+t*b[4]*.9+Math.cos(t*.4+b[3])*3)%60+60)%60; fp[i*3]=x; fp[i*3+1]=H(x,z)+1+b[1]*.5+Math.sin(t*1.5+b[3])*.5; fp[i*3+2]=z; } ff.geometry.attributes.position.needsUpdate=true;
     if(t-lt<.3)return; lt=t; for(const q of cl){ const d=Math.hypot(q.cx-pp.x,q.cz-pp.z), v=d+q.r>q.a&&d-q.r<q.b; for(const m of q.grp)m.visible=v; } }; }
