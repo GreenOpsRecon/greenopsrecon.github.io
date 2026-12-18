@@ -10,6 +10,12 @@ function area(c,f,p,r,extra){ const {g,P}=c; let sum=0; g.fx.ring(p,col(c,f),r,.
   enemiesIn(g,e=>{ if(Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<r+e.rad){ const dx=e.pos.x-p.x,dz=e.pos.z-p.z,l=Math.hypot(dx,dz)||1; sum+=dealToEnemy(g,e,{mult:mlt(c,f),element:f.el||c.el,crit:f.crit,bleed:f.bleed,stun:f.stun,kb:f.kb?{x:dx/l,z:dz/l,f:f.kb}:null,noUlt:c.idx==='u',...extra}); } });
   if(f.heal) P.heal(P.stats.maxHp*f.heal*(1+P.mods.healPow)); return sum; }
 const PRIM={
+  hop(c,f){ const {P,d}=c; P.fm={vx:-d.x*f.v,vz:-d.z*f.v,t:f.tt||.15}; },
+  volley(c,f){ const {g,P}=c; for(let i=0;i<f.n;i++)g.later(i*f.dt,()=>{ if(P.dead)return; const d=P.aim(), a=(Math.random()-.5)*2*f.spread, cs=Math.cos(a), sn=Math.sin(a), dx=d.x*cs-d.z*sn, dz=d.x*sn+d.z*cs, off=i%2?.35:-.35;
+      g.projectiles.add({x:P.pos.x+dx*.9-dz*off,y:P.pos.y+1.3,z:P.pos.z+dz*.9+dx*off,dx,dz,speed:f.speed,mult:mlt(c,f),element:c.el,from:'player',r:f.r,life:f.life,size:f.size}); P.anim.kick=1; P.gunFace=P.facing; P.gunT=.7; g.sfx?.play('shot'); g.fx.shake=Math.max(g.fx.shake,.04); g.fx.burst({x:P.pos.x+dx*.9,y:P.pos.y+1.3,z:P.pos.z+dz*.9},col(c,f),2,2,1,.15); }); },
+  dashto(c,f){ const {g,P,d}=c, t=nearestEnemy(g,P.pos,f.dist+3); let dx=d.x, dz=d.z, dist=f.dist*.6; if(t){ dx=t.pos.x-P.pos.x; dz=t.pos.z-P.pos.z; const l=Math.hypot(dx,dz)||1; dx/=l; dz/=l; dist=Math.max(0,Math.min(f.dist,l-1.3)); P.facing=Math.atan2(dx,dz); }
+    g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},col(c,f),14,5,2,.4); g.fx.slash(P.pos,{x:dx,z:dz},col(c,f),4,.22); P.fm={vx:dx*dist/.1,vz:dz*dist/.1,t:.1}; P.iframes=Math.max(P.iframes,.3); P.anim.swing=(P.anim.swing||0)+1;
+    g.later(.1,()=>{ if(!P.dead)area(c,f,{x:P.pos.x+dx*1.2,z:P.pos.z+dz*1.2},f.r); }); },
   proj(c,f){ const {g,P,d}=c, n=f.n||1; for(let i=0;i<n;i++){ const a=Math.atan2(d.x,d.z)+(n>1?(i/(n-1)-.5)*(f.spread||0):0), dx=Math.sin(a),dz=Math.cos(a), el=f.el||c.el;
       g.projectiles.add({x:P.pos.x+dx*.8,y:P.pos.y+1.3,z:P.pos.z+dz*.8,dx,dz,speed:f.speed||22,mult:mlt(c,f),element:el,from:'player',pierce:f.pierce,r:f.r||.8,life:f.life||1,size:f.size||1.2,crit:f.crit,explode:f.explode?{r:f.explode,mult:mlt(c,f)*.6}:null}); }
     if(f.slash)g.fx.slash(P.pos,d,col(c,f),3.6,.25); },
@@ -33,7 +39,7 @@ const PRIM={
   hp(c,f){ const {P}=c; P.hp=Math.max(1,P.hp-P.stats.maxHp*f.pct); c.boost*=f.boost||1; P.anim.flash=.2; },
 };
 export function castDef(g,P,def,idx){
-  const d=P.aim(); P.cast(def.pose||'cast',def.t||.3); if(def.skw){ P.anim.atk.skw=def.skw; if(def.hit)P.anim.atk.hitAt=def.hit; } if(def.iframes)P.iframes=Math.max(P.iframes,def.iframes);
+  const d=P.aim(); P.cast(def.pose||'cast',def.t||.3); if(def.gun){ P.gunT=Math.max(P.gunT,def.t+.5); P.gunFace=P.facing; } if(def.skw){ P.anim.atk.skw=def.skw; if(def.hit)P.anim.atk.hitAt=def.hit; } if(def.iframes)P.iframes=Math.max(P.iframes,def.iframes);
   if(def.iframes>=.9)g.juice?.cinema(v=>v.set(P.pos.x,P.pos.y+1,P.pos.z),{dur:1.2,dist:8,h:3.6,ang:1.3,a0:.35,fov:10,ts:.5,tsT:.35});
   const c={g,P,idx,d,el:def.el||'physical',boost:1};
   for(const f of def.fx){ const run=()=>{ if(!P.dead)PRIM[f.t](c,f); }; if(f.d)g.later(f.d,run); else run(); } }

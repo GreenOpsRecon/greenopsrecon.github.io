@@ -108,7 +108,7 @@ function drive(a,dt,S,mx,act,rig){
   else name=S.fight>0?'combat_idle':'relaxed_idle';
   if(name!==S.cur||S.force)play(S,act,name,o); else if(S.cur==='walk_forward'||S.cur==='sprint')act[S.cur].setEffectiveTimeScale(o.ts);
   mx.update(dt);
-  { const wp=WP[k?.skw||a.wpn]; if(k&&wp&&!wp.gun&&STK[k.kind]&&!a.stun&&!a.dodge&&!a.dead)strike(S,k); }
+  { const wp=WP[k?.skw||a.wpn]; if(k&&wp&&!wp.gun&&STK[k.kind]&&!a.stun&&!a.dodge&&!a.dead)strike(S,k,dt); else strikeOut(S,dt); S.kick=a.kick||0; }
   // armas GLB: melé sostenida por la mano derecha; pistolas gemelas (una por mano) con apuntado propio (brazos hacia delante aunque camines)
   const wid=a.wpn, nova=k&&k.kind==='sk_nova', spell=k&&(k.kind==='cast'||k.kind==='slam'), cw=S.WM[wid]||S.WM.dual, isG=!!cw?.gun; if(!cw)return; for(const id in S.WM){ const v=S.WM[id]===cw&&!(isG&&spell); S.WM[id].r.visible=v; if(S.WM[id].l)S.WM[id].l.visible=v; }
   const P=WP[wid], aimOn=isG&&(a.aim>0||nova)&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; const rdy=isG&&!a.dodge&&!a.slide&&!a.slam&&!a.dead&&!a.stun&&!air; S.ga=(S.ga||0)+((aimOn?1:rdy?.55:0)-(S.ga||0))*Math.min(1,dt*14);
@@ -131,8 +131,12 @@ function drive(a,dt,S,mx,act,rig){
 /* Combos de melé: superposición procedural sobre el clip (torso + brazo derecho) según el tipo de golpe: swing=barrido horizontal, stab=estocada, rise=tajo ascendente, slam=martillazo, spin=giro de 360° */
 const ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); };
 function wrot(b,axis,ang){ b.updateWorldMatrix(true,false); b.getWorldQuaternion(_q1); _q2.setFromAxisAngle(axis,ang).multiply(_q1); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q2)); b.updateMatrixWorld(true); }
-const STK={swing:1,stab:1,rise:1,slam:1,spin:1,sk_spear:1,sk_umbral:1,sk_total:1};
-function strike(S,k){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.4, sd=k.side||1, a=p<h?ease(p/h):1, b=p<h?0:ease((p-h)/Math.max(.05,(1-h)*.3)), wg=Math.min(1,p*9)*(1-ease((p-.76)/.24)), kd=k.kind;
+/* tabla de golpes por arma: tw=giro del torso [preparación, golpe] (×lado), bow=inclinación, d0/d1=dirección del arma (x×lado), low=agachado */
+const TB={cut_dl:{tw:[-.9,1],bow:[.05,.3],d0:[-1,.95,-.15],d1:[1,-.45,.85],low:.1},lunge:{tw:[-.6,.35],bow:[-.25,.55],d0:[-.3,.1,-1],d1:[0,.05,1],low:.34},sweep:{tw:[-1,1.15],bow:[.3,.45],d0:[-1.1,-.5,.1],d1:[1.1,-.4,.8],low:.26},
+  reap:{tw:[-1.15,1.3],bow:[.2,.35],d0:[-1.2,.1,-.35],d1:[1.2,-.2,.9],low:.2},cleave:{tw:[.25,-.2],bow:[-.5,.85],d0:[0,1,-.4],d1:[0,-.6,.9],low:.3}};
+const STK={swing:1,stab:1,rise:1,slam:1,spin:1,sk_spear:1,sk_umbral:1,sk_total:1,...Object.fromEntries(Object.keys(TB).map(n=>[n,1]))};
+const bk=x=>{ x=Math.min(1,Math.max(0,x)); const t=x-1; return 1+2.7*t*t*t+1.7*t*t; };   /* easeOutBack: sobrepasa y asienta (golpe con peso) */
+function strike(S,k,dt){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.4, sd=k.side||1, a=p<h?ease(p/h):1, b=p<h?0:bk((p-h)/Math.max(.05,(1-h)*.3)), wg=Math.min(1,p*9)*(1-ease((p-.76)/.24)), kd=k.kind;
   S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), r=new THREE.Vector3().crossVectors(f,u), lf=r.clone().negate(), mx=(A,Bv)=>A+(Bv-A)*b, V=(x,y,z)=>new THREE.Vector3().addScaledVector(r,x).addScaledVector(u,y).addScaledVector(f,z).normalize();
   let tw=0, bow=0, d0, d1, sp=0, low=0, sp0=0, b2=-1; /* tw: giro del torso (+ = a la izquierda), bow: inclinación adelante, d0/d1: dirección del brazo (arma) en preparación/golpe */
   if(kd==='swing'){ tw=mx(-.8*a*sd,.9*sd); bow=.12*a; d0=V(-1.1*sd,.15,-.1); d1=V(1.1*sd,.1,.9); }
@@ -143,10 +147,16 @@ function strike(S,k){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.4, sd=k.
   else if(kd==='sk_umbral'){ tw=mx(-.95*a,.85); bow=mx(.25*a,.9); low=.28*a*(1-b); d0=V(-.9,-.15,-.5); d1=V(1,.15,.85); }
   else if(kd==='sk_total'){ const s1=ease(sp0=(p-h)/.22), s2=ease((p-h-.22)/.4); tw=p<h?-1.1*a:(p<h+.22?-1.1+2.1*s1:1+ -1*0+s2*6.28*sd); bow=p<h?.15*a:(p<h+.22?.5:.5-.8*s2); low=p<h+.22?.25*Math.min(1,a):.25*(1-s2); d0=V(-.7,.85,-.5);
     d1=p<h+.22?V(0,-.25,1).applyAxisAngle(u,-1.57+3.14*s1):V(1,.55,.2).applyAxisAngle(u,s2*6.28); b2=p<h?0:1; }
+  else if(TB[kd]){ const T=TB[kd]; tw=mx(T.tw[0]*a*sd,T.tw[1]*sd); bow=mx(T.bow[0]*a,T.bow[1]); low=T.low*a*(1-b*.5); d0=V(T.d0[0]*sd,T.d0[1],T.d0[2]); d1=V(T.d1[0]*sd,T.d1[1],T.d1[2]); }
   else { sp=p<h?0:(p-h)/(1-h); tw=mx(-.5*a*sd,.5*sd)+sd*Math.min(1,sp*1.4)*3.2*(1-ease((sp-.55)/.45)); bow=.1; d0=V(-1.1*sd,.2,-.2); d1=V(1.1*sd,.1,.7); }
-  if(low&&B.pelvis)B.pelvis.position.y-=low*wg; const q=wg*(kd==='spin'?.75:1); [['spine_01',.3],['spine_02',.35],['spine_03',.35]].forEach(([n,m])=>{ if(!B[n])return; wrot(B[n],u,tw*m*q); wrot(B[n],lf,bow*m*q); });
-  let dn=b2>=0?(b2?d1.clone():d0.clone()):d0.clone().lerp(d1,b).normalize(); if(kd==='spin'){ dn=d0.clone().applyAxisAngle(u,sd*(p<h?0:sp*Math.PI*2.1)).normalize(); }
-  const aw=wg*(p<h?a:1)*.92, tU=dn.clone().multiplyScalar(.85).addScaledVector(u,-.22).addScaledVector(r,.12).normalize(); rotTo(B.upperarm_R,B.forearm_R,tU,aw); rotTo(B.forearm_R,B.hand_R,dn,aw); }
+  const q=wg*(kd==='spin'?.75:1); let dn=b2>=0?(b2?d1.clone():d0.clone()):d0.clone().lerp(d1,b).normalize(); if(kd==='spin'){ dn=d0.clone().applyAxisAngle(u,sd*(p<h?0:sp*Math.PI*2.1)).normalize(); }
+  const aw=wg*(p<h?a:1)*.92, raw=kd==='spin'||kd==='sk_total', m=S.sm||(S.sm={tw:0,bow:0,low:0,q:0,aw:0,dn:dn.clone()}), kk=raw?1:1-Math.exp(-dt*(p<h?16:34));
+  m.dn.lerp(dn,kk).normalize(); m.tw+=(tw-m.tw)*kk; m.bow+=(bow-m.bow)*kk; m.low+=(low-m.low)*kk; const kq=1-Math.exp(-dt*(q>m.q?24:13)); m.q+=(q-m.q)*kq; m.aw+=(aw-m.aw)*kq; applyStrike(S,m); }
+/* salida suave: al terminar el golpe el peso se desvanece en vez de cortarse (enlaza con el clip o con el siguiente golpe) */
+function strikeOut(S,dt){ const m=S.sm; if(!m||m.q<.005)return; const e=Math.exp(-dt*12); m.q*=e; m.aw*=e; applyStrike(S,m); }
+function applyStrike(S,m){ const B=S.B; S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), u=new THREE.Vector3(0,1,0), r=new THREE.Vector3().crossVectors(f,u), lf=r.clone().negate();
+  if(m.low&&B.pelvis)B.pelvis.position.y-=m.low*m.q; if(B.pelvis)wrot(B.pelvis,u,m.tw*.2*m.q); [['spine_01',.3],['spine_02',.35],['spine_03',.35]].forEach(([n,w])=>{ if(!B[n])return; wrot(B[n],u,m.tw*w*m.q); wrot(B[n],lf,m.bow*w*m.q); });
+  const tU=m.dn.clone().multiplyScalar(.85).addScaledVector(u,-.22).addScaledVector(r,.12).normalize(); rotTo(B.upperarm_R,B.forearm_R,tU,m.aw); rotTo(B.forearm_R,B.hand_R,m.dn,m.aw); }
 
 /* Nova Solar (pistolas): brazos cruzados -> salva en diagonal -> cruz de 180° en cuclillas -> recuperación */
 function novaPose(S,k){ const B=S.B, p=Math.min(1,k.t/k.dur), h=k.hitAt||.45, wg=Math.min(1,p*9)*(1-ease((p-.8)/.2)); S.root.updateWorldMatrix(true,true);
@@ -162,5 +172,5 @@ function rotTo(b,child,dir,w){ b.updateWorldMatrix(true,false); child.updateWorl
   _q1.setFromUnitVectors(_p2,dir); _q2.identity().slerp(_q1,w); b.getWorldQuaternion(_q1); _q2.multiply(_q1); b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(_q2)); b.updateMatrixWorld(true); }
 /* brazos hacia delante (pistolas): orientación horizontal según el frente del modelo */
 function aimArms(S,w){ S.root.updateWorldMatrix(true,true); const rq=S.root.getWorldQuaternion(new THREE.Quaternion()), f=new THREE.Vector3(0,0,1).applyQuaternion(rq), x=new THREE.Vector3(1,0,0).applyQuaternion(rq);
-  for(const [sn,s] of [['R',-1],['L',1]]){ const B=S.B, tU=f.clone().multiplyScalar(.9).addScaledVector(x,.2*s).add(new THREE.Vector3(0,-.18,0)).normalize(), tF=f.clone().addScaledVector(x,.07*s).add(new THREE.Vector3(0,.03,0)).normalize();
+  for(const [sn,s] of [['R',-1],['L',1]]){ const B=S.B, tU=f.clone().multiplyScalar(.9).addScaledVector(x,.2*s).add(new THREE.Vector3(0,-.18+.3*(S.kick||0),0)).normalize(), tF=f.clone().addScaledVector(x,.07*s).add(new THREE.Vector3(0,.03+.35*(S.kick||0),0)).normalize();
     rotTo(B['upperarm_'+sn],B['forearm_'+sn],tU,w); rotTo(B['forearm_'+sn],B['hand_'+sn],tF,w); } }

@@ -9,9 +9,9 @@ const nodes=(sk,A,B,cap)=>[
 /* Armas estilo Warframe: primaria y secundaria a distancia (mantener = ráfaga, cargador + recarga), cuerpo a cuerpo = basic.combo del personaje */
 export const WEAPONS=[
  {id:'dual',slot:'secondary',name:'Pistolas Gemelas',icon:'🔻',kind:'gun',rate:.11,mag:30,reload:1.3,mult:.4,speed:64,spread:.04,r:.5,life:.7,size:.6,mv:.95,el:'shadow',price:250},
- {id:'melee',slot:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee',price:0,combo:[M(.34,.4,.9,3.4,1.2,5,1,'swing',8),M(.34,.4,1,3.4,1.2,5,-1,'swing',8),M(.42,.45,1.25,3.6,1.7,7,1,'rise',7),M(.62,.5,2.1,4.2,3.1,12,1,'spin',9)]},
- {id:'sword',slot:'melee',name:'Espada de Energía',icon:'🗡',kind:'melee',price:300,combo:[M(.2,.4,.7,3,1.3,3,1,'swing',9),M(.2,.4,.7,3,1.3,3,-1,'swing',9),M(.24,.4,.9,3.6,.7,4,1,'stab',13),M(.3,.42,1,3.2,1.5,5,-1,'rise',8),M(.5,.46,1.9,3.8,3.1,9,1,'spin',11)]},
- {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.4,.7,4,1,'stab',9),M(.3,.45,1.1,4.4,.7,4,-1,'stab',9),M(.42,.45,1.3,4.6,1.7,7,1,'swing',7),M(.55,.5,2.1,6,.6,11,1,'stab',15)]}];
+ {id:'melee',slot:'melee',name:'Guadaña Eclipse',icon:'⚔',kind:'melee',price:0,combo:[M(.44,.42,1,3.9,1.5,5,1,'reap',10),M(.44,.42,1.05,3.9,1.5,5,-1,'reap',10),M(.56,.5,1.5,3.7,1.1,9,1,'cleave',9),M(.5,.44,1.35,4,1.9,7,-1,'rise',8),M(.8,.5,2.4,4.4,3.1,14,1,'spin',11)]},
+ {id:'sword',slot:'melee',name:'Espada de Energía',icon:'🗡',kind:'melee',price:300,combo:[M(.21,.4,.7,3,1.3,3,1,'cut_dl',10),M(.21,.4,.7,3,1.3,3,-1,'cut_dl',10),M(.26,.42,.9,3.8,.7,4,1,'lunge',15),M(.26,.4,1,3.2,1.5,5,-1,'rise',9),M(.2,.4,.7,3,1.3,3,1,'cut_dl',10),M(.52,.46,1.9,3.8,3.1,9,1,'spin',12)]},
+ {id:'spear',slot:'melee',name:'Lanza del Vacío',icon:'🔱',kind:'melee',price:450,combo:[M(.3,.45,1.1,4.6,.7,4,1,'stab',10),M(.3,.45,1.1,4.6,.7,4,-1,'stab',10),M(.46,.46,1.3,4.8,2,8,1,'sweep',8),M(.58,.5,2.2,6.4,.6,12,1,'lunge',17)]}];
 export const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 export const CLASSES={
 warrior:{name:'Guerrero',icon:'⚔',color:0x2f5fa8,accent:0xffd36a,hair:0xe6e4ff,weapon:'greatsword',head:'none',st:{hp:1.25,en:.9,atk:1,armor:1.4,speed:1},
@@ -60,7 +60,7 @@ necromancer:{name:'Eclipse',icon:'🌘',color:0x16161f,accent:0x3ff0d8,hair:0xf4
  charge:{pose:'slam',t:.5,time:.9,fx:[{t:'circle',d:.2,r:5.2,mult:2.6,el:'arcane',kb:6,shake:.4}]},
  skills:[{name:'Lanza de Eclipse',icon:'✦',cost:20,cd:3,el:'arcane',pose:'sk_spear',skw:'spear',hit:.44,t:.5,fx:[{t:'proj',d:.22,mult:2.4,speed:28,r:1,life:.7,size:2,pierce:3,slash:1}]},
   {name:'Nova Solar',icon:'☀',cost:26,cd:7,el:'fire',pose:'sk_nova',skw:'dual',hit:.5,t:.75,fx:[{t:'circle',d:.38,r:6,mult:2.5,kb:9,shake:.5}]},
-  {name:'Salto Umbral',icon:'🌑',cost:20,cd:6,el:'shadow',pose:'sk_umbral',skw:'sword',hit:.4,t:.35,fx:[{t:'dash',dist:8,mult:1.4,w:1.4,el:'shadow'},{t:'circle',d:.2,r:4,mult:1.8,el:'shadow',kb:4}]},
+  {name:'Salto Umbral',icon:'🌑',cost:20,cd:6,el:'shadow',pose:'sk_umbral',hit:.4,t:.35,fx:[{t:'dash',dist:8,mult:1.4,w:1.4,el:'shadow'},{t:'circle',d:.2,r:4,mult:1.8,el:'shadow',kb:4}]},
   {name:'Velo Lunar',icon:'🌙',cost:30,cd:14,el:'arcane',pose:'cast',t:.35,fx:[{t:'buff',barrier:7,heal:.12}]}],
  ult:{name:'Eclipse Total',icon:'🌘',el:'arcane',pose:'sk_total',skw:'melee',hit:.56,t:1.1,iframes:1.1,fx:[{t:'circle',d:.62,r:11,mult:3.5,stun:1.5,kb:10,shake:.8},{t:'buff',d:.4,heal:.2}]},
  tree:nodes(['Lanza de Eclipse','Nova Solar','Salto Umbral','Velo Lunar'],{name:'Guardián Solar',desc:'+25% armadura, +15% vida, escudos +3 s',eff:{armor:.25,hp:.15,barrierT:3}},{name:'Cazador Umbral',desc:'+18% daño, 10% robo de vida, +8% crítico',eff:{atk:.18,ls:.1,crit:.08}},{name:'Avatar del Eclipse',desc:'+50% daño de definitiva, +30% energía',eff:{ultDmg:.5,en:.3}})},
@@ -95,6 +95,16 @@ warlock:{name:'Brujo',icon:'😈',color:0x5a1a2a,accent:0xff5a3a,hair:0x300a14,w
  ult:{name:'Portal del Abismo',icon:'🕳',el:'shadow',pose:'slam',t:1,fx:[{t:'summon',d:.3,kind:'imp',n:2,dur:18,mult:1.2},...[0,1,2,3,4,5,6,7].map(i=>({t:'rain',d:.4+i*.2,at:'self',spread:9,r:3.2,mult:2.6,el:i%2?'fire':'shadow',kb:5,delay:.5}))]},
  tree:nodes(['Invocar Demonio','Maldición Abrasadora','Sacrificio','Pacto de Sangre'],{name:'Invocador',desc:'+2 demonios, +40% daño de invocaciones',eff:{summonN:2,summonDmg:.4}},{name:'Calamidad',desc:'Quemaduras +100%, maldición +60%, +12% daño',eff:{burn:1,curse:.6,atk:.12}},{name:'Señor del Abismo',desc:'+50% daño de definitiva, +30% energía',eff:{ultDmg:.5,en:.3}})},
 };
+/* Habilidades EXCLUSIVAS de arma: ocupan los huecos 1 y 2 y solo existen con esa arma equipada (rotación de armas). */
+export const WSK={
+ dual:[{name:'Ráfaga Gemela',icon:'🔫',cost:22,cd:6,el:'shadow',pose:'shoot',gun:1,t:.8,fx:[{t:'hop',v:10,tt:.16},{t:'volley',n:14,dt:.045,mult:.55,spread:.16,speed:62,r:.5,life:.6,size:.7}]},
+  {name:'Nova Solar',icon:'☀',cost:26,cd:7,el:'fire',pose:'sk_nova',skw:'dual',hit:.5,t:.75,fx:[{t:'circle',d:.38,r:6,mult:2.5,kb:9,shake:.5}]}],
+ melee:[{name:'Siega Lunar',icon:'🌙',cost:22,cd:5,el:'arcane',pose:'reap',skw:'melee',hit:.45,t:.55,fx:[{t:'cone',d:.24,range:5.4,half:1.7,mult:2,kb:9,shake:.3},{t:'proj',d:.26,mult:1.5,speed:26,pierce:5,r:1.7,life:.7,size:3,slash:1}]},
+  {name:'Cosecha del Eclipse',icon:'🌀',cost:30,cd:9,el:'shadow',pose:'spin',skw:'melee',hit:.35,t:.8,fx:[{t:'drain',d:.3,r:5,mult:1.4,heal:.5},{t:'drain',d:.58,r:5.6,mult:2.2,heal:.7,kb:11,shake:.5}]}],
+ sword:[{name:'Tajo Cruzado',icon:'✖',cost:20,cd:4,el:'physical',pose:'cut_dl',skw:'sword',hit:.3,t:.5,fx:[{t:'hop',v:-13,tt:.12},{t:'cone',d:.15,range:4.2,half:1.4,mult:1.5,kb:5},{t:'cone',d:.3,range:4.4,half:1.4,mult:1.9,kb:7,shake:.35}]},
+  {name:'Danza de Filos',icon:'⚔',cost:28,cd:8,el:'arcane',pose:'lunge',skw:'sword',hit:.25,t:.95,fx:[{t:'dashto',d:0,dist:8,r:2.6,mult:1.3},{t:'dashto',d:.3,dist:8,r:2.6,mult:1.4},{t:'dashto',d:.6,dist:8,r:3.4,mult:2,kb:8,shake:.4}]}],
+ spear:[{name:'Lanza de Eclipse',icon:'✦',cost:20,cd:3,el:'arcane',pose:'sk_spear',skw:'spear',hit:.44,t:.5,fx:[{t:'proj',d:.22,mult:2.4,speed:28,r:1,life:.7,size:2,pierce:3,slash:1}]},
+  {name:'Embestida del Vacío',icon:'🔱',cost:26,cd:8,el:'arcane',pose:'lunge',skw:'spear',hit:.3,t:.6,fx:[{t:'dash',d:.12,dist:12,mult:2,w:1.6},{t:'circle',d:.3,r:3.8,mult:1.6,stun:.9,kb:9,shake:.4}]}]};
 export const CLASS_IDS=Object.keys(CLASSES);
 // Clases especiales: se desbloquean fabricando su plano (ver crafting.js). `base` = clase cuyas armas pueden usar.
 export const SPECIAL_IDS=['sun_paladin','necro_lich'];
