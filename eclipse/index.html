@@ -116,6 +116,13 @@ html,body{font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif}
 .ov h1,.ov h2{font-style:italic;font-weight:900;text-shadow:3px 3px 0 #000,0 0 24px var(--aq)}.btn{border:0;border-radius:4px 14px 4px 14px;background:linear-gradient(135deg,#2fb4ff,#8a5cff 60%,#ff5fa8);font-weight:800;font-style:italic;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.5)}
 #prompt{border:0;border-radius:4px 16px 4px 16px;background:var(--panel);box-shadow:0 0 0 1px var(--aq);color:#fff;font-weight:700}
 .card{border:0;border-radius:6px 16px 6px 16px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+/* v67 · disposición tipo Genshin (escritorio): minimapa circular arriba-izq., misión bajo él, vida abajo-izq., equipo (armas) a la derecha, habilidades abajo-der. */
+body:not(.touch) #mm{left:16px!important;top:14px!important;bottom:auto!important;width:156px!important;height:156px!important;border:3px solid rgba(255,236,190,.9)!important;box-shadow:0 0 0 2px rgba(60,40,90,.9),0 4px 18px rgba(0,0,0,.55)!important}
+body:not(.touch) #obj{top:182px!important;left:16px!important}
+body:not(.touch) #pl{top:auto!important;bottom:18px!important;left:16px!important;width:300px!important}
+body:not(.touch) #wpn{left:auto!important;right:16px!important;bottom:104px!important;transform:none!important}
+body:not(.touch) #wpn .wr{flex-direction:column;align-items:flex-end}
+body:not(.touch) #skills{left:auto!important;right:16px!important;transform:none!important}
 </style></head><body>
 <canvas id="c"></canvas><div id="floats"></div><div id="hurt"></div><div id="flash"></div>
 <div id="hud"><canvas id="mm" width="190" height="190"></canvas>
@@ -126,7 +133,7 @@ html,body{font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif}
  <div id="boss"><div id="bossname"></div><div class="bar"><i id="bossbar"></i><div class="tick" style="left:66%"></div><div class="tick" style="left:33%"></div></div></div>
  <div id="stick"><div id="knob"></div></div><div id="tAtk">⚔</div><div id="prompt"></div><div id="tAct" class="tb">✋</div><div id="tJmp">⤒</div><div id="tWpn">🔫</div><div id="tSld">⇩</div><div id="tDsh">⚡</div><div id="wpn"></div><div id="tCam">👁</div><div id="tExt">🛰</div><div id="msg"></div><div id="cross"></div><div id="skills"></div>
 </div>
-<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">LISTO PARA DESPLEGAR</h2><small style="color:#8a80a8">v66</small>
+<div id="start" class="ov"><h1>PROJECT ECLIPSE</h1><h2 style="font-size:22px;letter-spacing:4px;color:#cfc6e8">LISTO PARA DESPLEGAR</h2><small style="color:#8a80a8">v67</small>
  <div id="cards"></div>
  <p style="font-size:13px"><span class=pc><kbd>WASD</kbd> mover · <kbd>Ratón</kbd> cámara · <kbd>Clic</kbd>/<kbd>J</kbd> ataque (mantener = cargado) · <kbd>Espacio</kbd> esquivar · <kbd>1-4</kbd> habilidades · <kbd>Q</kbd> definitiva · <kbd>T</kbd> árbol de habilidades</span><span class=tc style=display:none>Joystick izq. mover · arrastra a la derecha para la cámara · ⚔ ataca (mantén = cargado) · botones de habilidad · ⚙ árbol de habilidades</span></p>
  <p style="font-size:13px;color:#9a90b8">Fuego derrite hielo · Impacto quiebra hielo · Rayo sobre quemadura = Sobrecarga · Rayo sobre hielo = Electrocutar · Arcano sobre maldición = Vacío</p></div>
