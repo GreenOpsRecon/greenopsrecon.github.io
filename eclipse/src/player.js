@@ -161,10 +161,10 @@ export class Player {
   startAttack(){ const P=this,cb=P.mcombo(); P.combo=P.comboT>0&&P.combo>=0?(P.combo+1)%cb.length:0; const c=cb[P.combo]; P.g.sfx?.play('sw_'+(P.wlist()[P.wi]?.id||'melee'));
     P.state='attack'; P.buf=false; P.hitDone=false; P.anim.atk={t:0,dur:c.dur,hitAt:c.hit,kind:c.pose,side:c.side}; const d=P.aim(); P.vel.x+=d.x*c.lunge; P.vel.z+=d.z*c.lunge; }
   fireGun(W,WM){ const P=this,g=P.g,d=P.aim(); P.gunFace=P.facing; P.gunT=.7; P.ammo[P.wi]--; g.sfx?.play('w_'+W.id); P.rateT=W.rate/(1+(WM.rate||0)); P.state='shoot'; P.stateT=0; P.shootDur=Math.max(.1,P.rateT*1.3);
-    const n=(W.pellets||1)+Math.floor(WM.pel||0), sp=W.spread*(1-Math.min(.85,WM.spread||0)), pierce=(W.pierce||0)+Math.floor(WM.pierce||0), mult=W.mult*(1+(WM.dmg||0));
+    const dbl=W.id==='dual'&&((P.gc=(P.gc||0)+1)%4===0), n=(W.pellets||1)+Math.floor(WM.pel||0)+(dbl?1:0), sp=W.spread*(1-Math.min(.85,WM.spread||0)), pierce=(W.pierce||0)+Math.floor(WM.pierce||0), mult=W.mult*(1+(WM.dmg||0));
     for(let i=0;i<n;i++){ const a=(n>1&&W.pellets?(Math.random()-.5)*2:(Math.random()-.5)*2)*sp+(n>1&&!W.pellets?(i-(n-1)/2)*.08:0), c=Math.cos(a), s=Math.sin(a), dx=d.x*c-d.z*s, dz=d.x*s+d.z*c;
       g.projectiles.add({x:P.pos.x+dx*.9,y:P.pos.y+1.3,z:P.pos.z+dz*.9,dx,dz,speed:W.speed,mult,element:W.el,from:'player',r:W.r,life:W.life,size:W.size,pierce:pierce||undefined}); }
-    P.anim.atk={t:0,dur:.18,hitAt:.3,kind:'cast',side:1}; g.fx.burst({x:P.pos.x+d.x*.9,y:P.pos.y+1.3,z:P.pos.z+d.z*.9},P.cls.accent,2,2,1,.2); g.fx.shake=Math.max(g.fx.shake,.03+(W.pellets?.04:0)); g.sfx?.play('shot'); }
+    P.anim.atk={t:0,dur:.18,hitAt:.3,kind:'cast',side:(P.gc||0)%2?-1:1}; if(dbl)g.fx.ring?.({x:P.pos.x+d.x*.9,y:P.pos.y+1.3,z:P.pos.z+d.z*.9},P.cls.accent,1.2,.25); g.fx.burst({x:P.pos.x+d.x*.9,y:P.pos.y+1.3,z:P.pos.z+d.z*.9},P.cls.accent,2,2,1,.2); g.fx.shake=Math.max(g.fx.shake,.03+(W.pellets?.04:0)); g.sfx?.play('shot'); }
   meleeHit(c){ const g=this.g,P=this,d=P.dir(), el=c.el||'physical'; const org={x:P.pos.x,z:P.pos.z}; let hit=0; const last=P.combo===P.mcombo().length-1, WM=P.wmods(P.mi||1), rg=c.range*(1+(WM.rng||0));
     g.fx.slash({x:P.pos.x,y:P.pos.y,z:P.pos.z},d,last?P.cls.accent:0xcfe4ff,rg*.85,.2,1.1); if(last)g.fx.shake=Math.max(g.fx.shake,.3);
     enemiesIn(g,e=>{ if(inCone(org,d,rg+e.rad,c.half,e.pos,0)){ hit++; dealToEnemy(g,e,{mult:c.mult*(1+(WM.dmg||0)),element:el,kb:{x:d.x,z:d.z,f:c.kb},poise:last?e.def_.poiseMax*.5:undefined,energy:2.5}); } });
