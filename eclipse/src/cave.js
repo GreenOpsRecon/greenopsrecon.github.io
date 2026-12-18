@@ -20,7 +20,7 @@ float fb(vec3 p){ return vn(p)*.55+vn(p*2.3)*.3+vn(p*5.1)*.15; }`)
 { vec3 w=abs(normalize(vWn)); w=pow(w,vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vWp*uSc;
  float n=fb(q.yzx)*w.x+fb(q.xzy*1.07)*w.y+fb(q.xyz*.93)*w.z;
  float vein=1.-smoothstep(0.,.07,abs(fb(q*.7+3.)-.5)); float strata=.5+.5*sin(vWp.y*2.1+n*5.);
- diffuseColor.rgb*=mix(.35,1.25,n)*(.85+.15*strata); diffuseColor.rgb+=uGlow*vein*.18*(1.-w.y*.5); }`); };
+ n=floor(n*5.+.5)/5.; diffuseColor.rgb*=mix(.4,1.3,n)*(.85+.15*strata); diffuseColor.rgb+=uGlow*vein*.18*(1.-w.y*.5); }`); };
   return cm[k]=m; }
 export function caveFloor(c){ return caveMat(c,true); }
 export function buildCave(root,scene,c,colliders,H,lights){ const FC=forestCache(), R=rng(900+c.id*31); if(!FC)return;

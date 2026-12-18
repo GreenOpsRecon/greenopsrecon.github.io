@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {clone} from '../vendor/SkeletonUtils.js';
+import {skinOutline} from './materials/animeMaterials.js?v=51';
 /* Enemigos GLB riggeados con animaciones REALES (Quaternius, CC0; convertidos con tools/enemies/fbx2glb.py).
    Cada GLB trae sus clips (idle/walk/attack/death/hit/flying…); pose2() elige el clip según anim y sincroniza el ataque con anim.atk (el golpe cae en hitAt). */
 export const CLIPS={ spider:{h:1.3,fly:0}, wasp:{h:1.5,fly:1.1}, alien:{h:2.2,fly:0}, slime:{h:1.5,fly:0}, bat:{h:1.3,fly:1.3}, dragon:{h:2.6,fly:.5}, skeleton:{h:2.2,fly:0}, minotaur:{h:3,fly:0,m:1}, orc:{h:2.6,fly:0,m:1}, wight:{h:2.4,fly:0,m:1}, goblin:{h:1.5,fly:0,m:1}, kobold:{h:1.6,fly:0,m:1} };
@@ -12,6 +13,7 @@ export function loadClips(){ return loading||(loading=Promise.all(NAMES.map(asyn
 export const clipsReady=()=>NAMES.every(n=>D[n]);
 export function buildClip(name,s=1,tint=0xffffff){ const d=D[name], cf=CLIPS[name], size=cf.h*s, sc=size/d.H;
   const model=clone(d.scene), mats=[]; model.traverse(o=>{ if(!o.isMesh)return; const m0=o.material, m=new THREE.MeshToonMaterial({color:m0.color.clone().multiply(new THREE.Color(tint)),map:m0.map,gradientMap:gm,emissive:cf.m?new THREE.Color(0x3a3a3a):m0.color.clone().multiplyScalar(.22),emissiveMap:cf.m?m0.map:null,vertexColors:!!o.geometry.attributes.color}); m.userData.em=m.emissive.getHex(); m.userData.ei=1; mats.push(m); o.material=m; o.castShadow=true; o.frustumCulled=false; });
+  { const sk=[]; model.traverse(o=>{ if(o.isSkinnedMesh)sk.push(o); }); sk.forEach(o=>skinOutline(o,.016/sc)); }
   const root=new THREE.Group(), body=new THREE.Group(), inner=new THREE.Group(); root.add(body); body.add(inner); inner.add(model); inner.scale.setScalar(sc); inner.position.y=-d.minY*sc+cf.fly*s;
   const mx=new THREE.AnimationMixer(model), act={}; for(const k in d.clips){ act[k]=mx.clipAction(d.clips[k]); } const once=k=>{ if(act[k]){ act[k].setLoop(THREE.LoopOnce,1); act[k].clampWhenFinished=true; } }; ['attack','attack2','death','hit','punch','swordslash','spawn'].forEach(once);
   const ATK=['attack','attack2','punch','swordslash'].filter(k=>act[k]), dummy=()=>new THREE.Object3D(); let cur=null, atkK=null;

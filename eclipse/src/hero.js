@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
 import {animeMat} from './glbmodel.js?v=51';
+import {skinOutline} from './materials/animeMaterials.js?v=51';
 import {loadWeapons, buildWeapons, WP, Trail, TR} from './weapons3d.js?v=51';
 // PROTAGONISTA «Eclipse» (assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb, generado por tools/rig): esqueleto real de 57 huesos + 34 animaciones.
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
@@ -56,7 +57,7 @@ export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   { const ob=mm.onBeforeCompile; mm.onBeforeCompile=sh=>{ ob(sh); sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float glowK; varying float vGK;\nvoid main() { vGK=glowK;'); sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vGK;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n #ifdef USE_COLOR\n totalEmissiveRadiance+=vColor.rgb*vGK*1.4;\n#endif'); }; }
   const mi=js.nodes.findIndex(n=>n.mesh!=null), mesh=new THREE.SkinnedMesh(D.geo,mm); mesh.castShadow=true; mesh.frustumCulled=false; if(js.nodes[mi].translation)mesh.position.fromArray(js.nodes[mi].translation); holder.add(mesh); holder.updateMatrixWorld(true);
   const bones=D.joints.map(i=>nodes[i]), B={}; bones.forEach(b=>B[b.name]=b);
-  mesh.bind(new THREE.Skeleton(bones,Array.from(D.ibm).reduce((a,v,i)=>{ (a[i>>4]??=new THREE.Matrix4()).elements[i&15]=v; return a; },[])),mesh.matrixWorld);
+  mesh.bind(new THREE.Skeleton(bones,Array.from(D.ibm).reduce((a,v,i)=>{ (a[i>>4]??=new THREE.Matrix4()).elements[i&15]=v; return a; },[])),mesh.matrixWorld); skinOutline(mesh,.011/D.sc);
   // armas: el modelo procedural cuelga del socket de la mano derecha (+Y = dirección del arma)
   const mount=new THREE.Group(), mountL=new THREE.Group(); B.socket_hand_R.add(mount); B.socket_hand_L.add(mountL); const WM=buildWeapons(mats,accent); for(const id in WM){ mount.add(WM[id].r); if(WM[id].l)mountL.add(WM[id].l); }
   const mx=new THREE.AnimationMixer(holder), act={}; for(const k in D.clips){ const a=mx.clipAction(D.clips[k]); act[k]=a; }
@@ -79,7 +80,7 @@ function drive(a,dt,S,mx,act,rig){
   else if(a.hurtT>0&&!k)name='hit_reaction';
   else if(a.slide)name='slide';
   else if(a.slam)name='landing_heavy',o={t0:.2};
-  else if(k){ name=S.aname; o={ts:Math.max(.5,S.adur/Math.max(.12,k.dur)),fade:.08}; }
+  else if(k&&!((k.kind==='shoot'||k.kind==='cast')&&w>.08)){ name=S.aname; o={ts:Math.max(.5,S.adur/Math.max(.12,k.dur)),fade:.08}; }
   else if(a.charging)name='charged_attack',o={ts:.35,loop:true};
   else if(air){ name=a.vy>1?(a.dj?'double_jump':'jump_start'):'jump_loop'; S.air=true; }
   else if(S.air){ S.air=false; S.land=.25; name='jump_land'; S.force=true; }
