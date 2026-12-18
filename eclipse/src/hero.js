@@ -6,7 +6,14 @@ import {loadWeapons, buildWeapons, WP, Trail, TR} from './weapons3d.js?v=51';
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
 let D=null; export const heroReady=()=>!!D;
 const H=2.1;
-export async function loadHero(){ try{ await loadWeapons(); const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=51',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
+export async function loadHero(){ try{ await loadWeapons(); const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=51',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); await loadExtra(); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
+function readClips(js,acc){ const clips={}; for(const an of js.animations||[]){ const tr=[];
+    for(const ch of an.channels){ const s=an.samplers[ch.sampler], n=js.nodes[ch.target.node], t=acc(s.input), v=acc(s.output), p=ch.target.path;
+      if(p==='rotation')tr.push(new THREE.QuaternionKeyframeTrack(n.name+'.quaternion',t,v));
+      else if(p==='translation'){ if(n.name==='root'){ const r0=n.translation||[0,0,0]; for(let i=0;i<v.length;i+=3){ v[i]=r0[0]; v[i+2]=r0[2]; } } tr.push(new THREE.VectorKeyframeTrack(n.name+'.position',t,v)); } }
+    clips[an.name]=new THREE.AnimationClip(an.name,-1,tr); } return clips; }
+/* clips extra CC0 (Quaternius, retargeteados con tools/enemies/retarget_to_hero.py); si faltan, el héroe usa sus clips propios */
+async function loadExtra(){ try{ const r=await fetch(new URL('../assets/hero/q_sword_slash.glb?v=64',import.meta.url)); if(r.ok){ const R=readGlb(await r.arrayBuffer()); Object.assign(D.clips,readClips(R.js,R.acc)); } }catch(e){ console.warn('clips extra no disponibles',e); } }
 async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(acc(A.POSITION),3)); g.setAttribute('normal',new THREE.BufferAttribute(acc(A.NORMAL),3)); if(A.TEXCOORD_0!=null)g.setAttribute('uv',new THREE.BufferAttribute(acc(A.TEXCOORD_0),2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
@@ -14,11 +21,7 @@ async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].pri
   const sk=js.skins[0], ibm=acc(sk.inverseBindMatrices); let tex=null;
   if(js.images?.length){ try{ const bmp=await R.image(); tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; }catch(e){} }
   // clips (se quita el desplazamiento X/Z de la raíz: el movimiento lo lleva el jugador)
-  const clips={}; for(const an of js.animations||[]){ const tr=[];
-    for(const ch of an.channels){ const s=an.samplers[ch.sampler], n=js.nodes[ch.target.node], t=acc(s.input), v=acc(s.output), p=ch.target.path;
-      if(p==='rotation')tr.push(new THREE.QuaternionKeyframeTrack(n.name+'.quaternion',t,v));
-      else if(p==='translation'){ if(n.name==='root'){ const r0=n.translation||[0,0,0]; for(let i=0;i<v.length;i+=3){ v[i]=r0[0]; v[i+2]=r0[2]; } } tr.push(new THREE.VectorKeyframeTrack(n.name+'.position',t,v)); } }
-    clips[an.name]=new THREE.AnimationClip(an.name,-1,tr); }
+  const clips=readClips(js,acc);
   paint(g,sk.joints,sk.joints.map(j=>js.nodes[j].name)); D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
 const ez=x=>x*x*(3-2*x);
 // TEXTURIZADO ANIME (sin imágenes): color por vértice por regiones del cuerpo (hueso dominante + posición en reposo) + atributo glowK (líneas emisivas). Paleta: azul marino, blanco-oro, turquesa.
@@ -61,14 +64,14 @@ export function buildHero({accent=0x3ff0d8,tint=0xffffff}={}){
   const S={cur:null,land:0,air:false,n:0,atk:null,fight:0,mount,mountL,WM,root,B,trail:new Trail()}; rig.pose2=(a,dt)=>drive(a,dt||0,S,mx,act,rig);
   return {root,mats,weapon:'scythe',mW:null,glb:true,hero:true,rig,mx,act};
 }
-const ONCE={jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
+const ONCE={q_sword_slash:1,jump_start:1,jump_land:1,double_jump:1,forward_roll:1,air_dodge:1,melee_attack_1:1,melee_attack_2:1,melee_attack_3:1,heavy_attack:1,hit_reaction:1,stagger:1,knockdown:1,defeat:1,landing_heavy:1,slide_to_stand:1,ranged_fire:1,get_up:1};
 function play(S,act,name,{fade=.15,ts=1,t0=0,loop}={}){ const a=act[name]; if(!a)return; if(S.cur===name&&!S.force)return; S.force=false;
   const p=S.cur&&act[S.cur]; a.reset(); a.enabled=true; a.setEffectiveWeight(1); a.setEffectiveTimeScale(ts); a.time=t0;
   if(ONCE[name]&&loop!==true){ a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished=true; } else { a.setLoop(THREE.LoopRepeat,Infinity); a.clampWhenFinished=false; }
   a.play(); if(p&&p!==a)p.crossFadeTo(a,fade,false); S.cur=name; }
 function drive(a,dt,S,mx,act,rig){
   const k=a.atk, w=a.walk, air=!!a.air; let name='relaxed_idle', o={};
-  if(k&&k!==S.atk){ S.atk=k; S.n=(S.n+1)%3; S.akind=k.kind; S.fight=4; S.aname=({slam:'heavy_attack',spin:'charged_attack',cast:'ranged_fire',shoot:'ranged_fire'})[k.kind]||['melee_attack_1','melee_attack_2','melee_attack_3'][S.n]; S.adur=act[S.aname]?.getClip().duration||.5; S.force=true; }
+  if(k&&k!==S.atk){ S.atk=k; S.n=(S.n+1)%3; S.akind=k.kind; S.fight=4; S.aname=({slam:'heavy_attack',spin:'charged_attack',cast:'ranged_fire',shoot:'ranged_fire'})[k.kind]||(a.wpn==='sword'&&k.kind==='swing'&&k.side>0&&act.q_sword_slash?'q_sword_slash':['melee_attack_1','melee_attack_2','melee_attack_3'][S.n]); S.adur=act[S.aname]?.getClip().duration||.5; S.force=true; }
   if(!k)S.atk=null; S.fight=Math.max(0,S.fight-dt);
   if(a.dead)name='defeat';
   else if(a.dodge)name='forward_roll';

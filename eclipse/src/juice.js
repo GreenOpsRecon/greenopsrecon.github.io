@@ -27,6 +27,16 @@ export class Juice{
     if(this.slowT>0){ this.slowT-=g.rawDt||dt; if(this.slowT<=0)this.ts=1; } else if(this.ts<1)this.ts=1; }
   /* se llama tras la cámara normal: sustituye posición/mirada mientras dura la escena. Elige el ángulo de órbita libre de enemigos, árboles/rocas y suelo (nunca atraviesa personajes ni escenario) */
   clear(x,y,z,rad){ const g=this.g; if(y<H(x,z)+1.2)return false; const ux=tg.x-x,uz=tg.z-z,ul=ux*ux+uz*uz||1; for(const e of g.enemies){ if(e.dead)continue; const dx=e.pos.x-x,dz=e.pos.z-z; if(dx*dx+dz*dz<(rad+1.4+Math.max((e.rad||.5)*1.6,(e.h||2)*.8))**2&&y<e.pos.y+(e.h||2)+.8)return false; const t=Math.max(0,Math.min(1,(dx*ux+dz*uz)/ul)); if(t<.85&&(dx-ux*t)**2+(dz-uz*t)**2<(1.1+(e.rad||.5))**2&&Math.hypot(e.pos.x-tg.x,e.pos.z-tg.z)>1.6)return false; } for(const c of g.world.colliders||[]){ const dx=c.x-x,dz=c.z-z; if(dx*dx+dz*dz<(c.r+.9)**2&&y<H(c.x,c.z)+9)return false; } return true; }
+  /* anti-oclusión de la cámara de seguimiento: fracción t (0.25-1) del segmento objetivo→cámara libre de enemigos y colisionadores */
+  pull(tx,ty,tz,cx,cy,cz){ const g=this.g, ux=cx-tx,uz=cz-tz,ul=ux*ux+uz*uz; if(ul<1e-4)return 1; let t=1;
+    const hit=(px,pz,r,ytop)=>{ const dx=px-tx,dz=pz-tz, q=(dx*ux+dz*uz)/ul; if(q<=.05||q>=1.05)return; if(dx*dx+dz*dz<(r+.3)**2)return; const ex=dx-ux*q,ez=dz-uz*q; if(ex*ex+ez*ez<r*r&&ty+(cy-ty)*q<ytop)t=Math.min(t,Math.max(.25,q-(r+.5)/Math.sqrt(ul))); };
+    for(const e of g.enemies){ if(!e.dead)hit(e.pos.x,e.pos.z,(e.rad||.5)+.6,e.pos.y+(e.h||2)+.5); }
+    for(const c of g.world.colliders||[]){ if(c.r>=.5)hit(c.x,c.z,c.r+.5,H(c.x,c.z)+9); }
+    return t; }
+  /* enemigos muy cerca de la lente: se desvanecen (opacidad) y desaparecen a <.9 m */
+  lens(cam){ for(const e of this.g.enemies){ const A=e.anim; if(!A||!A.mats||!e.root)continue; const d=Math.hypot(e.pos.x-cam.position.x,e.pos.y+(e.h||2)*.5-cam.position.y,e.pos.z-cam.position.z)-(e.rad||.5), o=d>3?1:Math.max(0,(d-.9)/2.1);
+    if(o>=1){ if(e._fd){ e._fd=0; e.root.visible=true; for(const m of A.mats)if(!m.userData.shared){ m.opacity=1; m.transparent=!!m.userData.tr0; } } continue; }
+    e._fd=1; e.root.visible=o>0; for(const m of A.mats){ if(m.userData.shared)continue; if(m.userData.tr0===undefined)m.userData.tr0=m.transparent?1:0; m.transparent=true; m.opacity=o; } } }
   applyCam(cam){ const c=this.cine; if(!c)return; const k=c.t/c.dur; c.get(tg); const a=c.a0+c.ang*k+(this.g.player.facing||0), w=ease(Math.min(1,k*5))*(1-ease(Math.max(0,(k-.8)/.2)));
     let best=null; for(const o of OFF){ for(const m of [1,.7]){ const d=c.dist*(1.15-.25*ease(k))*m, x=tg.x+Math.sin(a+o)*d, z=tg.z+Math.cos(a+o)*d, y=Math.max(tg.y+c.h+k*.6,H(x,z)+2); if(this.clear(x,y,z,1.4)){ best=[o,x,y,z]; break; } } if(best)break; }
     if(!best){ best=[c.off||0,tg.x,tg.y+c.dist*.8,tg.z]; }   /* sin hueco: vista cenital */
