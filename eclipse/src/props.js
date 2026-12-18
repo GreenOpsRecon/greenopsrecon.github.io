@@ -7,16 +7,19 @@ const BASE=new URL('../assets/forest/',import.meta.url), cache=new Map();
 export const WIND={value:0};
 const PLANT=/^(atree|gtree|wtree|bush|tuft\d|fern2)/;
 function plantMat(map,name){ const tr=/tree/.test(name), amp=tr?.02:/bush/.test(name)?.03:.09, mat=new THREE.MeshToonMaterial({gradientMap:toonRamp([.5,.74,.9,1]),map,side:THREE.DoubleSide});
-  mat.onBeforeCompile=sh=>{ sh.uniforms.uW=WIND; sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uW;\nvoid main() {').replace('#include <begin_vertex>',`#include <begin_vertex>
+const wv=sh=>{ sh.uniforms.uW=WIND; sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uW;\nvoid main() {').replace('#include <begin_vertex>',`#include <begin_vertex>
  { float hh=clamp(position.y,0.,1.5); float ph=0.;
  #ifdef USE_INSTANCING
   ph=instanceMatrix[3].x*.37+instanceMatrix[3].z*.29;
  #endif
   float w=sin(uW*1.3+ph)+.45*sin(uW*2.7+ph*1.7+position.x*7.); transformed.x+=w*${amp.toFixed(3)}*hh*hh; transformed.z+=cos(uW*1.1+ph)*${(amp*.6).toFixed(3)}*hh*hh;
-  transformed.y+=sin(uW*3.3+position.x*38.+position.z*31.+ph)*${(amp*.12).toFixed(4)}*hh; }`);
+  transformed.y+=sin(uW*3.3+position.x*38.+position.z*31.+ph)*${(amp*.12).toFixed(4)}*hh; }`); };
+  mat.onBeforeCompile=sh=>{ wv(sh);
     sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  { vec3 c=diffuseColor.rgb; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.22); c=mix(c,floor(c*5.+.5)/5.,.3); diffuseColor.rgb=c*vec3(1.05,1.03,.95); }`); };
-  mat.customProgramCacheKey=()=>'plant'+(tr?'T':'S')+amp; return mat; }
+  mat.customProgramCacheKey=()=>'plant'+(tr?'T':'S')+amp;
+  /* la sombra proyectada usa la misma deformación de viento */
+  const dp=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}); dp.onBeforeCompile=wv; dp.customProgramCacheKey=()=>'plantD'+amp; mat.userData.depth=dp; return mat; }
 export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); const p=(async()=>{ const buf=await (await fetch(new URL('props/'+name+'.glb?v=51',BASE))).arrayBuffer(), dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8;
   const acc=i=>{ const a=js.accessors[i], bv=js.bufferViews[a.bufferView], [fn,es,nm]=RD[a.componentType], n=NC[a.type], off=bin+(bv.byteOffset||0)+(a.byteOffset||0), st=bv.byteStride||n*es, out=new Float32Array(a.count*n), k=a.normalized?1/nm:1;
     for(let v=0;v<a.count;v++)for(let c=0;c<n;c++){ let x=dv[fn](off+v*st+c*es,true)*k; if(a.normalized&&x<-1)x=-1; out[v*n+c]=x; } return out; };
