@@ -10,10 +10,12 @@ void main(){
   float e=(abs(d1+d2-2.*d0)+abs(d3+d4-2.*d0))/d0;                       // 2ª derivada: ignora rampas (suelo), marca siluetas y pliegues
   float line=smoothstep(.1,.26,e)*(1.-smoothstep(28.,75.,d0))*ink;
   vec3 av=(texture2D(tC,vUv+vec2(px.x,0.)).rgb+texture2D(tC,vUv-vec2(px.x,0.)).rgb+texture2D(tC,vUv+vec2(0.,px.y)).rgb+texture2D(tC,vUv-vec2(0.,px.y)).rgb)*.25; c=max(c+(c-av)*.45,0.);   // nitidez (unsharp)
-  vec3 gl=vec3(0.); for(int i=0;i<4;i++){ float a=float(i)*1.5708+.785; vec2 s=vec2(cos(a),sin(a))*px*6.; gl+=max(texture2D(tC,vUv+s).rgb-.88,0.)+max(texture2D(tC,vUv+s*2.2).rgb-.92,0.)*.6; }
+  vec3 gl=vec3(0.); for(int i=0;i<4;i++){ float a=float(i)*1.5708+.785; vec2 s=vec2(cos(a),sin(a))*px*9.; gl+=max(texture2D(tC,vUv+s).rgb-.88,0.); }
   c+=gl*.035*vec3(.9,1.,1.1);
   vec3 col=srgb(c); float lum=dot(col,vec3(.299,.587,.114));
   col=mix(vec3(lum),col,1.14);                                           // saturación
+  float gr=smoothstep(.02,.18,col.g-max(col.r,col.b)); col=mix(col,vec3(col.r*1.1+col.g*.1,col.g*.9,col.b*1.12),gr*.55);   /* verdes -> más amarillo-turquesa, menos «césped» plano */
+  float lq=floor(lum*5.+.5)/5.; col*=mix(1.,(lq+.04)/(lum+.04),.28);     /* cel-shading: bandas de luz suaves */
   col+=(1.-lum)*vec3(.012,0.,.04)+lum*vec3(.028,.012,0.);                // sombras violetas, luces cálidas
   col=mix(col,col*col*(3.-2.*col),.3);                                   // contraste suave
   col=mix(col,vec3(.05,.03,.09),line*.75);                                // tinta

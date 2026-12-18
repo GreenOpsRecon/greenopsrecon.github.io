@@ -66,6 +66,9 @@ export class Quests {
     else if(q.ev==='boss'){ t=L.arena; lb='Jefe final'; } else if(q.ev==='cave'){ t=near(L.caves||[]); lb='Cueva Xeno'; }
     else if(q.ev==='act'){ t=L.beacon; lb='Consola de misiones'; } else if(q.ev==='gather'){ t=near((g.station?.nodes||[]).filter(n=>n.mesh?.visible!==false)); lb='Recurso'; }
     else if(q.ev==='chest'){ t=near(g.station?.chests||[]); lb='Cofre'; } else if(q.ev==='kill'){ t=near(L.camps||[]); lb='Zona hostil'; }
+    else if(q.ev==='craft'){ t=L.forge; lb='Forja'; }
+    if(!t&&q.ev==='kill'){ t=near(g.enemies.filter(e=>!e.dead&&!e.ally)); lb='Enemigo'; }
+    if(!t){ t=L.beacon; lb='Consola de misiones'; }   /* respaldo: siempre hay un marcador */
     return t?{x:t.x,z:t.z,label:lb}:null; }
   prog(q){ return Math.min(q.n,this.st.p[q.id]||0); }
   tracker(){ const gr=this.g.region, here0=q=>q.r===gr&&(gr||q.z===undefined||q.z===this.g.sz), mq=Q.filter(q=>q.main&&this.open(q)), cur=(mq.filter(here0)[0]?mq.filter(here0):mq).slice(0,1), here=Q.filter(q=>!q.main&&here0(q)&&this.open(q)).slice(0,2);
