@@ -7,7 +7,7 @@ const hex=c=>'#'+c.toString(16).padStart(6,'0');
 // Daño del jugador (o sus aliados: spec.ally) a un enemigo. spec:{mult,element,poise,kb,stun,crit,noCrit,noReact,noUlt,bleed,ally,energy}
 export function dealToEnemy(g,e,spec){
   if(e.dead||e.invuln>0) return 0; const P=g.player, st=P.stats, m=P.mods, el=spec.element||'physical', S=e.status, B=P.buffs, ally=spec.ally;
-  let amount=st.atk*(1+(B.dmg?B.dmg.m:0))*(spec.mult||1)*(.92+Math.random()*.16);
+  let amount=st.atk*(1+(B.dmg?B.dmg.m:0))*(spec.mult||1)*(.92+Math.random()*.16)*(e.weak>0?1.4:1);
   const crit=!!spec.crit||(!spec.noCrit&&Math.random()<st.crit); if(crit) amount*=st.critMult;
   const note=(t,c)=>{ g.ui.float(e.pos,t,'react',e.h+.5); if(c)g.fx.ring(e.pos,c,3,.4); };
   if(!ally&&B.stealth>0){ amount*=2; B.stealth=0; note('EMBOSCADA',0x7affc8); }
