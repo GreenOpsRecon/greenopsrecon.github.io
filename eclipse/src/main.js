@@ -20,6 +20,7 @@ import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=51';
 import {Player} from './player.js?v=51';
 import {spawnEnemy, updateEnemy} from './enemies.js?v=51';
 import {loadAliens} from './alien.js?v=51';
+import {loadClips} from './clipmodel.js?v=51';
 import {UI} from './ui.js?v=51';
 import {Allies} from './allies.js?v=51';
 import {Loot} from './loot.js?v=51';
@@ -67,7 +68,7 @@ g.loadWorld=(r,mode='open',sz=g.sz)=>{ g.landFx=g.mode==='hub'&&mode==='open'; c
 g.setIsland=k=>{ const Z=zoneCache(); if(!Z||g.mode!=='open'||g.region!==0||k===g.sz)return; const L=Z.isl[k].layout; clearEnemies(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.ambush=null; g.sz=k; g.bossDead=false; g.boss=null; g.ui.bossE=null; document.getElementById('boss').style.display='none';
   applyLayout(L); Object.assign(ARENA,L.arena); Object.assign(FORGE,L.forge); g.spawn={x:L.spawn.x,z:L.spawn.z}; g.world.layout=L; g.world.setIsland?.(k); g.station.dispose(); g.station=new Station(g,0,{layout:L}); spawnRegion(); g.ui.msg(ZONES[k].name.toUpperCase()); const sv=g.player.save; sv.zone=k; g.player.persist(); };
 const loadEl=document.createElement('div'); loadEl.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0618;color:#e8d8ff;font:600 22px Georgia,serif;letter-spacing:.2em;z-index:99'; document.body.appendChild(loadEl);
-g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===1)await loadAliens(); if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadArchi(); await ensureIsland(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
+g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.display='none'; if(r===1)await Promise.all([loadAliens(),loadClips()]); if(r===0){ loadEl.textContent='CARGANDO '+ZONES[sz].name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadArchi(); await ensureIsland(sz); }catch(e){ loadEl.style.display='none'; g.ui.msg('No se pudo cargar la zona'); console.error(e); return; } loadEl.style.display='none'; }
   if(r===1){ loadEl.textContent='CARGANDO '+FZONE.name.toUpperCase()+'…'; loadEl.style.display='flex'; try{ await loadForest(); }catch(e){ console.warn('Zona 2 glTF no disponible; mundo procedural',e); } loadEl.style.display='none'; }
   if(r===0){ const Zc=zoneCache(); if(Zc)Zc.onReady=k=>g.world.addIsland?.(k); }
   if(!g.input.touch&&!TEST&&g.menu===null)canvas.requestPointerLock?.();
@@ -75,7 +76,7 @@ g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.
   g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); if(r===1)for(const k of['talk','console','deploy'])g.quest?.emit('story',1,k); if(r===1)g.later(3,()=>{ const q=g.quest?.cur(); if(q&&g.mode==='open')g.ui.msg('OBJETIVO: '+q.t+' · sigue el ◆ amarillo'); }); };
 // nave nodriza (hub): punto de aparición y consola de despliegue
 g.loadHub=async()=>{ try{ hubA=hubA||await loadHubAssets(); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
-g.startActivity=(type,r,cave)=>{ if(r===1)loadAliens(); g.cave=type==='cueva'?CAVES[cave|0]:null; g.theme=g.cave?null:(THEME[type]||'hive'); g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
+g.startActivity=(type,r,cave)=>{ if(r===1){ loadAliens(); loadClips(); } g.cave=type==='cueva'?CAVES[cave|0]:null; g.theme=g.cave?null:(THEME[type]||'hive'); g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
 // portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona
 g.gateUse=()=>{ const L=g.ladder(); if(asc()>L){ if(L>=6)return g.ui.msg('HAS COMPLETADO EL CAMINO'); return g.travel(L+1,0); } g.ui.msg(g.quest.bossReady(L)?'Derrota al jefe final de la zona para abrir el portal':'Completa las misiones principales y derrota al jefe final'); };
