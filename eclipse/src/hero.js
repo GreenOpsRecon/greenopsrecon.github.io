@@ -20,10 +20,18 @@ async function parse(buf){ const R=readGlb(buf), {js,acc}=R, pr=js.meshes[0].pri
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
   g.setAttribute('cloakW',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1)); let mn=1e9,mx=-1e9; const P=g.attributes.position.array; for(let i=1;i<P.length;i+=3){ mn=Math.min(mn,P[i]); mx=Math.max(mx,P[i]); }
   const sk=js.skins[0], ibm=acc(sk.inverseBindMatrices); let tex=null;
-  if(js.images?.length){ try{ const bmp=await R.image(); tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; }catch(e){} }
+  if(js.images?.length&&0){ try{ const bmp=await R.image(); tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.needsUpdate=true; }catch(e){} }
   // clips (se quita el desplazamiento X/Z de la raíz: el movimiento lo lleva el jugador)
   const clips=readClips(js,acc);
-  paint(g,sk.joints,sk.joints.map(j=>js.nodes[j].name)); D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
+  paint(g,sk.joints,sk.joints.map(j=>js.nodes[j].name));
+  /* el albedo original es un atlas ruidoso: se hornea a color por vértice (promedio de zona, saturado y en bandas) = look plano estilo anime con los colores originales */
+  if(js.images?.length&&g.attributes.uv){ try{ const bmp=await R.image(); let w=bmp.width,h=bmp.height,cv=document.createElement('canvas'); cv.width=w;cv.height=h; cv.getContext('2d').drawImage(bmp,0,0); while(w>128){ const c2=document.createElement('canvas'); w>>=1;h>>=1; c2.width=w;c2.height=h; const x2=c2.getContext('2d'); x2.imageSmoothingQuality='high'; x2.drawImage(cv,0,0,w,h); cv=c2; }
+    const px=cv.getContext('2d').getImageData(0,0,w,h).data, UV=g.attributes.uv.array, C=g.attributes.color.array, cc=new THREE.Color(), PAL=[[.93,.45,.12],[.97,.94,.88],[.17,.2,.3],[.93,.72,.55]];
+    const nv=UV.length/2, F=g.index.array, S=new Float32Array(nv*3); for(let i=0;i<nv;i++){ const x=Math.min(w-1,Math.max(0,UV[i*2]*w|0)), y=Math.min(h-1,Math.max(0,UV[i*2+1]*h|0)), k=(y*w+x)*4; S[i*3]=px[k]/255; S[i*3+1]=px[k+1]/255; S[i*3+2]=px[k+2]/255; }
+    for(let it=0;it<10;it++){ const A=new Float32Array(nv*3), Cn=new Float32Array(nv); for(let f=0;f<F.length;f+=3) for(let e=0;e<3;e++){ const p=F[f+e], q=F[f+(e+1)%3]; for(let c=0;c<3;c++){ A[p*3+c]+=S[q*3+c]; A[q*3+c]+=S[p*3+c]; } Cn[p]++; Cn[q]++; } for(let i=0;i<nv;i++) if(Cn[i]) for(let c=0;c<3;c++) S[i*3+c]=.4*S[i*3+c]+.6*A[i*3+c]/Cn[i]; }
+    for(let i=0;i<nv;i++){ const k=i*3; let bd=9,bp=PAL[0]; for(const p of PAL){ if(p===PAL[3]&&P[i*3+1]<mn+(mx-mn)*.87)continue; const d=(p[0]-S[k])**2+(p[1]-S[k+1])**2+(p[2]-S[k+2])**2; if(d<bd){bd=d;bp=p;} } cc.setRGB(bp[0],bp[1],bp[2],THREE.SRGBColorSpace); C[i*3]=cc.r; C[i*3+1]=cc.g; C[i*3+2]=cc.b; }
+    g.attributes.color.needsUpdate=true; }catch(e){ console.warn('albedo no horneado',e); } }
+  D={js,geo:g,ibm,joints:sk.joints,tex,sc:H/(mx-mn),y0:-mn,clips}; }
 const ez=x=>x*x*(3-2*x);
 // TEXTURIZADO ANIME (sin imágenes): color por vértice por regiones del cuerpo (hueso dominante + posición en reposo) + atributo glowK (líneas emisivas). Paleta: azul marino, blanco-oro, turquesa.
 const PAL={hair:0xe9f1ff,hairD:0x4a5fa8,hairT:0x58f2e0,skin:0xf4cfb0,blush:0xf08a8a,lip:0xc9605f,eye:0x20e8d4,eyeD:0x10143a,suit:0x1b2347,suitL:0x2d3a6e,white:0xeef0f6,gold:0xd9b45c,dark:0x161a2c,cyan:0x3ff0d8};

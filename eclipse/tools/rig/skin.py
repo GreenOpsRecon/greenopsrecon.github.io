@@ -13,11 +13,14 @@ for m in mesh.data.materials:
     for n in (m.node_tree.nodes if m and m.use_nodes else []):
         if n.type=='TEX_IMAGE':
             for k in ('diffuse','metallic','roughness'):
-                f=os.path.join(TD,'output_remesh_'+k+'.jpg')
-                if k in (n.image.name if n.image else n.name).lower() and os.path.exists(f):
+                f=next((p for p in (os.path.join(TD,'output_remesh_'+k+'.jpg'),os.path.join(TD,('albedo' if k=='diffuse' else k)+'.jpg')) if os.path.exists(p)),'')
+                nm=(n.image.name if n.image else n.name).lower()
+                if (k in nm or (k=='diffuse' and 'albedo' in nm)) and os.path.exists(f):
                     n.image=bpy.data.images.load(f); n.image.pack(); ntex+=1
                     if k!='diffuse': n.image.colorspace_settings.name='Non-Color'
 print('TEXTURAS enlazadas:',ntex,'(carpeta',TD,')')
+# modelo de otra altura: MSCALE reescala a ~1,99 m (el esqueleto está definido en esas medidas; el juego normaliza la altura al cargar) y MDZ/MDY recolocan el suelo en z=-0,999
+if os.environ.get('MSCALE'): mesh.scale=(float(os.environ['MSCALE']),)*3; mesh.location=(0,float(os.environ.get('MDY',0)),float(os.environ.get('MDZ',0)))
 bpy.context.view_layer.objects.active=mesh; mesh.select_set(True)
 bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)   # la rotación 90° del FBX se hornea: Z arriba, -Y delante
 # --- armature ---
@@ -46,7 +49,7 @@ def skin_weights(mesh,arm,iters=24,zones=(),maxinf=4):
     from scipy.sparse.csgraph import dijkstra
     # regiones: en reposo los brazos cuelgan junto al cuerpo y las manos tocan el pantalón (la malla está fusionada ahí);
     # se separa por posición (|x| > borde del tronco) y se cortan las aristas entre regiones por debajo del hombro.
-    xb=np.interp(V[:,2],[-.36,-.25,-.15,-.05,.05,.15,.25,.30],[.20,.197,.1875,.19,.17,.148,.168,.172]); reg=np.zeros(n,int); band=(V[:,2]<0.12)&(V[:,2]>-0.36)&(np.abs(V[:,0])>xb); reg[band]=np.sign(V[band,0]).astype(int)
+    xb=np.interp(V[:,2],[-.36,-.25,-.15,-.05,.05,.15,.25,.30],[.29,.285,.27,.225,.215,.2,.2,.2]); reg=np.zeros(n,int); band=(V[:,2]<0.12)&(V[:,2]>-0.36)&(np.abs(V[:,0])>xb); reg[band]=np.sign(V[band,0]).astype(int)
     E0=np.array([e.vertices[:] for e in mesh.data.edges]); E0=E0[(reg[E0[:,0]]==reg[E0[:,1]])|((V[E0[:,0],2]>=.12)&(V[E0[:,1],2]>=.12))]
     ARMB=('clavicle','upperarm','forearm','hand','index','middle','ring','pinky','thumb')
     isarm=np.array([b.name.startswith(ARMB) for b in deform]); sideof=np.array([(1 if b.name.endswith('_L') else -1) for b in deform])
