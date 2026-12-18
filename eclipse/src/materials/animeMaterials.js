@@ -5,14 +5,17 @@ import {toonRamp, orokinTile, plankTex, pathTex, barkTex, groundTex} from '../te
 const C={};
 const rimU={rimC:{value:new THREE.Color(0xffe0b0)},rimK:{value:.5}};
 // inyecta rim light (borde luminoso por fresnel, por pasos) y, opcional, brillo especular nítido (dorados / metal)
-function patch(m,{rim=.5,spec=0}={}){ const prev=m.onBeforeCompile; m.onBeforeCompile=sh=>{ prev?.(sh); sh.uniforms.rimC=rimU.rimC; sh.uniforms.rimK={value:rim}; sh.uniforms.specK={value:spec};
+/* paintFrag: retoque «ilustrado» común (saturación, luz cálida, base elevada, bandas de color) */
+const paintFrag='\n { float pl=dot(diffuseColor.rgb,vec3(.299,.587,.114)); diffuseColor.rgb=mix(vec3(pl),diffuseColor.rgb,1.18)*vec3(1.07,1.03,.93)+.035; diffuseColor.rgb=mix(diffuseColor.rgb,floor(diffuseColor.rgb*6.+.5)/6.,.28); }';
+export function paint(m){ const prev=m.onBeforeCompile; m.onBeforeCompile=sh=>{ prev?.(sh); sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+paintFrag); tintShadows(sh); }; m.customProgramCacheKey=()=>'paint'+(prev?'+':''); return m; }
+function patch(m,{rim=.5,spec=0,paint:pt=true}={}){ const prev=m.onBeforeCompile; m.onBeforeCompile=sh=>{ prev?.(sh); sh.uniforms.rimC=rimU.rimC; sh.uniforms.rimK={value:rim}; sh.uniforms.specK={value:spec}; if(pt)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+paintFrag);
     sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 rimC; uniform float rimK; uniform float specK;\nvoid main() {').replace('#include <opaque_fragment>',`
  { vec3 V=normalize(vViewPosition); float fr=1.-clamp(dot(normal,V),0.,1.); outgoingLight+=rimC*step(.62,fr)*rimK*(.4+.6*smoothstep(.0,1.,dot(normal,vec3(0.,1.,0.))*.5+.5));
  #if NUM_DIR_LIGHTS>0
   if(specK>0.){ vec3 H=normalize(directionalLights[0].direction+V); outgoingLight+=vec3(1.,.93,.7)*step(.955,dot(normal,H))*specK; }
  #endif
  }
- #include <opaque_fragment>`); }; m.customProgramCacheKey=()=>'anime'+rim+'_'+spec; return m; }
+ #include <opaque_fragment>`); if(pt)tintShadows(sh); }; m.customProgramCacheKey=()=>'anime'+rim+'_'+spec+(pt?'p':''); return m; }
 
 // material toon genérico (cacheado por clave)
 const sh=m=>(m.userData.shared=1,m);
@@ -56,7 +59,7 @@ export function pathRibbon(H,walk,a,b,W=1.1,step=2){ const n=Math.max(2,Math.cei
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); const m=new THREE.Mesh(g,M.path()); m.renderOrder=2; m.frustumCulled=false; return m; }
 
 // Terreno del Bosque de los Ancestros: mezcla de 6 capas PBR reales (Poly Haven CC0: hierba, suelo de bosque, barro, arena, musgo, roca) guiada por el mapa de control (R bosque, G barro, B arena) y la pendiente; roca triplanar; normal maps mezclados; sin repetición visible (2 escalas por capa).
-export function forestTerrainMat(T){ const m=new THREE.MeshToonMaterial({gradientMap:toonRamp([.3,.58,.82,1])}); patch(m,{rim:.2}); const prev=m.onBeforeCompile;
+export function forestTerrainMat(T){ const m=new THREE.MeshToonMaterial({gradientMap:toonRamp([.3,.58,.82,1])}); patch(m,{rim:.2,paint:false}); const prev=m.onBeforeCompile;
   m.onBeforeCompile=sh=>{ prev(sh); const u=sh.uniforms, d=T.d, n=T.n; Object.assign(u,{tG:{value:d.grass},tF:{value:d.forest},tM:{value:d.mud},tR:{value:d.rock},tS:{value:d.sand},tO:{value:d.moss},nG:{value:n.grass},nF:{value:n.forest},nR:{value:n.rock},nO:{value:n.moss},tCtl:{value:T.ctl},tExt:{value:T.ext}});
     sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vWP; varying vec3 vWN;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tG,tF,tM,tR,tS,tO,nG,nF,nR,nO,tCtl; uniform float tExt; varying vec3 vWP; varying vec3 vWN;

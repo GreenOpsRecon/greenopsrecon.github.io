@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {readGlb} from './glbread.js?v=51';
 import {setField} from './world.js?v=51';
+import {paint} from './materials/animeMaterials.js?v=51';
 import {toonRamp} from './textures/proceduralTextures.js?v=51';
 import {rng} from './data.js?v=51';
 
@@ -86,7 +87,7 @@ export function buildHub(scene,A){
   /* ventanas tipo hangar: marco de acero con luces, montantes y campo de contención translúcido */
   const FM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 u;uniform float t;void main(){float e=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float rim=smoothstep(.07,0.,e);float sc=.5+.5*sin(u.y*60.-t*2.5);float sh=smoothstep(.0,1.,.5+.5*sin(u.x*9.+u.y*5.+t*.7));gl_FragColor=vec4(mix(vec3(.2,.55,1.),vec3(.7,.95,1.),rim),.1+.06*sc*sh+.5*rim);}'}),
-    steel=new THREE.MeshToonMaterial({color:0x353c4c,gradientMap:toonRamp([.42,.68,.9,1])}), glow=new THREE.MeshBasicMaterial({color:0xff9a3c}), glowB=new THREE.MeshBasicMaterial({color:0x6fd0ff}); mats.push(FM,steel,glow,glowB);
+    steel=new THREE.MeshToonMaterial({color:0x5a6784,gradientMap:toonRamp([.42,.68,.9,1])}), glow=new THREE.MeshBasicMaterial({color:0xff9a3c}), glowB=new THREE.MeshBasicMaterial({color:0x6fd0ff}); mats.push(FM,steel,glow,glowB);
   /* marco de puerta (puerta_marco.glb) estirado a w×h por «9-slice»: se desplazan los vértices a cada lado de un corte interior al hueco (1,2×1,9 m) */
   const fd=A.DR.frame, fk=DH/1.97, frameGeo=(w,h)=>{ const g=fd.geo.clone(), P=g.attributes.position, n=P.count; g.computeBoundingBox(); const bb=g.boundingBox, cx=((bb.min.x+bb.max.x)/2*fd.S[0]+fd.T[0])*fk, cz=((bb.min.z+bb.max.z)/2*fd.S[2]+fd.T[2])*fk, y0=(bb.min.y*fd.S[1]+fd.T[1])*fk, dx=(w-1.2)/2, dy=h-1.9;
     for(let i=0;i<n;i++){ let x=(P.getX(i)*fd.S[0]+fd.T[0])*fk-cx, y=(P.getY(i)*fd.S[1]+fd.T[1])*fk-y0, z=(P.getZ(i)*fd.S[2]+fd.T[2])*fk-cz; x+=x>.3?dx:x<-.3?-dx:0; if(y>1.1)y+=dy; P.setXYZ(i,x,y-(1.1+dy/2)+.05,z); } g.attributes.position.needsUpdate=true; g.computeBoundingSphere(); return g; };
@@ -97,7 +98,8 @@ export function buildHub(scene,A){
     const mesh=new THREE.Mesh(d.geo,m), r=q.p.rot*Math.PI/180, c=Math.cos(r), s=Math.sin(r), tx=d.T[0]*d.k, tz=d.T[2]*d.k; mesh.scale.set(d.S[0]*d.k,d.S[1]*d.k,d.S[2]*d.k); mesh.rotation.y=r;
     mesh.position.set(tx*c+tz*s+q.sx,d.T[1]*d.k-d.base,-tx*s+tz*c+q.sz); mesh.frustumCulled=false; inner.add(mesh); }
   // luces: ambiente suave + direccional tenue + un punto por sala
-  inner.add(new THREE.AmbientLight(0xc4cadb,.5)); const dl=new THREE.DirectionalLight(0xffffff,.25); dl.position.set(5,10,3); inner.add(dl);
+  [wallM,floorM,ceilM,DM,steel].forEach(paint); pm.forEach(paint);   /* interior «ilustrado»: color cálido, bandas y sombras violetas */
+  inner.add(new THREE.AmbientLight(0xfff0dc,.75)); const dl=new THREE.DirectionalLight(0xfff4e0,.45); dl.position.set(5,10,3); inner.add(dl);
   for(const [x,z,col,I] of LIGHTS){ const l=new THREE.PointLight(col,I*.6,16,1.4); l.position.set(x,2.4,z); inner.add(l); }
   // espacio (visible por el ventanal de la cabina y desde fuera): estrellas, sol lejano y planeta
   const R=rng(42), n=1800, sp=new Float32Array(n*3), sc=new Float32Array(n*3), c=new THREE.Color();
