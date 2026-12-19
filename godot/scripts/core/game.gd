@@ -7,8 +7,8 @@ var map_h := 1449.0; var map_w := 2576.0
 func _ready() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	Iso.setup(j); map_w = j["W"]; map_h = j["H"]
-	var grid := ShipGrid.new(); grid.load_file("res://assets/ship25.bin")
-	var map := ShipMap.new(); add_child(map); map.build(j, load("res://assets/ship.jpg"))
+	var grid := ShipGrid.new(); grid.load_file("res://assets/ship25f.bin")
+	var map := ShipMap.new(); add_child(map); map.build(j, load("res://assets/ship_full.jpg"))
 	player = Player.new(); add_child(player)
 	player.setup(grid, Vector2(j["spawn"][0], j["spawn"][1])); map.player = player
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)

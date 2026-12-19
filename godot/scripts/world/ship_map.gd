@@ -6,12 +6,24 @@ const ARCH_W := 1.3
 const DOOR_H := 2.2
 var player: Node2D
 var _walls: Array = []   # {node, a, b, n}
+var _furn: Array = []    # {node, base}
 
 func build(j: Dictionary, tex: Texture2D) -> void:
 	var bg := Sprite2D.new(); bg.texture = tex; bg.centered = false; bg.z_index = 0
 	add_child(bg)
 	for w in j["walls"]:
 		_add_wall(w, tex)
+	_add_furniture()
+
+## Muebles: tiras verticales recortadas de furn.png; se redibujan sobre el jugador si este queda detras (y de pantalla menor que la base).
+func _add_furniture() -> void:
+	var atlas: Texture2D = load("res://assets/furn.png")
+	var strips: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/furn.json"))
+	for s in strips:
+		var sp := Sprite2D.new(); sp.texture = atlas; sp.centered = false
+		sp.region_enabled = true; sp.region_rect = Rect2(s[0], s[1], s[2], s[3])
+		sp.position = Vector2(s[0], s[1]); sp.z_index = 15; sp.visible = false
+		add_child(sp); _furn.append({"node": sp, "base": float(s[4])})
 
 func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	var a := Vector2(w["a"][0], w["a"][1]); var b := Vector2(w["b"][0], w["b"][1]); var h: float = w["h"]
@@ -48,3 +60,6 @@ func _process(_dt: float) -> void:
 	for w in _walls:
 		# oculto si el jugador esta del lado de la camara; visible si esta detras
 		w["node"].visible = (p - w["a"]).dot(w["n"]) < 0.0
+	var fy := player.position.y - 3.0
+	for f in _furn:
+		f["node"].visible = fy < f["base"]
