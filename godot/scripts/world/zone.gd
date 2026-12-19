@@ -9,6 +9,7 @@ const ZONES := [{
 	"poly_px": [[[700,1000],[850,1090],[810,1190],[560,1300],[480,1320],[400,1350],[260,1440],[0,1449],[0,1380],[150,1330],[300,1262],[255,1235],[600,1110],[650,1060]]],
 	"obst": [[865, 575, 0.7], [961, 525, 0.7]], "arches": [ARCH],
 	"spawn_px": [1280, 850],
+	"enemies": [[960, 700], [1560, 690], [700, 920], [2000, 920], [980, 1090]],
 	"exits": [{"px": [60, 1420], "r": 2.4, "to": 1, "spawn_px": [300, 340]}],
 }, {
 	"name": "ZONA 2 · SENDEROS DEL ABISMO", "img": "res://assets/zona2.jpg", "mask": "res://assets/zona2_mask.png",
@@ -31,7 +32,7 @@ const ZONES := [{
 	"iso": {"S": 44.0, "OX": 1390.0, "OY": 830.0},
 	"poly_px": [[[2050,830],[2028,905],[1962,975],[1857,1035],[1720,1081],[1561,1110],[1390,1120],[1219,1110],[1060,1081],[923,1035],[818,975],[752,905],[730,830],[752,755],[818,685],[923,625],[1060,579],[1219,550],[1390,540],[1561,550],[1720,579],[1857,625],[1962,685],[2028,755]],[[1800,480],[2000,380],[2200,314],[2330,286],[2340,340],[2210,376],[2010,450],[1820,544]]],
 	"obst": [[690, 540, 0.8]],
-	"spawn_px": [2120, 380],
+	"spawn_px": [2120, 380], "extract_px": [1390, 830],
 	"exits": [{"px": [2310, 316], "r": 2.4, "to": 2, "spawn_px": [515, 1288]}],
 }]
 static func px_to_world(p: Vector2) -> Vector2:
@@ -78,7 +79,31 @@ static func build(i: int) -> Dictionary:
 		var w := px_to_world(Vector2(e["px"][0], e["px"][1]))
 		exits.append({"w": w, "r": e["r"], "to": e["to"], "spawn_px": e["spawn_px"]})
 		var mk := ExitMark.new(); mk.position = Iso.to_px(w.x, w.y, 0.0); m.sorter.add_child(mk)
-	return {"grid": g, "map": m, "exits": exits}
+	var en: Array = []
+	for e in z.get("enemies", []): en.append(px_to_world(Vector2(e[0], e[1])))
+	var ex: Variant = null
+	if z.has("extract_px"):
+		ex = px_to_world(Vector2(z["extract_px"][0], z["extract_px"][1]))
+		var pad := ExtractPad.new(); pad.position = Iso.to_px(ex.x, ex.y, 0.0); m.sorter.add_child(pad); pad.z_index = -1
+	return {"grid": g, "map": m, "exits": exits, "enemies": en, "extract": ex}
+
+## Plataforma de extraccion: anillos concentricos y haz de luz.
+class ExtractPad extends Node2D:
+	var t := 0.0
+	func _process(dt: float) -> void:
+		t += dt; queue_redraw()
+	func _draw() -> void:
+		var c := Color(0.4, 1.0, 0.7)
+		for k in 2:
+			var r := 2.4 - k * 0.9
+			var pts := PackedVector2Array()
+			for i in 41:
+				var an := TAU * i / 40.0
+				pts.append(Vector2(cos(an) - sin(an), (cos(an) + sin(an)) * Iso.T) * r * Iso.C * Iso.S)
+			draw_polyline(pts, Color(c, 0.9 - 0.3 * k), 3.0)
+		for k in 3:
+			var ph := fposmod(t * 0.5 + k / 3.0, 1.0)
+			draw_line(Vector2(0, 0), Vector2(0, -160 * ph), Color(c, 0.5 * (1.0 - ph)), 6.0)
 
 ## Marca pulsante en la salida hacia otra zona.
 class ExitMark extends Node2D:

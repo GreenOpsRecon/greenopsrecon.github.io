@@ -7,6 +7,8 @@ var map_h := 1449.0; var map_w := 2576.0
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var prompt: Button; var menu: DeployMenu; var joy_ui: TouchJoystick; var back: Button
+var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
+var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
@@ -19,6 +21,18 @@ func _ready() -> void:
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
 	back.pressed.connect(load_ship); ui.add_child(back)
+	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
+	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
+	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
+	hp_bar.visible = false; ui.add_child(hp_bar)
+	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
+	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
+	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
+	if DisplayServer.is_touchscreen_available():
+		for b in [["⚔", Vector2(1130, 540), "want_attack"], ["⇨", Vector2(1030, 600), "want_dodge"]]:
+			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(90, 90); tb.add_theme_font_size_override("font_size", 36)
+			tb.button_down.connect(func(): if player and player.can_fight: player.set(b[2], true)); ui.add_child(tb)
 	load_ship(true)
 
 func _clear() -> void:
@@ -28,6 +42,7 @@ func _clear() -> void:
 func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	player = Player.new(); player.map = map; map.sorter.add_child(player)
 	player.setup(grid, _free_spawn(grid, map, sp)); map.player = player
+	player.hp = hp_keep; player.died.connect(_on_died)
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
@@ -43,7 +58,7 @@ func load_ship(first := false) -> void:
 	world = Node2D.new(); add_child(world); world.add_child(map)
 	var sp := Vector2(j["spawn"][0], j["spawn"][1])
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
-	ship_spawn = sp; _spawn(ship_grid, map, sp)
+	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); hp_bar.visible = false; hp_lbl.text = ''; ext_btn.visible = false
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
 	hol.z_index = 1
 
@@ -54,11 +69,15 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0; exits = d["exits"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
 	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i]["spawn_px"]
+	cur_zone = i; extract_w = d["extract"]; ext_btn.visible = false
 	_spawn(d["grid"], d["map"], Zone.px_to_world(Vector2(sp[0], sp[1])))
+	player.can_fight = true; hp_bar.visible = true
+	for w in d["enemies"]:
+		var en := Enemy.new(); d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, w)
 
 ## Cambio de zona con fundido a negro.
 func go_zone(i: int, spawn_px: Array) -> void:
-	busy = true; player.set_physics_process(false)
+	busy = true; hp_keep = player.hp; player.set_physics_process(false)
 	if fade == null:
 		fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(fade)
 	var tw := create_tween(); tw.tween_property(fade, "color:a", 1.0, 0.35); await tw.finished
@@ -72,8 +91,29 @@ func open_menu() -> void:
 	menu.deploy.connect(func(z: int): load_zone(z))
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
+func extract() -> void:
+	if mode != "zone" or busy: return
+	busy = true; player.set_physics_process(false); ext_btn.visible = false
+	var kills := player.kills
+	var tw := create_tween(); tw.tween_property(banner, "modulate:a", 1.0, 0.3); banner.text = "EXTRACCIÓN COMPLETADA · %d bajas" % kills
+	await get_tree().create_timer(2.0).timeout
+	load_ship(); busy = false
+	tw = create_tween(); tw.tween_property(banner, "modulate:a", 0.0, 0.8)
+
+func _on_died() -> void:
+	busy = true; banner.text = "HAS CAÍDO"; banner.add_theme_color_override("font_color", Color(1, 0.4, 0.4)); banner.modulate.a = 1.0
+	await get_tree().create_timer(2.4).timeout
+	banner.modulate.a = 0.0; banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); hp_keep = 100.0
+	busy = false; load_zone(cur_zone)
+
 func _process(_dt: float) -> void:
+	if player and hp_bar.visible:
+		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "Bajas: %d" % player.kills
 	if mode == "zone" and player and not busy:
+		if extract_w != null:
+			var near: bool = player.world.distance_to(extract_w) < 2.6
+			ext_btn.visible = near
+			if near and Input.is_physical_key_pressed(KEY_E): extract(); return
 		for e in exits:
 			if player.world.distance_to(e["w"]) < float(e["r"]): go_zone(int(e["to"]), e["spawn_px"]); return
 		return

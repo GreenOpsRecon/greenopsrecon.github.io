@@ -47,3 +47,9 @@
 - Zona 3 «Árbol Ancestral» y Zona 4 «Extracción» (fin de la Zona 1). Cadena: Z1 SO ↔ Z2 NO · Z2 NE ↔ Z3 SE · Z3 SO ↔ Z4 NE. Todas con ida y vuelta (`tests/zones.gd` comprueba alcanzabilidad y puntos de aparición).
 - Arcos de las plazas (Z1 y Z3): recorte de la imagen que se dibuja sobre el jugador cuando pasa por detrás (`ShipMap.add_overlay`), con el hueco libre; colisión en los dos pilares.
 - Máscara de la Zona 2: tramo noroeste ensanchado (antes desconectado para la rejilla de colisión).
+
+## 0.12
+- Enemigo «Alien de la Colmena» (8 vistas, `assets/enemy/alien_<DIR>.png`, generado con `tools/enemy_sprites.py`: croma, despill, sin sombra propia) en `scripts/characters/enemy.gd`: IA (patrulla → alerta/rugido → persecución → aviso rojo en el suelo → zarpazo → recuperación), golpe recibido, muerte y reaparición a los 25 s. Animaciones procedurales por estado. 5 aliens en la Zona 1.
+- Combate del jugador en zonas: combo de 3 golpes (J / K / clic / ⚔; el 3.º gira 360°), esquiva con i-frames (Espacio / L / ⇨), vida, `take_damage`, hit-stop, muerte y reaparición. HUD de vida y bajas. `scripts/core/fx.gd` (tajos y números de daño).
+- Zona 4: plataforma de extracción en el centro ([E] Extraer → vuelta a la nave con resumen de bajas).
+- `tests/CombatSandbox.tscn` (alien junto al jugador) y `tests/combat.gd` (IA, combo, muerte, extracción).
