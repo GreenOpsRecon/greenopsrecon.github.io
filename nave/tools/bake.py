@@ -2,7 +2,7 @@
 import cv2,numpy as np,json,math,struct,sys,shutil; sys.path.insert(0,'.')
 from iso import *; import world,floors
 CELL,X0,Z0,NX,NZ=world.CELL,world.X0,world.Z0,world.NX,world.NZ
-OUT='../../assets/ship25/'
+OUT='../assets/'
 RAD=.28
 W=world.build()
 H=np.zeros((NZ,NX),np.float32); walk=np.zeros((NZ,NX),np.uint8)

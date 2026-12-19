@@ -1,6 +1,6 @@
 // Hierba anime (estilo Genshin): penachos de hojas con degradado oscuro→claro, mecidos por el viento, instanciados alrededor del jugador (se recolocan cada 5 m sobre las zonas de hierba del mapa de control).
 import * as THREE from '../vendor/three.module.min.js';
-import {rng} from './data.js?v=52';
+import {rng} from './data.js?v=51';
 export function buildGrass(root,H,ctlAt,F,coarse){
   const R=rng(77), pos=[], col=[]; const BL=5;   /* 5 hojas por penacho */
   for(let b=0;b<BL;b++){ const a=b/BL*Math.PI*2+R()*.6, h=.55+R()*.5, w=.11, lean=.12+R()*.2, cx=Math.cos(a)*.06, cz=Math.sin(a)*.06, sx=-Math.sin(a), sz=Math.cos(a);

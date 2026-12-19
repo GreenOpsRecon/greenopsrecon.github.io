@@ -1,18 +1,18 @@
 // ZONA 2 · Bosque de los Ancestros: terreno de relieve real generado (tools/forest.py → assets/zones/forest.bin + forest_ctl.png), 6 capas PBR CC0 (Poly Haven), vegetación y rocas = modelos glTF reales (CC0) instanciados por celdas con LOD y colisiones, agua animada, luciérnagas.
 import * as THREE from '../vendor/three.module.min.js';
-import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=52';
-import {rng} from './data.js?v=52';
-import {loadProp,WIND} from './props.js?v=52';
-import {buildGrass} from './grass.js?v=52';
-import {toonRamp} from './textures/proceduralTextures.js?v=52';
-import {computePOI, buildPOI} from './forestpoi.js?v=52';
-import {forestTerrainMat, M} from './materials/animeMaterials.js?v=52';
+import {Field, Archi, makeLayout, analyse, connect, ZSC} from './zones.js?v=51';
+import {rng} from './data.js?v=51';
+import {loadProp,WIND} from './props.js?v=51';
+import {buildGrass} from './grass.js?v=51';
+import {toonRamp} from './textures/proceduralTextures.js?v=51';
+import {computePOI, buildPOI} from './forestpoi.js?v=51';
+import {forestTerrainMat, M} from './materials/animeMaterials.js?v=51';
 
 export const FZONE={key:'forest',name:'Bosque de los Ancestros',lvl:[5,9],hint:[.3,.62],arenaH:[.76,.3],dungeon:'Ruinas Arcanas',pal:{sky:['#16305a','#5fa6b8','#f6ecc4'],fog:0xa6cdb4,accent:0x7dff9a}};
 export const WL=-.3;                       /* nivel del agua (m) */
 let FC=null; export const forestCache=()=>FC;
 const AS=new URL('../assets/',import.meta.url), TL=new THREE.TextureLoader();
-const ltex=(n,srgb)=>TL.loadAsync(new URL('forest/tex/'+n+'.jpg?v=52',AS)).then(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; return t; });
+const ltex=(n,srgb)=>TL.loadAsync(new URL('forest/tex/'+n+'.jpg?v=51',AS)).then(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; return t; });
 // definición de la vegetación/rocas: size = dimensión máxima objetivo (m); lod = [[dmin,dmax,fracción de hojas,escala],…]; ground = pendiente máxima
 const DEFS=[
  {id:'atree',file:'atree',size:11,n:170,minD:11,s:[.75,1.2],r:.8,dens:c=>.12+.88*c.r,lod:[[0,24,1,1,'atree'],[18,60,1,1,'atree_l1'],[60,150,1,1,'atree_l2']],cast:1,sl:.5},
@@ -39,7 +39,7 @@ function thin(geo,keep,sc){ const ix=geo.index.array, P=geo.attributes.position.
 const bbox=parts=>{ const b=new THREE.Box3(); for(const p of parts){ p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); } return b; };
 
 export async function loadForest(){ if(FC)return FC;
-  const [bin,bmp,...tx]=await Promise.all([fetch(new URL('zones/forest.bin?v=52',AS)).then(r=>r.arrayBuffer()), fetch(new URL('zones/forest_ctl.png?v=52',AS)).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})),
+  const [bin,bmp,...tx]=await Promise.all([fetch(new URL('zones/forest.bin?v=51',AS)).then(r=>r.arrayBuffer()), fetch(new URL('zones/forest_ctl.png?v=51',AS)).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})),
     ...['grass','forest','mud','rock','sand','moss'].map(k=>ltex(k+'_d',true)), ...['grass','forest','rock','moss'].map(k=>ltex(k+'_n',false)), ltex('brick_d',true), ltex('brick_n',false), ltex('cobble_d',true), ltex('cobble_n',false)]);
   const ptex={brick_d:tx[10],brick_n:tx[11],cobble_d:tx[12],cobble_n:tx[13]};
   const props={}; await Promise.all(DEFS.flatMap(d=>[d.file,...d.lod.map(l=>l[4]).filter(Boolean)]).filter((f,i,a)=>a.indexOf(f)===i).map(async f=>{ props[f]=await loadProp(f); }));

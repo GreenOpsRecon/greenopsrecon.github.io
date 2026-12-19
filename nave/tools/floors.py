@@ -1,6 +1,6 @@
 import cv2,numpy as np,sys; sys.path.insert(0,'.')
 from iso import *; from seg import labels
-SRC='../../assets/ship25/ship.jpg'
+SRC='../assets/ship.jpg'
 im,lb=labels(SRC)
 SEEDS={'D':{'right':(2100,620),'red':(500,1050),'oct':(1300,1050),'cream':(2100,1050),'yel':(1600,1340),'left':(300,600),'walk':(1000,830),'ct':(1290,700),'walk2':(1700,880)},
        'U':{'U':(860,430),'strip':(1600,470)},'T':{'dome':(1300,300)}}

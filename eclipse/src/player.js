@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=52';
-import {CLASSES, WBY,WSK} from './classes.js?v=52';
+import {playerStats, xpFor, MAX_LVL, angDiff} from './data.js?v=51';
+import {CLASSES, WBY,WSK} from './classes.js?v=51';
 /* Arsenal fijo: 4 armas (menú inferior) */
 const WSET=['dual','melee','sword','spear'].map(i=>WBY[i]);
-import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=52';
-import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=52';
-import {glbReady, buildNecro} from './glbmodel.js?v=52';
-import {heroReady, buildHero} from './hero.js?v=52';
-import {collide, H} from './world.js?v=52';
-import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=52';
-import {castDef} from './skills.js?v=52';
-import {initCrafting, mat} from './crafting.js?v=52';
-import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=52';
+import {MODS, loadSum, loadCost, modCost, capacity, upgradeCost, catOf, rollMod} from './mods.js?v=51';
+import {buildHumanoid, pose, newAnim, applyGear} from './actors.js?v=51';
+import {glbReady, buildNecro} from './glbmodel.js?v=51';
+import {heroReady, buildHero} from './hero.js?v=51';
+import {collide, H} from './world.js?v=51';
+import {dealToEnemy, enemiesIn, inCone, nearestEnemy} from './combat.js?v=51';
+import {castDef} from './skills.js?v=51';
+import {initCrafting, mat} from './crafting.js?v=51';
+import {gearTotals, generateItem, upgCost, dismantleValue, MAX_UPG, RARITY} from './items.js?v=51';
 
 const RUN=8.2, DODGE_CD=.65, KEY='eclipse_save_v2';
 export class Player {
@@ -131,7 +131,7 @@ export class Player {
     if(P.state==='slide'){ const k=Math.max(0,P.slideT/.8); P.vel.x=P.slideDir.x*(6+16*k); P.vel.z=P.slideDir.z*(6+16*k); if(Math.random()<.6)g.fx.burst({x:P.pos.x,y:P.pos.y+.2,z:P.pos.z},0xcfe4ff,2,1.5,.5,.3); }
     else if(P.state==='dodge'){ P.vel.x=P.dodgeDir.x*26; P.vel.z=P.dodgeDir.z*26; if(Math.random()<.7)g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},0x8fd8ff,2,1,.5,.35); }
     else if(P.fm){ P.vel.x=P.fm.vx; P.vel.z=P.fm.vz; P.fm.t-=dt; if(P.fm.t<=0)P.fm=null; if(Math.random()<.8)g.fx.burst({x:P.pos.x,y:P.pos.y+1,z:P.pos.z},C.accent,2,1,.5,.35); }
-    else { let tx=0,tz=0; const sp=P.stats.speed*(1+(P.buffs.speed?P.buffs.speed.m:0))*(g.mode==='hub'?(g.world.hubSpd?g.world.hubSpd[I.down('ShiftLeft')?1:0]:(I.down('ShiftLeft')?.73:.43)):1)*(sprint?1.55:1); if(mv&&P.stag<=0){ tx=mv.x*sp*speedMul; tz=mv.z*sp*speedMul; }
+    else { let tx=0,tz=0; const sp=P.stats.speed*(1+(P.buffs.speed?P.buffs.speed.m:0))*(g.mode==='hub'?(I.down('ShiftLeft')?.73:.43):1)*(sprint?1.55:1); if(mv&&P.stag<=0){ tx=mv.x*sp*speedMul; tz=mv.z*sp*speedMul; }
       const a=Math.min(1,dt*(mv?14:10)); P.vel.x+=(tx-P.vel.x)*a; P.vel.z+=(tz-P.vel.z)*a; }
     P.pos.x+=P.vel.x*dt; P.pos.z+=P.vel.z*dt; collide(g.world,P.pos,P.rad);
     // salto (F / botón táctil): se suma al suelo; el suelo manda al aterrizar

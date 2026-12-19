@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=52';
-import {animeMat} from './glbmodel.js?v=52';
-import {skinOutline} from './materials/animeMaterials.js?v=52';
-import {loadWeapons, buildWeapons, WP, Trail, TR} from './weapons3d.js?v=52';
+import {readGlb} from './glbread.js?v=51';
+import {animeMat} from './glbmodel.js?v=51';
+import {skinOutline} from './materials/animeMaterials.js?v=51';
+import {loadWeapons, buildWeapons, WP, Trail, TR} from './weapons3d.js?v=51';
 // PROTAGONISTA «Eclipse» (assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb, generado por tools/rig): esqueleto real de 57 huesos + 34 animaciones.
 // Interfaz idéntica a buildNecro: {root,mats,rig,glb:true}; rig.pose2 elige el clip según el estado (anim) y mezcla con AnimationMixer.
 let D=null; export const heroReady=()=>!!D;
 const H=2.1;
-export async function loadHero(){ try{ await loadWeapons(); const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=52',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); await loadExtra(); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
+export async function loadHero(){ try{ await loadWeapons(); const r=await fetch(new URL('../assets/hero/FINAL_EXPORT/PROJECT_ECLIPSE_FINAL.glb?v=51',import.meta.url)); if(!r.ok)throw new Error(r.status); await parse(await r.arrayBuffer()); await loadExtra(); }catch(e){ console.warn('GLB héroe no disponible',e); D=null; } }
 function readClips(js,acc){ const clips={}; for(const an of js.animations||[]){ const tr=[];
     for(const ch of an.channels){ const s=an.samplers[ch.sampler], n=js.nodes[ch.target.node], t=acc(s.input), v=acc(s.output), p=ch.target.path;
       if(p==='rotation')tr.push(new THREE.QuaternionKeyframeTrack(n.name+'.quaternion',t,v));

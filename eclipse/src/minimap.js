@@ -1,7 +1,7 @@
 // Mapa de la zona 1 (Bosque): usa assets/zones/forest_map.jpg + puntos de interés, caminos y puentes calculados. Se dibuja en el panel Mapa (completo) y en el minimapa del HUD (local).
-import {forestCache} from './forest.js?v=52';
-import {ZSC} from './zones.js?v=52';
-let IMG=null; const img=()=>{ if(!IMG){ IMG=new Image(); IMG.src=new URL('../assets/zones/forest_map.jpg?v=52',import.meta.url).href; } return IMG; };
+import {forestCache} from './forest.js?v=51';
+import {ZSC} from './zones.js?v=51';
+let IMG=null; const img=()=>{ if(!IMG){ IMG=new Image(); IMG.src=new URL('../assets/zones/forest_map.jpg?v=51',import.meta.url).href; } return IMG; };
 /* c = canvas; opt.local: radio en m alrededor del jugador (minimapa) o completo si no hay */
 export function drawMap(c,g,opt={}){ const A=forestCache(), x=c.getContext('2d'), W=c.width; if(!A||g.region!==1||g.mode==='hub'||g.mode==='instance'){ x.clearRect(0,0,W,c.height); return false; }
   const I=A.isl[0], L=I.layout, EX=I.field.X1*ZSC, P=g.player.pos, im=img(), rad=opt.local||EX, cx=opt.local?P.x:0, cz=opt.local?P.z:0, s=W/(2*rad), X=u=>(u-cx)*s+W/2, Z=u=>(u-cz)*s+W/2;
