@@ -25,6 +25,14 @@ def load(name):
     bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active=ob; ob.select_set(True)
     bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+    # color estable: sin metal (el reflejo del entorno cambiaba el tono del brazo segun la pose) y brillo bajo
+    for mt in ob.data.materials:
+        for nd in mt.node_tree.nodes:
+            if nd.type=='BSDF_PRINCIPLED':
+                for l in list(nd.inputs['Metallic'].links): mt.node_tree.links.remove(l)
+                nd.inputs['Metallic'].default_value=0.0; nd.inputs['Roughness'].default_value=.85
+                for l in list(nd.inputs['Roughness'].links): mt.node_tree.links.remove(l)
+                nd.inputs['Roughness'].default_value=.85
     return ob
 def place(ob,p):
     me=ob.data; n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)

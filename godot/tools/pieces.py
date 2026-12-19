@@ -15,12 +15,18 @@ J=json.load(open(A+'ship25.json')); S,OX,OY,T=J['S'],J['OX'],J['OY'],J['T']; CP=
 to_px=lambda X,Z,Y:(OX+(X-Z)*C*S, OY+(X+Z)*C*T*S-Y*CP*S)
 def to_w(px,py,h): u=(px-OX)/(C*S); v=(py-OY+h*CP*S)/(C*T*S); return ((u+v)/2,(v-u)/2)
 d=np.abs(F-E).sum(2); m=(d>55).astype(np.uint8)
+# sombras de suelo: F es E oscurecido de forma uniforme (cociente parecido en los 3 canales) -> van al fondo, nunca tapan al personaje
+rt=(F+1.0)/(E+1.0); shadow=(rt.max(2)<0.97)&(rt.min(2)>0.35)&((rt.max(2)-rt.min(2))<0.14)&(d>8)
+m[shadow&(d<150)]=0
 m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
-m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))
-cnt,_=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
-sil=np.zeros_like(m)
-for c in cnt:
-    if cv2.contourArea(c)>100: cv2.drawContours(sil,[c],-1,1,-1)
+m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+cnt,hier=cv2.findContours(m,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
+sil=m.copy()
+for c,h in zip(cnt,hier[0]):
+    if h[3]<0 and cv2.contourArea(c)>100: cv2.drawContours(sil,[c],-1,1,-1)      # silueta exterior
+for c,h in zip(cnt,hier[0]):
+    if h[3]>=0 and cv2.contourArea(c)>=80: cv2.drawContours(sil,[c],-1,0,-1)     # huecos grandes (entre patas) siguen vacios
+SHADOW=shadow&(m==0)
 H,W=sil.shape
 # rejilla (alturas del suelo)
 b=open(A+'ship25.bin','rb').read(); X0,Z0,CELL,NX,NZ=struct.unpack('<5f',b[:20]); NX=int(NX);NZ=int(NZ)
@@ -51,6 +57,16 @@ taken=np.zeros((H,W),bool); masks={}
 for i in order:
     pm=np.zeros((H,W),np.uint8); cv2.fillConvexPoly(pm,info[i]['hull'],1)
     pm=(pm>0)&(sil>0)&(~taken); taken|=pm; masks[i]=pm.astype(np.uint8)
+# pixeles de mueble sin prisma (cantos, patas que se salen): a la pieza mas cercana si esta a <=14 px; si no, al fondo
+left=(sil>0)&(~taken)
+if left.any():
+    best=np.full((H,W),1e9,np.float32); who=np.full((H,W),-1,np.int32)
+    for i in range(len(info)):
+        hm=np.ones((H,W),np.uint8); cv2.fillConvexPoly(hm,info[i]['hull'],0)
+        dd=cv2.distanceTransform(hm,cv2.DIST_L2,3); u=dd<best; best[u]=dd[u]; who[u]=i
+    near=left&(best<=14)
+    for i in range(len(info)): masks[i]=masks[i]|((near&(who==i)).astype(np.uint8))
+    taken|=near
 for f in glob.glob(A+'props/*.png'): os.remove(f)
 os.makedirs(A+'props',exist_ok=True)
 clear_m=np.zeros((H,W),bool); FORJA=np.zeros((H,W),bool); FORJA[330:730,1840:2300]=True; used=np.zeros((H,W),bool); out=[]; dbg=cv2.cvtColor(F.astype(np.uint8),cv2.COLOR_RGB2BGR)
@@ -70,7 +86,7 @@ for i,it in enumerate(info):
     cv2.polylines(dbg,[it['hull']],True,(0,255,255),1)
     cs=[(it['X']+a*it['wx']/2,it['Z']+b*it['wz']/2) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
     cv2.polylines(dbg,[np.array([to_px(x,z,it['h']) for x,z in cs],np.int32)],True,(0,0,255),2)
-bgi=E.astype(np.uint8).copy(); dec=sil>0   # el fondo ya lleva el mobiliario: las piezas se superponen sin costuras
+bgi=E.astype(np.uint8).copy(); dec=((sil>0)&(~taken))|SHADOW   # el fondo ya lleva el mobiliario: las piezas se superponen sin costuras
 bgi[dec]=F[dec].astype(np.uint8); clear_m|=(sil>0)&(~used)&FORJA
 bgi[clear_m]=E[clear_m].astype(np.uint8); Image.fromarray(bgi).save(A+"ship_bg.jpg",quality=94)
 json.dump(out,open(A+'pieces.json','w'),separators=(',',':'))

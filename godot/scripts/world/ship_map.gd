@@ -68,9 +68,9 @@ func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 		var fx: Array = DOORFIX.get("%s%d" % [w["n"], di], [0.0, ARCH_W, DOOR_H])
 		var d: float = float(w["doors"][di]) + fx[0]
 		var r: float = fx[1] / 2.0; var top: float = fx[2] - r
-		# hueco del arco + su barrido hacia atras (1 m): el personaje se ve entero mientras cruza la puerta
+		# hueco exacto del arco: marco y muro quedan siempre por encima del personaje
 		var holes: Array = []
-		for bk in [0.0, 0.35, 0.7, 1.0]:
+		for bk in [0.0]:
 			var pt := func(s: float, y: float) -> Vector2:
 				var p: Vector2 = a + dir * (d + s) - n0 * bk; return Iso.to_px(p.x, p.y, y)
 			var hole := PackedVector2Array()

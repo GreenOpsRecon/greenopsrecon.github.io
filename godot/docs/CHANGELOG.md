@@ -29,3 +29,8 @@
 - Sprite del personaje con mipmaps generados por código (en móvil faltaban y se veía traslucido).
 - Huecos de puerta con barrido de 1 m hacia atrás: el personaje se ve entero al cruzar el arco.
 - Cinta y brazo se renderizan juntos (`forge_line`): el brazo suelda a lo largo de la cinta con oclusión correcta, destello y chispas sobre ella.
+
+## 0.8
+- Brazo/cinta/horno re-renderizados sin metal (color estable al acercar/alejar).
+- Piezas: sombras de suelo al fondo, sin fantasmas bajo los muebles.
+- Puertas: centros reales de arco, pasillos de 2,1 m, enlaces de conectividad tras la erosión (salas este/sur accesibles); hueco exacto del arco (marco y muro por encima del personaje).

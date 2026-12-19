@@ -45,7 +45,7 @@ for pa,pb in WALLS_PX:
     cv2.fillPoly(walk,[wpoly([tuple(A_),tuple(B_),tuple(B_-n_*WT),tuple(A_-n_*WT)])],0)
 # --- pasillos ocultos tras las puertas ---
 comp_lb=comp0
-def corridor(p,n,width=1.5,back=1.0,maxlen=3.6,name=''):
+def corridor(p,n,width=2.1,back=1.0,maxlen=3.6,name=''):
     """desde el punto p (centro de la puerta en la base de la pared) avanza por la normal n (hacia fuera) hasta tocar otro suelo."""
     n=np.array(n,float); n/=np.hypot(*n); t=np.array([-n[1],n[0]])
     p=np.array(p,float); start=p-n*back
@@ -67,10 +67,17 @@ def corridor(p,n,width=1.5,back=1.0,maxlen=3.6,name=''):
     ramp_quad(tuple(p-t*width/2),tuple(p+t*width/2),tuple(end+t*width/2),tuple(end-t*width/2),hs,he)
     print('puerta',name,'long',round(ln,1),'enlaza' if hit else 'ALCOBA','h',round(hs,2),'→',round(he,2))
     return hit
-DOORS=[ # nombre, pixel x del centro, pixel y de la base, normal hacia fuera
- ('ct_izq',1120,620,(-1,0)),('ct_der',1456,622,(0,-1)),('sala_der_O',1758,591,(-1,0)),
- ('oct_izq',1125,1022,(-1,0)),('oct_der',1470,1032,(0,-1)),('lw_amarilla',1525,1252,(-1,0)),('lw_crema',1925,1052,(-1,0)),('roja',650,1034,(0,-1)),('pared_frontal',1743,852,(0,-1))]
-for nm,cx,cy,n in DOORS: corridor(pix2w(cx,cy,0),n,name=nm)
+WALLS0={ # pared -> (A px, B px, [puertas px x]) igual que WALLS mas abajo
+ 'ct_i':((1004,677),(1201,580),[1120]),'ct_d':((1372,580),(1570,678),[1456]),'sala_der_O':((1632,653),(2000,483),[1720]),
+ 'oct_i':((990,1087),(1210,978),[1125]),'oct_d':((1365,978),(1560,1078),[1470]),'lw':((1310,1360),(2150,958),[1525,1925]),
+ 'roja_d':((500,961),(850,1127),[650]),'pared_frontal':((1645,798),(1905,938),[1745])}
+DFIX={'ct_d0':.14,'ct_i0':0,'lw0':.1,'lw1':-.1,'oct_d0':0,'oct_i0':-.3,'pared_frontal0':.35,'roja_d0':.2,'sala_der_O0':.95}   # = DOORFIX de godot/ship_map.gd
+def door_pt(w,i):
+    a,b,ds=WALLS0[w]; A=np.array(pix2w(*a,0)); B=np.array(pix2w(*b,0)); L=np.hypot(*(B-A)); t=((ds[i]-a[0])/(b[0]-a[0]))*L+DFIX[f'{w}{i}']
+    return tuple(A+(B-A)/L*t)
+DOORS=[('ct_izq','ct_i',0,(-1,0)),('ct_der','ct_d',0,(0,-1)),('sala_der_O','sala_der_O',0,(-1,0)),
+ ('oct_izq','oct_i',0,(-1,0)),('oct_der','oct_d',0,(0,-1)),('lw_amarilla','lw',0,(-1,0)),('lw_crema','lw',1,(-1,0)),('roja','roja_d',0,(0,-1)),('pared_frontal','pared_frontal',0,(0,-1))]
+for nm,w,ix,n in DOORS: corridor(door_pt(w,ix),n,name=nm)
 # --- conectividad garantizada: MST de componentes restantes ---
 def components(): return cv2.connectedComponents(walk,connectivity=8)
 n,lb=components()
@@ -91,6 +98,26 @@ while True:
     print('MST enlace',round(dd,1),'m',pa,'->',pb)
 # --- erosión por el radio del jugador ---
 er=cv2.erode(walk,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(RAD*2/CELL)+1,)*2))
+# --- conectividad tras la erosion: une cada componente grande restante con la principal por el par de celdas mas cercano (pasillo de 1,1 m ya erosionado) ---
+def carve(pa,pb,w=1.1):
+    pa=np.array(pa,float); pb=np.array(pb,float); v=pb-pa; L=np.hypot(*v); d=v/L; t=np.array([-d[1],d[0]])
+    m=np.zeros((NZ,NX),np.uint8); cv2.fillPoly(m,[wpoly([tuple(pa-t*w/2),tuple(pa+t*w/2),tuple(pb+t*w/2),tuple(pb-t*w/2)])],1)
+    gx=(np.arange(NX)+.5)*CELL+X0; gz=(np.arange(NZ)+.5)*CELL+Z0; GX,GZ=np.meshgrid(gx,gz)
+    tt=np.clip(((GX-pa[0])*d[0]+(GZ-pa[1])*d[1])/L,0,1); ha=H[cell(*pa)[1],cell(*pa)[0]]; hb=H[cell(*pb)[1],cell(*pb)[0]]
+    sel=m>0; sel&=(er==0); er[sel]=1; H[sel]=(ha+(hb-ha)*tt)[sel]
+while True:
+    n_,lb_=cv2.connectedComponents(er,connectivity=8); sz=np.bincount(lb_.ravel()); sz[0]=0
+    ids=[i for i in range(1,n_) if sz[i]>150]
+    if len(ids)<=1: break
+    main=max(ids,key=lambda i:sz[i]); best=None
+    ys,xs=np.where(lb_==main); A_=np.stack([xs[::3],ys[::3]],1)
+    for j in ids:
+        if j==main: continue
+        ys2,xs2=np.where(lb_==j); B_=np.stack([xs2[::3],ys2[::3]],1)
+        d2=((A_[:,None,:]-B_[None,:,:])**2).sum(2); a,b=np.unravel_index(d2.argmin(),d2.shape); dd=math.sqrt(d2[a,b])*CELL
+        if best is None or dd<best[0]: best=(dd,A_[a],B_[b])
+    dd,a,b=best; pa=(X0+(a[0]+.5)*CELL,Z0+(a[1]+.5)*CELL); pb=(X0+(b[0]+.5)*CELL,Z0+(b[1]+.5)*CELL)
+    carve(pa,pb); print('enlace post-erosion',round(dd,1),'m',[round(v,1) for v in pa],'->',[round(v,1) for v in pb])
 Hq=np.where(er>0,np.clip(np.round(H/0.02),0,254)+1,0).astype(np.uint8)   # 0 = bloqueado; v-1 = altura/0.02
 # RLE (valor u8, longitud u16)
 flat=Hq.ravel(); runs=[]; i=0
