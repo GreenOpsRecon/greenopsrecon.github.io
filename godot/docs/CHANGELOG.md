@@ -42,3 +42,8 @@
 ## 0.10
 - Zona 2 «Senderos del Abismo» (`zona2.jpg` + máscara de camino `zona2_mask.png`, caminable solo por los senderos). Aparece en el menú de despliegue.
 - Zona 1 ↔ Zona 2: salida en el camino suroeste de la plaza (pasarela ampliada) y en el extremo noroeste de la zona 2; marcas pulsantes, fundido a negro, ida y vuelta.
+
+## 0.11
+- Zona 3 «Árbol Ancestral» y Zona 4 «Extracción» (fin de la Zona 1). Cadena: Z1 SO ↔ Z2 NO · Z2 NE ↔ Z3 SE · Z3 SO ↔ Z4 NE. Todas con ida y vuelta (`tests/zones.gd` comprueba alcanzabilidad y puntos de aparición).
+- Arcos de las plazas (Z1 y Z3): recorte de la imagen que se dibuja sobre el jugador cuando pasa por detrás (`ShipMap.add_overlay`), con el hueco libre; colisión en los dos pilares.
+- Máscara de la Zona 2: tramo noroeste ensanchado (antes desconectado para la rejilla de colisión).

@@ -15,18 +15,17 @@ func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	var pre: String = OS.get_cmdline_user_args()[0]
 	await process_frame; await process_frame
-	for z in 2:
-		m.load_zone(z); await process_frame
-		var e: Dictionary = m.exits[0]
-		print("zona ", z, " spawn=", m.player.world, " walk=", m.player.grid.walkable(m.player.world.x, m.player.world.y), " bfs->salida=", bfs(m.player.grid, m.player.world, e["w"]), " salida walk=", m.player.grid.walkable(e["w"].x, e["w"].y))
+	for z in 4:
+		Zone.build(z); m.load_zone(z); await process_frame
+		print("zona ", z, " spawn walk=", m.player.grid.walkable(m.player.world.x, m.player.world.y))
+		for ei in m.exits.size():
+			var e: Dictionary = m.exits[ei]
+			print("  salida ", ei, " ->", e["to"], " bfs=", bfs(m.player.grid, m.player.world, e["w"]), " walk=", m.player.grid.walkable(e["w"].x, e["w"].y))
+			var dd: Dictionary = Zone.build(e["to"]); var gg: ShipGrid = dd["grid"]
+			var sp := Zone.px_to_world(Vector2(e["spawn_px"][0], e["spawn_px"][1]))
+			var dist: float = 99.0
+			for x2 in dd["exits"]: dist = minf(dist, sp.distance_to(x2["w"]))
+			print("    destino spawn walk=", gg.walkable(sp.x, sp.y), " dist a salidas destino=", dist)
 		for i in 10: await process_frame
 		root.get_viewport().get_texture().get_image().save_png(pre + "_z%d.png" % z)
-	m.load_zone(0); await process_frame
-	m.player.world = m.exits[0]["w"] + Vector2(1.0, -1.0)
-	for i in 120: await process_frame
-	print("tras salida 1 -> modo ", m.mode, " pos ", m.player.world, " exits ", m.exits.size(), " dest ", m.exits[0]["to"])
-	root.get_viewport().get_texture().get_image().save_png(pre + "_t1.png")
-	m.player.world = m.exits[0]["w"] + Vector2(0.5, 0.5)
-	for i in 120: await process_frame
-	print("tras salida 2 -> dest ", m.exits[0]["to"], " pos ", m.player.world, " walk ", m.player.grid.walkable(m.player.world.x, m.player.world.y))
 	quit()
