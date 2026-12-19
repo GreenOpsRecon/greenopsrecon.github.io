@@ -6,24 +6,35 @@ const ARCH_W := 1.3
 const DOOR_H := 2.2
 var player: Node2D
 var _walls: Array = []   # {node, a, b, n}
-var _furn: Array = []    # {node, base}
+var pieces: Array = []   # {X,Z,wx,wz,h} huellas solidas (metros)
+var sorter: Node2D       # contenedor con y_sort: piezas + jugador
 
-func build(j: Dictionary, tex: Texture2D) -> void:
-	var bg := Sprite2D.new(); bg.texture = tex; bg.centered = false; bg.z_index = 0
+func build(j: Dictionary, bg_tex: Texture2D, wall_tex: Texture2D) -> void:
+	var bg := Sprite2D.new(); bg.texture = bg_tex; bg.centered = false; bg.z_index = -1
 	add_child(bg)
+	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
 	for w in j["walls"]:
-		_add_wall(w, tex)
-	_add_furniture()
+		_add_wall(w, wall_tex)
+	_add_pieces()
 
-## Muebles: tiras verticales recortadas de furn.png; se redibujan sobre el jugador si este queda detras (y de pantalla menor que la base).
-func _add_furniture() -> void:
-	var atlas: Texture2D = load("res://assets/furn.png")
-	var strips: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/furn.json"))
-	for s in strips:
-		var sp := Sprite2D.new(); sp.texture = atlas; sp.centered = false
-		sp.region_enabled = true; sp.region_rect = Rect2(s[0], s[1], s[2], s[3])
-		sp.position = Vector2(s[0], s[1]); sp.z_index = 15; sp.visible = false
-		add_child(sp); _furn.append({"node": sp, "base": float(s[4])})
+## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
+## y, si es solida, un rectangulo de colision exacto en metros.
+func _add_pieces() -> void:
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/pieces.json"))
+	for d in list:
+		var sp := Sprite2D.new(); sp.texture = load("res://assets/" + d["f"]); sp.centered = false
+		sp.offset = Vector2(d["x"] - d["cx"], d["y"] - d["cy"]); sp.position = Vector2(d["cx"], d["cy"])
+		sp.name = d["n"]; sorter.add_child(sp)
+		if d["solid"]: pieces.append(d)
+
+## true si un circulo de radio r en (x,z) a altura h toca alguna pieza solida.
+func blocked(x: float, z: float, h: float, r: float) -> bool:
+	for d in pieces:
+		if absf(h - float(d["h"])) > 0.8: continue
+		var dx := maxf(absf(x - float(d["X"])) - float(d["wx"]) * 0.5, 0.0)
+		var dz := maxf(absf(z - float(d["Z"])) - float(d["wz"]) * 0.5, 0.0)
+		if dx * dx + dz * dz < r * r: return true
+	return false
 
 func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	var a := Vector2(w["a"][0], w["a"][1]); var b := Vector2(w["b"][0], w["b"][1]); var h: float = w["h"]
@@ -60,6 +71,4 @@ func _process(_dt: float) -> void:
 	for w in _walls:
 		# oculto si el jugador esta del lado de la camara; visible si esta detras
 		w["node"].visible = (p - w["a"]).dot(w["n"]) < 0.0
-	var fy := player.position.y - 3.0
-	for f in _furn:
-		f["node"].visible = fy < f["base"]
+

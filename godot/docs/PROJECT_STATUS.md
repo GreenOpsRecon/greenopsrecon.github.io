@@ -8,7 +8,7 @@
 - Teclado (WASD/flechas, Shift correr, rueda zoom) y joystick táctil flotante (Android).
 ## No hecho
 - Combate, animación híbrida (rig 2D), salas modulares/TileMap, enemigos, UI, exportación Android (requiere SDK).
-- Muebles: colisión y oclusión aproximadas (derivadas de la imagen, no por pieza); objetos finos del suelo (cables, tentáculos) no bloquean.
+- Muebles: 63 piezas sueltas con huella rectangular (ajustada a ojo sobre la imagen; las formas redondas usan su caja). Cables, tentáculos y paneles de pared quedan en el fondo sin colisión.
 - Huecos en algunos sprites de espalda (recorte automático).
 - Pasillos de las puertas laterales son aproximados.
 ## Probar

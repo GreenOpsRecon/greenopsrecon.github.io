@@ -6,6 +6,7 @@ const WALK := 4.2
 const RUN := 7.0
 const RADIUS_SPR := 2.2   # altura visual en metros
 var grid: ShipGrid
+var map: ShipMap
 var world := Vector2.ZERO   # (X, Z)
 var height := 0.0
 var joy := Vector2.ZERO     # joystick tactil (x derecha, y arriba)
@@ -34,7 +35,7 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	var sh := Polygon2D.new(); var pts := PackedVector2Array()
 	for k in 24: pts.append(Vector2(cos(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 1.4, sin(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 0.75))
 	sh.polygon = pts; sh.color = Color(0, 0, 0, 0.38); sh.z_index = -1; add_child(sh)
-	z_index = 10; _place()
+	_place()
 
 func _physics_process(dt: float) -> void:
 	var k := Input.is_physical_key_pressed
@@ -48,15 +49,18 @@ func _physics_process(dt: float) -> void:
 		var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
 		var sp: float = (RUN if run else WALK) * mag
 		var nx: float = world.x + m.x * sp * dt; var nz: float = world.y + m.y * sp * dt
-		if grid.walkable(nx, nz): world = Vector2(nx, nz)
-		elif grid.walkable(nx, world.y): world.x = nx
-		elif grid.walkable(world.x, nz): world.y = nz
+		if _free(nx, nz): world = Vector2(nx, nz)
+		elif _free(nx, world.y): world.x = nx
+		elif _free(world.x, nz): world.y = nz
 		dir = Iso.dir8(m.x, m.y)
 		spr.speed_scale = 1.6 if run else 1.0
 		spr.play("walk_" + DIRS[dir])
 	else:
 		spr.play("idle_" + DIRS[dir])
 	_place()
+
+func _free(x: float, z: float) -> bool:
+	return grid.walkable(x, z) and not map.blocked(x, z, grid.height(x, z), 0.25)
 
 func _place() -> void:
 	height = grid.height(world.x, world.y)
