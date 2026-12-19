@@ -23,6 +23,11 @@ func build(j: Dictionary, bg_tex: Texture2D, wall_tex: Texture2D) -> void:
 	_add_pieces()
 	_add_anim()
 
+## Zona al aire libre: solo imagen de fondo y contenedor ordenado por y.
+func build_flat(bg_tex: Texture2D) -> void:
+	var bg := Sprite2D.new(); bg.texture = bg_tex; bg.centered = false; bg.z_index = -1; add_child(bg)
+	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
+
 ## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
 ## y, si es solida, un rectangulo de colision exacto en metros.
 func _add_pieces() -> void:

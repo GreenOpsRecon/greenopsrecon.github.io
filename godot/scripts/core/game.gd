@@ -4,22 +4,66 @@ var cam: Camera2D
 var player: Player
 var map_h := 1449.0; var map_w := 2576.0
 
+const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
+var ui: CanvasLayer; var world: Node2D; var mode := "ship"
+var prompt: Button; var menu: DeployMenu; var joy_ui: TouchJoystick; var back: Button
+var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
+
 func _ready() -> void:
-	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
-	Iso.setup(j); map_w = j["W"]; map_h = j["H"]
-	var grid := ShipGrid.new(); grid.load_file("res://assets/ship25.bin")
-	var map := ShipMap.new(); add_child(map); map.build(j, load("res://assets/ship_bg.jpg"), load("res://assets/ship_full.jpg"))
+	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
+	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
+	ui = CanvasLayer.new(); add_child(ui)
+	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar"
+	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
+	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
+	prompt.pressed.connect(open_menu); ui.add_child(prompt)
+	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
+	back.pressed.connect(load_ship); ui.add_child(back)
+	load_ship(true)
+
+func _clear() -> void:
+	if world: remove_child(world); world.queue_free()
+	if menu: menu.queue_free(); menu = null
+
+func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	player = Player.new(); player.map = map; map.sorter.add_child(player)
-	player.setup(grid, _free_spawn(grid, map, Vector2(j["spawn"][0], j["spawn"][1]))); map.player = player
+	player.setup(grid, _free_spawn(grid, map, sp)); map.player = player
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
 	player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
-	var ui := CanvasLayer.new(); add_child(ui)
 	if DisplayServer.is_touchscreen_available():
-		var js := TouchJoystick.new(); js.player = player; ui.add_child(js)
-	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom"
-	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
+		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)
+		joy_ui.player = player
+
+func load_ship(first := false) -> void:
+	_clear(); mode = "ship"; back.visible = false
+	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
+	var map := ShipMap.new(); map.build(j, load("res://assets/ship_bg.jpg"), load("res://assets/ship_full.jpg"))
+	world = Node2D.new(); add_child(world); world.add_child(map)
+	var sp := Vector2(j["spawn"][0], j["spawn"][1])
+	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
+	ship_spawn = sp; _spawn(ship_grid, map, sp)
+	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
+	hol.z_index = 1
+
+func load_zone(i: int) -> void:
+	_clear(); mode = "zone"; back.visible = true; prompt.visible = false
+	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0
+	world = Node2D.new(); add_child(world); world.add_child(d["map"])
+	var sp: Array = Zone.ZONES[i]["spawn"]; _spawn(d["grid"], d["map"], Vector2(sp[0], sp[1]))
+
+func open_menu() -> void:
+	if menu or mode != "ship": return
+	menu = DeployMenu.new(); ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
+	menu.deploy.connect(func(z: int): load_zone(z))
+	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+func _process(_dt: float) -> void:
+	if mode != "ship" or player == null or menu: return
+	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
+	prompt.visible = near
+	if near and Input.is_physical_key_pressed(KEY_E): open_menu()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:

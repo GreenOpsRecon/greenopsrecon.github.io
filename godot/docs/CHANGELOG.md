@@ -34,3 +34,7 @@
 - Brazo/cinta/horno re-renderizados sin metal (color estable al acercar/alejar).
 - Piezas: sombras de suelo al fondo, sin fantasmas bajo los muebles.
 - Puertas: centros reales de arco, pasillos de 2,1 m, enlaces de conectividad tras la erosión (salas este/sur accesibles); hueco exacto del arco (marco y muro por encima del personaje).
+
+## 0.9
+- Mesa del puente de mando = holograma animado + prompt «[E] Mesa de despliegue» (botón táctil); menú holográfico con 7 zonas (solo Zona 1 activa), vista previa y DESPLEGAR.
+- Zona 1 «Plaza del Eclipse» (`assets/zona1.jpg`, `scripts/world/zone.gd`): apareces en el centro de la plaza; suelo caminable por polígono; botón «Volver a la nave».
