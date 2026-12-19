@@ -1,41 +1,43 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=51';
-import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './regions.js?v=51';
-import {Activity, grant, updateEvents, overlay} from './activities.js?v=51';
-import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=51';
-import {loadForest, forestCache, FZONE} from './forest.js?v=51';
-import {drawMap} from './minimap.js?v=51';
-import {Story} from './story.js?v=51';
-import {QMark} from './qmark.js?v=51';
-import {THEME,THEMES} from './maps.js?v=51';
-import {CAVES} from './cave.js?v=51';
-import {Quests} from './quests.js?v=51';
-import {WorldUI} from './worldui.js?v=51';
-import {Sfx, loadCfg, saveCfg} from './audio.js?v=51';
-import {Input, setupTouch} from './input.js?v=51';
-import {buildWorld, H, PAL0} from './world.js?v=51';
-import {buildHub, loadHubAssets} from './hub.js?v=51';
-import {FX} from './fx.js?v=51';
-import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=51';
-import {Player} from './player.js?v=51';
-import {spawnEnemy, updateEnemy} from './enemies.js?v=51';
-import {loadAliens} from './alien.js?v=51';
-import {loadClips} from './clipmodel.js?v=51';
-import {Juice} from './juice.js?v=51';
-import {UI} from './ui.js?v=51';
-import {Allies} from './allies.js?v=51';
-import {Loot} from './loot.js?v=51';
-import {Station, FORGE} from './station.js?v=51';
-import {rollDrops} from './crafting.js?v=51';
-import {loadNecro} from './glbmodel.js?v=51';
-import {loadHero,heroReady} from './hero.js?v=51';
-import {Post} from './post.js?v=51';
+import {ENEMIES, CAMPS, ARENA, ELEMENTS, clamp} from './data.js?v=52';
+import {REGIONS_DEF, DIFF, variantOf, campMobs, campLevel, bossType} from './regions.js?v=52';
+import {Activity, grant, updateEvents, overlay} from './activities.js?v=52';
+import {ZONES, zoneMob, loadArchi, zoneCache, ensureIsland, applyLayout} from './zones.js?v=52';
+import {loadForest, forestCache, FZONE} from './forest.js?v=52';
+import {drawMap} from './minimap.js?v=52';
+import {Story} from './story.js?v=52';
+import {QMark} from './qmark.js?v=52';
+import {THEME,THEMES} from './maps.js?v=52';
+import {CAVES} from './cave.js?v=52';
+import {Quests} from './quests.js?v=52';
+import {WorldUI} from './worldui.js?v=52';
+import {Sfx, loadCfg, saveCfg} from './audio.js?v=52';
+import {Input, setupTouch} from './input.js?v=52';
+import {buildWorld, H, PAL0} from './world.js?v=52';
+import {buildHub, loadHubAssets} from './hub.js?v=52';
+import {buildShip25, loadShip25} from './ship25.js?v=52';
+const HUB3D=new URLSearchParams(location.search).has('hub3d');   // ?hub3d = interior 3D antiguo en primera persona
+import {FX} from './fx.js?v=52';
+import {Zones, Projectiles, applyHit, releaseToken} from './combat.js?v=52';
+import {Player} from './player.js?v=52';
+import {spawnEnemy, updateEnemy} from './enemies.js?v=52';
+import {loadAliens} from './alien.js?v=52';
+import {loadClips} from './clipmodel.js?v=52';
+import {Juice} from './juice.js?v=52';
+import {UI} from './ui.js?v=52';
+import {Allies} from './allies.js?v=52';
+import {Loot} from './loot.js?v=52';
+import {Station, FORGE} from './station.js?v=52';
+import {rollDrops} from './crafting.js?v=52';
+import {loadNecro} from './glbmodel.js?v=52';
+import {loadHero,heroReady} from './hero.js?v=52';
+import {Post} from './post.js?v=52';
 
 const canvas=document.getElementById('c'), TEST=location.search.includes('test');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(58,1,.1,600); scene.userData.cam=camera;
 const g={THREE,scene,camera,renderer,ARENA,enemies:[],orbs:[],tokens:0,maxTokens:2,time:0,bossDead:false,input:new Input(canvas),started:false};
-g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,1.5,2][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
+g.TEST=TEST; g.cfg=loadCfg(TEST); g.post=new Post(renderer); g.sfx=new Sfx(g); renderer.shadowMap.enabled=true; g.applyCfg=()=>{ g.baseRatio=Math.min(devicePixelRatio,[1,1.5,2][g.cfg.q]); g.dynS=Math.min(g.dynS||1,1); renderer.setPixelRatio(g.baseRatio*g.dynS); renderer.setSize(innerWidth,innerHeight,false); g.input.sens=g.cfg.sens; g.post.set(g.cfg.anime&&g.cfg.q>0&&!g.world?.ortho); g.post.resize(); if(g.world?.sun)g.world.sun.castShadow=g.cfg.shadows; g.sfx.apply(); saveCfg(g); };
 BOOT.stage(.02,'Cargando personaje'); await loadHero(); if(!heroReady())await loadNecro(); BOOT.stage(.3,'Ensamblando personaje');
 // pantalla completa (solo táctil; debe pedirse dentro de un gesto) y clase elegida mientras aún carga la nave
 const goFull=()=>{ if(!g.input.touch)return; const d=document.documentElement; if(!document.fullscreenElement)try{ (d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{}); }catch(e){} screen.orientation?.lock?.('landscape').catch(()=>{}); };
@@ -60,10 +62,10 @@ g.loadWorld=(r,mode='open',sz=g.sz)=>{ g.landFx=g.mode==='hub'&&mode==='open'; c
   for(const o of g.orbs){ scene.remove(o.m); o.m.material.dispose(); } g.orbs.length=0; g.loot.clear(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.timers.length=0; g.tokens=0; g.ambush=null; g.eventT=90+Math.random()*60;
   g.station?.dispose(); g.world?.dispose(); g.region=r; g.mode=mode; g.bossDead=false; g.boss=null; g.dm=DIFF[g.player.save.diff||0]; g.ui.bossE=null; document.getElementById('boss').style.display='none'; document.getElementById('victory').style.display='none';
   /* sin archipiélago cargado (p.ej. sin red) → región procedural */ const Z=mode==='open'?r===0?zoneCache():r===1?forestCache():null:null; if(Z){ g.sz=r===0?Math.min(sz,3):0; Z.open=()=>true; } let zp=Z?{...REGIONS_DEF[r].pal,sky:(r?FZONE:ZONES[0]).pal.sky,fog:(r?FZONE:ZONES[0]).pal.fog,accent:(r?FZONE:ZONES[0]).pal.accent}:REGIONS_DEF[r].pal; if(mode==='instance'&&g.theme&&r>=1){ const T=THEMES[g.theme]; zp={...zp,sky:T.sky,fog:T.fog,accent:T.accent,g:T.g,theme:g.theme}; } if(mode==='instance'&&g.cave)Object.assign(zp={...zp},{sky:g.cave.sky,fog:g.cave.fog,accent:g.cave.glow,cave:g.cave});
-  g.world=mode==='hub'?buildHub(scene,hubA):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
+  g.world=mode==='hub'?(HUB3D?buildHub(scene,hubA):buildShip25(scene,hubA)):buildWorld(scene,zp,mode,Z,g.sz); const inst=mode==='instance', L=g.world.layout; Object.assign(FORGE,L?L.forge:{x:7,z:2}); g.spawn=inst?{x:0,z:30}:L?{x:L.spawn.x,z:L.spawn.z}:{x:0,z:3}; g.world.sun.castShadow=g.cfg.shadows;
   g.station=new Station(g,r,inst?{forge:false,nodes:g.pendingNodes||0,chests:0,inst:true}:mode==='hub'?{forge:false,nodes:0,chests:0,inst:true}:{layout:g.world.layout}); g.pendingNodes=0; camps=[]; if(!inst&&mode!=='hub')spawnRegion();
   const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); camera.position.set(g.spawn.x,P.pos.y+6,g.spawn.z+14); g.ui.treeHint();
-  { const hub=mode==='hub'; g.input.pmin=hub?-1.2:-.1; camera.fov=hub?72:58; camera.updateProjectionMatrix(); P.wrap.visible=!hub; document.body.classList.toggle('hub',hub); if(hub){ g.input.pitch=0; g.input.yaw=Math.PI/2; } else if(g.input.pitch<0)g.input.pitch=.38; } };
+  { const hub=mode==='hub'; g.input.pmin=hub?-1.2:-.1; if(!g.world.ortho){ camera.fov=hub?72:58; camera.updateProjectionMatrix(); } P.wrap.visible=!hub||!!g.world.ortho; if(g.world.ortho){ g.post.on=false; } else g.post.set(g.cfg.anime&&g.cfg.q>0); document.body.classList.toggle('hub',hub); if(hub){ g.input.pitch=0; g.input.yaw=Math.PI/2; } else if(g.input.pitch<0)g.input.pitch=.38; } };
 // cruzar un puente cambia de isla: se liberan los enemigos de la anterior y se pueblan campamentos/jefe/estación de la nueva
 g.setIsland=k=>{ const Z=zoneCache(); if(!Z||g.mode!=='open'||g.region!==0||k===g.sz)return; const L=Z.isl[k].layout; clearEnemies(); g.zones.clear(); g.projectiles.clear(); g.allies.clear(); g.ambush=null; g.sz=k; g.bossDead=false; g.boss=null; g.ui.bossE=null; document.getElementById('boss').style.display='none';
   applyLayout(L); Object.assign(ARENA,L.arena); Object.assign(FORGE,L.forge); g.spawn={x:L.spawn.x,z:L.spawn.z}; g.world.layout=L; g.world.setIsland?.(k); g.station.dispose(); g.station=new Station(g,0,{layout:L}); spawnRegion(); g.ui.msg(ZONES[k].name.toUpperCase()); const sv=g.player.save; sv.zone=k; g.player.persist(); };
@@ -75,7 +77,7 @@ g.travel=async(r,sz=0)=>{ g.activity=null; document.getElementById('act').style.
   if(r===0&&g.region===0&&g.mode==='open'&&g.world.field?.isl){ g.setIsland(sz); const P=g.player; P.pos.set(g.spawn.x,0,g.spawn.z); P.pos._ok=null; P.reset(); g.ui.msg(ZONES[sz].name.toUpperCase()); return; }   // dentro del archipiélago: teletransporte
   g.loadWorld(r,'open',sz); const sv=g.player.save; if(r===0){ sv.zone=sz; g.player.persist(); } g.ui.msg(g.zoneName(r,sz).toUpperCase()); if(r===1)for(const k of['talk','console','deploy'])g.quest?.emit('story',1,k); if(r===1)g.later(3,()=>{ const q=g.quest?.cur(); if(q&&g.mode==='open')g.ui.msg('OBJETIVO: '+q.t+' · sigue el ◆ amarillo'); }); };
 // nave nodriza (hub): punto de aparición y consola de despliegue
-g.loadHub=async()=>{ try{ hubA=hubA||await loadHubAssets(); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
+g.loadHub=async()=>{ try{ hubA=hubA||await (HUB3D?loadHubAssets():loadShip25()); }catch(e){ g.ui.msg('Nave no disponible'); console.error(e); return false; } g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(0,'hub'); g.ui.msg('NAVE NODRIZA · CONSOLA DE DESPLIEGUE'); return true; };
 g.startActivity=(type,r,cave)=>{ if(r===1){ loadAliens(); loadClips(); } g.cave=type==='cueva'?CAVES[cave|0]:null; g.theme=g.cave?null:(THEME[type]||'hive'); g.activity=null; g.pendingNodes=type==='recoleccion'?26:0; g.loadWorld(r,'instance'); g.activity=new Activity(g,type,r); };
 g.endActivity=()=>{ const r=g.activity.region; g.activity=null; document.getElementById('act').style.display='none'; g.loadWorld(r,'open'); };
 // portal de Ascensión: sin jefe caído no se abre; superada la prueba lleva a la siguiente zona

@@ -1,7 +1,7 @@
 // Cuevas del Bosque (instancias separadas): cavernas cerradas con cúpula de roca, muro de rocas reales (Poly Haven CC0), estalactitas, cristales emisivos y luces de color. 3 variantes.
 import * as THREE from '../vendor/three.module.min.js';
-import {forestCache} from './forest.js?v=51';
-import {rng} from './data.js?v=51';
+import {forestCache} from './forest.js?v=52';
+import {rng} from './data.js?v=52';
 export const CAVES=[
  {id:0,n:'Cueva Fúngica',sky:['#02100c','#06241a','#0a3a2a'],fog:0x082a20,glow:0x5fffd0,tint:0x6a8a78,desc:'Esporas bioluminiscentes y zánganos en enjambre.'},
  {id:1,n:'Cueva de Cristales',sky:['#0a0620','#1a0e44','#2a1a6a'],fog:0x140c34,glow:0x9a7aff,tint:0x7a7090,desc:'Una geoda gigante: los espinadores acechan entre los cristales.'},

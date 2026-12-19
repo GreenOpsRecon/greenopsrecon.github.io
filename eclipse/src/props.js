@@ -1,6 +1,6 @@
 // Cargador de props glTF CC0 (Poly Haven, optimizados con tools: varias primitivas, textura de color + normal, alfa por máscara). Devuelve [{geo,mat}] en metros.
 import * as THREE from '../vendor/three.module.min.js';
-import {toonRamp} from './textures/proceduralTextures.js?v=51';
+import {toonRamp} from './textures/proceduralTextures.js?v=52';
 const RD={5120:['getInt8',1,127],5121:['getUint8',1,255],5122:['getInt16',2,32767],5123:['getUint16',2,65535],5125:['getUint32',4,0],5126:['getFloat32',4,0]}, NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
 const BASE=new URL('../assets/forest/',import.meta.url), cache=new Map();
 /* plantas estilo anime (árboles, arbustos, hierba y helechos de los modelos del usuario): toon + color realzado + viento (uniform WIND.value = tiempo, fase por instancia; amplitud ∝ altura²) */
@@ -20,7 +20,7 @@ const wv=sh=>{ sh.uniforms.uW=WIND; sh.vertexShader=sh.vertexShader.replace('voi
   mat.customProgramCacheKey=()=>'plant'+(tr?'T':'S')+amp;
   /* la sombra proyectada usa la misma deformación de viento */
   const dp=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}); dp.onBeforeCompile=wv; dp.customProgramCacheKey=()=>'plantD'+amp; mat.userData.depth=dp; return mat; }
-export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); const p=(async()=>{ const buf=await (await fetch(new URL('props/'+name+'.glb?v=51',BASE))).arrayBuffer(), dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8;
+export function loadProp(name,o={}){ if(cache.has(name))return cache.get(name); const p=(async()=>{ const buf=await (await fetch(new URL('props/'+name+'.glb?v=52',BASE))).arrayBuffer(), dv=new DataView(buf), jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8;
   const acc=i=>{ const a=js.accessors[i], bv=js.bufferViews[a.bufferView], [fn,es,nm]=RD[a.componentType], n=NC[a.type], off=bin+(bv.byteOffset||0)+(a.byteOffset||0), st=bv.byteStride||n*es, out=new Float32Array(a.count*n), k=a.normalized?1/nm:1;
     for(let v=0;v<a.count;v++)for(let c=0;c<n;c++){ let x=dv[fn](off+v*st+c*es,true)*k; if(a.normalized&&x<-1)x=-1; out[v*n+c]=x; } return out; };
   const tex=new Map(), img=async(i,srgb)=>{ const key=i+(srgb?'s':'l'); if(!tex.has(key)){ const im=js.images[js.textures[i].source], bv=js.bufferViews[im.bufferView], t=new THREE.Texture(await createImageBitmap(new Blob([new Uint8Array(buf,bin+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType}))); t.flipY=false; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.needsUpdate=true; tex.set(key,t); } return tex.get(key); };

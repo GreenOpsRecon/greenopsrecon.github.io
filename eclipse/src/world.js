@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=51';
-import {applyLayout} from './zones.js?v=51';
-import {buildForest} from './forest.js?v=51';
-import {buildTheme} from './maps.js?v=51';
-import {buildCave, caveFloor} from './cave.js?v=51';
-import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=51';
-import {animeSky} from './scene/animeSky.js?v=51';
-import {setupAnimeLighting} from './scene/animeLighting.js?v=51';
-import {pathTex} from './textures/proceduralTextures.js?v=51';
+import {WORLD_R, ARENA, CAMPS, smooth, rng, clamp} from './data.js?v=52';
+import {applyLayout} from './zones.js?v=52';
+import {buildForest} from './forest.js?v=52';
+import {buildTheme} from './maps.js?v=52';
+import {buildCave, caveFloor} from './cave.js?v=52';
+import {M, toon, terrainMat, gradientGeo, outline, pathRibbon} from './materials/animeMaterials.js?v=52';
+import {animeSky} from './scene/animeSky.js?v=52';
+import {setupAnimeLighting} from './scene/animeLighting.js?v=52';
+import {pathTex} from './textures/proceduralTextures.js?v=52';
 
 let FLAT=false, LIMIT=WORLD_R, FIELD=null;
 export const setField=f=>{ FIELD=f; if(f)FLAT=false; };

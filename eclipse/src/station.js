@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {H, collide} from './world.js?v=51';
-import {rng, ARENA, CAMPS} from './data.js?v=51';
-import {hullMesh} from './hub.js?v=51';
-import {NODES, gather, jobDone, BPM} from './crafting.js?v=51';
-import {ZONES} from './zones.js?v=51';
-import {CAVES} from './cave.js?v=51';
-import {M, outline} from './materials/animeMaterials.js?v=51';
+import {H, collide} from './world.js?v=52';
+import {rng, ARENA, CAMPS} from './data.js?v=52';
+import {hullMesh} from './hub.js?v=52';
+import {NODES, gather, jobDone, BPM} from './crafting.js?v=52';
+import {ZONES} from './zones.js?v=52';
+import {CAVES} from './cave.js?v=52';
+import {M, outline} from './materials/animeMaterials.js?v=52';
 // Forja (base del jugador) + nodos de recolección en el mundo + sistema de interacción (E / botón táctil).
 export const FORGE={x:7,z:2};
 export class Station {

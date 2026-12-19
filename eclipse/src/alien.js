@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three.module.min.js';
-import {readGlb} from './glbread.js?v=51';
+import {readGlb} from './glbread.js?v=52';
 /* Aliens GLB riggeados con tools/aliens/rigalien.py (Blender): huesos hips/spine/chest/neck/head, up_/fo_/hand_ (L/R), thigh_/shin_/foot_, + cola (tail), alas (wingKL/R n) y capas (capeK*).
    Animación PROCEDURAL por estilo: cada hueso recibe un delta de rotación en ejes del personaje (+Z frente, +Y arriba, L = +X); los miembros se apuntan por dirección (arco desde la dirección de reposo). */
 const NAMES=['creature','humanoid','winged','entity','deity'], D={}; let loading=null;
 const gm=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), AX=V(1,0,0), AY=V(0,1,0), AZ=V(0,0,1), QI=Q();
 const qa=(ax,a)=>Q().setFromAxisAngle(ax,a), arc=(a,b)=>Q().setFromUnitVectors(a,b), ez=x=>x*x*(3-2*x), lp=(a,b,t)=>a+(b-a)*t;
-async function parse(name){ const r=await fetch(new URL(`../assets/aliens/${name}.glb?v=51`,import.meta.url)); const R=readGlb(await r.arrayBuffer()), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
+async function parse(name){ const r=await fetch(new URL(`../assets/aliens/${name}.glb?v=52`,import.meta.url)); const R=readGlb(await r.arrayBuffer()), {js,acc}=R, pr=js.meshes[0].primitives[0], A=pr.attributes;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(acc(A.POSITION),3)); g.setAttribute('normal',new THREE.BufferAttribute(acc(A.NORMAL),3)); g.setAttribute('uv',new THREE.BufferAttribute(acc(A.TEXCOORD_0),2));
   g.setIndex(new THREE.BufferAttribute(Uint32Array.from(acc(pr.indices)),1)); g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from(acc(A.JOINTS_0)),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(acc(A.WEIGHTS_0),4));
   const sk=js.skins[0], ibm=acc(sk.inverseBindMatrices), bmp=await R.image(), tex=new THREE.Texture(bmp); tex.flipY=false; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4; tex.needsUpdate=true;

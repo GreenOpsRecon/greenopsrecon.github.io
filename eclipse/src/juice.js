@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {clone} from '../vendor/SkeletonUtils.js';
-import {H} from './world.js?v=51';
+import {H} from './world.js?v=52';
 /* Sensación de movimiento: afterimages del héroe (esquiva, deslizamiento, carrera, habilidades), patada de FOV,
    cámara cinematográfica orbital (ultimate, fases y muerte de jefe) y cámara lenta. */
 const ease=x=>x*x*(3-2*x), wp=new THREE.Vector3(), wq=new THREE.Quaternion(), ws=new THREE.Vector3(), tg=new THREE.Vector3();

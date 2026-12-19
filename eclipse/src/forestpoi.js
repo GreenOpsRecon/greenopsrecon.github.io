@@ -1,7 +1,7 @@
 // Zona 1 (Bosque): puntos de interés calculados sobre el relieve real: cuevas (al pie de los acantilados), ruinas modulares, caminos (Dijkstra sobre el campo) y puentes (donde el camino cruza el agua).
 import * as THREE from '../vendor/three.module.min.js';
-import {rng} from './data.js?v=51';
-import {M, outline} from './materials/animeMaterials.js?v=51';
+import {rng} from './data.js?v=52';
+import {M, outline} from './materials/animeMaterials.js?v=52';
 const WL=-.3, ST=4;
 export const RUINS=[{id:'ruins0',name:'Ruinas del Alba'},{id:'ruins1',name:'Templo Hundido'},{id:'ruins2',name:'Santuario Olvidado'}];
 export function computePOI(F,L,Z){

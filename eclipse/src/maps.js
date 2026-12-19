@@ -1,8 +1,8 @@
 // Mapas de misión (instancias): cada tipo de actividad usa un decorado distinto sobre la arena plana r=44.
 import * as THREE from '../vendor/three.module.min.js';
-import {rng} from './data.js?v=51';
-import {M} from './materials/animeMaterials.js?v=51';
-import {forestCache} from './forest.js?v=51';
+import {rng} from './data.js?v=52';
+import {M} from './materials/animeMaterials.js?v=52';
+import {forestCache} from './forest.js?v=52';
 export const THEME={mision:'base',infiltracion:'base',portal:'base',survival:'ruin',defensa:'ruin',cronometrado:'ruin'};
 export const THEMES={base:{n:'Puesto humano abandonado',sky:['#0a1220','#1c3248','#4a6a7a'],fog:0x1a2c3a,accent:0x5fd8ff,g:[.58,.06,.26],noNature:1},
   ruin:{n:'Santuario ancestral',sky:['#1a1a3a','#4a4a7a','#c8b08a'],fog:0x4a4660,accent:0x5fffd0,g:[.28,.16,.3],noNature:1},

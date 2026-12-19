@@ -1,14 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {clone} from '../vendor/SkeletonUtils.js';
-import {skinOutline, tintShadows} from './materials/animeMaterials.js?v=51';
+import {skinOutline, tintShadows} from './materials/animeMaterials.js?v=52';
 /* Enemigos GLB riggeados con animaciones REALES (Quaternius, CC0; convertidos con tools/enemies/fbx2glb.py).
    Cada GLB trae sus clips (idle/walk/attack/death/hit/flying…); pose2() elige el clip según anim y sincroniza el ataque con anim.atk (el golpe cae en hitAt). */
 export const CLIPS={ spider:{h:1.3,fly:0}, wasp:{h:1.5,fly:1.1}, alien:{h:2.2,fly:0}, slime:{h:1.5,fly:0}, bat:{h:1.3,fly:1.3}, dragon:{h:2.6,fly:.5}, skeleton:{h:2.2,fly:0}, minotaur:{h:3,fly:0,m:1}, orc:{h:2.6,fly:0,m:1}, wight:{h:2.4,fly:0,m:1}, goblin:{h:1.5,fly:0,m:1}, kobold:{h:1.6,fly:0,m:1} };
 const NAMES=Object.keys(CLIPS), D={}; let loading=null;
 const gm=new THREE.DataTexture(new Uint8Array([105,165,222,255]),4,1,THREE.RedFormat); gm.minFilter=gm.magFilter=THREE.NearestFilter; gm.needsUpdate=true;
 const parse=(buf)=>new Promise((ok,ko)=>new GLTFLoader().parse(buf,'',ok,ko));
-export function loadClips(){ return loading||(loading=Promise.all(NAMES.map(async n=>{ const r=await fetch(new URL(`../assets/enemies/${n}.glb?v=51`,import.meta.url)); const gl=await parse(await r.arrayBuffer());
+export function loadClips(){ return loading||(loading=Promise.all(NAMES.map(async n=>{ const r=await fetch(new URL(`../assets/enemies/${n}.glb?v=52`,import.meta.url)); const gl=await parse(await r.arrayBuffer());
   const bb=new THREE.Box3().setFromObject(gl.scene), H=bb.max.y-bb.min.y, clips={}; for(const c of gl.animations)clips[c.name.split('_').pop().toLowerCase()]=c; D[n]={scene:gl.scene,clips,H,minY:bb.min.y}; })).catch(e=>{ console.warn('enemigos GLB no disponibles',e); loading=null; for(const k in D)delete D[k]; })); }
 export const clipsReady=()=>NAMES.every(n=>D[n]);
 export function buildClip(name,s=1,tint=0xffffff){ const d=D[name], cf=CLIPS[name], size=cf.h*s, sc=size/d.H;

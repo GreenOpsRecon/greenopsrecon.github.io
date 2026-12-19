@@ -1,7 +1,7 @@
-import {REGIONS_DEF, regMat} from './regions.js?v=51';
-import {ENEMIES} from './data.js?v=51';
-import {ZONES} from './zones.js?v=51';
-import {MATS, addMat} from './crafting.js?v=51';
+import {REGIONS_DEF, regMat} from './regions.js?v=52';
+import {ENEMIES} from './data.js?v=52';
+import {ZONES} from './zones.js?v=52';
+import {MATS, addMat} from './crafting.js?v=52';
 // Misiones principales (una cadena por región, termina en su jefe) y secundarias. Progreso persistente en P.save.q.
 const Q=[];
 // una cadena por zona de la escalera (7 regiones; la zona 1 = archipiélago de 4 islas, su jefe final es el de la isla 4). Termina en la Ascensión (portal violeta).
@@ -60,7 +60,7 @@ export class Quests {
   cur(){ return Q.find(q=>q.main&&this.open(q)); }
   /* objetivo del marcador (estilo Genshin) de la misión principal activa */
   target(){ const g=this.g, q=this.cur(); if(!q||g.activity||g.player.dead)return null; const L=g.world?.layout, P=g.player.pos, near=(a)=>a.filter(Boolean).sort((p,r)=>Math.hypot(p.x-P.x,p.z-P.z)-Math.hypot(r.x-P.x,r.z-P.z))[0];
-    if(g.mode==='hub'){ if(q.at==='talk'&&g.holo)return {x:g.holo.x,z:g.holo.z,label:'ORÁCULO'}; return {x:7,z:0,label:'Mesa de despliegue'}; }
+    if(g.mode==='hub'){ if(q.at==='talk'&&g.holo)return {x:g.holo.x,z:g.holo.z,label:'ORÁCULO'}; { const b=g.world.layout?.beacon||{x:7,z:0}; return {x:b.x,z:b.z,label:'Mesa de despliegue'}; }; }
     if(g.mode!=='open'||g.region!==q.r||!L||q.at==='deploy')return null; let t=null, lb='Objetivo';
     if(q.ev==='poi'){ const ps=[...(L.ruins||[]),...(L.caves||[])], f=g.station?.poiL||[]; t=q.poi==='*'?near(f.filter(p=>!p.f)):ps.find(p=>p.id===q.poi); lb=t?.name||'Punto de interés'; }
     else if(q.ev==='boss'){ t=L.arena; lb='Jefe final'; } else if(q.ev==='cave'){ t=near(L.caves||[]); lb='Cueva Xeno'; }
