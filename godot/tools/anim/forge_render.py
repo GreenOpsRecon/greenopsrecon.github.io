@@ -9,7 +9,7 @@ os.makedirs(OUT,exist_ok=True)
 S=52.0; T=0.5106; EPS=math.asin(T); PIX=3            # px/m del mapa real; tamano de "pixel de arte"
 C=2**-.5; CP=(1-T*T)**.5
 # colocacion (X,Z de juego, escala, giro Z en grados, ancho x alto de la ventana en px reales)
-PL={'furnace':dict(X=4.4,Z=1.2,s=2.4,yaw=0),'conveyor_belt':dict(X=4.4,Z=4.3,s=1.9,yaw=90),'robot_arm':dict(X=2.4,Z=3.6,s=2.0,yaw=180)}
+PL={'furnace':dict(X=4.4,Z=1.2,s=2.4,yaw=0),'conveyor_belt':dict(X=4.4,Z=4.3,s=1.9,yaw=90),'robot_arm':dict(X=2.4,Z=4.3,s=2.0,yaw=180)}
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=24; sc.cycles.device='CPU'
@@ -64,7 +64,7 @@ def _rot(v,b): c,s_=math.cos(b),math.sin(b); return np.array([c*v[0]+s_*v[1],-s_
 def _al(v): return math.atan2(v[1],v[0])
 L1=np.linalg.norm(J2-J1); L2=np.linalg.norm(J3-J2); VT=TP-J3
 # estaciones de soldadura a lo largo de la cinta: (t, dz_en_cinta_m, altura_punta_sobre_cinta_m, destello)
-KEYS=[(0,-.5,.9),(.08,-.6,.9),(.16,-.6,.05),(.42,-.6,.05),(.50,-.6,.9),(.58,.0,.9),(.66,.0,.05),(.86,.0,.05),(.94,-.3,.9),(1.0,-.5,.9)]
+KEYS=[(0,-.9,.9),(.08,-.9,.9),(.16,-.9,.0),(.42,-.9,.0),(.50,-.9,.9),(.58,.9,.9),(.66,.9,.0),(.86,.9,.0),(.94,0,.9),(1.0,-.9,.9)]
 def _lerp_keys(t):
     for i in range(len(KEYS)-1):
         t0,t1=KEYS[i][0],KEYS[i+1][0]
@@ -272,4 +272,4 @@ if __name__=='__main__':
             bx,by,bz=tip; X=bx; Z=-by; sx,sy=to_px(X,Z,bz,0,0); sx0,sy0=to_px(P['X'],P['Z'],0,0,0)
             tp=(W_/2+(sx-sx0),H_/2+(sy-sy0)); fr.append(im); tips.append((tp,fl))
         finish('robot_arm',fr,P,tips=tips)
-    json.dump(meta,open(f'{OUT}/anim.json','w'),indent=1); print(meta)
+    old=json.load(open(f'{OUT}/anim.json')) if os.path.exists(f'{OUT}/anim.json') else {}; old.update(meta); json.dump(old,open(f'{OUT}/anim.json','w'),indent=1); print(meta)

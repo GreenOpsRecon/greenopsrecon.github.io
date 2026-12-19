@@ -20,3 +20,7 @@
 ## 0.5
 - Forja, cinta y brazo robótico (FBX del usuario) como props animados: `tools/anim/forge_render.py` (bpy/Cycles) los renderiza con la misma proyección iso, pixelados ×3 y paleta común; `tools/anim/pack.py` los copia a `assets/anim` + `anim.json`. Brazo con cinemática inversa (2 estaciones de soldadura con chispas), cinta con listones que avanzan, forja con llama parpadeante y brasas.
 - `ship_map.gd::_add_anim` los carga (AnimatedSprite2D en el y-sort, colisión por rectángulo). `pieces.py` borra del fondo el brazo/horno/cinta pintados.
+
+## 0.6
+- Huecos de puerta del muro medidos sobre el arte por puerta (DOORFIX en ship_map.gd): el personaje se ve entero por el arco y solo lo tapan las jambas.
+- Brazo recolocado frente a la cinta (Z=4.3): suelda sobre la cinta en dos puntos.

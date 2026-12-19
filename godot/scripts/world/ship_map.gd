@@ -3,7 +3,11 @@ extends Node2D
 ## Mapa de la nave: fondo (imagen) + paredes como recortes de la misma imagen que se dibujan
 ## SOBRE el personaje cuando este queda detras (con huecos de puerta en arco).
 const ARCH_W := 1.3
-const DOOR_H := 2.2
+const DOOR_H := 2.35
+## Hueco real de cada arco (medido sobre la imagen): [desplazamiento a lo largo del muro, ancho, alto] en metros.
+const DOORFIX := {"ct_d0": [0.14, 1.65, 2.35], "ct_i0": [0.0, 1.6, 2.35], "lw0": [0.1, 2.3, 2.6], "lw1": [-0.1, 1.8, 2.35],
+	"oct_d0": [0.0, 1.75, 2.35], "oct_i0": [-0.3, 1.7, 2.35], "pared_frontal0": [0.35, 2.0, 2.35],
+	"roja_d0": [0.2, 1.9, 2.35], "sala_der_O0": [0.95, 1.75, 2.35]}
 const WALL_T := 0.5   # grosor visible del muro (canto superior) en metros
 var player: Node2D
 var _walls: Array = []   # {node, a, b, n}
@@ -60,9 +64,11 @@ func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	var q := PackedVector2Array([Iso.to_px(a.x, a.y, 0), Iso.to_px(b.x, b.y, 0), Iso.to_px(b.x, b.y, h),
 		Iso.to_px(tb.x, tb.y, h), Iso.to_px(ta.x, ta.y, h), Iso.to_px(a.x, a.y, h)])
 	var polys: Array = [q]
-	for d in w["doors"]:
+	for di in w["doors"].size():
+		var fx: Array = DOORFIX.get("%s%d" % [w["n"], di], [0.0, ARCH_W, DOOR_H])
+		var d: float = float(w["doors"][di]) + fx[0]
 		var hole := PackedVector2Array()
-		var r := ARCH_W / 2.0; var top := DOOR_H - r
+		var r: float = fx[1] / 2.0; var top: float = fx[2] - r
 		var pt := func(s: float, y: float) -> Vector2:
 			var p: Vector2 = a + dir * (d + s); return Iso.to_px(p.x, p.y, y)
 		hole.append(pt.call(-r, -0.1)); hole.append(pt.call(-r, top))
