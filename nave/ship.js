@@ -37,10 +37,11 @@ for(const w of J.walls){const[ax,az]=w.a,[bx,bz]=w.b,L=Math.hypot(bx-ax,bz-az),P
   m.customProgramCacheKey=()=>'wall';const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;scene.add(mesh);}
 // --- personaje simple (figura de cajas) ---
 scene.add(new THREE.AmbientLight(0xdfe8ff,1.1));const dl=new THREE.DirectionalLight(0xfff0dc,1.4);dl.position.set(8,14,10);scene.add(dl);
-const hero=new THREE.Group(),mt=c=>new THREE.MeshToonMaterial({color:c}),bx=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c));m.position.set(x,y,z);return m;};
-const torso=bx(.55,.7,.32,0xe8782a,0,1.25,0),head=bx(.3,.3,.3,0xf1d2b0,0,1.8,0),legL=bx(.2,.8,.22,0x1d2a4a,-.14,.4,0),legR=bx(.2,.8,.22,0x1d2a4a,.14,.4,0),armL=bx(.14,.62,.16,0xe8782a,-.36,1.25,0),armR=bx(.14,.62,.16,0xe8782a,.36,1.25,0);
-for(const[m,py]of[[legL,.8],[legR,.8],[armL,1.55],[armR,1.55]]){const p=new THREE.Group();p.position.y=py;m.position.y-=py;p.add(m);hero.add(p);m.userData.p=p;}
-hero.add(torso,head,bx(.5,.08,.34,0x20d8e8,0,.97,0));scene.add(hero);
+const hero=new THREE.Group(),DIRS=['S','SE','E','NE','N','NW','W','SW'],HT=2.4,spt={};
+const tl=new THREE.TextureLoader();
+for(const d of DIRS)for(const r of['idle','walk1','walk2']){const t=tl.load(`assets/hero/${d}_${r}.png`);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;spt[d+r]=t;}
+const spr=new THREE.Mesh(new THREE.PlaneGeometry(HT*153/285,HT),new THREE.MeshBasicMaterial({map:spt.Sidle,transparent:true,alphaTest:.5}));
+spr.position.y=HT/2;hero.add(spr);hero.rotation.y=Math.PI/4;scene.add(hero);let dir=0;
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.5,24),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
 // --- control ---
 const pos={x:J.spawn[0],z:J.spawn[1]};let face=0,ph=0,cx=null,cy=null,fit=false,z0=15;const keys=new Set();
@@ -53,8 +54,9 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(ix||iy){mx=(ix-iy)*C;mz=(-ix-iy)*C;const l=Math.hypot(mx,mz);mx/=l;mz/=l;const sp=down('ShiftLeft','ShiftRight')?7:4.2;
     const nx=pos.x+mx*sp*dt,nz=pos.z+mz*sp*dt; if(walk(nx,nz)){pos.x=nx;pos.z=nz;}else if(walk(nx,pos.z))pos.x=nx;else if(walk(pos.x,nz))pos.z=nz;
     face=Math.atan2(mx,mz);ph+=dt*sp*2.2;}
-  const y=hgt(pos.x,pos.z),sw=(mx||mz)?Math.sin(ph)*.7:0;hero.position.set(pos.x,y,pos.z);hero.rotation.y=face;shadow.position.set(pos.x,y+.04,pos.z);
-  legL.userData.p.rotation.x=sw;legR.userData.p.rotation.x=-sw;armL.userData.p.rotation.x=-sw;armR.userData.p.rotation.x=sw;
+  const y=hgt(pos.x,pos.z),sw=(mx||mz)?Math.sin(ph)*.7:0;hero.position.set(pos.x,y,pos.z);shadow.position.set(pos.x,y+.04,pos.z);
+  if(mx||mz){dir=((Math.round(Math.atan2((mx-mz)*C,(mx+mz)*C)/(Math.PI/4))%8)+8)%8;}
+  const st=(mx||mz)?['walk1','idle','walk2','idle'][Math.floor(ph/Math.PI)&3]:'idle';spr.material.map=spt[DIRS[dir]+st];
   // cámara: sigue al personaje sin salir de la imagen
   const[px,py]=proj(pos.x,pos.z,y+1),vh=zoom*S,vw=vh*innerWidth/innerHeight;
   const tx=vw>=W?W/2:Math.max(vw/2,Math.min(W-vw/2,px)),ty=vh>=HH?HH/2:Math.max(vh/2,Math.min(HH-vh/2,py));
