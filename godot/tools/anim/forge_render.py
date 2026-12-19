@@ -19,8 +19,10 @@ def clear():
     sun.rotation_euler=(math.radians(28),0,math.radians(-120)); sc.collection.objects.link(sun)
     return sc
 def load(name):
+    before=set(bpy.context.scene.objects)
     bpy.ops.import_scene.fbx(filepath=f'{MD}/{name}/{name}.fbx')
-    ob=[o for o in bpy.context.scene.objects if o.type=='MESH'][0]
+    ob=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in before][0]
+    bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active=ob; ob.select_set(True)
     bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
     return ob
@@ -64,7 +66,7 @@ def _rot(v,b): c,s_=math.cos(b),math.sin(b); return np.array([c*v[0]+s_*v[1],-s_
 def _al(v): return math.atan2(v[1],v[0])
 L1=np.linalg.norm(J2-J1); L2=np.linalg.norm(J3-J2); VT=TP-J3
 # estaciones de soldadura a lo largo de la cinta: (t, dz_en_cinta_m, altura_punta_sobre_cinta_m, destello)
-KEYS=[(0,-.9,.9),(.08,-.9,.9),(.16,-.9,.0),(.42,-.9,.0),(.50,-.9,.9),(.58,.9,.9),(.66,.9,.0),(.86,.9,.0),(.94,0,.9),(1.0,-.9,.9)]
+KEYS=[(0,-1.2,1.1),(.10,-1.2,.9),(.18,-1.2,.0),(.22,-1.2,.0),(.70,1.2,.0),(.76,1.2,.0),(.82,1.2,.9),(.92,0,1.1),(1.0,-1.2,1.1)]
 def _lerp_keys(t):
     for i in range(len(KEYS)-1):
         t0,t1=KEYS[i][0],KEYS[i+1][0]
@@ -83,7 +85,7 @@ def arm_pose(t,s=1.9):
     J2n=J1+u*al+perp*hh; J3n=J1+u*d
     be1=-(_al(J2n-J1)-_al(J2-J1)); be2=-(_al(J3n-J2n)-_al(J3-J2))
     a1=be1; a2=be2-be1; a3=b3-be2
-    fl=weld*(0.6+0.4*math.sin(t*2*math.pi*37))
+    fl=weld*(0.75+0.25*math.sin(t*2*math.pi*37))
     return -yaw,a1,a2,a3,0.0,fl
 def get_co(me):
     n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); return co.reshape(-1,3).copy()
@@ -192,9 +194,9 @@ def spark_px(img,tip,fl,rs):
         x=int(x//PIX*PIX); y=int(y//PIX*PIX)
         if 0<=x<W-PIX and 0<=y<H-PIX: a[y:y+PIX,x:x+PIX]=col
     cx,cy=tip
-    for dx in range(-2,3):
-        for dy in range(-2,3):
-            if dx*dx+dy*dy<=5: blk(cx+dx*PIX,cy+dy*PIX,(255,250,210,255) if dx*dx+dy*dy<=1 else (255,190,80,255))
+    for dx in range(-3,4):
+        for dy in range(-3,4):
+            if dx*dx+dy*dy<=8: blk(cx+dx*PIX,cy+dy*PIX,(255,250,210,255) if dx*dx+dy*dy<=1 else (255,190,80,255))
     for i in range(int(16*fl)):
         ang=rs.uniform(-math.pi*1.1,0.1); sp=rs.uniform(10,70)*fl; g=rs.uniform(0,40)
         for q in np.linspace(.2,1,int(3+sp/6)):
@@ -253,6 +255,17 @@ if __name__=='__main__':
             fr.append(render(f'{OUT}/_r.png'))
         sx,sy=to_px(P['X'],P['Z']+1.3,1.5,0,0); sx0,sy0=to_px(P['X'],P['Z'],0,0,0); pp=(W_/2+sx-sx0,H_/2+sy-sy0)
         finish('furnace',fr,P,tips=[(pp,.55+.35*math.sin(k/NF*2*math.pi*2)+.1*math.sin(k*2.3)) for k in range(NF)])
+    if 'forge_line' in only:
+        sc=clear(); PB=PL['conveyor_belt']; PA=PL['robot_arm']
+        ob_b,u,lp,_=belt_setup(PB); place(ob_b,PB)
+        co=get_co(ob_b.data); n=len(ob_b.data.loops); vi=np.empty(n,np.int32); ob_b.data.loops.foreach_get('vertex_index',vi); pos2=co[vi[lp]][:,[1,0,2]]
+        ob_a,L,w=setup_arm(); AX,AZ=3.4,4.3; PAN=dict(X=AX,Z=AZ)
+        camera(sc,AX,AZ,900,700); shadow_plane(sc,AX,AZ); fr=[]; tips=[]; rs=np.random.RandomState(4)
+        W2,H2=900,700
+        for k in range(NF_ARM):
+            belt_frame(ob_b,u,lp,pos2,k%12,12,PB); tip,fl=pose_arm(ob_a,L,w,k/NF_ARM,PA); im=render(f'{OUT}/_r.png')
+            bx,by,bz=tip; sx,sy=to_px(bx,-by,bz,0,0); sx0,sy0=to_px(AX,AZ,0,0,0); fr.append(im); tips.append(((W2/2+sx-sx0,H2/2+sy-sy0),fl))
+        W_,H_=W2,H2; finish('forge_line',fr,PAN,tips=tips)
     if 'conveyor_belt' in only:
         sc=clear(); P=PL['conveyor_belt']; ob,u,lp,pos0=belt_setup(P); place(ob,P)
         # posiciones de mundo de las caras superiores para el mapeado planar

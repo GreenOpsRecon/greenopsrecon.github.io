@@ -24,3 +24,8 @@
 ## 0.6
 - Huecos de puerta del muro medidos sobre el arte por puerta (DOORFIX en ship_map.gd): el personaje se ve entero por el arco y solo lo tapan las jambas.
 - Brazo recolocado frente a la cinta (Z=4.3): suelda sobre la cinta en dos puntos.
+
+## 0.7
+- Sprite del personaje con mipmaps generados por código (en móvil faltaban y se veía traslucido).
+- Huecos de puerta con barrido de 1 m hacia atrás: el personaje se ve entero al cruzar el arco.
+- Cinta y brazo se renderizan juntos (`forge_line`): el brazo suelda a lo largo de la cinta con oclusión correcta, destello y chispas sobre ella.

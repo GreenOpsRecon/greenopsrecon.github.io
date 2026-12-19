@@ -43,7 +43,7 @@ func _add_anim() -> void:
 		var sp := AnimatedSprite2D.new(); sp.sprite_frames = fr; sp.centered = false; sp.name = d["n"]
 		sp.offset = Vector2(-float(d["ax"]), -float(d["ay"])); sp.position = Iso.to_px(d["X"], d["Z"], 0.0)
 		sorter.add_child(sp); sp.play("default"); sp.frame = randi() % int(d["frames"])
-		pieces.append(d)
+		for r in d["rects"]: pieces.append({"X": r[0], "Z": r[1], "wx": r[2], "wz": r[3], "h": 0.0})
 
 ## true si un circulo de radio r en (x,z) a altura h toca alguna pieza solida.
 func blocked(x: float, z: float, h: float, r: float) -> bool:
@@ -67,15 +67,23 @@ func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	for di in w["doors"].size():
 		var fx: Array = DOORFIX.get("%s%d" % [w["n"], di], [0.0, ARCH_W, DOOR_H])
 		var d: float = float(w["doors"][di]) + fx[0]
-		var hole := PackedVector2Array()
 		var r: float = fx[1] / 2.0; var top: float = fx[2] - r
-		var pt := func(s: float, y: float) -> Vector2:
-			var p: Vector2 = a + dir * (d + s); return Iso.to_px(p.x, p.y, y)
-		hole.append(pt.call(-r, -0.1)); hole.append(pt.call(-r, top))
-		for k in range(1, 8):
-			var t := PI * k / 8.0
-			hole.append(pt.call(-r * cos(t), top + r * sin(t)))
-		hole.append(pt.call(r, top)); hole.append(pt.call(r, -0.1))
+		# hueco del arco + su barrido hacia atras (1 m): el personaje se ve entero mientras cruza la puerta
+		var holes: Array = []
+		for bk in [0.0, 0.35, 0.7, 1.0]:
+			var pt := func(s: float, y: float) -> Vector2:
+				var p: Vector2 = a + dir * (d + s) - n0 * bk; return Iso.to_px(p.x, p.y, y)
+			var hole := PackedVector2Array()
+			hole.append(pt.call(-r, -0.1)); hole.append(pt.call(-r, top))
+			for k in range(1, 8):
+				var t := PI * k / 8.0
+				hole.append(pt.call(-r * cos(t), top + r * sin(t)))
+			hole.append(pt.call(r, top)); hole.append(pt.call(r, -0.1))
+			holes.append(hole)
+		var hole: PackedVector2Array = holes[0]
+		for hh in holes.slice(1):
+			var m := Geometry2D.merge_polygons(hole, hh)
+			if m.size() > 0: hole = m[0]
 		var out: Array = []
 		for pl in polys:
 			var res := Geometry2D.clip_polygons(pl, hole)

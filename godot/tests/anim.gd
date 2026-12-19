@@ -8,7 +8,7 @@ func _init() -> void:
 	p.world = Vector2(float(a[1]), float(a[2])); p.joy = Vector2(float(a[3]), float(a[4]))
 	for i in 40: await physics_frame
 	for n in 8:
-		for j in 8: await physics_frame
+		for j in 20: await physics_frame
 		for i in 4: await physics_frame
 		await process_frame
 		var img := root.get_viewport().get_texture().get_image()

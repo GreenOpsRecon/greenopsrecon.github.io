@@ -25,6 +25,7 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 		for f in ["idle", "walk1", "walk2"]:
 			var t: Texture2D = load("res://assets/hero/%s_%s.png" % [d, f])
 			tex_h = t.get_height()
+			var im: Image = t.get_image(); im.generate_mipmaps(); t = ImageTexture.create_from_image(im)   # mipmaps reales (en movil faltaban y el sprite se veia traslucido)
 			var an := "pose_%s_%s" % [d, f]
 			sf.add_animation(an); sf.set_animation_speed(an, 1); sf.set_animation_loop(an, false); sf.add_frame(an, t)
 	spr.sprite_frames = sf
