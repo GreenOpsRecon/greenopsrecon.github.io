@@ -16,3 +16,7 @@
 - Consola trasera de la cúpula bloqueada; animación de caminar nueva (aceleración, zancada por distancia, rebote, squash/stretch, inclinación, respiración).
 - Puerta sala_der_O: camino alineado con el centro real del arco (antes salía torcido) y puerta de pared_frontal con su pasillo.
 - Sin rayas de recorte: el fondo (ship_bg) ya incluye el mobiliario y las piezas se superponen sin costuras.
+
+## 0.5
+- Forja, cinta y brazo robótico (FBX del usuario) como props animados: `tools/anim/forge_render.py` (bpy/Cycles) los renderiza con la misma proyección iso, pixelados ×3 y paleta común; `tools/anim/pack.py` los copia a `assets/anim` + `anim.json`. Brazo con cinemática inversa (2 estaciones de soldadura con chispas), cinta con listones que avanzan, forja con llama parpadeante y brasas.
+- `ship_map.gd::_add_anim` los carga (AnimatedSprite2D en el y-sort, colisión por rectángulo). `pieces.py` borra del fondo el brazo/horno/cinta pintados.

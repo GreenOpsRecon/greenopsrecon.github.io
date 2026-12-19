@@ -8,6 +8,7 @@ import numpy as np, cv2, json, struct, sys, os, glob
 from PIL import Image
 from props_def import PROPS
 A='../assets/'; K=2576/2000
+ANIM={'brazo','horno','cinta'}   # se sustituyen por sprites animados (tools/anim/forge_render.py)
 E=np.array(Image.open(A+'ship_empty.jpg').convert('RGB')).astype(np.int16)
 F=np.array(Image.open(A+'ship_full.jpg').convert('RGB')).astype(np.int16)
 J=json.load(open(A+'ship25.json')); S,OX,OY,T=J['S'],J['OX'],J['OY'],J['T']; CP=(1-T*T)**.5; C=2**-.5
@@ -52,13 +53,14 @@ for i in order:
     pm=(pm>0)&(sil>0)&(~taken); taken|=pm; masks[i]=pm.astype(np.uint8)
 for f in glob.glob(A+'props/*.png'): os.remove(f)
 os.makedirs(A+'props',exist_ok=True)
-used=np.zeros((H,W),bool); out=[]; dbg=cv2.cvtColor(F.astype(np.uint8),cv2.COLOR_RGB2BGR)
+clear_m=np.zeros((H,W),bool); FORJA=np.zeros((H,W),bool); FORJA[330:730,1840:2300]=True; used=np.zeros((H,W),bool); out=[]; dbg=cv2.cvtColor(F.astype(np.uint8),cv2.COLOR_RGB2BGR)
 for i,it in enumerate(info):
     pm=cv2.morphologyEx(masks[i],cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
     nc,cl,st,_=cv2.connectedComponentsWithStats(pm,connectivity=8)
     keep=[k for k in range(1,nc) if st[k,4]>=40]
     pm=np.isin(cl,keep).astype(np.uint8)
     if pm.sum()<60: print('sin pixeles:',it['n']); continue
+    if it['n'] in ANIM: clear_m|=cv2.dilate(pm,np.ones((7,7),np.uint8))>0; continue
     used|=pm>0
     ys,xs=np.nonzero(pm); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     crop=np.dstack([F[y0:y1,x0:x1].astype(np.uint8),pm[y0:y1,x0:x1]*255])
@@ -69,7 +71,8 @@ for i,it in enumerate(info):
     cs=[(it['X']+a*it['wx']/2,it['Z']+b*it['wz']/2) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
     cv2.polylines(dbg,[np.array([to_px(x,z,it['h']) for x,z in cs],np.int32)],True,(0,0,255),2)
 bgi=E.astype(np.uint8).copy(); dec=sil>0   # el fondo ya lleva el mobiliario: las piezas se superponen sin costuras
-bgi[dec]=F[dec].astype(np.uint8); Image.fromarray(bgi).save(A+"ship_bg.jpg",quality=94)
+bgi[dec]=F[dec].astype(np.uint8); clear_m|=(sil>0)&(~used)&FORJA
+bgi[clear_m]=E[clear_m].astype(np.uint8); Image.fromarray(bgi).save(A+"ship_bg.jpg",quality=94)
 json.dump(out,open(A+'pieces.json','w'),separators=(',',':'))
 print('piezas',len(out),'pixeles al fondo',int(dec.sum()))
 if len(sys.argv)>1: cv2.imwrite(sys.argv[1],cv2.resize(dbg,(2000,1125)))

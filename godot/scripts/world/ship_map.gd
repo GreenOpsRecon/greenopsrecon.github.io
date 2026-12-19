@@ -17,6 +17,7 @@ func build(j: Dictionary, bg_tex: Texture2D, wall_tex: Texture2D) -> void:
 	for w in j["walls"]:
 		_add_wall(w, wall_tex)
 	_add_pieces()
+	_add_anim()
 
 ## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
 ## y, si es solida, un rectangulo de colision exacto en metros.
@@ -27,6 +28,18 @@ func _add_pieces() -> void:
 		sp.offset = Vector2(d["x"] - d["cx"], d["y"] - d["cy"]); sp.position = Vector2(d["cx"], d["cy"])
 		sp.name = d["n"]; sorter.add_child(sp)
 		if d["solid"]: pieces.append(d)
+
+## Props animados (forja, cinta, brazo): sprites renderizados desde los modelos 3D (tools/anim); ancla = (X,Z,0).
+func _add_anim() -> void:
+	var path := "res://assets/anim/anim.json"
+	if not FileAccess.file_exists(path): return
+	for d in JSON.parse_string(FileAccess.get_file_as_string(path)):
+		var fr := SpriteFrames.new(); fr.set_animation_speed("default", d["fps"])
+		for i in int(d["frames"]): fr.add_frame("default", load("res://assets/anim/%s_%d.png" % [d["n"], i]))
+		var sp := AnimatedSprite2D.new(); sp.sprite_frames = fr; sp.centered = false; sp.name = d["n"]
+		sp.offset = Vector2(-float(d["ax"]), -float(d["ay"])); sp.position = Iso.to_px(d["X"], d["Z"], 0.0)
+		sorter.add_child(sp); sp.play("default"); sp.frame = randi() % int(d["frames"])
+		pieces.append(d)
 
 ## true si un circulo de radio r en (x,z) a altura h toca alguna pieza solida.
 func blocked(x: float, z: float, h: float, r: float) -> bool:
