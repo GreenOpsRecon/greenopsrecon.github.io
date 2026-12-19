@@ -38,3 +38,7 @@
 ## 0.9
 - Mesa del puente de mando = holograma animado + prompt «[E] Mesa de despliegue» (botón táctil); menú holográfico con 7 zonas (solo Zona 1 activa), vista previa y DESPLEGAR.
 - Zona 1 «Plaza del Eclipse» (`assets/zona1.jpg`, `scripts/world/zone.gd`): apareces en el centro de la plaza; suelo caminable por polígono; botón «Volver a la nave».
+
+## 0.10
+- Zona 2 «Senderos del Abismo» (`zona2.jpg` + máscara de camino `zona2_mask.png`, caminable solo por los senderos). Aparece en el menú de despliegue.
+- Zona 1 ↔ Zona 2: salida en el camino suroeste de la plaza (pasarela ampliada) y en el extremo noroeste de la zona 2; marcas pulsantes, fundido a negro, ida y vuelta.

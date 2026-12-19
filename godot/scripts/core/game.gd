@@ -47,11 +47,24 @@ func load_ship(first := false) -> void:
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
 	hol.z_index = 1
 
-func load_zone(i: int) -> void:
+var exits: Array = []; var busy := false; var fade: ColorRect
+
+func load_zone(i: int, spawn_px: Variant = null) -> void:
 	_clear(); mode = "zone"; back.visible = true; prompt.visible = false
-	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0
+	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0; exits = d["exits"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
-	var sp: Array = Zone.ZONES[i]["spawn"]; _spawn(d["grid"], d["map"], Vector2(sp[0], sp[1]))
+	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i]["spawn_px"]
+	_spawn(d["grid"], d["map"], Zone.px_to_world(Vector2(sp[0], sp[1])))
+
+## Cambio de zona con fundido a negro.
+func go_zone(i: int, spawn_px: Array) -> void:
+	busy = true; player.set_physics_process(false)
+	if fade == null:
+		fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(fade)
+	var tw := create_tween(); tw.tween_property(fade, "color:a", 1.0, 0.35); await tw.finished
+	load_zone(i, spawn_px)
+	tw = create_tween(); tw.tween_property(fade, "color:a", 0.0, 0.35); await tw.finished
+	busy = false
 
 func open_menu() -> void:
 	if menu or mode != "ship": return
@@ -60,6 +73,10 @@ func open_menu() -> void:
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 func _process(_dt: float) -> void:
+	if mode == "zone" and player and not busy:
+		for e in exits:
+			if player.world.distance_to(e["w"]) < float(e["r"]): go_zone(int(e["to"]), e["spawn_px"]); return
+		return
 	if mode != "ship" or player == null or menu: return
 	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
 	prompt.visible = near
