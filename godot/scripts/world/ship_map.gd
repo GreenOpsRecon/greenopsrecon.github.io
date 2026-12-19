@@ -4,6 +4,7 @@ extends Node2D
 ## SOBRE el personaje cuando este queda detras (con huecos de puerta en arco).
 const ARCH_W := 1.3
 const DOOR_H := 2.2
+const WALL_T := 0.5   # grosor visible del muro (canto superior) en metros
 var player: Node2D
 var _walls: Array = []   # {node, a, b, n}
 var pieces: Array = []   # {X,Z,wx,wz,h} huellas solidas (metros)
@@ -39,7 +40,12 @@ func blocked(x: float, z: float, h: float, r: float) -> bool:
 func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	var a := Vector2(w["a"][0], w["a"][1]); var b := Vector2(w["b"][0], w["b"][1]); var h: float = w["h"]
 	var len := a.distance_to(b); var dir := (b - a) / len
-	var q := PackedVector2Array([Iso.to_px(a.x, a.y, 0), Iso.to_px(b.x, b.y, 0), Iso.to_px(b.x, b.y, h), Iso.to_px(a.x, a.y, h)])
+	# normal hacia la camara (+X+Z): el canto superior (grosor del muro) queda detras de la cara
+	var n0 := Vector2(-dir.y, dir.x)
+	if n0.x + n0.y < 0.0: n0 = -n0
+	var ta := a - n0 * WALL_T; var tb := b - n0 * WALL_T
+	var q := PackedVector2Array([Iso.to_px(a.x, a.y, 0), Iso.to_px(b.x, b.y, 0), Iso.to_px(b.x, b.y, h),
+		Iso.to_px(tb.x, tb.y, h), Iso.to_px(ta.x, ta.y, h), Iso.to_px(a.x, a.y, h)])
 	var polys: Array = [q]
 	for d in w["doors"]:
 		var hole := PackedVector2Array()

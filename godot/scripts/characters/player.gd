@@ -13,29 +13,43 @@ var joy := Vector2.ZERO     # joystick tactil (x derecha, y arriba)
 var dir := 0
 var spr: AnimatedSprite2D
 
+var spr_base: Node2D        # pivote en los pies: aqui se aplican rebote, escala e inclinacion
+var shadow: Polygon2D
+
 func setup(g: ShipGrid, spawn: Vector2) -> void:
 	grid = g; world = spawn
 	spr = AnimatedSprite2D.new()
 	var sf := SpriteFrames.new(); sf.remove_animation("default")
 	var tex_h := 0.0
 	for d in DIRS:
-		var i: Texture2D = load("res://assets/hero/%s_idle.png" % d)
-		var w1: Texture2D = load("res://assets/hero/%s_walk1.png" % d)
-		var w2: Texture2D = load("res://assets/hero/%s_walk2.png" % d)
-		tex_h = i.get_height()
-		sf.add_animation("idle_" + d); sf.set_animation_speed("idle_" + d, 1); sf.add_frame("idle_" + d, i)
-		sf.add_animation("walk_" + d); sf.set_animation_speed("walk_" + d, 8.0)
-		for t in [w1, i, w2, i]: sf.add_frame("walk_" + d, t)
+		for f in ["idle", "walk1", "walk2"]:
+			var t: Texture2D = load("res://assets/hero/%s_%s.png" % [d, f])
+			tex_h = t.get_height()
+			var an := "pose_%s_%s" % [d, f]
+			sf.add_animation(an); sf.set_animation_speed(an, 1); sf.set_animation_loop(an, false); sf.add_frame(an, t)
 	spr.sprite_frames = sf
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / tex_h
 	spr.scale = Vector2(sc, sc); spr.centered = true
 	spr.offset = Vector2(0, -tex_h / 2.0 + 2)   # pies en el origen
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(spr); spr.play("idle_S")
-	var sh := Polygon2D.new(); var pts := PackedVector2Array()
+	shadow = Polygon2D.new(); var pts := PackedVector2Array()
 	for k in 24: pts.append(Vector2(cos(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 1.4, sin(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 0.75))
-	sh.polygon = pts; sh.color = Color(0, 0, 0, 0.38); sh.z_index = -1; add_child(sh)
+	shadow.polygon = pts; shadow.color = Color(0, 0, 0, 0.38); shadow.z_index = -1
+	add_child(shadow)
+	spr_base = Node2D.new(); add_child(spr_base); spr_base.add_child(spr)
+	spr.play("pose_S_idle"); spr.speed_scale = 0.0
 	_place()
+
+var vel := Vector2.ZERO     # velocidad en el mundo (m/s), con aceleracion
+var stride := 0.0           # fase del paso (1.0 = un ciclo completo: izq+der), avanza con la distancia recorrida
+var lean := 0.0             # inclinacion suavizada
+var squash := 0.0           # impulso de aplastamiento (cambio de direccion / parada)
+var t_idle := 0.0
+var _dir_prev := 0
+var _was_moving := false
+const ACCEL := 26.0
+const DECEL := 34.0
+const STEP_LEN := 1.9       # metros por ciclo completo (dos pasos) al caminar
 
 func _physics_process(dt: float) -> void:
 	var k := Input.is_physical_key_pressed
@@ -44,20 +58,66 @@ func _physics_process(dt: float) -> void:
 	var mag := 1.0
 	if joy.length() > 0.15: ix = joy.x; iy = joy.y; mag = minf(1.0, joy.length())
 	var moving := absf(ix) + absf(iy) > 0.0
+	var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
+	var target := Vector2.ZERO
 	if moving:
 		var m := Iso.screen_to_world(ix, iy)
-		var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
-		var sp: float = (RUN if run else WALK) * mag
-		var nx: float = world.x + m.x * sp * dt; var nz: float = world.y + m.y * sp * dt
+		target = m * (RUN if run else WALK) * mag
+		var nd := Iso.dir8(m.x, m.y)
+		if nd != dir: squash = 0.5; _dir_prev = dir
+		dir = nd
+	# aceleracion / frenado suaves
+	var rate := ACCEL if moving else DECEL
+	vel = vel.move_toward(target, rate * dt)
+	var spd := vel.length()
+	if spd > 0.01:
+		var nx: float = world.x + vel.x * dt; var nz: float = world.y + vel.y * dt
+		var before := world
 		if _free(nx, nz): world = Vector2(nx, nz)
-		elif _free(nx, world.y): world.x = nx
-		elif _free(world.x, nz): world.y = nz
-		dir = Iso.dir8(m.x, m.y)
-		spr.speed_scale = 1.6 if run else 1.0
-		spr.play("walk_" + DIRS[dir])
-	else:
-		spr.play("idle_" + DIRS[dir])
+		elif _free(nx, world.y): world.x = nx; vel.y = 0.0
+		elif _free(world.x, nz): world.y = nz; vel.x = 0.0
+		else: vel = Vector2.ZERO
+		stride += world.distance_to(before) / (STEP_LEN * (1.25 if run else 1.0))
+	_animate(dt, spd, run, moving)
 	_place()
+
+## Animacion procedural sobre los 3 fotogramas por direccion: ciclo de paso por distancia,
+## rebote vertical, estirar/aplastar, inclinacion segun la marcha, respiracion en reposo.
+func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
+	var d: String = DIRS[dir]
+	var sf: float = clampf(spd / RUN, 0.0, 1.0)
+	if spd > 0.35:
+		var ph := fposmod(stride, 1.0)
+		# 4 poses por ciclo: contacto A, paso, contacto B, paso
+		var f: String = ["walk1", "idle", "walk2", "idle"][int(ph * 4.0) % 4]
+		spr.play("pose_%s_%s" % [d, f]); spr.speed_scale = 0.0
+		# rebote: minimo en contacto, maximo en el paso (dos veces por ciclo)
+		var bob := absf(sin(ph * TAU)) * (2.6 if not run else 4.2) * (0.5 + 0.5 * sf)
+		spr_base.position.y = -bob
+		# estirar al subir, aplastar al contacto
+		var st := 1.0 + 0.035 * (absf(sin(ph * TAU)) - 0.5) * (1.0 + (0.6 if run else 0.0))
+		spr_base.scale = Vector2(1.0 / st, st) * Vector2(1.0 + squash * 0.06, 1.0 - squash * 0.06)
+		# inclinacion hacia el avance (en pantalla) y balanceo suave
+		var scr := Vector2((vel.x - vel.y) * Iso.C, (vel.x + vel.y) * Iso.C)
+		var tl := clampf(scr.x / RUN, -1.0, 1.0) * (0.07 if not run else 0.13)
+		lean = lerpf(lean, tl, 1.0 - exp(-12.0 * dt))
+		spr_base.rotation = lean + sin(ph * TAU) * 0.018 * (1.0 + (1.0 if run else 0.0))
+		spr_base.skew = -lean * 0.35
+		shadow.scale = Vector2(1.0 - 0.12 * (bob / 4.0), 1.0 - 0.12 * (bob / 4.0))
+		t_idle = 0.0
+	else:
+		# reposo: pose quieta con respiracion
+		t_idle += dt
+		spr.play("pose_%s_idle" % d); spr.speed_scale = 0.0
+		var br := sin(t_idle * 2.2) * 0.012
+		spr_base.position.y = lerpf(spr_base.position.y, 0.0, 1.0 - exp(-16.0 * dt))
+		spr_base.scale = spr_base.scale.lerp(Vector2(1.0 - br * 0.5, 1.0 + br), 1.0 - exp(-14.0 * dt))
+		lean = lerpf(lean, 0.0, 1.0 - exp(-10.0 * dt))
+		spr_base.rotation = lean; spr_base.skew = 0.0
+		shadow.scale = shadow.scale.lerp(Vector2.ONE, 1.0 - exp(-10.0 * dt))
+		if _was_moving: squash = -0.6   # al parar: pequeno rebote
+	_was_moving = spd > 0.35
+	squash = lerpf(squash, 0.0, 1.0 - exp(-14.0 * dt))
 
 func _free(x: float, z: float) -> bool:
 	return grid.walkable(x, z) and not map.blocked(x, z, grid.height(x, z), 0.25)

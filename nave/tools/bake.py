@@ -33,9 +33,19 @@ ramp_quad(*DL,1.4,2.8)
 mir=lambda p:(p[1]-19.4,p[0]+19.4)
 DR=[mir(p) for p in DL]; DR=[DR[1],DR[0],DR[3],DR[2]]   # al reflejar se invierte el orden: base izq/der
 ramp_quad(*DR,1.4,2.8)
+# --- grosor de las paredes oclusoras: la franja tras la cara frontal no es suelo (salvo en las puertas, que se reabren despues) ---
+WT=0.4
+WALLS_PX=[ # A px, B px (base de la cara frontal, nivel D)
+ ((1004,677),(1201,580)),((1201,580),(1372,580)),((1372,580),(1570,678)),
+ ((990,1087),(1210,978)),((1210,978),(1365,978)),((1365,978),(1560,1078)),
+ ((1645,798),(1905,938)),((1310,1360),(2150,958)),((1632,653),(2000,483)),((500,961),(850,1127))]
+for pa,pb in WALLS_PX:
+    A_=np.array(pix2w(*pa,0)); B_=np.array(pix2w(*pb,0)); d_=B_-A_; d_/=np.hypot(*d_); n_=np.array([-d_[1],d_[0]])
+    if n_[0]+n_[1]<0: n_=-n_
+    cv2.fillPoly(walk,[wpoly([tuple(A_),tuple(B_),tuple(B_-n_*WT),tuple(A_-n_*WT)])],0)
 # --- pasillos ocultos tras las puertas ---
 comp_lb=comp0
-def corridor(p,n,width=1.5,back=1.0,maxlen=14.0,name=''):
+def corridor(p,n,width=1.5,back=1.0,maxlen=3.6,name=''):
     """desde el punto p (centro de la puerta en la base de la pared) avanza por la normal n (hacia fuera) hasta tocar otro suelo."""
     n=np.array(n,float); n/=np.hypot(*n); t=np.array([-n[1],n[0]])
     p=np.array(p,float); start=p-n*back
@@ -48,7 +58,7 @@ def corridor(p,n,width=1.5,back=1.0,maxlen=14.0,name=''):
         v=comp_lb[cz,cx] if walk[cz,cx] else 0
         if v and v!=own and L>back+.3: hit=(L,v,H[cz,cx]); break
         L+=CELL
-    ln=hit[0]+.3 if hit else 3.0
+    ln=hit[0]+.3 if hit else back+1.0
     end=start+n*ln; ln_wall=ln-back
     hs=hl; he=hit[2] if hit else hl
     # tramo interior (hasta el plano de la pared): solo abre suelo donde no lo había; la rampa empieza en la pared

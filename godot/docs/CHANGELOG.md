@@ -9,3 +9,8 @@
 - Fondo = `ship_bg.jpg` (nave vacía + decoración de suelo/pared no asignada). Definición de piezas en `tools/props_def.py` (centro de huella, tamaño, altura); `tools/pieces.py` las genera; `tools/propview.py` dibuja las huellas para ajustarlas.
 - Colisión: círculo del jugador (r .25 m) contra rectángulos de pieza (`ShipMap.blocked`) además de la rejilla. Aparición desplazada si cae sobre una pieza.
 - Pruebas: `tests/walk.gd` (paseo aleatorio de 20 000 pasos: 0 posiciones inválidas).
+
+## 0.4
+- Muros: la losa superior (grosor) también tapa al personaje; ya no se ve por encima.
+- Colisión rebakeada: pasillos de puerta cortos (no cruzan vacío) y franja de grosor de muro bloqueada.
+- Consola trasera de la cúpula bloqueada; animación de caminar nueva (aceleración, zancada por distancia, rebote, squash/stretch, inclinación, respiración).
