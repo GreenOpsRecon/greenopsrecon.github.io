@@ -68,8 +68,8 @@ for i,it in enumerate(info):
     cv2.polylines(dbg,[it['hull']],True,(0,255,255),1)
     cs=[(it['X']+a*it['wx']/2,it['Z']+b*it['wz']/2) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
     cv2.polylines(dbg,[np.array([to_px(x,z,it['h']) for x,z in cs],np.int32)],True,(0,0,255),2)
-bgi=E.astype(np.uint8).copy(); dec=(sil>0)&(~cv2.dilate(used.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool))
-bgi[dec]=F[dec].astype(np.uint8); Image.fromarray(bgi).save(A+'ship_bg.jpg',quality=94)
+bgi=E.astype(np.uint8).copy(); dec=sil>0   # el fondo ya lleva el mobiliario: las piezas se superponen sin costuras
+bgi[dec]=F[dec].astype(np.uint8); Image.fromarray(bgi).save(A+"ship_bg.jpg",quality=94)
 json.dump(out,open(A+'pieces.json','w'),separators=(',',':'))
 print('piezas',len(out),'pixeles al fondo',int(dec.sum()))
 if len(sys.argv)>1: cv2.imwrite(sys.argv[1],cv2.resize(dbg,(2000,1125)))

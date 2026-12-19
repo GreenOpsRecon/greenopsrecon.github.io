@@ -15,3 +15,4 @@
 - Colisión rebakeada: pasillos de puerta cortos (no cruzan vacío) y franja de grosor de muro bloqueada.
 - Consola trasera de la cúpula bloqueada; animación de caminar nueva (aceleración, zancada por distancia, rebote, squash/stretch, inclinación, respiración).
 - Puerta sala_der_O: camino alineado con el centro real del arco (antes salía torcido) y puerta de pared_frontal con su pasillo.
+- Sin rayas de recorte: el fondo (ship_bg) ya incluye el mobiliario y las piezas se superponen sin costuras.
