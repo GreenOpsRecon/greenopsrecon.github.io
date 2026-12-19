@@ -14,3 +14,4 @@
 - Muros: la losa superior (grosor) también tapa al personaje; ya no se ve por encima.
 - Colisión rebakeada: pasillos de puerta cortos (no cruzan vacío) y franja de grosor de muro bloqueada.
 - Consola trasera de la cúpula bloqueada; animación de caminar nueva (aceleración, zancada por distancia, rebote, squash/stretch, inclinación, respiración).
+- Puerta sala_der_O: camino alineado con el centro real del arco (antes salía torcido) y puerta de pared_frontal con su pasillo.

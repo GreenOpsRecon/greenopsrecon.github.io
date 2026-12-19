@@ -68,8 +68,8 @@ def corridor(p,n,width=1.5,back=1.0,maxlen=3.6,name=''):
     print('puerta',name,'long',round(ln,1),'enlaza' if hit else 'ALCOBA','h',round(hs,2),'→',round(he,2))
     return hit
 DOORS=[ # nombre, pixel x del centro, pixel y de la base, normal hacia fuera
- ('ct_izq',1120,620,(-1,0)),('ct_der',1456,622,(0,-1)),('sala_der_O',1720,612,(-1,0)),
- ('oct_izq',1125,1022,(-1,0)),('oct_der',1470,1032,(0,-1)),('lw_amarilla',1525,1252,(-1,0)),('lw_crema',1925,1052,(-1,0)),('roja',650,1034,(0,-1))]
+ ('ct_izq',1120,620,(-1,0)),('ct_der',1456,622,(0,-1)),('sala_der_O',1758,591,(-1,0)),
+ ('oct_izq',1125,1022,(-1,0)),('oct_der',1470,1032,(0,-1)),('lw_amarilla',1525,1252,(-1,0)),('lw_crema',1925,1052,(-1,0)),('roja',650,1034,(0,-1)),('pared_frontal',1743,852,(0,-1))]
 for nm,cx,cy,n in DOORS: corridor(pix2w(cx,cy,0),n,name=nm)
 # --- conectividad garantizada: MST de componentes restantes ---
 def components(): return cv2.connectedComponents(walk,connectivity=8)
