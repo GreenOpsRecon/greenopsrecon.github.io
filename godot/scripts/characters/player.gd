@@ -217,7 +217,7 @@ func _fx_pose(dt: float, d: String) -> void:
 		fx_k = move_toward(fx_k, 1.0, dt / 0.05)
 		spr_base.rotation = float(_ps["rot"]) * 0.6; spr_base.scale = Vector2.ONE.lerp(Vector2(_ps["sx"], _ps["sy"]), 0.75); spr_base.position = (_ps["off"] as Vector2) * 0.8
 		_show_fx(d, fx, mod)
-		if vel.length() > 0.35 and (cmb.blocking or cmb.charging):   # avanzando con la guardia/carga: paso con rebote al ritmo de la zancada
+		if vel.length() > 0.35 and not fx.is_empty() and str(fx[0]) in ["aw1", "aw2", "gw", "cprep"]:   # avanzando con la guardia/carga: paso con rebote al ritmo de la zancada
 			var ph := fposmod(stride, 1.0)
 			spr_base.position.y -= absf(sin(ph * TAU)) * 3.2; spr_base.rotation += sin(ph * TAU) * 0.035
 	else:

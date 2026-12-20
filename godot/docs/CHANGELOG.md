@@ -88,3 +88,5 @@
 ## 0.19
 - Bloqueo y carga ya no fijan la mirada: el personaje se mueve (lento) y gira hacia donde apuntas el joystick/teclas, con rebote de paso al ritmo de la zancada.
 - Los golpes se pueden reorientar hacia donde apuntas hasta poco antes del impacto.
+## 0.20
+- Hoja «caminar apuntando / guardia caminando» (`aw1`, `aw2`, `gw`): con la espada invocada, al moverte alterna los dos pasos con la espada en mano (ya no va a la espalda); al bloquear caminando usa la guardia en marcha.

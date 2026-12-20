@@ -25,7 +25,7 @@ func _init(player: Player) -> void:
 	p = player
 
 func posing() -> bool:
-	return cur != "" or charging or blocking or p.dodge_t >= 0.0 or p.flash > 0.0 or p.stun > 0.0 or p.jy > 0.02 or land_t > 0.0 or sm_t >= 0.0 or (armed and p.vel.length() < 0.8)
+	return cur != "" or charging or blocking or p.dodge_t >= 0.0 or p.flash > 0.0 or p.stun > 0.0 or p.jy > 0.02 or land_t > 0.0 or sm_t >= 0.0 or armed
 
 ## Entrada + maquina de estados. Devuelve true si el movimiento libre esta bloqueado.
 func update(dt: float, k: Callable, inp: Vector2) -> bool:
@@ -281,7 +281,7 @@ func pose(dt: float) -> Dictionary:
 		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1; fx = ["cprep", "", 0.0]
 		if charge >= 0.9: glow = 0.6 + 0.4 * sin(charge * 30.0)
 	elif blocking:
-		fx = ["guard", "", 0.0]; sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
+		fx = ["gw" if p.vel.length() > 0.35 else "guard", "", 0.0]; sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
 		if block_t < 0.28: glow = 0.8   # ventana de parada
 	elif p.dodge_t >= 0.0:
 		var q := p.dodge_t / Player.DODGE_T; fx = seq("dodge", q); rot = 0.0; sx = 1.0 + 0.08 * (1.0 - q); sy = 0.97; al = 0.8; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
@@ -296,7 +296,9 @@ func pose(dt: float) -> Dictionary:
 		fx = ["slam", "", 0.0]
 	elif land_t > 0.0:
 		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
-	elif armed and p.vel.length() < 0.8:
+	elif armed and p.vel.length() > 0.35:
+		fx = ["aw1" if fposmod(p.stride, 1.0) < 0.5 else "aw2", "", 0.0]
+	elif armed:
 		fx = ["sequip", "", 0.0]; sy = 1.0 + sin(Time.get_ticks_msec() * 0.0022) * 0.012
 	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "fx": fx, "trail": trail, "col": col}
 
