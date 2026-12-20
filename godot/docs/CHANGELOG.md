@@ -83,7 +83,7 @@
 - Empuñadura de la espada dentro del puño (0.16b).
 - Tamaño: tras `--import`, poner `compress/mode=1` (lossy 0.85) en los `.import` de `assets/hero/fx` y `assets/fx` antes de exportar (`sed -i 's/^compress\/mode=0/compress\/mode=1/' assets/hero/fx/*.import assets/fx/*.import`); los `.import` no se versionan. Paquete: 34 MB → 25,5 MB.
 ## 0.18
-- La espada se guarda sola tras 2 s sin combate (ataque, bloqueo, carga, esquiva o daño recibido reinician el contador).
+- La espada se guarda sola tras 10 s sin combate (ataque, bloqueo, carga, esquiva o daño recibido reinician el contador).
 - Botones táctiles multitoque (`game.gd::_input`, un botón por dedo): se pueden pulsar con el joystick activo.
 ## 0.19
 - Bloqueo y carga ya no fijan la mirada: el personaje se mueve (lento) y gira hacia donde apuntas el joystick/teclas, con rebote de paso al ritmo de la zancada.
@@ -97,3 +97,7 @@
 - Pistolas (`CombatData.GUN`): disparo → doble → ráfaga final (proyectiles `Bolt` con ayuda de apuntado), mantener = carga y megadisparo (rayo), botón 360 (R) ráfaga radial con enfriamiento 3 s, escudo con parada y contraataque en abanico, disparo en el aire. Poses de las 7 hojas nuevas (`g1…pgw`) y VFX de pistolas (`vfx_pbolt/pdouble/p360/pmega/pshield`).
 - Botones táctiles por clase (`TBTN` en game.gd): DISPARO/MEGA/ESCUDO/360/PISTOLAS o ATQ/PES/BLQ/ESPADA.
 - Tamaño: los fotogramas se guardan al 60 % (`K` en sheet_cut.py, `FXK` en player.gd) y se cargan bajo demanda (textura compartida entre escenas).
+## 0.23
+- El arma se guarda tras 10 s sin combate (antes 2 s).
+- Corregido: al equipar una clase se arrancaba cargando el ataque (el toque sobre EQUIPAR pulsaba un botón de combate debajo del menú). Con un menú abierto los botones de combate ignoran toques y al cambiar de clase se sueltan.
+- Botones táctiles agrupados en el borde derecho de la pantalla.

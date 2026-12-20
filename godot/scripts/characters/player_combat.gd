@@ -64,7 +64,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	if cls == "": s_ev = false; sk_ev = false
 	elif not armed and (l_ev or h_down): s_ev = true
 	if not armed or cls == "": l_ev = false; h_down = false; h_now = false; b_now = false; sk_ev = false
-	if armed and idle_t >= 2.0 and cur == "" and not charging and not blocking and p.dodge_t < 0.0 and p.jy <= 0.02 and p.flash <= 0.0: s_ev = true   # 2 s sin combate: guarda el arma
+	if armed and idle_t >= 10.0 and cur == "" and not charging and not blocking and p.dodge_t < 0.0 and p.jy <= 0.02 and p.flash <= 0.0: s_ev = true   # 10 s sin combate: guarda el arma
 	if s_ev and cur == "" and not charging and p.dodge_t < 0.0 and p.jy <= 0.02:
 		sm_on = not armed; sm_t = 0.0; sm_dur = 0.85 if sm_on else 0.45; blocking = false; block_t = 0.0
 		Sfx.play(p.get_parent(), "draw", -6.0, 1.0 if sm_on else 0.7); if sm_on: Fx.vfx(p.map.sorter, p.world, "charge", 2.2, 0.0, 0.0, 10.0, 6)

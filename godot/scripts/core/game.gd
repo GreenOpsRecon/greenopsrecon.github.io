@@ -40,15 +40,16 @@ func _ready() -> void:
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 ## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
 const TBTN := {
-	"": [["SALTO", Vector2(1160, 480), 100, "want_jump", false], ["ESQ", Vector2(1030, 560), 100, "want_dodge", false]],
-	"sword": [["ATQ", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
-		["PES", Vector2(1004, 584), 88, "heavy_held", true], ["BLQ", Vector2(890, 612), 80, "block_held", true], ["ESPADA", Vector2(1176, 300), 80, "want_sword", false]],
-	"pistol": [["DISPARO", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
-		["MEGA", Vector2(1004, 584), 88, "heavy_held", true], ["ESCUDO", Vector2(890, 612), 80, "block_held", true], ["360", Vector2(1030, 340), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 300), 80, "want_sword", false]],
+	"": [["SALTO", Vector2(1164, 520), 100, "want_jump", false], ["ESQ", Vector2(1050, 590), 100, "want_dodge", false]],
+	"sword": [["ATQ", Vector2(1140, 556), 124, "want_attack", false], ["PES", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["ESPADA", Vector2(1176, 248), 80, "want_sword", false]],
+	"pistol": [["DISPARO", Vector2(1140, 556), 124, "want_attack", false], ["MEGA", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["360", Vector2(1066, 392), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 248), 80, "want_sword", false]],
 }
 func _build_touch() -> void:
 	for tb in tbtns: tb.queue_free()
 	tbtns.clear(); tfing.clear()
+	if player: player.heavy_held = false; player.block_held = false; player.want_attack = false
 	if not DisplayServer.is_touchscreen_available(): return
 	for b in TBTN[cur_class]:
 		var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
@@ -71,6 +72,7 @@ func _input(e: InputEvent) -> void:
 	if tbtns.is_empty() or player == null: return
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if menu != null: return   # con un menu abierto los botones de combate no reciben toques
 			for tb in tbtns:
 				if Rect2(tb.position, tb.size).grow(10.0).has_point(e.position):
 					tfing[e.index] = tb; player.set(tb.get_meta("prop"), true); tb.modulate = Color(1.6, 1.6, 1.6, 1); break
