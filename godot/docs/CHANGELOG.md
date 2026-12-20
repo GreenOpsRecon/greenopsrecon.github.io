@@ -107,3 +107,7 @@
 - Fotogramas de impacto: destello de pantalla (blanco en golpes fuertes, cian en parada, rojo al recibir daño), golpe de zoom de cámara, retroceso del sprite al disparar/golpear, hit-stop existente.
 - Estelas (imágenes residuales aditivas) en esquiva, ataques con impulso y golpe aéreo.
 - Pistolas: se puede disparar caminando (55 % de velocidad) con rebote de paso; el disparo ya no frena al personaje.
+
+## 0.25
+- Enemigos: torso y piernas separados con paso alterno (zancada, elevación, balanceo), 3 ataques con aviso propio: zarpazo, combo de 2 golpes (revés) y salto con aterrizaje en área.
+- Mapas: cada mapa es una zona independiente (sin portales entre mapas), con entrada en un extremo y punto de extracción en el opuesto; enemigos en las 4 zonas.
