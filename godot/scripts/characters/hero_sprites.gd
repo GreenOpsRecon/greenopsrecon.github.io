@@ -47,9 +47,9 @@ func ensure(key: String) -> bool:
 	if _have.has(key): return true
 	if not has(key): return false
 	var inf: Dictionary = info(key); var path: String = ROOT + String(inf["sheet"])
-	if not ResourceLoader.exists(path): return false   # paquete de arma no cargado
+	if not ResourceLoader.exists(path): print("sheet no encontrada: ", path); return false   # paquete de arma no cargado
 	var tex := load(path) as Texture2D
-	if tex == null: return false
+	if tex == null: print("sheet no carga: ", path); return false
 	var n := int(inf["frames"])
 	for r in DIRS.size():
 		var an := "%s_%s" % [key, DIRS[r]]; frames.add_animation(an); frames.set_animation_speed(an, 1.0); frames.set_animation_loop(an, false)

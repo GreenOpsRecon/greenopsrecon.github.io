@@ -45,7 +45,10 @@ func animate(dt: float, spd: float, run: bool) -> void:
 	elif c.charging:
 		key = pre + "charged_attack"; if not hero.has(key): key = "charged_attack"
 		fi = int(clampf(c.charge / 0.9, 0.0, 1.0) * 0.45 * hero.count(key))
-	elif c.blocking: key = pre + "block"; if not hero.has(key): key = "block"; fi = int(t_idle * 10.0) + 0; t_idle += dt
+	elif c.blocking:
+		key = pre + "block"
+		if not hero.has(key): key = "block"
+		fi = int(t_idle * 10.0); t_idle += dt
 	elif c.sm_t >= 0.0:
 		key = pre + "skill_prepare"; if not hero.has(key): key = "skill_prepare"
 		var q := clampf(c.sm_t / c.sm_dur, 0.0, 1.0); fi = int((q if c.sm_on else 1.0 - q) * (hero.count(key) - 1))
@@ -54,7 +57,9 @@ func animate(dt: float, spd: float, run: bool) -> void:
 		elif p.jv > 0.0 and _air_t < 0.25: key = "jump_start"; fi = int(_air_t * 15.0)
 		else: key = "jump_loop"; fi = int(_air_t * 10.0)
 	elif c.fx_land > 0.0: key = "landing_heavy"; fi = int((1.0 - c.fx_land / 0.3) * 8.0)
-	elif c.land_t > 0.0: key = "jump_land"; fi = int((1.0 - c.land_t / 0.25) * hero.count("jump_land")) if hero.ensure("jump_land") else 0
+	elif c.land_t > 0.0:
+		key = "jump_land"; fi = 0
+		if hero.ensure(key): fi = int((1.0 - c.land_t / 0.25) * hero.count(key))
 	elif spd > 0.35:
 		key = pre + ("sprint" if run else "walk_forward"); if not hero.has(key): key = "sprint" if run else "walk_forward"
 		n = hero.count(key); fi = int(fposmod(p.stride, 1.0) * n); t_idle = 0.0
