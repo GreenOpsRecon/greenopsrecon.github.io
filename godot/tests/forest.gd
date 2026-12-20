@@ -45,7 +45,7 @@ func _init() -> void:
 	ok(g.walkable(br[0], br[1]), "el puente es transitable")
 	# --- spawn / salidas ---
 	ok(g.walkable(p.world.x, p.world.y), "spawn transitable %s" % p.world)
-	var ex: Array = L["meta"]["exit"]; ok(g.walkable(ex[0], ex[1]) and m.exits.size() == 1, "salida transitable")
+	ok(m.exits.is_empty(), "sin salidas entre zonas")
 	# --- recorrido real: andar con el jugador hasta cada punto (BFS sobre la rejilla de colisión) ---
 	var step := 2   # celdas de 0.25 m → nodos de 0.5 m
 	var nx := g.nx / step; var nz := g.nz / step
@@ -63,7 +63,6 @@ func _init() -> void:
 	for k in pois:
 		var t := Vector2i(int(pois[k][0] / 0.5), int(pois[k][1] / 0.5))
 		ok(prev.has(t), "BFS alcanza '%s' %s" % [k, pois[k]])
-	ok(prev.has(Vector2i(int(ex[0] / 0.5), int(ex[1] / 0.5))), "BFS alcanza la salida")
 	for it in L["interact"]: ok(prev.has(Vector2i(int(it["x"] / 0.5), int(it["z"] / 0.5))), "interactivo '%s' alcanzable" % it["id"])
 	for e in L["enemies"]: ok(prev.has(Vector2i(int(e[0] / 0.5), int(e[1] / 0.5))), "enemigo en %s sobre suelo alcanzable" % [e])
 	# ahora caminar de verdad: ruta BFS → joystick del jugador
@@ -97,9 +96,14 @@ func _init() -> void:
 	var it0: Dictionary = L["interact"][0]; p.world = Vector2(it0["x"], it0["z"]); await process_frame; await process_frame
 	ok(m.cur_int != null and m.int_btn.visible, "aviso de interacción cerca de '%s'" % it0["id"])
 	m.do_interact(); ok(m.note.modulate.a > 0.9 and m.note.text.length() > 10, "texto de interacción mostrado")
-	# --- salida a la zona anterior ---
-	await m.go_zone(3, [820, 830]); ok(m.cur_zone == 3 and m.player.world.distance_to(Zone.px_to_world(Vector2(820, 830))) < 3.0, "salida del bosque → mapa 4")
-	await m.go_zone(4, [-1, -1]); ok(m.cur_zone == 4 and m.player.world.distance_to(Vector2(L["meta"]["spawn_front"][0], L["meta"]["spawn_front"][1])) < 3.0, "entrada desde mapa 4 → bosque")
+	# --- cueva: entrar por el interactivo y volver a la entrada del bosque ---
+	var cv: Dictionary = {}
+	for it in L["interact"]: if it["id"] == "cueva": cv = it
+	ok(cv.get("goto", -1) == 5, "la entrada de la cueva lleva al interior")
+	p.world = Vector2(cv["x"], cv["z"]); m.int_cd = 0.0; await process_frame; await process_frame; m.do_interact(); await create_timer(1.2).timeout
+	ok(m.cur_zone == 5, "entrar en la cueva (zona 5)")
+	await m.go_zone(4, [-1, -1, "cave"]); var pc: Array = L["meta"]["pois"]["cave"]
+	ok(m.cur_zone == 4 and m.player.world.distance_to(Vector2(pc[0], pc[1])) < 1.0, "volver de la cueva aparece en su entrada")
 	# --- recursos / rendimiento ---
 	var nodes := root.get_tree().get_node_count()
 	ok(nodes < 5000, "nodos totales %d" % nodes)

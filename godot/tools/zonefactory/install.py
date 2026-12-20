@@ -16,4 +16,6 @@ for k,v in S.items():
     if v['cat']=='shadow': continue
     idx.setdefault(SUB.get(v['cat'],'Props'),{}).setdefault(v['cat'],[]).append(k)
 for sub,d in idx.items(): json.dump(d,open(f'{Z}/Environment/{sub}/index.json','w'),indent=1)
+if len(sys.argv)>4:
+    for f in ('cave_layout.json','cave_collision.bin'): shutil.copy(f'{sys.argv[4]}/{f}',f'{Z}/Terrain/{f}')
 print('ok')

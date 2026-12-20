@@ -124,7 +124,9 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
 	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i].get("spawn_px", [-1, -1])
 	cur_zone = i; extract_w = d["extract"]; ext_btn.visible = false; int_btn.visible = false
-	_spawn(d["grid"], d["map"], d["spawn_w"] if sp[0] < 0 else Zone.px_to_world(Vector2(sp[0], sp[1])))
+	var sw: Vector2 = Zone.px_to_world(Vector2(sp[0], sp[1])) if sp[0] >= 0 else d["spawn_w"]
+	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
+	_spawn(d["grid"], d["map"], sw)
 	player.can_fight = true; hp_bar.visible = true
 	for w in d["enemies"]:
 		var en := Enemy.new(); d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, w)
@@ -154,6 +156,9 @@ func open_armory() -> void:
 ## Objetos interactivos de la zona (ver Forest.interact): muestra el texto unos segundos.
 func do_interact() -> void:
 	if cur_int == null or int_cd > 0.0 or busy: return
+	if cur_int.has("goto"):
+		var a: Array = [-1, -1]; if cur_int.has("alt"): a.append(cur_int["alt"])
+		go_zone(int(cur_int["goto"]), a); return
 	int_cd = 2.5; note.text = Forest.interact(self, cur_int); note.modulate.a = 1.0
 	var tw := create_tween(); tw.tween_interval(3.2); tw.tween_property(note, "modulate:a", 0.0, 0.8)
 

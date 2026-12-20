@@ -5,30 +5,14 @@ import numpy as np
 from scipy import ndimage as ndi
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
-from common import *; import props_manifest as PM
+from common import *; import mapcommon as MC; import props_manifest as PM
 ART,RAW,OUT=sys.argv[1:4]; os.makedirs(OUT,exist_ok=True)
 A=json.load(open(f'{ART}/props_atlas.json'))['sprites']; MAN={j['id']:j for j in PM.J}; RM=json.load(open(f'{RAW}/render_meta.json'))
 rng=np.random.RandomState(2026); SIZE=160.0; N=int(SIZE/CELL); V=N+1
 vx=np.arange(V)*CELL; VX,VZ=np.meshgrid(vx,vx)       # VX[j,i]=x ; VZ[j,i]=z  (indexado [j,i])
-def fbm(scale,seed,oct=3):
-    r=np.random.RandomState(seed); out=np.zeros((V,V)); amp=1; tot=0
-    for o in range(oct):
-        n=max(2,int(V/scale*(2**o))+2); g=r.rand(n,n); z=ndi.zoom(g,(V/(n-1))*1.0,order=3)[:V,:V] if False else ndi.zoom(g,(V+2)/n,order=3)[:V,:V]; out+=z*amp; tot+=amp; amp*=.5
-    o=out/tot; return (o-o.min())/(o.max()-o.min())
+fbm=lambda scale,seed,oct=3: MC.fbm(V,scale,seed,oct)
 N1=fbm(14,1); N2=fbm(8,2); N3=fbm(20,3); N4=fbm(5,4)
-def dist_poly(X,Z,pts):
-    d=np.full(X.shape,1e9)
-    for (x0,z0),(x1,z1) in zip(pts[:-1],pts[1:]):
-        dx,dz=x1-x0,z1-z0; L2=dx*dx+dz*dz or 1; t=np.clip(((X-x0)*dx+(Z-z0)*dz)/L2,0,1); d=np.minimum(d,np.hypot(X-(x0+t*dx),Z-(z0+t*dz)))
-    return d
-def smooth(pts,n=14,jit=0.0,seed=0):
-    P=np.array(pts,float); r=np.random.RandomState(seed); out=[]
-    P=np.vstack([P[0]*2-P[1],P,P[-1]*2-P[-2]])
-    for k in range(1,len(P)-2):
-        p0,p1,p2,p3=P[k-1],P[k],P[k+1],P[k+2]
-        for t in np.linspace(0,1,n,endpoint=False):
-            out.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3)+r.randn(2)*jit)
-    out.append(P[-2]); return [tuple(p) for p in out]
+dist_poly,smooth=MC.dist_poly,MC.smooth
 # ---------------- puntos de interés (m) ----------------
 E=(138,142); REST1=(120,114); ARENA=(98,100); BR=(88,None); RUIN=(48,38); CAVE=(122,10); GLADE=(26,110); REST2=(62,104); S2=(146,88)
 def zr(x): return 76+9*np.sin(x/21+.6)+1.3*np.sin(x/8.5+2)
@@ -64,10 +48,7 @@ for cx,cz,r in [(E[0],E[1],12),(ARENA[0],ARENA[1],15),(REST1[0],REST1[1],7.5),(R
 clear|=pathd<3.4; forest_floor=(N1>.5)&~stone&~pathmask&~water&~rockg&~sand&~clear
 moss=((N3>.62)|(ndi.binary_dilation(stone,iterations=3)&(N2>.45)))&~stone&~pathmask&~water&~rockg&~sand
 layers={'forest':forest_floor,'moss':moss,'rockg':rockg,'sand':sand,'dirt':pathmask|(np.hypot(VX-REST1[0],VZ-REST1[1])<2.6),'stone':stone}
-def cellmask(Vb):
-    m=Vb[:-1,:-1].astype(int)|(Vb[:-1,1:].astype(int)<<1)|(Vb[1:,1:].astype(int)<<2)|(Vb[1:,:-1].astype(int)<<3)   # [j,i]: top=(i,j) right=(i+1,j) bottom=(i+1,j+1) left=(i,j+1)
-    return m
-hexs=lambda m:''.join('%x'%v for v in m.reshape(-1))
+cellmask,hexs=MC.cellmask,MC.hexs
 LAYM={k:cellmask(v) for k,v in layers.items()}; WM=cellmask(water)
 # ---------------- colisión de terreno (rejilla fina 0.25 m) ----------------
 CG=.25; NC=int(SIZE/CG); fine=lambda Vb:ndi.zoom(Vb.astype(float),(NC)/(V-1),order=1)[:NC,:NC] if False else ndi.map_coordinates(Vb.astype(float),np.meshgrid(np.arange(NC)*CG/CELL+.5*CG/CELL,np.arange(NC)*CG/CELL+.5*CG/CELL)[::-1],order=1,mode='nearest')
@@ -80,31 +61,7 @@ bridge=(np.abs(FX-BR[0])<1.5)&(np.abs(FZ-BR[1])<6.8); walk|=bridge
 walk[(np.abs(FX-CAVE[0])<9)&(FZ<CAVE[1]+1.5)]=False; walk|=(np.abs(FX-(CAVE[0]+.8))<1.6)&(FZ>CAVE[1]-.5)&(FZ<CAVE[1]+6)&False
 # ---------------- props ----------------
 props=[]; deco=[]; lights=[]; fxs=[]; inter=[]; enemies=[]; blockers=[]    # props: [id,x,z]
-hashg={}
-def free_pt(x,z,r):
-    gi,gj=int(x//6),int(z//6)
-    for a in range(gi-2,gi+3):
-        for b in range(gj-2,gj+3):
-            for (px,pz,pr) in hashg.get((a,b),()):
-                if math.hypot(px-x,pz-z)<pr+r: return False
-    return True
-def reserve(x,z,r): hashg.setdefault((int(x//6),int(z//6)),[]).append((x,z,r))
-def collider(pid,x,z):
-    c=MAN[pid].get('col') if pid in MAN else None
-    if not c: return
-    if c[0]=='wall':
-        hx,hz=(2.0,.42) if c[1]=='x' else (.42,2.0); blockers.append(('box',x,z,hx,hz))
-    elif c[0]=='arch':
-        yaw=MAN[pid].get('yaw',0); hw=MAN[pid]['w']/2-.55
-        if (yaw//90)%2==0: blockers.append(('circ',x-hw,z,.55)); blockers.append(('circ',x+hw,z,.55))
-        else: blockers.append(('circ',x,z-hw,.55)); blockers.append(('circ',x,z+hw,.55))
-    elif c[0] in ('stairs','bridge','cave'): pass
-    elif len(c)==1: blockers.append(('circ',x,z,c[0]))
-    else: blockers.append(('ell',x,z,c[0],c[1]))
-def put(pid,x,z,reserve_r=None,col=True):
-    props.append([pid,round(x,2),round(z,2)])
-    if col: collider(pid,x,z)
-    if reserve_r: reserve(x,z,reserve_r)
+PL=MC.Props(MAN); props,blockers=PL.props,PL.blockers; free_pt,reserve,collider,put=PL.free_pt,PL.reserve,PL.collider,PL.put
 def terrain_ok(x,z,pad=0.0):
     i=min(NC-1,max(0,int(x/CG))); j=min(NC-1,max(0,int(z/CG)))
     return 0<=x<SIZE and 0<=z<SIZE and walk[j,i]
@@ -177,7 +134,7 @@ cm=RM['cave']; put('cave',CAVE[0],CAVE[1],6.0,col=False)
 mx,my=cm.get('mouth',[0,0]); gdx=mx/ART_PPM/C; gdy=my/(ART_PPM*C*T)    # (u-v) , (u+v)
 cu=(gdx+gdy)/2; cv=(gdy-gdx)/2; mouth=(CAVE[0]+cu,CAVE[1]+cv)
 cav_front=(mouth[0]+2.1,mouth[1]+2.1)
-inter.append({'id':'cueva','x':cav_front[0],'z':cav_front[1],'r':3.0,'label':'Entrada de la cueva','text':'La entrada está sellada por runas antiguas. (Zona subterránea: próximamente)','cave':1})
+inter.append({'id':'cueva','x':cav_front[0],'z':cav_front[1],'r':3.0,'label':'Entrada de la cueva','text':'Cruzas el arco de piedra y la oscuridad te envuelve...','cave':1,'goto':5})
 lights.append({'k':'glow_cyan','x':mouth[0]+.5,'z':mouth[1]+.5,'h':1.5,'s':5.0,'a':.5})
 for dx,dz in ((-4,3.5),(4,3.8)): put('lantern',cav_front[0]+dx,cav_front[1]+dz,.5); lights.append({'k':'glow_warm','x':cav_front[0]+dx,'z':cav_front[1]+dz,'h':1.7,'s':2.4,'a':.6})
 put('obelisk0',cav_front[0]-7,cav_front[1]+1,1.0); put('colb2',cav_front[0]+7,cav_front[1]+2,1.0); deco.append(['rune_small',cav_front[0],cav_front[1]])
@@ -262,30 +219,14 @@ for k in range(18):
     if at(forest_floor,x,z)>.5 and terrain_ok(x,z): fxs.append({'k':'shaft','x':float(x),'z':float(z)})
 for x in range(8,152,14): fxs.append({'k':'mist','x':float(x),'z':float(zr(x)),'r':8})
 # ---------------- bloqueos de props -> rejilla ----------------
-for b in blockers:
-    if b[0]=='circ':
-        _,x,z,r=b; walk[(FX-x)**2+(FZ-z)**2<r*r]=False
-    elif b[0]=='box':
-        _,x,z,hx,hz=b; walk[(np.abs(FX-x)<hx)&(np.abs(FZ-z)<hz)]=False
-    else:
-        _,x,z,rx_,rz_=b; walk[((FX-x)/rx_)**2+((FZ-z)/rz_)**2<1]=False
+PL.carve(walk,FX,FZ)
 walk[(np.abs(FX-BR[0])<1.5)&(np.abs(FZ-BR[1])<6.8)]=True
 # despejar spawn, POIs y caminos de bloqueos accidentales (árboles ya excluidos de caminos; este es sólo seguro)
 EXIT=(E[0]+3.4,E[1]+3.4)
 for (px,pz) in [E,REST1,ARENA,REST2,GLADE,S2,RUIN,cav_front,EXIT]:
     walk[(FX-px)**2+(FZ-pz)**2<1.2**2]=True
 # ---------------- ficheros ----------------
-H=bytearray(); 
-def rle(grid):
-    out=bytearray(); flat=grid.reshape(-1); i=0
-    while i<len(flat):
-        v=int(flat[i]); n=1
-        while i+n<len(flat) and flat[i+n]==v and n<65535: n+=1
-        out+=bytes([v])+n.to_bytes(2,'little'); i+=n
-    return out
-import struct
-cg=np.where(walk,1,0).astype(np.uint8)
-open(f'{OUT}/collision.bin','wb').write(struct.pack('<5f',0.0,0.0,CG,float(NC),float(NC))+bytes(rle(cg)))
+MC.write_collision(f'{OUT}/collision.bin',walk,CG)
 lay={k:hexs(v) for k,v in LAYM.items()}
 meta={'size':SIZE,'cell':CELL,'N':N,'tile':[TILE_W,TILE_H],'spawn':list(E),'exit':list(EXIT),'spawn_front':[E[0]-2.5,E[1]-2.5],'pois':{'entry':E,'rest1':REST1,'arena':ARENA,'bridge':list(BR),'ruins':RUIN,'cave':list(cav_front),'glade':GLADE,'rest2':REST2,'secret_east':S2,'nw_ruin':(nx,nz)}}
 json.dump({'meta':meta,'layers':lay,'water':hexs(WM),'props':props,'deco':deco,'lights':lights,'fx':fxs,'interact':inter,'enemies':enemies,'paths':{k:[list(map(float,p)) for p in v[0][::4]] for k,v in PATHS.items()},'river':[[float(x),float(zr(x))] for x in range(-10,171,6)]},open(f'{OUT}/layout.json','w'))

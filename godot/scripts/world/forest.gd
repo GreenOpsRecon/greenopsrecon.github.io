@@ -21,22 +21,20 @@ static func zone_def() -> Dictionary:
 
 static func build(z: Dictionary) -> Dictionary:
 	Iso.S = z["iso"]["S"]; Iso.OX = z["iso"]["OX"]; Iso.OY = z["iso"]["OY"]
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "Terrain/layout.json"))
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(z.get("layout", DIR + "Terrain/layout.json")))
 	var meta: Dictionary = L["meta"]
-	var grid := ShipGrid.new(); grid.load_file(DIR + "Terrain/collision.bin")
+	var grid := ShipGrid.new(); grid.load_file(z.get("collision", DIR + "Terrain/collision.bin"))
 	var m := ForestMap.new(); m.build_flat(null)
 	m.setup(L)
-	var exits: Array = []
-	var ex: Array = meta["exit"]
-	var ew := Vector2(ex[0], ex[1])
-	exits.append({"w": ew, "r": 2.4, "to": 3, "spawn_px": [820, 830]})
-	var mk := Zone.ExitMark.new(); mk.position = Iso.to_px(ew.x, ew.y, 0.0); m.sorter.add_child(mk)
 	var en: Array = []
 	for e in L["enemies"]: en.append(Vector2(e[0], e[1]))
 	var its: Array = []
 	for it in L["interact"]: its.append(it)
-	return {"grid": grid, "map": m, "exits": exits, "enemies": en, "extract": null, "interact": its, "w": MAP_W, "h": MAP_H,
-		"spawn_w": Vector2(meta["spawn_front"][0], meta["spawn_front"][1]), "forest": true}
+	var alt := {}
+	if meta["pois"].has("cave") and not z.has("layout"): alt["cave"] = Vector2(meta["pois"]["cave"][0], meta["pois"]["cave"][1])   # al volver de la cueva
+	# sin salidas entre zonas: se entra desde la mesa de despliegue y se saldrá con la misión de extracción (pendiente)
+	return {"grid": grid, "map": m, "exits": [], "enemies": en, "extract": null, "interact": its, "w": z.get("w", MAP_W), "h": z.get("h", MAP_H),
+		"spawn_w": Vector2(meta["spawn_front"][0], meta["spawn_front"][1]), "spawn_alt": alt, "forest": true}
 
 static func tileset(tex_path: String, water: bool) -> TileSet:
 	var ts := TileSet.new(); ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC; ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN; ts.tile_size = Vector2i(TW, TH)
@@ -89,7 +87,8 @@ class ForestMap extends ShipMap:
 		l.navigation_enabled = false; l.collision_enabled = false; l.y_sort_enabled = false; parent.add_child(l); return l
 
 	func setup(L: Dictionary) -> void:
-		RenderingServer.set_default_clear_color(Color(0.035, 0.05, 0.07))
+		var mood: Dictionary = L["meta"].get("mood", {})
+		var cc: Array = mood.get("clear", [0.035, 0.05, 0.07]); RenderingServer.set_default_clear_color(Color(cc[0], cc[1], cc[2]))
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Forest.DIR + "Environment/props_atlas.json"))
 		P = info["sprites"]; A = [load(Forest.DIR + "Environment/props_atlas.png"), load(Forest.DIR + "Environment/props_atlas2.png")]
@@ -102,19 +101,20 @@ class ForestMap extends ShipMap:
 		fx_n = Node2D.new(); fx_n.name = "Effects"; fx_n.z_index = 30; add_child(fx_n)
 		fore = Node2D.new(); fore.name = "Foreground"; fore.z_index = 25; add_child(fore)
 		sorter.name = "Objects"
-		cmod = CanvasModulate.new(); cmod.color = Color(0.9, 0.94, 1.0); add_child(cmod)
+		cmod = CanvasModulate.new(); var md: Array = mood.get("mod", [0.9, 0.94, 1.0]); cmod.color = Color(md[0], md[1], md[2]); add_child(cmod)
 		var tsT := Forest.tileset(Forest.DIR + "Tilesets/terrain_atlas.png", false)
 		var tsW := Forest.tileset(Forest.DIR + "Tilesets/water_atlas.png", true)
 		var base := _layer(ground, tsT); base.name = "Base"
 		var lay := {}
-		for n in Forest.GROUND_ORDER:
+		var order: Array = L["meta"].get("order", Forest.GROUND_ORDER)
+		for n in order:
 			var l := _layer(ground, tsT); l.name = n.capitalize(); lay[n] = l
 		var wl := _layer(water_n, tsW); wl.name = "River"
 		for j in N:
 			for i in N:
 				var k := (i % 2) + 2 * (j % 2)
 				base.set_cell(Vector2i(i, j), 0, Vector2i(0, k))
-				for n in Forest.GROUND_ORDER:
+				for n in order:
 					var mk := ("0x" + String(L["layers"][n][j * N + i])).hex_to_int()
 					if mk > 0: lay[n].set_cell(Vector2i(i, j), 0, Vector2i(mk, 4 + Forest.TERRAIN_LAYERS.find(n) * 4 + k))
 				var wm := ("0x" + String(L["water"][j * N + i])).hex_to_int()
@@ -161,10 +161,13 @@ class ForestMap extends ShipMap:
 		for it in L["interact"]:
 			var mk := Marker.new(); mk.position = Iso.to_px(it["x"], it["z"], 0.0); mk.cave = it.has("cave"); inter_n.add_child(mk); marks.append(mk)
 		# --- partículas siguen al jugador ---
-		_ambient()
+		_ambient(mood.get("leaves", true))
 		var cl := CanvasLayer.new(); cl.layer = 4; add_child(cl)
 		var fog := ColorRect.new(); fog.set_anchors_preset(Control.PRESET_FULL_RECT); fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var fm := ShaderMaterial.new(); fm.shader = load(Forest.DIR + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(Forest.DIR + "VFX/fog.png")); fog.material = fm; cl.add_child(fog)
+		var fm := ShaderMaterial.new(); fm.shader = load(Forest.DIR + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(Forest.DIR + "VFX/fog.png"))
+		if mood.has("fog"):
+			var fg: Array = mood["fog"]; fm.set_shader_parameter("tint", Color(fg[0], fg[1], fg[2])); fm.set_shader_parameter("density", fg[3])
+		fog.material = fm; cl.add_child(fog)
 		dbg = ColDebug.new(); dbg.visible = Forest.debug_collision; dbg.name = "Collision"; add_child(dbg)
 
 	func _flame(f: Dictionary) -> void:
@@ -183,9 +186,9 @@ class ForestMap extends ShipMap:
 		var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0]); g.colors = PackedColorArray([Color(1, 1, 0.5, 0), Color(0.8, 1, 0.45, 1), Color(0.8, 1, 0.45, 1), Color(1, 1, 0.5, 0)])
 		pt.color_ramp = g; pt.scale_amount_min = 0.7; pt.scale_amount_max = 1.2; pt.preprocess = 4.0; fx_n.add_child(pt)
 	var amb: Node2D
-	func _ambient() -> void:
+	func _ambient(leaves: bool) -> void:
 		amb = Node2D.new(); fore.add_child(amb)
-		var lf := CPUParticles2D.new(); lf.texture = load(Forest.DIR + "VFX/leaf0.png"); lf.amount = 34; lf.lifetime = 8.0; lf.preprocess = 8.0
+		var lf := CPUParticles2D.new(); lf.emitting = leaves; lf.texture = load(Forest.DIR + "VFX/leaf0.png"); lf.amount = 34; lf.lifetime = 8.0; lf.preprocess = 8.0
 		lf.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; lf.emission_rect_extents = Vector2(780, 460); lf.local_coords = false
 		lf.gravity = Vector2(22, 16); lf.initial_velocity_min = 8; lf.initial_velocity_max = 22; lf.direction = Vector2(1, 0.5); lf.spread = 40
 		lf.angular_velocity_min = -90; lf.angular_velocity_max = 90; lf.scale_amount_min = 1.6; lf.scale_amount_max = 3.0
