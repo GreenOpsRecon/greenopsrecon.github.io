@@ -106,6 +106,8 @@ static func seq(id: String, k: float) -> Array:
 		if m > 0.0: return [kf[i][1], kf[i + 1][1], smoothstep(0.0, 1.0, m)]
 	return [kf[i][1], "", 0.0]
 
+const GRIP_BACK := 5.0
+
 static func _rest(sd: Vector2) -> float:
 	return Vector2(-sd.x * 0.35 - sd.y * 0.6, -1.0).angle()   # guardia: hoja arriba, hacia delante y hacia fuera (lado derecho)
 
@@ -305,7 +307,7 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 		p.arm.visible = false
 		front = p.shown != "W"
 	var ang := swa if draw_k >= 1.0 else lerp_angle(ang_back, swa, draw_k)
-	var pos := back.lerp(hand, draw_k) if not p.body_on else hand
+	var pos := back.lerp(hand, draw_k) if not p.body_on else hand - Vector2.from_angle(ang) * GRIP_BACK   # la empunadura queda DENTRO del puno
 	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
 	if draw_k < 0.5: sword.z_index = -1 if sd.y > 0.15 else 1   # envainada: detras del cuerpo si miramos al frente
 	else: sword.z_index = 1 if front else -1                    # en mano: entre el cuerpo y el puno
