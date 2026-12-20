@@ -61,6 +61,19 @@ def extract(c):
     keep = cv2.GaussianBlur(keep, (3, 3), 0)
     return np.dstack([c, keep])
 
+DETACH = {"g1", "g2", "g3", "pcounter"}   # el juego dibuja las balas: se eliminan las que el dibujo trae sueltas
+
+def drop_detached(rgba, grow=9):
+    a = (rgba[..., 3] > 24).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(a, connectivity=8)
+    if n <= 2: return rgba
+    big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    near = cv2.dilate((lab == big).astype(np.uint8), np.ones((grow * 2 + 1, grow * 2 + 1), np.uint8))
+    keep = np.zeros(a.shape, np.uint8)
+    for i in range(1, n):
+        if i == big or near[lab == i].any(): keep[lab == i] = 1
+    rgba = rgba.copy(); rgba[..., 3] = (rgba[..., 3] * keep).astype(np.uint8); return rgba
+
 def main():
     out = {}
     sheet_dbg = Image.new("RGBA", (8 * CAN_W // 2, 45 * CAN_H // 2), (255, 0, 255, 255))
@@ -70,6 +83,7 @@ def main():
         for r, rn in enumerate(rows):
             for c, d in enumerate(DIRS):
                 rgba = extract(cell(im, r, c))
+                if rn in DETACH: rgba = drop_detached(rgba)
                 h, w = rgba.shape[:2]
                 can = np.zeros((CAN_H, CAN_W, 4), np.uint8)
                 # el rombo esta ~ 80% de la altura de la celda; centrado horizontal

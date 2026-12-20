@@ -101,3 +101,9 @@
 - El arma se guarda tras 10 s sin combate (antes 2 s).
 - Corregido: al equipar una clase se arrancaba cargando el ataque (el toque sobre EQUIPAR pulsaba un botón de combate debajo del menú). Con un menú abierto los botones de combate ignoran toques y al cambiar de clase se sueltan.
 - Botones táctiles agrupados en el borde derecho de la pantalla.
+## 0.24 · sensación de combate
+- Eliminadas las balas sueltas que traía dibujadas el sprite de disparo (`drop_detached` en sheet_cut.py); ahora solo se ven las balas reales.
+- Partículas pixel-art (`scripts/core/pix.gd`, pool único por escena): chispas de boca de cañón, estela de balas, impactos (más fuertes en crítico/pesado), arco de chispas en cada espadazo, anillos en giro/360/golpe de suelo, polvo al esquivar/aterrizar/correr, partículas que convergen al cargar.
+- Fotogramas de impacto: destello de pantalla (blanco en golpes fuertes, cian en parada, rojo al recibir daño), golpe de zoom de cámara, retroceso del sprite al disparar/golpear, hit-stop existente.
+- Estelas (imágenes residuales aditivas) en esquiva, ataques con impulso y golpe aéreo.
+- Pistolas: se puede disparar caminando (55 % de velocidad) con rebote de paso; el disparo ya no frena al personaje.

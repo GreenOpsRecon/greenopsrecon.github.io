@@ -22,6 +22,7 @@ var kills := 0
 var face := Vector2(0, 1)   # direccion de mirada (mundo)
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
 var inv := 0.0; var flash := 0.0; var stun := 0.0
+var ovl: ColorRect; var _zt: Tween; var _zb := Vector2.ZERO; var recoil := Vector2.ZERO; var _gcd := 0.0; var _half := 0
 var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
 var heavy_held := false; var block_held := false                                # botones tactiles mantenidos
 var move_mult := 1.0; var lock_face := false
@@ -72,7 +73,31 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	arm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; spr.add_child(arm)
 	spr.play("pose_S_idle"); spr.speed_scale = 0.0
 	sword = Sword.new(); add_child(sword); sword.setup(map.sorter); cmb = PlayerCombat.new(self); cmb.sword = sword
+	var cl := CanvasLayer.new(); cl.layer = 40; add_child(cl)
+	ovl = ColorRect.new(); ovl.color = Color(1, 1, 1, 0); ovl.set_anchors_preset(Control.PRESET_FULL_RECT); ovl.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(ovl)
 	_place()
+
+## Fotograma de impacto: destello de pantalla completa (blanco/cian/rojo) que se desvanece.
+func screen_flash(a: float, col: Color, dur: float) -> void:
+	if ovl == null: return
+	ovl.color = Color(col, a); var tw := create_tween(); tw.tween_property(ovl, "color:a", 0.0, dur)
+
+## Golpe de zoom de camara (k = fraccion de zoom) que vuelve al valor base.
+func punch(k: float) -> void:
+	if cam == null: return
+	if _zt == null or not _zt.is_valid(): _zb = cam.zoom
+	else: _zt.kill()
+	cam.zoom = _zb * (1.0 + k); _zt = create_tween(); _zt.tween_property(cam, "zoom", _zb, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+## Imagen residual (estela) del fotograma actual.
+func ghost() -> void:
+	var g := Sprite2D.new(); var src_ok := fxs.visible and fxs.texture != null
+	if src_ok: g.texture = fxs.texture; g.centered = false; g.offset = fxs.offset
+	else: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame); g.centered = true; g.offset = spr.offset
+	var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; g.material = mat
+	g.modulate = Color(0.35, 0.8, 1.0, 0.5); map.sorter.add_child(g)
+	g.global_transform = (fxs if src_ok else spr).global_transform; g.z_index = -1
+	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.26); tw.tween_callback(g.queue_free)
 
 var vel := Vector2.ZERO     # velocidad en el mundo (m/s), con aceleracion
 var stride := 0.0           # fase del paso (1.0 = un ciclo completo: izq+der), avanza con la distancia recorrida
@@ -121,6 +146,10 @@ func _physics_process(dt: float) -> void:
 		else: vel = Vector2.ZERO
 		stride += world.distance_to(before) / (STEP_LEN * (1.25 if run else 1.0))
 	_animate(dt, spd, run, moving)
+	recoil = recoil.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * dt)); _gcd -= dt
+	if _gcd <= 0.0 and cmb.ghosting(): _gcd = 0.05; ghost()
+	var hs := int(stride * 2.0)
+	if hs != _half: _half = hs; if run and spd > 3.0 and jy <= 0.02 and cmb.cls != "": Pix.dust(map.sorter, world, 2, 70.0)
 	spr.position.y = -jy * Iso.CP * Iso.S       # altura del salto (la sombra queda en el suelo)
 	cmb.update_sword(dt, _ps)
 	_place()
@@ -219,8 +248,9 @@ func _fx_pose(dt: float, d: String) -> void:
 		# fotograma de la hoja: la pose ya viene dibujada; solo un leve desplazamiento de impulso
 		fx_k = move_toward(fx_k, 1.0, dt / 0.05)
 		spr_base.rotation = float(_ps["rot"]) * 0.6; spr_base.scale = Vector2.ONE.lerp(Vector2(_ps["sx"], _ps["sy"]), 0.75); spr_base.position = (_ps["off"] as Vector2) * 0.8
+		spr_base.position += recoil
 		_show_fx(d, fx, mod)
-		if vel.length() > 0.35 and not fx.is_empty() and str(fx[0]) in ["aw1", "aw2", "gw", "cprep"]:   # avanzando con la guardia/carga: paso con rebote al ritmo de la zancada
+		if vel.length() > 0.35 and not fx.is_empty() and (str(fx[0]) in ["aw1", "aw2", "gw", "cprep"] or (cmb.cls == "pistol" and cmb.cur != "")):   # avanzando con la guardia/carga: paso con rebote al ritmo de la zancada
 			var ph := fposmod(stride, 1.0)
 			spr_base.position.y -= absf(sin(ph * TAU)) * 3.2; spr_base.rotation += sin(ph * TAU) * 0.035
 	else:

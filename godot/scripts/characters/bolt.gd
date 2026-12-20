@@ -2,7 +2,7 @@ class_name Bolt
 extends Node2D
 ## Proyectil de plasma de las pistolas: avanza en el mundo, golpea al primer enemigo y se detiene en paredes.
 var p: Player; var world := Vector2.ZERO; var dir := Vector2.RIGHT; var spd := 20.0; var dmg := 9.0; var big := false
-var kb := 2.0; var stg := 0.15; var life := 0.9; var spr: Sprite2D; var shake_a := 0.0
+var _tp := 0.0; var kb := 2.0; var stg := 0.15; var life := 0.9; var spr: Sprite2D; var shake_a := 0.0
 static var _tex: Texture2D; static var _mat: CanvasItemMaterial
 
 static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary) -> void:
@@ -17,14 +17,16 @@ func _place() -> void:
 	position = Iso.to_px(world.x, world.y, 1.0)
 
 func _process(dt: float) -> void:
-	world += dir * spd * dt; life -= dt; _place()
+	world += dir * spd * dt; life -= dt; _place(); _tp -= dt
+	if _tp <= 0.0: _tp = 0.035; Pix.burst(p.map.sorter, world, 1.0, -dir, 1, 25.0, 0.5, Pix.PAL, 0.22, 3.0)
 	if life <= 0.0 or not p.grid.walkable(world.x, world.y): _end(false); return
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.world.distance_to(world) < (1.0 if big else 0.8):
 			var crit := randf() < CombatData.CRIT_CHANCE
 			e.take_damage(dmg * (CombatData.CRIT_MULT if crit else 1.0), dir, kb, stg, crit)
 			Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 10 if crit else 6)
-			Fx.vfx(p.map.sorter, e.world, "pbolt", 1.4 if big else 0.9, randf() * TAU, 0.9, 24.0, 5)
+			Fx.vfx(p.map.sorter, e.world, "pbolt", 1.4 if big else 0.9, randf() * TAU, 0.9, 24.0, 5); Pix.hit(p.map.sorter, e.world, dir, big or crit)
+			if big or crit: p.punch(0.02); p.screen_flash(0.25, Color(1, 1, 1), 0.06)
 			Sfx.play(p.get_parent(), "crit" if crit else "hit", -8.0)
 			p.cmb.shake(1.2, 0.08); _end(true); return
 
