@@ -4,9 +4,10 @@ var cam: Camera2D
 var player: Player
 var map_h := 1449.0; var map_w := 2576.0
 
+const ARMORY := Vector3(-4.217, 15.147, 0.0)   # pedestal holografico de la armeria
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
-var prompt: Button; var menu: DeployMenu; var joy_ui: TouchJoystick; var back: Button
+var prompt: Button; var menu: Control; var arm_prompt: Button; var joy_ui: TouchJoystick; var back: Button
 var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
 var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
@@ -19,6 +20,8 @@ func _ready() -> void:
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
 	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
+	arm_prompt = Button.new(); arm_prompt.text = "[E] Armería · Clase"; arm_prompt.visible = false; arm_prompt.position = Vector2(500, 600); arm_prompt.custom_minimum_size = Vector2(280, 52)
+	arm_prompt.pressed.connect(open_armory); ui.add_child(arm_prompt)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
 	back.pressed.connect(load_ship); ui.add_child(back)
 	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
@@ -85,7 +88,7 @@ func load_ship(first := false) -> void:
 var exits: Array = []; var busy := false; var fade: ColorRect
 
 func load_zone(i: int, spawn_px: Variant = null) -> void:
-	_clear(); mode = "zone"; back.visible = true; prompt.visible = false
+	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false
 	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0; exits = d["exits"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
 	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i]["spawn_px"]
@@ -107,8 +110,13 @@ func go_zone(i: int, spawn_px: Array) -> void:
 
 func open_menu() -> void:
 	if menu or mode != "ship": return
-	menu = DeployMenu.new(); ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
-	menu.deploy.connect(func(z: int): load_zone(z))
+	var dm := DeployMenu.new(); menu = dm; ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
+	dm.deploy.connect(func(z: int): load_zone(z))
+	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+func open_armory() -> void:
+	if menu or mode != "ship": return
+	menu = ClassMenu.new(); ui.add_child(menu); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 func extract() -> void:
@@ -140,7 +148,10 @@ func _process(_dt: float) -> void:
 	if mode != "ship" or player == null or menu: return
 	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
 	prompt.visible = near
+	var near_a := not near and player.world.distance_to(Vector2(ARMORY.x, ARMORY.y)) < 2.8 and absf(player.height - ARMORY.z) < 1.0
+	arm_prompt.visible = near_a
 	if near and Input.is_physical_key_pressed(KEY_E): open_menu()
+	elif near_a and Input.is_physical_key_pressed(KEY_E): open_armory()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:

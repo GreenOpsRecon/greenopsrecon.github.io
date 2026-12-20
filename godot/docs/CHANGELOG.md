@@ -90,3 +90,5 @@
 - Los golpes se pueden reorientar hacia donde apuntas hasta poco antes del impacto.
 ## 0.20
 - Hoja «caminar apuntando / guardia caminando» (`aw1`, `aw2`, `gw`): con la espada invocada, al moverte alterna los dos pasos con la espada en mano (ya no va a la espalda); al bloquear caminando usa la guardia en marcha.
+## 0.21
+- Armería (pedestal holográfico de la nave, junto a los armeros): «[E] Armería · Clase» abre el menú holográfico de selección de clase (`scripts/ui/class_menu.gd`): lista de clases, vista previa giratoria en 8 direcciones y estadísticas calculadas desde `CombatData`. De momento solo «Espada de Plasma».
