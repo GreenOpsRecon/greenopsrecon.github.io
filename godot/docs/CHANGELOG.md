@@ -81,3 +81,4 @@
 - VFX en tajos, anillo 360, impactos, parada y esquiva.
 - Botones táctiles en arco para el pulgar derecho, redondos y más grandes (ATQ 124 px).
 - Empuñadura de la espada dentro del puño (0.16b).
+- Tamaño: tras `--import`, poner `compress/mode=1` (lossy 0.85) en los `.import` de `assets/hero/fx` y `assets/fx` antes de exportar (`sed -i 's/^compress\/mode=0/compress\/mode=1/' assets/hero/fx/*.import assets/fx/*.import`); los `.import` no se versionan. Paquete: 34 MB → 25,5 MB.
