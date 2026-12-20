@@ -21,6 +21,11 @@ func _init() -> void:
 
 func has(key: String) -> bool: return meta["animations"].has(key)
 func info(key: String) -> Dictionary: return meta["animations"][key]
+## Pivote (pies) del clip en la direccion d: difiere del global si se reencuadro (clips tumbados/rodando).
+func pivot_of(key: String, d: int) -> Vector2:
+	var inf: Dictionary = info(key)
+	if inf.has("pivots"): var pv: Array = inf["pivots"][DIRS[d]]; return Vector2(pv[0], pv[1])
+	return pivot
 func count(key: String) -> int: return int(info(key)["frames"])
 func duration(key: String) -> float: return float(info(key)["duration"])
 

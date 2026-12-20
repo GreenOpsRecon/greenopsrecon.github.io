@@ -45,10 +45,10 @@
  "pistol_block": {
   "group": "Combat",
   "sheet": "Spritesheets/Combat/pistol_block.png",
-  "frames": 10,
+  "frames": 8,
   "fps": 5.0,
   "loop": true,
-  "duration": 2.0,
+  "duration": 1.6,
   "frame_size": [
    224,
    224
@@ -133,6 +133,40 @@
    112.0,
    197.53
   ],
+  "pivots": {
+   "S": [
+    112.0,
+    179.53
+   ],
+   "SE": [
+    112.0,
+    184.53
+   ],
+   "E": [
+    112.0,
+    186.53
+   ],
+   "NE": [
+    112.0,
+    181.53
+   ],
+   "N": [
+    112.0,
+    179.53
+   ],
+   "NW": [
+    112.0,
+    179.53
+   ],
+   "W": [
+    112.0,
+    186.53
+   ],
+   "SW": [
+    112.0,
+    181.53
+   ]
+  },
   "directions": [
    "S",
    "SE",

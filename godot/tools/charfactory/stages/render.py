@@ -7,6 +7,7 @@ def opt(k,d):
     return a[a.index(k)+1] if k in a else d
 SIZE=int(opt('--size',224)); SS=int(opt('--ss',2)); FPS=int(opt('--fps',15)); ELEV=math.radians(float(opt('--elev',30))); ORTHO=float(opt('--ortho',3.4))
 ONLY=opt('--anims','').split(',') if opt('--anims','') else None; VAR=opt('--variant','unarmed')
+SHIFTS=json.load(open(opt('--shifts','')) ) if opt('--shifts','') else {}   # {anim:{dir:[dx,dy]}} px de contenido (derecha, abajo) por clip y dirección: reencuadre sin cambiar la escala
 DIRS=opt('--dirs','S,SE,E,NE,N,NW,W,SW').split(',')
 YAW={'S':0,'SE':45,'E':90,'NE':135,'N':180,'NW':225,'W':270,'SW':315}   # personaje mirando a -Y (hacia cámara); giro antihorario
 bpy.ops.wm.open_mainfile(filepath=SRC)
@@ -67,11 +68,14 @@ for act in acts:
     if loop and idx and idx[-1]>=f1: idx=idx[:-1]
     if not idx: idx=[f0]
     arm.animation_data.action=act
-    info[act.name]={'frames':len(idx),'fps':30/step,'loop':loop,'duration':round(len(idx)*step/30,3)}
+    SH=SHIFTS.get(act.name,{})
+    info[act.name]={'frames':len(idx),'fps':30/step,'loop':loop,'duration':round(len(idx)*step/30,3),'pivots':{d:[round(pivot[0]+SH.get(d,[0,0])[0],2),round(pivot[1]+SH.get(d,[0,0])[1],2)] for d in DIRS} if SH else None}
     for d in DIRS:
-        arm.rotation_euler=(0,0,math.radians(YAW[d]))
+        arm.rotation_euler=(0,0,math.radians(YAW[d])); dx,dy=SH.get(d,[0,0]); cam.data.shift_x=-dx/SIZE; cam.data.shift_y=dy/SIZE
         dd=os.path.join(OUT,act.name,d); os.makedirs(dd,exist_ok=True)
         for k,fr in enumerate(idx):
             sc.frame_set(fr); sc.render.filepath=os.path.join(dd,f'{k:03d}.png'); bpy.ops.render.render(write_still=True)
     print('RENDER',act.name,len(idx),'x',len(DIRS),flush=True)
-json.dump({'size':SIZE,'ss':SS,'pivot':[round(pivot[0],2),round(pivot[1],2)],'elev':math.degrees(ELEV),'ortho':ORTHO,'px_per_m':SIZE/ORTHO,'variant':VAR,'anims':info},open(os.path.join(OUT,'render_info.json'),'w'),indent=1)
+IF=os.path.join(OUT,'render_info.json'); old=json.load(open(IF))['anims'] if os.path.exists(IF) and ONLY else {}   # render parcial: conserva los clips anteriores
+old.update(info); info=old
+json.dump({'size':SIZE,'ss':SS,'pivot':[round(pivot[0],2),round(pivot[1],2)],'elev':math.degrees(ELEV),'ortho':ORTHO,'tz':float(opt('--tz',0.5)),'px_per_m':SIZE/ORTHO,'variant':VAR,'anims':info},open(os.path.join(OUT,'render_info.json'),'w'),indent=1)

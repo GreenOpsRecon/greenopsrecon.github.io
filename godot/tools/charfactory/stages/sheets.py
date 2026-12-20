@@ -22,6 +22,9 @@ def run(PIX,CH,NAME,VAR,INFO):
         if ai is None: continue
         n=ai['frames']; dirs=[d for d in DIRS if os.path.isdir(f'{ad}/{d}')]
         fr={d:sorted(glob.glob(f'{ad}/{d}/*.png')) for d in dirs}
+        if ai['loop'] and all(len(v)==n for v in fr.values()):   # clip cíclico: quitar fotogramas idénticos consecutivos (evita tartamudeo); la duración se reduce en proporción
+            h0=[hashlib.md5(Image.open(f).tobytes()).hexdigest() for f in fr[dirs[0]]]; keep=[i for i in range(n) if i==0 or h0[i]!=h0[i-1]]
+            if len(keep)<n: fr={d:[v[i] for i in keep] for d,v in fr.items()}; ai=dict(ai,duration=round(ai['duration']*len(keep)/n,3)); n=len(keep)
         ok=all(len(v)==n for v in fr.values()); rep.append((ok,f'{VAR}/{an}: {n} frames x {len(dirs)} dirs'+('' if ok else ' INCOMPLETO')))
         g=group_of(an); pre='' if VAR=='unarmed' else VAR+'_'
         sheet=Image.new('RGBA',(size*n,size*len(dirs)))
@@ -40,12 +43,13 @@ def run(PIX,CH,NAME,VAR,INFO):
         # duplicados consecutivos (salvo poses mantenidas)
         hs=[hashlib.md5(Image.open(f).tobytes()).hexdigest() for f in fr[dirs[0]]]
         dup=sum(1 for i in range(1,len(hs)) if hs[i]==hs[i-1])
-        if dup>0 and not an.endswith(('idle','aim','cast')): rep.append((False,f'{VAR}/{an}: {dup} frames consecutivos idénticos'))
+        if dup>0:   # no cíclico = pose mantenida (clave fija en la animación): válido; cíclico = tartamudeo: fallo
+            rep.append((not ai['loop'],f'{VAR}/{an}: {dup} frames idénticos consecutivos '+('(pose mantenida, clip no cíclico)' if not ai['loop'] else '(clip cíclico: tartamudeo)')))
         ev=[]
         if an in HIT: ev.append({'frame':int(round(HIT[an]*(n-1))),'name':'hit' if an!='ranged_fire' else 'fire'})
         if an in ('walk_forward','walk_backward','run','sprint','strafe_left','strafe_right'): ev+= [{'frame':0,'name':'step'},{'frame':n//2,'name':'step'}]
         if an in ('jump_land','landing_heavy'): ev.append({'frame':max(0,int(n*0.2)),'name':'land'})
-        meta[pre+an]={'group':g,'sheet':f'Spritesheets/{g}/{pre}{an}.png','frames':n,'fps':round(ai['fps'],2),'loop':ai['loop'],'duration':ai['duration'],'frame_size':[size,size],'pivot':piv,'directions':dirs,'row_order':dirs,'events':ev,'variant':VAR}
+        meta[pre+an]={'group':g,'sheet':f'Spritesheets/{g}/{pre}{an}.png','frames':n,'fps':round(ai['fps'],2),'loop':ai['loop'],'duration':ai['duration'],'frame_size':[size,size],'pivot':piv,**({'pivots':ai['pivots']} if ai.get('pivots') else {}),'directions':dirs,'row_order':dirs,'events':ev,'variant':VAR}
     return meta,rep
 if __name__=='__main__':
     a=sys.argv[1:]; PIX,CH,NAME=a[:3]; VAR=opt(a,'--variant','unarmed'); INFO=opt(a,'--info',os.path.join(PIX,'..','render_info.json'))

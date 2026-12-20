@@ -61,7 +61,9 @@ if __name__=='__main__':
         pal=build_palette(sample,SIZE,N); os.makedirs(os.path.dirname(PALF),exist_ok=True); json.dump({'colors':pal.tolist()},open(PALF,'w'))
     if '--palette-only' in a: print('PALETTE',len(pal)); sys.exit(0)
     cnt=0
+    ON=opt(a,'--anims','').split(',') if opt(a,'--anims','') else None
     for f in sorted(glob.glob(f'{RAW}/*/*/*.png')):
+        if ON and f[len(RAW)+1:].split('/')[0] not in ON: continue
         rel=os.path.relpath(f,RAW); o=os.path.join(OUT,rel); os.makedirs(os.path.dirname(o),exist_ok=True)
         to_pixel(f,SIZE,pal).save(o,optimize=True); cnt+=1
     print('PIXEL frames',cnt)

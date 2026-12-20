@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """PROJECT ECLIPSE · fábrica de personajes: modelo 3D -> rig -> animaciones -> 8 direcciones -> pixel art -> spritesheets -> Godot.
-uso:  python3 factory.py MODELO.fbx --name Eclipse [--profile profiles/humanoid_apose.json] [--size 192] [--variants unarmed,sword,pistol] [--stages analyze,prep,rig,anim,render,pixel,sheets,export] [--tex DIR]
+uso:  python3 factory.py MODELO.fbx --name Eclipse [--profile profiles/humanoid_apose.json] [--size 192] [--variants unarmed,sword,pistol] [--stages analyze,prep,rig,anim,render,pixel,fit,sheets,export] [--tex DIR]
 Requisitos: pip install bpy numpy scipy pillow   (Blender como módulo Python, gratuito)."""
 import argparse, os, sys, json, shutil, subprocess, glob
 HERE=os.path.dirname(os.path.abspath(__file__)); ST=os.path.join(HERE,'stages')
 GODOT=os.path.abspath(os.path.join(HERE,'..','..'))
 ap=argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--name',default='Character'); ap.add_argument('--profile',default=os.path.join(HERE,'profiles','humanoid_apose.json'))
-ap.add_argument('--size',type=int,default=224); ap.add_argument('--variants',default='unarmed,sword,pistol'); ap.add_argument('--stages',default='analyze,prep,rig,anim,render,pixel,sheets,export')
+ap.add_argument('--size',type=int,default=224); ap.add_argument('--variants',default='unarmed,sword,pistol'); ap.add_argument('--stages',default='analyze,prep,rig,anim,render,pixel,fit,sheets,export')
 ap.add_argument('--tex',default=None); ap.add_argument('--tris',type=int,default=50000); ap.add_argument('--colors',type=int,default=48); ap.add_argument('--work',default=None); ap.add_argument('--jobs',type=int,default=3)
 ap.add_argument('--anims',default=None,help='solo estas animaciones (pruebas)')
 A=ap.parse_args()
@@ -51,6 +51,7 @@ if 'pixel' in stages:
     ps=[subprocess.Popen([PY,f'{ST}/pixel.py',os.path.join(WORK,'raw',v),os.path.join(WORK,'pixel',v),'--size',str(A.size),'--palette',pal],stdout=open(f'{LOG}/pixel_{v}.log','w'),stderr=subprocess.STDOUT) for v in variants]
     for p_ in ps:
         if p_.wait(): sys.exit('FALLO pixel')
+if 'fit' in stages: print(sh([PY,f'{ST}/fit.py',WORK,animb,str(A.size),os.path.join(OUT_ROOT,'Metadata','palette.json'),A.profile,A.variants],f'{LOG}/fit.log').strip())
 if 'sheets' in stages:
     for v in variants:
         print(sh([PY,f'{ST}/sheets.py',os.path.join(WORK,'pixel',v),OUT_ROOT,A.name,'--variant',v,'--info',os.path.join(WORK,'raw',v,'render_info.json')],f'{LOG}/sheets_{v}.log').strip())

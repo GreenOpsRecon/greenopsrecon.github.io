@@ -1,35 +1,19 @@
 PASS pistol/air_attack: 8 frames x 8 dirs
-FAIL pistol/air_attack: 1 frames consecutivos idénticos
-PASS pistol/block: 10 frames x 8 dirs
-FAIL pistol/block: 2 frames consecutivos idénticos
+PASS pistol/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol/block: 8 frames x 8 dirs
 PASS pistol/combat_idle: 15 frames x 8 dirs
 PASS pistol/forward_roll: 14 frames x 8 dirs
-FAIL pistol/forward_roll/S/4: contenido recortado en el borde
-FAIL pistol/forward_roll/SE/4: contenido recortado en el borde
-FAIL pistol/forward_roll/SE/5: contenido recortado en el borde
-FAIL pistol/forward_roll/E/4: contenido recortado en el borde
-FAIL pistol/forward_roll/E/5: contenido recortado en el borde
-FAIL pistol/forward_roll/NE/5: contenido recortado en el borde
-FAIL pistol/forward_roll/NE/6: contenido recortado en el borde
-FAIL pistol/forward_roll/N/5: contenido recortado en el borde
-FAIL pistol/forward_roll/N/6: contenido recortado en el borde
-FAIL pistol/forward_roll/NW/5: contenido recortado en el borde
-FAIL pistol/forward_roll/NW/6: contenido recortado en el borde
-FAIL pistol/forward_roll/W/4: contenido recortado en el borde
-FAIL pistol/forward_roll/W/5: contenido recortado en el borde
-FAIL pistol/forward_roll/SW/4: contenido recortado en el borde
-FAIL pistol/forward_roll/SW/5: contenido recortado en el borde
-FAIL pistol/forward_roll: 1 frames consecutivos idénticos
+PASS pistol/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS pistol/hit_reaction: 8 frames x 8 dirs
-FAIL pistol/hit_reaction: 2 frames consecutivos idénticos
+PASS pistol/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS pistol/ranged_aim: 15 frames x 8 dirs
 PASS pistol/ranged_fire: 5 frames x 8 dirs
 PASS pistol/reload: 25 frames x 8 dirs
-FAIL pistol/reload: 4 frames consecutivos idénticos
+PASS pistol/reload: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS pistol/run: 8 frames x 8 dirs
 PASS pistol/skill_cast: 6 frames x 8 dirs
 PASS pistol/skill_execute: 5 frames x 8 dirs
-FAIL pistol/skill_execute: 2 frames consecutivos idénticos
+PASS pistol/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS pistol/skill_prepare: 7 frames x 8 dirs
 PASS pistol/skill_recover: 8 frames x 8 dirs
 PASS pistol/sprint: 7 frames x 8 dirs

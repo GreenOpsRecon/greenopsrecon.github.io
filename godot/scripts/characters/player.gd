@@ -35,7 +35,8 @@ var sword: Sword
 const DODGE_T := 0.28
 
 var spr_base: Node2D        # pivote en los pies: aqui se aplican rebote, escala e inclinacion
-var shadow: Polygon2D
+var shadow: Sprite2D
+var _shadow_k := 1.0
 
 func setup(g: ShipGrid, spawn: Vector2) -> void:
 	grid = g; world = spawn
@@ -46,9 +47,8 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	spr.offset = Vector2(hero.size / 2.0 - hero.pivot.x, hero.size / 2.0 - hero.pivot.y)   # pivote (pies) en el origen
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_show("relaxed_idle", 0, 0)
-	shadow = Polygon2D.new(); var pts := PackedVector2Array()
-	for k in 24: pts.append(Vector2(cos(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 1.4, sin(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 0.75))
-	shadow.polygon = pts; shadow.color = Color(0, 0, 0, 0.38); shadow.z_index = -1
+	shadow = Sprite2D.new(); shadow.texture = load(HeroSprites.ROOT + "Shadows/shadow.png"); shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # sombra independiente del sprite (misma escala px/m)
+	shadow.scale = Vector2(sc, sc); _shadow_k = sc; shadow.modulate = Color(1, 1, 1, 0.9); shadow.z_index = -1
 	add_child(shadow)
 	spr_base = Node2D.new(); add_child(spr_base); spr_base.add_child(spr)
 	for k in 2:
@@ -143,6 +143,7 @@ func _show(key: String, d: int, i: int) -> void:
 	if not hero.ensure(key): return
 	var fi := hero.frame_at(key, d, i)
 	spr.animation = fi[0]; spr.frame = fi[1]; _hk = key
+	var pv := hero.pivot_of(key, d); spr.offset = Vector2(hero.size / 2.0 - pv.x, hero.size / 2.0 - pv.y)
 
 const ATTACK_CLIP := {"l1": "melee_attack_1", "l2": "melee_attack_2", "l3": "melee_attack_3", "l4": "charged_attack", "l5": "heavy_attack", "h_over": "heavy_attack", "h_horiz": "melee_attack_2",
 	"h_thrust": "melee_attack_3", "h_charged": "charged_attack", "dash_atk": "run_attack", "air_slam": "air_attack", "counter": "melee_attack_1",
@@ -189,7 +190,7 @@ func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
 	spr.modulate = Color(1.6, 1.6, 1.6) if flash > 0.0 else Color.WHITE
 	_ps = c.pose(dt)
 	spr_base.position = recoil; spr_base.rotation = 0.0; spr_base.skew = 0.0; spr_base.scale = Vector2.ONE
-	shadow.scale = Vector2.ONE * (1.0 - clampf(jy * 0.12, 0.0, 0.4))
+	shadow.scale = Vector2.ONE * _shadow_k * (1.0 - clampf(jy * 0.12, 0.0, 0.4))
 	_was_moving = spd > 0.35
 
 func _free(x: float, z: float) -> bool:

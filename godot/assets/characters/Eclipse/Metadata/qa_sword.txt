@@ -1,60 +1,26 @@
 PASS sword/air_attack: 8 frames x 8 dirs
-FAIL sword/air_attack: 1 frames consecutivos idénticos
-PASS sword/block: 10 frames x 8 dirs
-FAIL sword/block: 2 frames consecutivos idénticos
+PASS sword/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword/block: 8 frames x 8 dirs
 PASS sword/charged_attack: 21 frames x 8 dirs
 PASS sword/combat_idle: 15 frames x 8 dirs
 PASS sword/forward_roll: 14 frames x 8 dirs
-FAIL sword/forward_roll/S/3: contenido recortado en el borde
-FAIL sword/forward_roll/S/4: contenido recortado en el borde
-FAIL sword/forward_roll/S/5: contenido recortado en el borde
-FAIL sword/forward_roll/SE/4: contenido recortado en el borde
-FAIL sword/forward_roll/SE/5: contenido recortado en el borde
-FAIL sword/forward_roll/E/4: contenido recortado en el borde
-FAIL sword/forward_roll/E/5: contenido recortado en el borde
-FAIL sword/forward_roll/E/6: contenido recortado en el borde
-FAIL sword/forward_roll/NE/5: contenido recortado en el borde
-FAIL sword/forward_roll/NE/6: contenido recortado en el borde
-FAIL sword/forward_roll/N/5: contenido recortado en el borde
-FAIL sword/forward_roll/N/6: contenido recortado en el borde
-FAIL sword/forward_roll/NW/5: contenido recortado en el borde
-FAIL sword/forward_roll/NW/6: contenido recortado en el borde
-FAIL sword/forward_roll/W/4: contenido recortado en el borde
-FAIL sword/forward_roll/W/5: contenido recortado en el borde
-FAIL sword/forward_roll/W/6: contenido recortado en el borde
-FAIL sword/forward_roll/SW/4: contenido recortado en el borde
-FAIL sword/forward_roll/SW/5: contenido recortado en el borde
-FAIL sword/forward_roll: 1 frames consecutivos idénticos
+PASS sword/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/heavy_attack: 15 frames x 8 dirs
-FAIL sword/heavy_attack/E/5: contenido recortado en el borde
-FAIL sword/heavy_attack/E/6: contenido recortado en el borde
-FAIL sword/heavy_attack/E/7: contenido recortado en el borde
-FAIL sword/heavy_attack/E/8: contenido recortado en el borde
-FAIL sword/heavy_attack/E/9: contenido recortado en el borde
-FAIL sword/heavy_attack/E/10: contenido recortado en el borde
-FAIL sword/heavy_attack/E/11: contenido recortado en el borde
-FAIL sword/heavy_attack/W/5: contenido recortado en el borde
-FAIL sword/heavy_attack/W/6: contenido recortado en el borde
-FAIL sword/heavy_attack/W/7: contenido recortado en el borde
-FAIL sword/heavy_attack/W/8: contenido recortado en el borde
-FAIL sword/heavy_attack/W/9: contenido recortado en el borde
-FAIL sword/heavy_attack/W/10: contenido recortado en el borde
-FAIL sword/heavy_attack/W/11: contenido recortado en el borde
-FAIL sword/heavy_attack: 4 frames consecutivos idénticos
+PASS sword/heavy_attack: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/hit_reaction: 8 frames x 8 dirs
-FAIL sword/hit_reaction: 2 frames consecutivos idénticos
+PASS sword/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/melee_attack_1: 8 frames x 8 dirs
-FAIL sword/melee_attack_1: 1 frames consecutivos idénticos
+PASS sword/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/melee_attack_2: 7 frames x 8 dirs
 PASS sword/melee_attack_3: 9 frames x 8 dirs
-FAIL sword/melee_attack_3: 1 frames consecutivos idénticos
+PASS sword/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/melee_combo: 16 frames x 8 dirs
 PASS sword/run: 8 frames x 8 dirs
 PASS sword/run_attack: 8 frames x 8 dirs
-FAIL sword/run_attack: 1 frames consecutivos idénticos
+PASS sword/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/skill_cast: 6 frames x 8 dirs
 PASS sword/skill_execute: 5 frames x 8 dirs
-FAIL sword/skill_execute: 2 frames consecutivos idénticos
+PASS sword/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS sword/skill_prepare: 7 frames x 8 dirs
 PASS sword/skill_recover: 8 frames x 8 dirs
 PASS sword/sprint: 7 frames x 8 dirs

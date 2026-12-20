@@ -116,10 +116,10 @@
 - Zona 2: máscara de suelo ensanchada (todos los caminos conectados, sin tramos cortados). Zona 4: el puente a la salida ya conecta con la plataforma (antes estaba aislado) y la plataforma es algo más ancha.
 - El héroe ya no se vuelve semitransparente al esquivar.
 - Menú de despliegue: una sola «Zona 1» formada por los 4 mapas conectados; zonas 2-7 bloqueadas.
-## 0.28
+## 0.28 (+ correcciones de encuadre)
 - **Nuevo protagonista** = `cyborg_warrior.fbx` del usuario (Triverse AI), sin cambiar su diseño. Original conservado en `characters_src/Eclipse/SourceModel/`.
 - **Fábrica de personajes** `tools/charfactory/` (`factory.py modelo --name N --profile humanoid_apose`): analyze → prep (soldar vértices + decimar a ~50 k tris conservando UV) → rig (57 huesos, pesos geodésicos, sockets de mano) → anim (44 clips; reutiliza `eclipse/tools/rig` con compensación de pose A) → render (Workbench, 8 direcciones, cámara ortográfica fija 30°) → pixel (paleta global 62 colores, contorno 1 px, alfa binario) → sheets (+QA) → export (GLB, sombra, `character.json`). Ver `tools/charfactory/README.md`.
 - Salida: `assets/characters/Eclipse/{Spritesheets,Shadows,Metadata}`; variantes sin arma / espada / pistolas (224 px, filas = S,SE,E,NE,N,NW,W,SW).
 - Godot: `scripts/characters/hero_sprites.gd` (SpriteFrames perezosos por clip y dirección); `player.gd` elige clip según estado; menú de clases usa el nuevo héroe. Héroe antiguo movido a `legacy_hero/` (fuera de res://).
 - Tamaño: tras `--import` poner `compress/mode=1` en `assets/fx/*.import`, `assets/*.jpg.import` (0.8) y `assets/characters/**/*.png.import` (0.9). Paquete 29,9 MiB.
-- Pendiente: recortes de borde en knockdown/get_up/forward_roll y heavy_attack con espada (ver `Metadata/qa_*.txt`).
+- Corregidos los recortes: etapa `fit` (reencuadre por clip y dirección con `shift_x/shift_y` de cámara, misma escala; pivotes en `pivots`). QA = 0 fallos (los fotogramas repetidos de clips no cíclicos son poses mantenidas; en cíclicos se eliminan). Sombra: `Shadows/shadow.png` (Sprite2D). Test `tests/hero_fit.gd`.
