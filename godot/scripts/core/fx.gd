@@ -10,7 +10,7 @@ class Slash extends Node2D:
 	func _draw() -> void:
 		var k := t / life; var a0 := atan2(face.y, face.x)
 		var pts := PackedVector2Array()
-		var sw := a0 - arc / 2.0 + arc * minf(1.0, k * 1.6)
+		var sw := a0 - arc / 2.0 + arc * maxf(0.2, minf(1.0, k * 1.6))
 		for i in 15:
 			var an := lerpf(a0 - arc / 2.0, sw, i / 14.0)
 			pts.append(_s(Vector2.from_angle(an) * rad))
@@ -33,3 +33,40 @@ static func pop(parent: Node, world: Vector2, text: String, col: Color) -> void:
 	var tw := l.create_tween(); tw.set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y - 50, 0.7); tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.3)
 	tw.chain().tween_callback(l.queue_free)
+
+## Chispas de impacto con pool (se reutilizan los nodos de la escena actual).
+class Spark extends Node2D:
+	var pts: Array = []; var t := 0.0; var col := Color.WHITE
+	func go(w: Vector2, c: Color, n: int) -> void:
+		position = Iso.to_px(w.x, w.y, 1.0); col = c; t = 0.0; pts.clear(); visible = true; set_process(true)
+		for i in n: pts.append([Vector2.ZERO, Vector2.from_angle(randf() * TAU) * randf_range(60.0, 190.0)])
+	func _process(dt: float) -> void:
+		t += dt
+		for p in pts: p[0] += p[1] * dt; p[1] *= 0.9
+		queue_redraw()
+		if t > 0.3: visible = false; set_process(false)
+	func _draw() -> void:
+		for p in pts: draw_line(p[0], p[0] - p[1] * 0.06, Color(col, 1.0 - t / 0.3), 3.0)
+static var _sparks: Array = []
+static func sparks(parent: Node, world: Vector2, col: Color, n := 9) -> void:
+	var s: Spark = null
+	for x in _sparks:
+		if is_instance_valid(x) and x.get_parent() == parent and not x.visible: s = x; break
+	if s == null:
+		s = Spark.new(); s.z_index = 25; parent.add_child(s); _sparks.append(s)
+	s.go(world, col, n)
+
+## Onda expansiva en el suelo (impactos de area).
+class Ring extends Node2D:
+	var rad := 3.0; var t := 0.0; var col := Color(1, 0.8, 0.4)
+	func _process(dt: float) -> void:
+		t += dt; queue_redraw()
+		if t > 0.35: queue_free()
+	func _draw() -> void:
+		var k := t / 0.35; var pts := PackedVector2Array()
+		for i in 33:
+			var an := TAU * i / 32.0
+			pts.append(Vector2(cos(an) - sin(an), (cos(an) + sin(an)) * Iso.T) * rad * k * Iso.C * Iso.S)
+		draw_polyline(pts, Color(col, 1.0 - k), 5.0 * (1.0 - k) + 1.0)
+static func ring(parent: Node, world: Vector2, rad: float, col: Color) -> void:
+	var r := Ring.new(); r.rad = rad; r.col = col; r.position = Iso.to_px(world.x, world.y, 0.0); r.z_index = 5; parent.add_child(r)

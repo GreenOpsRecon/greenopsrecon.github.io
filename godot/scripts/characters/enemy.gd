@@ -97,7 +97,7 @@ func _physics_process(dt: float) -> void:
 			if t >= 0.8: _set_state(St.CHASE if seen else St.IDLE)
 		St.HIT:
 			_move(vel, dt, true); vel = vel.move_toward(Vector2.ZERO, 22.0 * dt)
-			if t >= 0.35: _set_state(St.CHASE)
+			if t >= hit_dur: _set_state(St.CHASE)
 	dir = Iso.dir8(face.x, face.y); spr.texture = tex[DIRS[dir]]
 	hpbar.visible = hp < max_hp; hpbar.f = hp / max_hp; hpbar.queue_redraw()
 	_anim(dt); _place()
@@ -120,15 +120,23 @@ func _strike() -> void:
 	var c := world + face * 1.3
 	Fx.slash(map.sorter, world, face, 2.6, 2.0, Color(1, 0.35, 0.3), 0.2)
 	if player.world.distance_to(c) < 1.9 and not hit_done:
-		hit_done = true; player.take_damage(dmg, face)
+		hit_done = true; player.take_damage(dmg, face, self)
 
-func take_damage(amount: float, kdir: Vector2, kb := 5.0) -> void:
+var hit_dur := 0.35
+func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false) -> void:
 	if st == St.DEAD: return
 	hp -= amount; flash = 0.12
-	Fx.pop(map.sorter, world, str(int(amount)), Color(1, 0.9, 0.4))
+	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d" % int(amount), Color(1, 0.75, 0.2))
+	else: Fx.pop(map.sorter, world, str(int(amount)), Color(1, 0.95, 0.7))
 	if hp <= 0.0: _die(kdir); return
-	if st != St.STRIKE:      # no se interrumpe un golpe ya lanzado
-		tele.on = false; tele.queue_redraw(); vel = kdir * kb; _set_state(St.HIT)
+	if st != St.STRIKE or stagger >= 0.8:      # un golpe ya lanzado solo se interrumpe con impactos pesados
+		tele.on = false; tele.queue_redraw(); vel = kdir * kb; hit_dur = stagger; _set_state(St.HIT)
+
+## Parada perfecta del jugador: queda aturdido y expuesto.
+func parried() -> void:
+	if st == St.DEAD: return
+	tele.on = false; tele.queue_redraw(); vel = -face * 2.5; hit_dur = 1.4; flash = 0.2; _set_state(St.HIT)
+	Fx.pop(map.sorter, world, "ATURDIDO", Color(1, 0.95, 0.4))
 
 func _die(kdir: Vector2) -> void:
 	st = St.DEAD; t = 0.0; vel = kdir * 3.0; respawn_t = 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false
@@ -159,7 +167,7 @@ func _anim(dt: float) -> void:
 		St.RECOVER:
 			var k := clampf(t / 0.8, 0.0, 1.0); sy = 0.96 + 0.04 * k; sx = 1.04 - 0.04 * k
 		St.HIT:
-			var k := clampf(t / 0.35, 0.0, 1.0); rot = -scr.x * 0.2 * (1.0 - k); sx = 1.0 - 0.1 * (1.0 - k); sy = 1.0 + 0.1 * (1.0 - k)
+			var k := clampf(t / minf(hit_dur, 0.5), 0.0, 1.0); rot = -scr.x * 0.2 * (1.0 - k); sx = 1.0 - 0.1 * (1.0 - k); sy = 1.0 + 0.1 * (1.0 - k)
 		St.DEAD:
 			var k := clampf(t / 0.9, 0.0, 1.0)
 			rot = (1.0 if scr.x >= 0.0 else -1.0) * k * 1.45; oy = k * 24.0; sy = 1.0 - 0.15 * k

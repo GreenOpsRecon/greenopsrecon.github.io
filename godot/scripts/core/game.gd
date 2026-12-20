@@ -30,9 +30,13 @@ func _ready() -> void:
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
 	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
 	if DisplayServer.is_touchscreen_available():
-		for b in [["⚔", Vector2(1130, 540), "want_attack"], ["⇨", Vector2(1030, 600), "want_dodge"]]:
-			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(90, 90); tb.add_theme_font_size_override("font_size", 36)
-			tb.button_down.connect(func(): if player and player.can_fight: player.set(b[2], true)); ui.add_child(tb)
+		# [texto, posicion, propiedad, mantenido?]
+		for b in [["⚔", Vector2(1150, 500), "want_attack", false], ["🔨", Vector2(1050, 470), "heavy_held", true], ["🛡", Vector2(1150, 400), "block_held", true],
+				["⇨", Vector2(1030, 580), "want_dodge", false], ["⤒", Vector2(1150, 600), "want_jump", false]]:
+			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(80, 80); tb.add_theme_font_size_override("font_size", 32)
+			tb.button_down.connect(func(): if player and player.can_fight: player.set(b[2], true))
+			if b[3]: tb.button_up.connect(func(): if player: player.set(b[2], false))
+			ui.add_child(tb)
 	load_ship(true)
 
 func _clear() -> void:
@@ -46,7 +50,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
-	player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
+	player.cam = cam; player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
 	if DisplayServer.is_touchscreen_available():
 		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)
 		joy_ui.player = player

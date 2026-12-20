@@ -1,0 +1,32 @@
+class_name CombatData
+## Datos de combate de la espada «Filo del Eclipse». Todo configurable aqui (la logica esta en player_combat.gd).
+## d = duracion (s) · hits = momentos del impacto (fraccion de d) · dmg = dano por impacto · shape = cone|line|circle
+## r = alcance (m) · arc = arco (rad) · kb = empuje · stg = aturdimiento al enemigo (s) · lunge = impulso al iniciar
+## a0/a1 = barrido de la hoja (grados respecto a la mirada) · wp = fraccion de preparacion (anticipacion)
+## pose: tipo de animacion corporal · shake/stop = sacudida de camara / hit-stop en impacto
+const ATK := {
+	"l1": {"name": "Tajo horizontal", "d": 0.36, "hits": [0.42], "dmg": [14.0], "shape": "cone", "r": 2.5, "arc": 2.4, "kb": 4.0, "stg": 0.30, "lunge": 5.0, "a0": -95, "a1": 80, "wp": 0.34, "pose": "slash", "shake": 1.5, "stop": 0.03, "col": Color(0.6, 1, 1)},
+	"l2": {"name": "Tajo inverso", "d": 0.34, "hits": [0.42], "dmg": [15.0], "shape": "cone", "r": 2.5, "arc": 2.4, "kb": 4.5, "stg": 0.30, "lunge": 5.5, "a0": 85, "a1": -90, "wp": 0.32, "pose": "slash_r", "shake": 1.5, "stop": 0.03, "col": Color(0.6, 1, 1)},
+	"l3": {"name": "Tajo ascendente", "d": 0.40, "hits": [0.45], "dmg": [17.0], "shape": "cone", "r": 2.7, "arc": 2.0, "kb": 6.0, "stg": 0.40, "lunge": 5.0, "a0": 70, "a1": -150, "wp": 0.34, "pose": "rise", "shake": 2.0, "stop": 0.04, "col": Color(0.7, 1, 0.95)},
+	"l4": {"name": "Giro de espada", "d": 0.58, "hits": [0.30, 0.66], "dmg": [12.0, 16.0], "shape": "circle", "r": 2.8, "arc": 6.28, "kb": 6.0, "stg": 0.35, "lunge": 2.0, "a0": -90, "a1": 630, "wp": 0.18, "pose": "spin", "shake": 2.5, "stop": 0.04, "col": Color(0.55, 0.95, 1)},
+	"l5": {"name": "Tajo final", "d": 0.62, "hits": [0.52], "dmg": [30.0], "shape": "cone", "r": 3.1, "arc": 3.0, "kb": 9.0, "stg": 0.65, "lunge": 7.0, "a0": -165, "a1": 45, "wp": 0.42, "pose": "finisher", "shake": 4.5, "stop": 0.09, "col": Color(1, 0.85, 0.4)},
+	"h_over": {"name": "Golpe cargado cenital", "d": 0.80, "hits": [0.58], "dmg": [38.0], "shape": "cone", "r": 2.9, "arc": 1.8, "kb": 8.0, "stg": 0.85, "lunge": 3.0, "a0": -170, "a1": 40, "wp": 0.55, "pose": "overhead", "shake": 5.0, "stop": 0.10, "col": Color(1, 0.8, 0.45)},
+	"h_horiz": {"name": "Tajo pesado", "d": 0.66, "hits": [0.52], "dmg": [30.0], "shape": "cone", "r": 3.1, "arc": 3.7, "kb": 8.0, "stg": 0.65, "lunge": 4.0, "a0": -130, "a1": 110, "wp": 0.46, "pose": "slash", "shake": 4.0, "stop": 0.08, "col": Color(1, 0.8, 0.45)},
+	"h_thrust": {"name": "Estocada", "d": 0.52, "hits": [0.46], "dmg": [26.0], "shape": "line", "r": 4.2, "arc": 0.0, "width": 1.6, "kb": 7.0, "stg": 0.50, "lunge": 9.0, "a0": 0, "a1": 0, "wp": 0.40, "pose": "thrust", "shake": 3.0, "stop": 0.06, "col": Color(0.75, 1, 1)},
+	"h_charged": {"name": "Remate cargado", "d": 0.95, "hits": [0.62], "dmg": [58.0], "shape": "circle", "r": 3.7, "arc": 6.28, "kb": 12.0, "stg": 1.1, "lunge": 2.0, "a0": -170, "a1": 40, "wp": 0.58, "pose": "overhead", "shake": 8.0, "stop": 0.14, "col": Color(1, 0.7, 0.3), "ring": true},
+	"dash_atk": {"name": "Ataque de carrera", "d": 0.42, "hits": [0.36], "dmg": [22.0], "shape": "line", "r": 3.6, "arc": 0.0, "width": 1.7, "kb": 6.0, "stg": 0.45, "lunge": 11.0, "a0": 0, "a1": 0, "wp": 0.20, "pose": "thrust", "shake": 2.5, "stop": 0.05, "col": Color(0.6, 1, 1)},
+	"air_slam": {"name": "Golpe aereo", "d": 0.40, "hits": [], "dmg": [30.0], "shape": "circle", "r": 3.4, "arc": 6.28, "kb": 9.0, "stg": 0.8, "lunge": 0.0, "a0": -160, "a1": 70, "wp": 0.2, "pose": "dive", "shake": 6.0, "stop": 0.10, "col": Color(1, 0.8, 0.4), "ring": true},
+	"counter": {"name": "Contraataque", "d": 0.46, "hits": [0.40], "dmg": [34.0], "shape": "cone", "r": 3.2, "arc": 3.2, "kb": 9.0, "stg": 1.0, "lunge": 6.0, "a0": -140, "a1": 60, "wp": 0.34, "pose": "finisher", "shake": 5.0, "stop": 0.12, "col": Color(1, 0.95, 0.6)},
+}
+## Arbol de combos: ataque actual -> siguiente segun L (ligero) o H (pesado). Raiz: L -> l1, H -> h_horiz.
+const TREE := {
+	"l1": {"L": "l2", "H": "h_thrust"},
+	"l2": {"L": "l3", "H": "h_horiz"},
+	"l3": {"L": "l4", "H": "h_over"},
+	"l4": {"L": "l5", "H": "h_horiz"},
+	"l5": {"L": "l1", "H": "h_charged"},
+	"h_horiz": {"L": "l3", "H": "h_over"}, "h_thrust": {"L": "l4", "H": "h_horiz"}, "h_over": {"L": "l1", "H": "h_charged"},
+	"dash_atk": {"L": "l2", "H": "h_horiz"}, "counter": {"L": "l1", "H": "h_over"},
+}
+const CRIT_CHANCE := 0.15
+const CRIT_MULT := 1.8

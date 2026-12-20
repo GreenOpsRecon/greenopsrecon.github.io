@@ -53,3 +53,8 @@
 - Combate del jugador en zonas: combo de 3 golpes (J / K / clic / ⚔; el 3.º gira 360°), esquiva con i-frames (Espacio / L / ⇨), vida, `take_damage`, hit-stop, muerte y reaparición. HUD de vida y bajas. `scripts/core/fx.gd` (tajos y números de daño).
 - Zona 4: plataforma de extracción en el centro ([E] Extraer → vuelta a la nave con resumen de bajas).
 - `tests/CombatSandbox.tscn` (alien junto al jugador) y `tests/combat.gd` (IA, combo, muerte, extracción).
+## 0.13
+- Sistema de combate con espada (original, procedural 2D): `combat_data.gd` (datos: 5 ligeros l1-l5, 4 pesados, ataque de carrera, golpe aéreo, contraataque; árbol de combo L/H con buffer), `player_combat.gd` (máquina de estados: carga de pesado, bloqueo con parada 0,28 s, esquiva, salto, daño solo en el fotograma de impacto, críticos, hit-stop, sacudida), `sword.gd` + `assets/sword/blade.png` (espada a la espalda, desenvaina al combatir, estela), `sfx.gd` (sonidos procedurales), chispas/anillos en pool (`fx.gd`).
+- Controles: J/clic ligero · K mantener = pesado cargado · B/clic dcho = bloquear/parar · Espacio/L esquivar · F saltar (+ataque = golpe aéreo). Táctil: ⚔ 🔨 🛡 ⇨ ⤒.
+- Enemigo: críticos, aturdimiento al ser parado, golpes fuertes interrumpen su ataque.
+- Pruebas: `tests/sword.gd` (todos los ataques, cadena l1→l5, aéreo, parada/bloqueo), `tests/sword_shots.gd` (capturas).

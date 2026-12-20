@@ -1,0 +1,272 @@
+class_name PlayerCombat
+extends RefCounted
+## Sistema de combate con espada: arbol de combos (5 ligeros), pesados cargados, especiales (ataque de carrera,
+## golpe aereo, contraataque tras parada), bloqueo/parada, esquiva y salto. Todos los impactos se aplican en el
+## fotograma de impacto de cada ataque (CombatData.hits), nunca al empezar la animacion.
+var p: Player
+var sword: Sword
+var cur := ""; var t := 0.0; var hit_i := 0; var hit_set := {}; var buf := ""
+var combo_id := ""; var combo_t := 0.0
+var charge := 0.0; var charging := false
+var blocking := false; var block_t := 0.0
+var post_dodge := 0.0; var dodge_cd := 0.0; var heavy_cd := 0.0
+var diving := false; var land_t := 0.0
+var draw_k := 0.0; var idle_t := 99.0
+var _l := false; var _h := false; var _d := false; var _j := false
+var shake_t := 0.0; var shake_a := 0.0
+var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
+
+func _init(player: Player) -> void:
+	p = player
+
+func posing() -> bool:
+	return cur != "" or charging or blocking or p.dodge_t >= 0.0 or p.flash > 0.0 or p.stun > 0.0 or p.jy > 0.02 or land_t > 0.0
+
+## Entrada + maquina de estados. Devuelve true si el movimiento libre esta bloqueado.
+func update(dt: float, k: Callable, inp: Vector2) -> bool:
+	var l_now: bool = k.call(KEY_J) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var h_now: bool = k.call(KEY_K) or p.heavy_held
+	var b_now: bool = k.call(KEY_B) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or p.block_held
+	var d_now: bool = k.call(KEY_SPACE) or k.call(KEY_L)
+	var j_now: bool = k.call(KEY_F)
+	var l_ev := (l_now and not _l) or p.want_attack
+	var h_down := h_now and not _h; var h_rel := _h and not h_now
+	var d_ev := (d_now and not _d) or p.want_dodge
+	var j_ev := (j_now and not _j) or p.want_jump
+	_l = l_now; _h = h_now; _d = d_now; _j = j_now; p.want_attack = false; p.want_dodge = false; p.want_jump = false
+	p.inv = maxf(0.0, p.inv - dt); p.flash = maxf(0.0, p.flash - dt); p.stun = maxf(0.0, p.stun - dt)
+	combo_t = maxf(0.0, combo_t - dt); post_dodge = maxf(0.0, post_dodge - dt); dodge_cd = maxf(0.0, dodge_cd - dt); heavy_cd = maxf(0.0, heavy_cd - dt)
+	land_t = maxf(0.0, land_t - dt); idle_t += dt
+	p.move_mult = 1.0; p.lock_face = false
+	_camera(dt)
+	if not p.can_fight: return false
+	_air(dt, j_ev)
+	if p.stun > 0.0: cur = ""; charging = false; buf = ""; return true
+	# --- esquiva (cancela ataque; i-frames) ---
+	if d_ev and p.dodge_t < 0.0 and dodge_cd <= 0.0 and p.jy <= 0.02:
+		var m := Iso.screen_to_world(inp.x, inp.y) if inp.length() > 0.0 else p.face
+		p.dodge_v = m * 11.0; p.face = m; p.dir = Iso.dir8(m.x, m.y); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35)
+		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
+	if p.dodge_t >= 0.0:
+		p.dodge_t += dt
+		if l_ev: p.dodge_t = -1.0; start("dash_atk"); return true      # ataque de carrera
+		if p.dodge_t >= Player.DODGE_T: p.dodge_t = -1.0; post_dodge = 0.3
+		return true
+	if post_dodge > 0.0 and l_ev and cur == "": start("dash_atk"); return true
+	# --- en el aire: golpe aereo ---
+	if p.jy > 0.15 and not diving and (l_ev or h_down) and cur == "":
+		diving = true; p.jv = -22.0; cur = "air_slam"; t = 0.0; hit_i = 0; draw()
+		Sfx.play(p.get_parent(), "swing", -6.0, 0.7)
+	if cur == "air_slam": t += dt; return false
+	# --- ataque en curso ---
+	if cur != "":
+		var a: Dictionary = CombatData.ATK[cur]
+		if l_ev: buf = "L"
+		elif h_down: buf = "H"
+		t += dt
+		while hit_i < a["hits"].size() and t >= float(a["hits"][hit_i]) * float(a["d"]): _apply(a, hit_i); hit_i += 1
+		if buf != "" and t >= float(a["d"]) * 0.62:
+			var nxt: String = CombatData.TREE.get(cur, {}).get(buf, "")
+			if nxt != "" and not (nxt == "h_charged" and heavy_cd > 0.0): start(nxt); return true
+		if t >= float(a["d"]):
+			if CombatData.TREE.has(cur): combo_id = cur; combo_t = 0.55
+			if cur == "h_charged": heavy_cd = 1.2
+			cur = ""; buf = ""
+		return cur != ""
+	# --- libre: cargar pesado / ligero / bloqueo ---
+	if h_now and p.jy <= 0.02 and heavy_cd <= 0.0:
+		if not charging: charging = true; charge = 0.0; draw()
+		charge += dt; p.move_mult = 0.35; p.lock_face = true
+		if charge > 0.3 and fmod(charge, 0.5) < dt: Sfx.play(p.get_parent(), "draw", -16.0, 0.8 + charge * 0.4)
+		return false
+	if charging and h_rel:
+		charging = false
+		var nid: String = "h_charged" if charge >= 0.9 else ("h_over" if charge >= 0.3 else (CombatData.TREE[combo_id]["H"] if combo_t > 0.0 and CombatData.TREE.has(combo_id) else "h_horiz"))
+		if nid == "h_charged" and heavy_cd > 0.0: nid = "h_over"
+		start(nid); return true
+	if charging and not h_now: charging = false
+	if l_ev and p.jy <= 0.02:
+		blocking = false
+		start(CombatData.TREE[combo_id]["L"] if combo_t > 0.0 and CombatData.TREE.has(combo_id) else "l1"); return true
+	blocking = b_now and p.jy <= 0.02 and not charging
+	if blocking:
+		if block_t == 0.0: draw()
+		block_t += dt; p.move_mult = 0.45; p.lock_face = true
+	else: block_t = 0.0
+	return false
+
+func draw() -> void:
+	if draw_k < 0.05: Sfx.play(p.get_parent(), "draw", -10.0)
+	idle_t = 0.0
+
+func start(id: String) -> void:
+	var a: Dictionary = CombatData.ATK[id]
+	cur = id; t = 0.0; hit_i = 0; hit_set.clear(); buf = ""; blocking = false; block_t = 0.0; idle_t = 0.0; draw()
+	# magnetismo: gira hacia el enemigo cercano
+	var best: Node2D = null; var bd := 5.0
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var dd: float = p.world.distance_to(e.world)
+		if dd < bd: bd = dd; best = e
+	if best: p.face = (best.world - p.world).normalized()
+	p.dir = Iso.dir8(p.face.x, p.face.y); p.vel = p.face * float(a["lunge"])
+	Sfx.play(p.get_parent(), "heavy" if float(a["dmg"][0]) >= 26.0 else "swing", -9.0, randf_range(0.9, 1.1))
+
+## Aplica un impacto: zona segun la forma del ataque; un mismo enemigo solo recibe un golpe por impacto.
+func _apply(a: Dictionary, i: int) -> void:
+	hit_set.clear()
+	var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
+	var n := _area_hit(a, dmg, p.world)
+	if a.get("ring", false): Fx.ring(p.map.sorter, p.world, float(a["r"]), a["col"])
+	else: Fx.slash(p.map.sorter, p.world, p.face, float(a["r"]), maxf(float(a["arc"]), 0.4), a["col"])
+	log.append([cur, n])
+
+func _area_hit(a: Dictionary, dmg: float, c: Vector2) -> int:
+	var n := 0; var crit_any := false
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var v: Vector2 = e.world - c; var ok := false
+		match a["shape"]:
+			"circle": ok = v.length() <= float(a["r"]) + 0.4
+			"cone": ok = v.length() <= float(a["r"]) + 0.4 and (float(a["arc"]) > 6.0 or absf(p.face.angle_to(v)) <= float(a["arc"]) / 2.0)
+			"line":
+				var along := v.dot(p.face); var side := absf(v.dot(p.face.orthogonal()))
+				ok = along > -0.3 and along <= float(a["r"]) + 0.4 and side <= float(a.get("width", 1.5)) / 2.0 + 0.5
+		if not ok: continue
+		var crit := randf() < CombatData.CRIT_CHANCE
+		e.take_damage(dmg * (CombatData.CRIT_MULT if crit else 1.0), v.normalized(), float(a["kb"]), float(a["stg"]), crit)
+		Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 14 if crit else 8)
+		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if dmg >= 26.0 else "hit"), -6.0)
+		crit_any = crit or crit_any; n += 1
+	if n > 0:
+		shake(float(a["shake"]) * (1.4 if crit_any else 1.0), 0.18); p.hitstop(float(a["stop"]) * (1.5 if crit_any else 1.0))
+	return n
+
+## Salto, caida y aterrizaje (con onda expansiva si veniamos del golpe aereo).
+func _air(dt: float, j_ev: bool) -> void:
+	if j_ev and p.jy <= 0.02 and p.jv <= 0.0 and cur == "" and p.dodge_t < 0.0 and p.stun <= 0.0:
+		p.jv = 8.6; land_t = 0.0; Sfx.play(p.get_parent(), "swing", -14.0, 1.6)
+	if p.jy > 0.0 or p.jv > 0.0:
+		p.jv -= 26.0 * dt; p.jy += p.jv * dt
+		if p.jy <= 0.0:
+			p.jy = 0.0; p.jv = 0.0; land_t = 0.25; p.squash = 0.8
+			if diving:
+				diving = false; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
+				var n := _area_hit(a, float(a["dmg"][0]), p.world)
+				Fx.ring(p.map.sorter, p.world, float(a["r"]), a["col"]); Fx.sparks(p.map.sorter, p.world, a["col"], 16)
+				Sfx.play(p.get_parent(), "land", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); cur = ""
+			else: Sfx.play(p.get_parent(), "land", -14.0, 1.4)
+
+func shake(a: float, dur: float) -> void:
+	shake_a = maxf(shake_a, a); shake_t = maxf(shake_t, dur)
+func _camera(dt: float) -> void:
+	if p.cam == null: return
+	if shake_t > 0.0:
+		shake_t -= dt; p.cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_a
+	else: p.cam.offset = Vector2.ZERO; shake_a = 0.0
+
+## Dano recibido: bloqueo (reduce), parada perfecta (anula y contraataca), invulnerabilidad en esquiva.
+func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
+	if p.inv > 0.0 or p.dead or not p.can_fight: return false
+	if blocking and p.face.dot(-kdir) > 0.25:
+		if block_t <= 0.28:
+			Fx.pop(p.map.sorter, p.world, "¡PARADA!", Color(1, 0.95, 0.5)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(1, 1, 0.7), 18)
+			Sfx.play(p.get_parent(), "parry", -3.0); shake(4.0, 0.2); p.hitstop(0.12); p.inv = 0.8
+			if attacker and attacker.has_method("parried"): attacker.parried()
+			start("counter"); return false
+		amount *= 0.15; p.vel = kdir * 3.5
+		Fx.pop(p.map.sorter, p.world, "BLOQUEO", Color(0.6, 0.9, 1)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(0.7, 0.9, 1), 8); Sfx.play(p.get_parent(), "parry", -12.0, 0.7)
+		shake(2.0, 0.12)
+	else:
+		p.stun = 0.22; p.vel = kdir * 7.0; cur = ""; charging = false; buf = ""; diving = false; p.jv = minf(p.jv, 0.0)
+		Sfx.play(p.get_parent(), "hurt", -4.0); shake(4.0, 0.2); p.hitstop(0.05)
+	p.hp = maxf(0.0, p.hp - amount); p.inv = 0.6 if amount > 1.0 else 0.25; p.flash = 0.15 if amount > 1.0 else 0.0
+	Fx.pop(p.map.sorter, p.world, str(int(amount)), Color(1, 0.35, 0.35))
+	return p.hp <= 0.0
+
+# ------------------------------------------------------------------ animacion
+static func _ease_out(x: float) -> float: return 1.0 - (1.0 - x) * (1.0 - x)
+static func _ease_in(x: float) -> float: return x * x
+
+## Pose corporal y de la espada. Devuelve el estado para Player._fx_pose().
+func pose(dt: float) -> Dictionary:
+	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
+	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
+	var rot := 0.0; var sx := 1.0; var sy := 1.0; var off := Vector2.ZERO; var al := 1.0; var glow := 0.0
+	var sw_ang := phi + deg_to_rad(35.0); var sw_off := Vector2.ZERO; var trail := false; var col := Color(0.6, 1, 1)
+	var rest := phi + deg_to_rad(35.0)
+	var xs := signf(sd.x) if absf(sd.x) > 0.1 else 1.0
+	if cur != "" and cur != "air_slam":
+		var a: Dictionary = CombatData.ATK[cur]; var k := clampf(t / float(a["d"]), 0.0, 1.0)
+		var wp: float = a["wp"]; var hits: Array = a["hits"]; var se := minf(0.92, float(hits[hits.size() - 1]) + 0.1)
+		var a0 := deg_to_rad(float(a["a0"])); var a1 := deg_to_rad(float(a["a1"]))
+		var kind: String = a["pose"]; col = a["col"]
+		var w := minf(k / wp, 1.0); var s := clampf((k - wp) / (se - wp), 0.0, 1.0); var rcv := clampf((k - se) / (1.0 - se), 0.0, 1.0)
+		if k < wp: sw_ang = lerpf(rest, phi + a0, _ease_out(w))
+		elif k < se: sw_ang = phi + lerpf(a0, a1, _ease_in(s)); trail = true
+		else: sw_ang = lerpf(phi + a1, rest, rcv); trail = rcv < 0.3
+		var amp := 1.0 if kind != "finisher" else 1.5
+		match kind:
+			"slash", "slash_r":
+				var sgn := 1.0 if kind == "slash" else -0.6
+				if k < wp: rot = -xs * 0.16 * w * sgn; off = -sd * 6.0 * w; sy = 1.0 - 0.05 * w
+				elif k < se: rot = xs * 0.30 * s * sgn; off = sd * 14.0 * s - sd * 6.0 * (1.0 - s); sx = 1.0 + 0.14 * s; sy = 1.0 - 0.08 * s
+				else: rot = xs * 0.30 * (1.0 - rcv) * sgn; off = sd * 14.0 * (1.0 - rcv)
+			"rise":
+				if k < wp: sy = 1.0 - 0.12 * w; off = Vector2(0, 6.0 * w) - sd * 4.0 * w
+				elif k < se: sy = 0.88 + 0.26 * s; off = Vector2(0, 6.0 - 16.0 * s) + sd * 8.0 * s; rot = -xs * 0.10 * s
+				else: sy = 1.14 - 0.14 * rcv; off = Vector2(0, -10.0 * (1.0 - rcv))
+			"spin":
+				if k >= wp and k < 0.95: rot = TAU * clampf((k - wp) / (0.95 - wp), 0.0, 1.0) * -xs; sx = 0.95; off = Vector2(0, -3)
+				else: rot = 0.0
+			"finisher":
+				if k < wp: rot = -xs * 0.26 * w; off = -sd * 10.0 * w - Vector2(0, 8.0 * w); sy = 1.0 + 0.06 * w
+				elif k < se: rot = -xs * 0.26 + xs * 0.55 * _ease_in(s); off = lerp(-sd * 10.0 - Vector2(0, 8.0), sd * 24.0, _ease_in(s)); sx = 1.0 + 0.2 * s; sy = 1.06 - 0.16 * s
+				else: rot = xs * 0.29 * (1.0 - rcv); off = sd * 24.0 * (1.0 - rcv); sx = 1.2 - 0.2 * rcv
+			"overhead":
+				if k < wp: off = Vector2(0, -16.0 * _ease_out(w)); rot = -xs * 0.12 * w; sy = 1.0 + 0.08 * w; glow = 0.5 * w
+				elif k < se: off = Vector2(0, -16.0 + 22.0 * _ease_in(s)) + sd * 6.0 * s; rot = xs * 0.2 * s; sy = 1.08 - 0.2 * s; sx = 1.0 + 0.12 * s
+				else: off = Vector2(0, 6.0 * (1.0 - rcv)); sy = 0.88 + 0.12 * rcv; rot = xs * 0.2 * (1.0 - rcv)
+			"thrust":
+				if k < wp: off = -sd * 9.0 * w; rot = -xs * 0.1 * w; sy = 1.0 - 0.06 * w
+				elif k < se: off = lerp(-sd * 9.0, sd * 28.0, _ease_out(s)); sx = 1.0 + 0.22 * s; sy = 0.94 - 0.06 * s; rot = xs * 0.15 * s
+				else: off = sd * 28.0 * (1.0 - rcv); sx = 1.22 - 0.22 * rcv
+		if kind == "thrust":
+			var reach := lerpf(-12.0, 34.0, _ease_out(s)) if k >= wp else -12.0 * w
+			sw_off = sd * (reach if k < se else lerpf(34.0, 0.0, rcv)); sw_ang = phi + deg_to_rad(4.0) if k < se else lerpf(phi, rest, rcv)
+		if cur == "h_charged" or cur == "h_over": glow = maxf(glow, 0.35)
+	elif cur == "air_slam" or diving:
+		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; col = Color(1, 0.8, 0.4); off = Vector2(0, 2)
+	elif charging:
+		var q := clampf(charge / 0.9, 0.0, 1.0); rot = -xs * 0.14; off = -sd * 5.0 + Vector2(0, -4.0 * q + sin(charge * 40.0) * q * 1.2); sy = 1.0 + 0.04 * q
+		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q
+		if charge >= 0.9: glow = 0.6 + 0.4 * sin(charge * 30.0)
+	elif blocking:
+		sw_ang = phi - deg_to_rad(70.0); sw_off = sd * 10.0; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
+		if block_t < 0.28: glow = 0.8   # ventana de parada
+	elif p.dodge_t >= 0.0:
+		var q := p.dodge_t / Player.DODGE_T; rot = xs * 0.35; sx = 1.0 + 0.22 * (1.0 - q); sy = 0.88; al = 0.5; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
+	elif p.stun > 0.0 or p.flash > 0.0:
+		rot = -xs * 0.12; sy = 0.94
+	elif p.jy > 0.02:
+		var up := p.jv > 0.0; sy = 1.1 if up else 1.03; sx = 0.94 if up else 1.0; sw_ang = phi + deg_to_rad(60.0 if up else 20.0)
+	elif land_t > 0.0:
+		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
+	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "trail": trail, "col": col}
+
+## Posicion de la espada: en la mano si esta desenvainada, en la espalda si no (con transicion de 0,25 s).
+func update_sword(dt: float, ps: Dictionary) -> void:
+	if sword == null: return
+	var want := 1.0 if (idle_t < 4.0 or cur != "" or charging or blocking or p.jy > 0.02) else 0.0
+	draw_k = move_toward(draw_k, want, dt / 0.25)
+	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
+	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
+	var hand := Vector2(0, -44.0) + sd * 7.0 + p.spr_base.position * 1.0
+	var back := Vector2(0, -52.0) - sd * 5.0 + p.spr_base.position
+	var ang_back := -PI / 2.0 + 0.55 * (1.0 if sd.x >= 0.0 else -1.0)
+	var swa: float = ps.get("sw_ang", phi + deg_to_rad(35.0))
+	var ang := swa if draw_k >= 1.0 else lerp_angle(ang_back, swa, draw_k)
+	var so: Vector2 = ps.get("sw_off", Vector2.ZERO); var bo: Vector2 = ps.get("off", Vector2.ZERO)
+	var pos := back.lerp(hand + so + bo * 0.6, draw_k)
+	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
+	if draw_k < 0.5 and sd.y > 0.0: sword.z_index = 0      # envainada: detras del cuerpo si miramos al frente
+	elif draw_k < 0.5: sword.z_index = 1
+	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0, ps.get("col", Color(0.6, 1, 1)))
