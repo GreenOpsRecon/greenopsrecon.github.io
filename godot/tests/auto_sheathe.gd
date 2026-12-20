@@ -4,7 +4,7 @@ func _init() -> void:
 	await process_frame; await process_frame
 	m.load_zone(0); for i in 3: await process_frame
 	var p: Player = m.player; var c: PlayerCombat = p.cmb
-	c.armed = true; c.idle_t = 0.0
+	c.set_class("sword"); c.armed = true; c.idle_t = 0.0
 	for i in 90: await physics_frame
 	print("1.5s armed=", c.armed)
 	for i in 80: await physics_frame

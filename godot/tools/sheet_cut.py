@@ -8,7 +8,10 @@ ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 DIRS = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
 SHEETS = {"attack": ["a1", "a2", "a3"], "dodge": ["dash", "roll", "land"], "spin": ["sprep", "sring", "sfin"], "block": ["guard", "parry", "counter"],
-          "jump": ["jmp", "fall", "slam"], "charge": ["cprep", "crel", "cwave"], "summon": ["sconj", "sman", "sequip"], "walk": ["aw1", "aw2", "gw"]}
+          "jump": ["jmp", "fall", "slam"], "charge": ["cprep", "crel", "cwave"], "summon": ["sconj", "sman", "sequip"], "walk": ["aw1", "aw2", "gw"],
+          "gshot": ["g1", "g2", "g3"], "gcharge": ["gcharge", "gaim", "gmega"], "pblock": ["pguard", "pparry", "pcounter"], "pjump": ["pjmp", "proll", "pland"],
+          "psummon": ["pconj", "pman", "pequip"], "p360": ["p360a", "p360b", "p360c"], "pwalk": ["paw1", "paw2", "pgw"]}
+K = 0.6   # reduccion de las imagenes guardadas (el juego las dibuja ~0.35x; en player.gd FXK)
 X0, Y0, CW, CH = 354.0, 322.0, 267.6, 352.0
 CAN_W, CAN_H, AX, AY = 300, 400, 150, 330   # el ancla de juego es (150, 358): pies de las poses de pie
 
@@ -60,7 +63,7 @@ def extract(c):
 
 def main():
     out = {}
-    sheet_dbg = Image.new("RGBA", (8 * CAN_W // 2, 24 * CAN_H // 2), (255, 0, 255, 255))
+    sheet_dbg = Image.new("RGBA", (8 * CAN_W // 2, 45 * CAN_H // 2), (255, 0, 255, 255))
     ri = 0
     for s, rows in SHEETS.items():
         im = np.array(Image.open(f"tools/sheets/{s}.jpg").convert("RGB"))
@@ -74,7 +77,7 @@ def main():
                 can[oy:oy + h, ox:ox + w] = rgba
                 ys, xs = np.where(can[:, :, 3] > 24)
                 x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
-                Image.fromarray(can[y0:y1, x0:x1]).save(f"assets/hero/fx/{rn}_{d}.png")
+                im_o = Image.fromarray(can[y0:y1, x0:x1]); im_o.resize((max(1, round(im_o.width * K)), max(1, round(im_o.height * K))), Image.LANCZOS).save(f"assets/hero/fx/{rn}_{d}.png")
                 out[f"{rn}_{d}"] = [x0, y0, x1 - x0, y1 - y0]      # recorte dentro del lienzo 300x400
                 dbg = Image.fromarray(can).resize((CAN_W // 2, CAN_H // 2))
                 sheet_dbg.alpha_composite(dbg, (c * CAN_W // 2, (ri) * CAN_H // 2))

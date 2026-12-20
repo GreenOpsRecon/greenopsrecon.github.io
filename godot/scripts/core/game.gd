@@ -16,7 +16,7 @@ func _ready() -> void:
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ui = CanvasLayer.new(); add_child(ui)
-	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar espada"
+	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar arma · R: 360 (pistolas)"
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
 	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
@@ -32,19 +32,39 @@ func _ready() -> void:
 	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
 	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
-	if DisplayServer.is_touchscreen_available():
-		# [texto, posicion (esquina), lado, propiedad, mantenido?]  -- pulgar derecho en arco alrededor de ATQ
-		for b in [["ATQ", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
-				["PES", Vector2(1004, 584), 88, "heavy_held", true], ["BLQ", Vector2(890, 612), 80, "block_held", true], ["ESPADA", Vector2(1176, 300), 80, "want_sword", false]]:
-			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
-			tb.add_theme_font_size_override("font_size", 26 if b[0] == "ATQ" else 19); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
-			for st in ["normal", "pressed", "hover"]:
-				var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
-				sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
-				tb.add_theme_stylebox_override(st, sb)
-			tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.set_meta("prop", b[3]); tb.set_meta("hold", b[4]); tbtns.append(tb)   # tactil multitoque: ver _input
-			ui.add_child(tb)
+	var cf := ConfigFile.new()
+	if cf.load("user://eclipse.cfg") == OK: cur_class = str(cf.get_value("p", "class", ""))
+	_build_touch()
 	load_ship(true)
+
+var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
+## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
+const TBTN := {
+	"": [["SALTO", Vector2(1160, 480), 100, "want_jump", false], ["ESQ", Vector2(1030, 560), 100, "want_dodge", false]],
+	"sword": [["ATQ", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
+		["PES", Vector2(1004, 584), 88, "heavy_held", true], ["BLQ", Vector2(890, 612), 80, "block_held", true], ["ESPADA", Vector2(1176, 300), 80, "want_sword", false]],
+	"pistol": [["DISPARO", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
+		["MEGA", Vector2(1004, 584), 88, "heavy_held", true], ["ESCUDO", Vector2(890, 612), 80, "block_held", true], ["360", Vector2(1030, 340), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 300), 80, "want_sword", false]],
+}
+func _build_touch() -> void:
+	for tb in tbtns: tb.queue_free()
+	tbtns.clear(); tfing.clear()
+	if not DisplayServer.is_touchscreen_available(): return
+	for b in TBTN[cur_class]:
+		var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
+		tb.add_theme_font_size_override("font_size", 26 if b[2] > 110 else (15 if b[0].length() > 5 else 19)); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "pressed", "hover"]:
+			var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
+			sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
+			tb.add_theme_stylebox_override(st, sb)
+		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.set_meta("prop", b[3]); tb.set_meta("hold", b[4]); tbtns.append(tb)
+		ui.add_child(tb)
+
+func set_class(c: String) -> void:
+	cur_class = c
+	var cf := ConfigFile.new(); cf.set_value("p", "class", c); cf.save("user://eclipse.cfg")
+	if player: player.cmb.set_class(c)
+	_build_touch()
 
 var tbtns: Array = []; var tfing := {}   # boton tactil por dedo (se pueden pulsar varios a la vez, tambien con el joystick)
 func _input(e: InputEvent) -> void:
@@ -69,6 +89,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
+	player.cmb.set_class(cur_class)
 	player.cam = cam; player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
 	if DisplayServer.is_touchscreen_available():
 		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)
@@ -116,7 +137,8 @@ func open_menu() -> void:
 
 func open_armory() -> void:
 	if menu or mode != "ship": return
-	menu = ClassMenu.new(); ui.add_child(menu); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
+	var cm := ClassMenu.new(); cm.cur = cur_class; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
+	cm.equip.connect(set_class)
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 func extract() -> void:

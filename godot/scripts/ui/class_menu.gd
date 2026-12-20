@@ -1,12 +1,18 @@
 class_name ClassMenu
 extends Control
-## Menu holografico de la armeria: seleccion de clase/arma con vista previa giratoria y estadisticas (datos de CombatData).
+## Menu holografico de la armeria: seleccion de clase con vista previa giratoria, estadisticas (desde CombatData) y boton EQUIPAR.
 signal closed
+signal equip(id: String)
 const CY := Color(0.35, 0.9, 1.0)
 const DIRS := ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
-## Clases disponibles (de momento solo la espada de plasma).
-const CLASSES := [{"name": "Espada de Plasma", "tag": "FILO DEL ECLIPSE", "desc": "Espada de energía cian de una mano. Combo de 5 golpes, cargado giratorio de 360°, parada perfecta con contraataque y golpe de suelo en el aire."}]
-var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new()
+const CLASSES := [
+	{"id": "sword", "name": "Espada de Plasma", "tag": "FILO DEL ECLIPSE", "pose": "sequip", "icon": "⚔",
+		"desc": "Cuerpo a cuerpo. Combo de 5 golpes, carga giratoria de 360°, parada perfecta con contraataque y golpe de suelo en el aire."},
+	{"id": "pistol", "name": "Pistolas de Plasma", "tag": "DÚO ECLIPSE", "pose": "pequip", "icon": "✦",
+		"desc": "A distancia. Disparos con ayuda de apuntado, doble y ráfaga final, megadisparo cargado, ráfaga 360° y escudo de energía con parada."}]
+var cur := ""; var sel := 0
+var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
+var _eq: Button; var _btns: Array = []
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_STOP
@@ -22,43 +28,68 @@ func _ready() -> void:
 	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(230, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
 	for i in 5:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 52)
-		if i < CLASSES.size(): b.text = " ⚔ " + String(CLASSES[i]["name"]); b.modulate = Color(1.3, 1.5, 1.6)
+		if i < CLASSES.size(): b.text = " %s %s" % [CLASSES[i]["icon"], CLASSES[i]["name"]]; b.pressed.connect(_pick.bind(i))
 		else: b.text = " 🔒 Clase sin desbloquear"; b.disabled = true
-		_style(b); lst.add_child(b)
+		_style(b); lst.add_child(b); _btns.append(b)
 	_prev = TextureRect.new(); _prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_prev.custom_minimum_size = Vector2(240, 380); _prev.modulate = Color(0.6, 1, 1, 0.95); row.add_child(_prev)
 	var sh := Shader.new()
 	sh.code = "shader_type canvas_item; uniform float t; void fragment(){ vec4 c=texture(TEXTURE,UV); float g=dot(c.rgb,vec3(.3,.59,.11)); vec3 h=mix(c.rgb,vec3(.25,.9,1.)*(g+.25),.6); float sc=.78+.22*sin(UV.y*260.-t*6.); float fl=.93+.07*sin(t*23.); COLOR=vec4(h*sc*fl,c.a);}"
 	var mat := ShaderMaterial.new(); mat.shader = sh; _prev.material = mat
 	var right := VBoxContainer.new(); right.custom_minimum_size = Vector2(500, 0); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 8); row.add_child(right)
-	var c: Dictionary = CLASSES[0]
-	var tl := Label.new(); tl.text = c["name"]; tl.add_theme_font_size_override("font_size", 24); tl.add_theme_color_override("font_color", CY); right.add_child(tl)
-	var tg := Label.new(); tg.text = c["tag"]; tg.modulate = Color(1, 1, 1, 0.6); right.add_child(tg)
-	var ds := Label.new(); ds.text = c["desc"]; ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ds.custom_minimum_size = Vector2(480, 0); right.add_child(ds)
+	_title = Label.new(); _title.add_theme_font_size_override("font_size", 24); _title.add_theme_color_override("font_color", CY); right.add_child(_title)
+	_tag = Label.new(); _tag.modulate = Color(1, 1, 1, 0.6); right.add_child(_tag)
+	_desc = Label.new(); _desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _desc.custom_minimum_size = Vector2(480, 64); right.add_child(_desc)
 	right.add_child(HSeparator.new())
-	_bars.add_theme_constant_override("separation", 6); right.add_child(_bars); _stats()
+	_bars.add_theme_constant_override("separation", 6); right.add_child(_bars)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(130, 48); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
-	var eq := Button.new(); eq.text = "✔ EQUIPADA"; eq.custom_minimum_size = Vector2(220, 48); eq.disabled = true; _style(eq); bot.add_child(eq)
+	_eq = Button.new(); _eq.custom_minimum_size = Vector2(220, 48); _style(_eq); _eq.pressed.connect(_equip); bot.add_child(_eq)
+	for i in CLASSES.size(): if CLASSES[i]["id"] == cur: sel = i
+	_pick(sel)
 
-## Estadisticas calculadas desde CombatData (suma del combo, ritmo, alcance, aturdimiento).
-func _stats() -> void:
-	var dmg := 0.0; var dur := 0.0
-	for id in ["l1", "l2", "l3", "l4", "l5"]:
-		for d in CombatData.ATK[id]["dmg"]: dmg += float(d)
-		dur += float(CombatData.ATK[id]["d"])
+func _pick(i: int) -> void:
+	sel = i; var c: Dictionary = CLASSES[i]
+	_title.text = c["name"]; _tag.text = c["tag"]; _desc.text = c["desc"]
+	for k in _btns.size(): _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == i else Color.WHITE
+	for ch in _bars.get_children(): ch.queue_free()
+	for r in _stats(c["id"]): _row(r)
+	_refresh()
+
+func _equip() -> void:
+	cur = CLASSES[sel]["id"]; equip.emit(cur); _refresh()
+
+func _refresh() -> void:
+	var on: bool = CLASSES[sel]["id"] == cur
+	_eq.text = "✔ EQUIPADA" if on else "EQUIPAR"; _eq.disabled = on
+
+## Estadisticas calculadas desde CombatData: [nombre, valor, maximo, texto]
+func _stats(id: String) -> Array:
 	var A := CombatData.ATK
-	var rows := [["Daño (combo ×5)", dmg, 200.0, "%d" % dmg], ["Cadencia", 5.0 / dur, 4.0, "%.1f golpes/s" % (5.0 / dur)], ["Alcance", float(A["l5"]["r"]), 5.0, "%.1f m" % float(A["l5"]["r"])],
-		["Remate cargado", float(A["h_charged"]["dmg"][0]), 100.0, "%d · 360°" % int(A["h_charged"]["dmg"][0])], ["Aturdimiento", float(A["h_charged"]["stg"]), 2.0, "%.1f s" % float(A["h_charged"]["stg"])],
-		["Guardia", 0.85, 1.0, "−85 % daño"]]
-	for r in rows:
-		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
-		var n := Label.new(); n.text = r[0]; n.custom_minimum_size = Vector2(140, 0); hb.add_child(n)
-		var pb := ProgressBar.new(); pb.max_value = r[2]; pb.value = minf(r[1], r[2]); pb.show_percentage = false; pb.custom_minimum_size = Vector2(160, 16); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var f := StyleBoxFlat.new(); f.bg_color = CY; pb.add_theme_stylebox_override("fill", f)
-		var bg := StyleBoxFlat.new(); bg.bg_color = Color(0, 0.1, 0.14, 0.8); bg.set_border_width_all(1); bg.border_color = CY * 0.6; pb.add_theme_stylebox_override("background", bg); hb.add_child(pb)
-		var v := Label.new(); v.text = r[3]; v.add_theme_color_override("font_color", Color(0.8, 1, 1)); hb.add_child(v)
-		_bars.add_child(hb)
+	if id == "sword":
+		var dmg := 0.0; var dur := 0.0
+		for k in ["l1", "l2", "l3", "l4", "l5"]:
+			for d in A[k]["dmg"]: dmg += float(d)
+			dur += float(A[k]["d"])
+		return [["Daño (combo ×5)", dmg, 200.0, "%d" % dmg], ["Cadencia", 5.0 / dur, 4.0, "%.1f golpes/s" % (5.0 / dur)], ["Alcance", float(A["l5"]["r"]), 14.0, "%.1f m" % float(A["l5"]["r"])],
+			["Remate cargado", float(A["h_charged"]["dmg"][0]), 100.0, "%d · 360°" % int(A["h_charged"]["dmg"][0])], ["Aturdimiento", float(A["h_charged"]["stg"]), 2.0, "%.1f s" % float(A["h_charged"]["stg"])], ["Guardia", 0.85, 1.0, "−85 % daño"]]
+	var G := CombatData.GUN; var dmg2 := 0.0; var dur2 := 0.0; var shots := 0
+	for k in ["p1", "p2", "p3"]:
+		for d in G[k]["dmg"]: dmg2 += float(d) * int(G[k]["gun"].get("n", 1)); shots += int(G[k]["gun"].get("n", 1))
+		dur2 += float(G[k]["d"])
+	var r360 := 0.0
+	for d in G["p360"]["dmg"]: r360 += float(d) * 12.0
+	return [["Daño (combo ×3)", dmg2, 200.0, "%d" % dmg2], ["Cadencia", float(shots) / dur2, 12.0, "%.1f disparos/s" % (float(shots) / dur2)], ["Alcance", 14.0, 14.0, "14 m"],
+		["Megadisparo", float(G["pmega"]["dmg"][0]), 100.0, "%d · rayo" % int(G["pmega"]["dmg"][0])], ["Ráfaga 360°", r360, 400.0, "%d · 12 balas ×2" % int(r360)], ["Escudo", 0.85, 1.0, "−85 % daño"]]
+
+func _row(r: Array) -> void:
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
+	var n := Label.new(); n.text = r[0]; n.custom_minimum_size = Vector2(140, 0); hb.add_child(n)
+	var pb := ProgressBar.new(); pb.max_value = r[2]; pb.value = minf(r[1], r[2]); pb.show_percentage = false; pb.custom_minimum_size = Vector2(160, 16); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var f := StyleBoxFlat.new(); f.bg_color = CY; pb.add_theme_stylebox_override("fill", f)
+	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0, 0.1, 0.14, 0.8); bg.set_border_width_all(1); bg.border_color = CY * 0.6; pb.add_theme_stylebox_override("background", bg); hb.add_child(pb)
+	var v := Label.new(); v.text = r[3]; v.add_theme_color_override("font_color", Color(0.8, 1, 1)); hb.add_child(v)
+	_bars.add_child(hb)
 
 func _style(b: Button) -> void:
 	for st in ["normal", "hover", "pressed", "disabled"]:
@@ -76,7 +107,7 @@ func close() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt; (_prev.material as ShaderMaterial).set_shader_parameter("t", _t)
-	_prev.texture = load("res://assets/hero/fx/sequip_%s.png" % DIRS[int(_t / 1.1) % 8])   # gira por las 8 direcciones
+	_prev.texture = load("res://assets/hero/fx/%s_%s.png" % [CLASSES[sel]["pose"], DIRS[int(_t / 1.1) % 8]])   # gira por las 8 direcciones
 	modulate.a = 0.94 + 0.06 * sin(_t * 17.0)
 
 func _unhandled_key_input(e: InputEvent) -> void:

@@ -5,7 +5,7 @@ func _init() -> void:
 	m.load_zone(0); for i in 3: await process_frame
 	for o in get_nodes_in_group("enemies"): o.queue_free()
 	var p: Player = m.player; var c: PlayerCombat = p.cmb
-	c.armed = true; c.idle_t = 0.0; p.block_held = true
+	c.set_class("sword"); c.armed = true; c.idle_t = 0.0; p.block_held = true
 	var d0 := p.dir; var w0 := p.world
 	p.joy = Vector2(1, 0)
 	for i in 40: await physics_frame

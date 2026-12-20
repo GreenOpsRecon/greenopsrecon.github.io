@@ -92,3 +92,8 @@
 - Hoja «caminar apuntando / guardia caminando» (`aw1`, `aw2`, `gw`): con la espada invocada, al moverte alterna los dos pasos con la espada en mano (ya no va a la espalda); al bloquear caminando usa la guardia en marcha.
 ## 0.21
 - Armería (pedestal holográfico de la nave, junto a los armeros): «[E] Armería · Clase» abre el menú holográfico de selección de clase (`scripts/ui/class_menu.gd`): lista de clases, vista previa giratoria en 8 direcciones y estadísticas calculadas desde `CombatData`. De momento solo «Espada de Plasma».
+## 0.22 · Clases: Espada y Pistolas
+- El personaje empieza sin clase (sin armas, solo salto y esquiva). En la armería se elige y equipa «Espada de Plasma» o «Pistolas de Plasma» (se guarda en `user://eclipse.cfg`).
+- Pistolas (`CombatData.GUN`): disparo → doble → ráfaga final (proyectiles `Bolt` con ayuda de apuntado), mantener = carga y megadisparo (rayo), botón 360 (R) ráfaga radial con enfriamiento 3 s, escudo con parada y contraataque en abanico, disparo en el aire. Poses de las 7 hojas nuevas (`g1…pgw`) y VFX de pistolas (`vfx_pbolt/pdouble/p360/pmega/pshield`).
+- Botones táctiles por clase (`TBTN` en game.gd): DISPARO/MEGA/ESCUDO/360/PISTOLAS o ATQ/PES/BLQ/ESPADA.
+- Tamaño: los fotogramas se guardan al 60 % (`K` en sheet_cut.py, `FXK` en player.gd) y se cargan bajo demanda (textura compartida entre escenas).

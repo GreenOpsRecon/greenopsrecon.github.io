@@ -22,7 +22,7 @@ var kills := 0
 var face := Vector2(0, 1)   # direccion de mirada (mundo)
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
 var inv := 0.0; var flash := 0.0; var stun := 0.0
-var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
+var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
 var heavy_held := false; var block_held := false                                # botones tactiles mantenidos
 var move_mult := 1.0; var lock_face := false
 var jy := 0.0; var jv := 0.0                                                    # altura y velocidad vertical del salto (m)
@@ -55,9 +55,6 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 		var ima: Image = ta.get_image(); ima.generate_mipmaps(); arm_tex[d] = ImageTexture.create_from_image(ima)
 	spr.sprite_frames = sf
 	fx_box = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hero/fx/fx.json"))
-	for n in fx_box:
-		var tf: Texture2D = load("res://assets/hero/fx/%s.png" % n)
-		var imf: Image = tf.get_image(); imf.generate_mipmaps(); fx_tex[n] = ImageTexture.create_from_image(imf)
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / tex_h
 	spr.scale = Vector2(sc, sc); spr.centered = true
 	spr.offset = Vector2(0, -tex_h / 2.0 + 2)   # pies en el origen
@@ -184,7 +181,13 @@ var arm_tex := {}
 var arm: Sprite2D                 # brazo derecho articulado en el hombro (sostiene la espada)
 var shown := "S"                  # direccion mostrada (puede girar respecto a dir durante los ataques)
 var fxs: Sprite2D; var fxs2: Sprite2D   # fotograma de las hojas (sustituye cuerpo+brazo+espada mientras actua)
-var fx_tex := {}; var fx_box := {}
+static var _fxt := {}              # texturas de fotogramas (compartidas entre escenas, carga perezosa)
+const FXK := 0.6                   # factor de reduccion con que se guardan (tools/sheet_cut.py)
+var fx_box := {}
+func _ftex(n: String) -> Texture2D:
+	if not _fxt.has(n):
+		var im: Image = (load("res://assets/hero/fx/%s.png" % n) as Texture2D).get_image(); im.generate_mipmaps(); _fxt[n] = ImageTexture.create_from_image(im)
+	return _fxt[n]
 var fx_k := 0.0                   # mezcla cuerpo base -> fotograma
 var body_on := false              # se esta mostrando el cuerpo sin brazo
 
@@ -227,13 +230,13 @@ func _fx_pose(dt: float, d: String) -> void:
 
 func _show_fx(d: String, fx: Array, mod: Color) -> void:
 	var a := "%s_%s" % [fx[0], d]
-	fxs.texture = fx_tex[a]; fxs.visible = true; fxs.scale = spr.scale
-	var bx: Array = fx_box[a]; fxs.offset = Vector2(bx[0] - 150, bx[1] - 358); fxs.position = spr.position
+	fxs.texture = _ftex(a); fxs.visible = true; fxs.scale = spr.scale / FXK
+	var bx: Array = fx_box[a]; fxs.offset = Vector2(bx[0] - 150, bx[1] - 358) * FXK; fxs.position = spr.position
 	fxs.modulate = mod
 	if str(fx[1]) != "":
 		var b := "%s_%s" % [fx[1], d]
-		fxs2.texture = fx_tex[b]; fxs2.visible = true; fxs2.scale = spr.scale
-		var bb: Array = fx_box[b]; fxs2.offset = Vector2(bb[0] - 150, bb[1] - 358); fxs2.position = spr.position
+		fxs2.texture = _ftex(b); fxs2.visible = true; fxs2.scale = spr.scale / FXK
+		var bb: Array = fx_box[b]; fxs2.offset = Vector2(bb[0] - 150, bb[1] - 358) * FXK; fxs2.position = spr.position
 		fxs2.modulate = Color(mod, mod.a * float(fx[2]))
 	else: fxs2.visible = false
 	spr.visible = fx_k < 0.95

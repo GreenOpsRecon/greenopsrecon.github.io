@@ -1,0 +1,33 @@
+class_name Bolt
+extends Node2D
+## Proyectil de plasma de las pistolas: avanza en el mundo, golpea al primer enemigo y se detiene en paredes.
+var p: Player; var world := Vector2.ZERO; var dir := Vector2.RIGHT; var spd := 20.0; var dmg := 9.0; var big := false
+var kb := 2.0; var stg := 0.15; var life := 0.9; var spr: Sprite2D; var shake_a := 0.0
+static var _tex: Texture2D; static var _mat: CanvasItemMaterial
+
+static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary) -> void:
+	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.big = is_big; b.kb = float(a["kb"]); b.stg = float(a["stg"])
+	if _tex == null: _tex = load("res://assets/fx/vfx_pbolt_3.png"); _mat = CanvasItemMaterial.new(); _mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	b.spr = Sprite2D.new(); b.spr.texture = _tex; b.spr.material = _mat; b.spr.modulate = Color(0.45, 0.95, 1.0)
+	var sc := (2.2 if is_big else 1.3) * Iso.C * Iso.S / 300.0; b.spr.scale = Vector2(sc, sc)
+	b.spr.rotation = Vector2((d.x - d.y) * Iso.C, (d.x + d.y) * Iso.C * Iso.T).angle()
+	b.z_index = 6; pl.map.sorter.add_child(b); b.add_child(b.spr); b._place()
+
+func _place() -> void:
+	position = Iso.to_px(world.x, world.y, 1.0)
+
+func _process(dt: float) -> void:
+	world += dir * spd * dt; life -= dt; _place()
+	if life <= 0.0 or not p.grid.walkable(world.x, world.y): _end(false); return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.world.distance_to(world) < (1.0 if big else 0.8):
+			var crit := randf() < CombatData.CRIT_CHANCE
+			e.take_damage(dmg * (CombatData.CRIT_MULT if crit else 1.0), dir, kb, stg, crit)
+			Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 10 if crit else 6)
+			Fx.vfx(p.map.sorter, e.world, "pbolt", 1.4 if big else 0.9, randf() * TAU, 0.9, 24.0, 5)
+			Sfx.play(p.get_parent(), "crit" if crit else "hit", -8.0)
+			p.cmb.shake(1.2, 0.08); _end(true); return
+
+func _end(hit: bool) -> void:
+	if not hit: Fx.sparks(p.map.sorter, world, Color(0.6, 1, 1), 4)
+	queue_free()

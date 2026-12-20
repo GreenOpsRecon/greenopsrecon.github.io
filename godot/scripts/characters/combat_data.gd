@@ -28,6 +28,29 @@ const TREE := {
 	"h_horiz": {"L": "l3", "H": "h_over"}, "h_thrust": {"L": "l4", "H": "h_horiz"}, "h_over": {"L": "l1", "H": "h_charged"},
 	"dash_atk": {"L": "l2", "H": "h_horiz"}, "counter": {"L": "l1", "H": "h_over"},
 }
+
+## Pistolas de plasma: "gun" = {n proyectiles, spread (rad, TAU = radial), lat (separacion lateral), spd, beam}. Mismo formato que ATK para reutilizar la maquina de estados.
+const GUN := {
+	"p1": {"name": "Disparo", "d": 0.20, "hits": [0.30], "dmg": [9.0], "gun": {"n": 1}, "pose": "gun", "kb": 1.5, "stg": 0.12, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 0.0, "stop": 0.0, "col": Color(0.5, 0.95, 1)},
+	"p2": {"name": "Disparo doble", "d": 0.24, "hits": [0.30], "dmg": [8.0], "gun": {"n": 2, "lat": 0.28}, "pose": "gun", "kb": 2.0, "stg": 0.15, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 0.5, "stop": 0.0, "col": Color(0.5, 0.95, 1)},
+	"p3": {"name": "Ráfaga final", "d": 0.46, "hits": [0.22, 0.42, 0.62], "dmg": [8.0, 8.0, 11.0], "gun": {"n": 2, "lat": 0.3, "spread": 0.16}, "pose": "gun", "kb": 2.5, "stg": 0.2, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.2, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 1.0, "stop": 0.0, "col": Color(0.6, 1, 1)},
+	"pshort": {"name": "Disparo cargado", "d": 0.28, "hits": [0.3], "dmg": [26.0], "gun": {"n": 1, "big": true}, "pose": "gun", "kb": 6.0, "stg": 0.5, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 2.0, "stop": 0.04, "col": Color(0.7, 1, 1)},
+	"pmega": {"name": "Megadisparo", "d": 0.70, "hits": [0.32], "dmg": [62.0], "gun": {"beam": true}, "pose": "gun", "kb": 12.0, "stg": 1.0, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "line", "r": 11.0, "arc": 0.0, "width": 2.4, "shake": 8.0, "stop": 0.12, "col": Color(0.7, 1, 1)},
+	"p360": {"name": "Ráfaga 360°", "d": 0.80, "hits": [0.34, 0.56], "dmg": [11.0, 13.0], "gun": {"n": 12, "spread": 6.2832}, "pose": "gun", "kb": 4.0, "stg": 0.3, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "circle", "r": 12.0, "arc": 6.28, "shake": 3.0, "stop": 0.03, "col": Color(0.6, 1, 1)},
+	"pcounter": {"name": "Contraataque", "d": 0.40, "hits": [0.40], "dmg": [14.0], "gun": {"n": 5, "spread": 0.9}, "pose": "gun", "kb": 8.0, "stg": 0.9, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.3, "shape": "line", "r": 12.0, "arc": 0.0, "shake": 4.0, "stop": 0.08, "col": Color(1, 0.95, 0.6)},
+}
+const GTREE := {"p1": {"L": "p2"}, "p2": {"L": "p3"}, "p3": {"L": "p1"}}
+## Nombres de fotograma por clase (logico -> hoja de pistolas)
+const PMAP := {"guard": "pguard", "gw": "pgw", "aw1": "paw1", "aw2": "paw2", "sequip": "pequip", "jmp": "pjmp", "fall": "proll", "slam": "pland", "cprep": "gcharge", "land": "pland",
+	"dash": "pjmp", "roll": "proll", "parry": "pparry", "counter": "pcounter", "sconj": "pconj", "sman": "pman"}
+const PANIM := {
+	"p1": [[0.0, "g1"]], "p2": [[0.0, "g2"]], "p3": [[0.0, "g2"], [0.35, "g3"]],
+	"pshort": [[0.0, "gaim"]], "pmega": [[0.0, "gaim"], [0.30, "gmega"]],
+	"p360": [[0.0, "p360a"], [0.25, "p360b"], [0.70, "p360c"]],
+	"pcounter": [[0.0, "pparry"], [0.34, "pcounter"]],
+	"summon": [[0.0, "pconj"], [0.42, "pman"], [0.76, "pequip"]], "sheathe": [[0.0, "pequip"], [0.5, "pman"]],
+	"dodge": [[0.0, "pjmp"], [0.30, "proll"], [0.78, "pland"]],
+}
 const CRIT_CHANCE := 0.15
 const CRIT_MULT := 1.8
 

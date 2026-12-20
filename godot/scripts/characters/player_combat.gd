@@ -15,9 +15,11 @@ var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
 var _touch := DisplayServer.is_touchscreen_available()
+var cls := ""                      # clase equipada: "" (ninguna), "sword", "pistol"
+var skill_cd := 0.0; var air_cd := 0.0
 var armed := false                # espada invocada (por defecto guardada)
 var sm_t := -1.0; var sm_dur := 0.85; var sm_on := true   # animacion de invocar / guardar
-var _q := false
+var _q := false; var _r := false
 var fx_land := 0.0               # aterrizaje del golpe aereo (fotograma 'land')
 var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
 
@@ -34,7 +36,10 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	var b_now: bool = k.call(KEY_B) or (not _touch and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or p.block_held
 	var d_now: bool = k.call(KEY_SPACE) or k.call(KEY_L)
 	var j_now: bool = k.call(KEY_F)
-	var q_now: bool = k.call(KEY_Q)
+	var q_now: bool = k.call(KEY_R)
+	var sk_ev := (q_now and not _r) or p.want_skill
+	_r = q_now; p.want_skill = false
+	q_now = k.call(KEY_Q)
 	var s_ev := (q_now and not _q) or p.want_sword
 	_q = q_now; p.want_sword = false
 	var l_ev := (l_now and not _l) or p.want_attack
@@ -55,8 +60,10 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		sm_t += dt
 		if sm_t >= sm_dur: sm_t = -1.0; armed = sm_on; idle_t = 0.0
 		return true
-	if not armed and (l_ev or h_down): s_ev = true
-	if not armed: l_ev = false; h_down = false; h_now = false; b_now = false
+	skill_cd = maxf(0.0, skill_cd - dt); air_cd = maxf(0.0, air_cd - dt)
+	if cls == "": s_ev = false; sk_ev = false
+	elif not armed and (l_ev or h_down): s_ev = true
+	if not armed or cls == "": l_ev = false; h_down = false; h_now = false; b_now = false; sk_ev = false
 	if armed and idle_t >= 2.0 and cur == "" and not charging and not blocking and p.dodge_t < 0.0 and p.jy <= 0.02 and p.flash <= 0.0: s_ev = true   # 2 s sin combate: guarda el arma
 	if s_ev and cur == "" and not charging and p.dodge_t < 0.0 and p.jy <= 0.02:
 		sm_on = not armed; sm_t = 0.0; sm_dur = 0.85 if sm_on else 0.45; blocking = false; block_t = 0.0
@@ -69,18 +76,22 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; idle_t = 0.0; Fx.vfx(p.map.sorter, p.world, "dash", 2.2, 0.0, 0.5, 16.0, 5, m.x - m.y < 0.0); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
 	if p.dodge_t >= 0.0:
 		p.dodge_t += dt
-		if l_ev: p.dodge_t = -1.0; start("dash_atk"); return true      # ataque de carrera
+		if l_ev: p.dodge_t = -1.0; start(_aid("dash_atk")); return true      # ataque de carrera
 		if p.dodge_t >= Player.DODGE_T: p.dodge_t = -1.0; post_dodge = 0.3
 		return true
-	if post_dodge > 0.0 and l_ev and cur == "": start("dash_atk"); return true
-	# --- en el aire: golpe aereo ---
-	if p.jy > 0.15 and not diving and (l_ev or h_down) and cur == "":
+	if post_dodge > 0.0 and l_ev and cur == "": start(_aid("dash_atk")); return true
+	if sk_ev and cls == "pistol" and cur == "" and skill_cd <= 0.0 and p.jy <= 0.02 and not charging and p.dodge_t < 0.0:
+		skill_cd = 3.0; start("p360"); return true
+	# --- en el aire: golpe aereo (pistolas: disparo) ---
+	if cls == "pistol" and p.jy > 0.15 and l_ev and cur == "" and air_cd <= 0.0:
+		air_cd = 0.2; _fire(CombatData.GUN["p1"], 0); idle_t = 0.0
+	if cls != "pistol" and p.jy > 0.15 and not diving and (l_ev or h_down) and cur == "":
 		diving = true; p.jv = -22.0; cur = "air_slam"; t = 0.0; hit_i = 0; draw()
 		Sfx.play(p.get_parent(), "swing", -6.0, 0.7)
 	if cur == "air_slam": t += dt; return false
 	# --- ataque en curso ---
 	if cur != "":
-		var a: Dictionary = CombatData.ATK[cur]
+		var a: Dictionary = _atk(cur)
 		if l_ev: buf = "L"
 		elif h_down: buf = "H"
 		t += dt
@@ -88,10 +99,10 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 			var mv := Iso.screen_to_world(inp.x, inp.y); p.face = mv; p.dir = Iso.dir8(mv.x, mv.y)
 		while hit_i < a["hits"].size() and t >= float(a["hits"][hit_i]) * float(a["d"]): _apply(a, hit_i); hit_i += 1
 		if buf != "" and t >= float(a["d"]) * 0.5:
-			var nxt: String = CombatData.TREE.get(cur, {}).get(buf, "")
+			var nxt: String = _tree().get(cur, {}).get(buf, "")
 			if nxt != "" and not (nxt == "h_charged" and heavy_cd > 0.0): start(nxt); return true
 		if t >= float(a["d"]):
-			if CombatData.TREE.has(cur): combo_id = cur; combo_t = 0.7
+			if _tree().has(cur): combo_id = cur; combo_t = 0.7
 			if cur == "h_charged": heavy_cd = 1.2
 			cur = ""; buf = ""
 		return cur != ""
@@ -104,12 +115,13 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	if charging and h_rel:
 		charging = false
 		var nid: String = "h_charged" if charge >= 0.9 else ("h_over" if charge >= 0.3 else (CombatData.TREE[combo_id]["H"] if combo_t > 0.0 and CombatData.TREE.has(combo_id) else "h_horiz"))
-		if nid == "h_charged" and heavy_cd > 0.0: nid = "h_over"
+		if cls == "pistol": nid = "pmega" if charge >= 0.9 else ("pshort" if charge >= 0.3 else "p1")
+		elif nid == "h_charged" and heavy_cd > 0.0: nid = "h_over"
 		start(nid); return true
 	if charging and not h_now: charging = false
 	if l_ev and p.jy <= 0.02:
 		blocking = false
-		start(CombatData.TREE[combo_id]["L"] if combo_t > 0.0 and CombatData.TREE.has(combo_id) else "l1"); return true
+		start(_tree()[combo_id]["L"] if combo_t > 0.0 and _tree().has(combo_id) else _first()); return true
 	blocking = b_now and p.jy <= 0.02 and not charging
 	if blocking:
 		if block_t == 0.0: draw()
@@ -118,8 +130,19 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	return false
 
 ## Fotograma(s) de una secuencia: [a, b, mezcla] con fundido corto hacia el siguiente.
-static func seq(id: String, k: float) -> Array:
-	var kf: Array = CombatData.ANIM[id]; var i := 0
+func set_class(c: String) -> void:
+	cls = c; armed = false; sm_t = -1.0; cur = ""; charging = false; blocking = false; buf = ""; idle_t = 99.0
+
+func _atk(id: String) -> Dictionary: return CombatData.GUN[id] if CombatData.GUN.has(id) else CombatData.ATK[id]
+func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" else CombatData.TREE
+func _first() -> String: return "p1" if cls == "pistol" else "l1"
+func _aid(n: String) -> String: return ({"dash_atk": "p1", "counter": "pcounter"}).get(n, n) if cls == "pistol" else n
+func _anim(id: String) -> Array:
+	if cls == "pistol" and CombatData.PANIM.has(id): return CombatData.PANIM[id]
+	return CombatData.ANIM.get(id, [])
+
+func seq(id: String, k: float) -> Array:
+	var kf: Array = _anim(id); var i := 0
 	while i + 1 < kf.size() and k >= float(kf[i + 1][0]): i += 1
 	if i + 1 < kf.size():
 		var nk: float = kf[i + 1][0]; var m := (k - (nk - CombatData.CROSS)) / CombatData.CROSS
@@ -136,7 +159,7 @@ func draw() -> void:
 	idle_t = 0.0
 
 func start(id: String) -> void:
-	var a: Dictionary = CombatData.ATK[id]
+	var a: Dictionary = _atk(id)
 	cur = id; t = 0.0; hit_i = 0; hit_set.clear(); buf = ""; blocking = false; block_t = 0.0; idle_t = 0.0; draw()
 	# magnetismo: gira hacia el enemigo cercano
 	var best: Node2D = null; var bd := 5.0
@@ -147,9 +170,35 @@ func start(id: String) -> void:
 	p.dir = Iso.dir8(p.face.x, p.face.y); p.vel = p.face * float(a["lunge"])
 	Sfx.play(p.get_parent(), "heavy" if float(a["dmg"][0]) >= 26.0 else "swing", -9.0, randf_range(0.9, 1.1))
 
+## Disparo de las pistolas: proyectiles (Bolt) con ayuda de apuntado; megadisparo = rayo instantaneo en linea.
+func _fire(a: Dictionary, i: int) -> void:
+	var g: Dictionary = a["gun"]; var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
+	var base := p.face.angle(); var near := 0.45
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var v: Vector2 = e.world - p.world
+		if v.length() < 13.0 and absf(angle_difference(base, v.angle())) < near: near = absf(angle_difference(base, v.angle())); base = v.angle()
+	var fscr := Vector2((cos(base) - sin(base)) * Iso.C, (cos(base) + sin(base)) * Iso.C * Iso.T)
+	Sfx.play(p.get_parent(), "swing", -13.0, 1.7 if not g.has("beam") else 0.6)
+	if g.has("beam"):
+		hit_set.clear(); _area_hit(a, dmg, p.world)
+		Fx.vfx(p.map.sorter, p.world + Vector2.from_angle(base) * 3.4, "pmega", 12.0, fscr.angle(), 1.0, 13.0, 6)
+		shake(float(a["shake"]), 0.3); return
+	var n: int = g.get("n", 1); var spread: float = g.get("spread", 0.0); var lat: float = g.get("lat", 0.0)
+	var radial := spread >= 6.0
+	if radial: Fx.vfx(p.map.sorter, p.world, "p360", 7.0, 0.0, 0.5, 14.0, 6)
+	else: Fx.vfx(p.map.sorter, p.world + Vector2.from_angle(base) * 0.8, "pbolt", 1.4, fscr.angle(), 1.0, 26.0, 2)
+	for k in n:
+		var off := float(k) - (n - 1) / 2.0; var ang := base
+		if radial: ang = base + TAU * k / n + float(i) * TAU / n * 0.5
+		elif n > 1 and spread > 0.0: ang = base + off * spread / (n - 1)
+		var dir := Vector2.from_angle(ang); var side := Vector2(-dir.y, dir.x) * (off * lat if not radial else 0.0)
+		Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, bool(g.get("big", false)), a)
+	shake(float(a["shake"]) * 0.5, 0.1)
+
 ## Aplica un impacto: zona segun la forma del ataque; un mismo enemigo solo recibe un golpe por impacto.
 func _apply(a: Dictionary, i: int) -> void:
 	hit_set.clear()
+	if a.has("gun"): _fire(a, i); return
 	var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
 	var n := _area_hit(a, dmg, p.world)
 	var fscr := Vector2((p.face.x - p.face.y) * Iso.C, (p.face.x + p.face.y) * Iso.C * Iso.T)
@@ -209,7 +258,7 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
 			Fx.pop(p.map.sorter, p.world, "¡PARADA!", Color(1, 0.95, 0.5)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(1, 1, 0.7), 18); Fx.vfx(p.map.sorter, p.world + p.face * 0.8, "hit", 2.2, 0.0, 0.9, 16.0, 6)
 			Sfx.play(p.get_parent(), "parry", -3.0); shake(4.0, 0.2); p.hitstop(0.12); p.inv = 0.8
 			if attacker and attacker.has_method("parried"): attacker.parried()
-			start("counter"); return false
+			start(_aid("counter")); return false
 		amount *= 0.15; p.vel = kdir * 3.5
 		Fx.pop(p.map.sorter, p.world, "BLOQUEO", Color(0.6, 0.9, 1)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(0.7, 0.9, 1), 8); Sfx.play(p.get_parent(), "parry", -12.0, 0.7)
 		shake(2.0, 0.12)
@@ -234,11 +283,11 @@ func pose(dt: float) -> Dictionary:
 	var ext := 0.0; var turn := 0; var fx: Array = []
 	var xs := signf(sd.x) if absf(sd.x) > 0.1 else 1.0
 	if cur != "" and cur != "air_slam":
-		var a: Dictionary = CombatData.ATK[cur]; var k := clampf(t / float(a["d"]), 0.0, 1.0)
+		var a: Dictionary = _atk(cur); var k := clampf(t / float(a["d"]), 0.0, 1.0)
 		var wp: float = a["wp"]; var hits: Array = a["hits"]; var se := minf(0.92, float(hits[hits.size() - 1]) + 0.1)
 		var a0 := deg_to_rad(float(a["a0"])); var a1 := deg_to_rad(float(a["a1"]))
 		var kind: String = a["pose"]; col = a["col"]
-		if CombatData.ANIM.has(cur): fx = seq(cur, k)
+		if not _anim(cur).is_empty(): fx = seq(cur, k)
 		var w := minf(k / wp, 1.0); var s := clampf((k - wp) / (se - wp), 0.0, 1.0); var rcv := clampf((k - se) / (1.0 - se), 0.0, 1.0)
 		if k < wp: sw_ang = lerpf(rest, phi + a0, _ease_out(w)); ext = 0.9 * _ease_out(w)
 		elif k < se: sw_ang = phi + lerpf(a0, a1, _ease_in(s)); trail = true; ext = 1.0
@@ -296,10 +345,13 @@ func pose(dt: float) -> Dictionary:
 		fx = ["slam", "", 0.0]
 	elif land_t > 0.0:
 		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
+		if cls == "pistol" and armed: fx = ["land", "", 0.0]; sx = 1.0; sy = 1.0
 	elif armed and p.vel.length() > 0.35:
 		fx = ["aw1" if fposmod(p.stride, 1.0) < 0.5 else "aw2", "", 0.0]
 	elif armed:
 		fx = ["sequip", "", 0.0]; sy = 1.0 + sin(Time.get_ticks_msec() * 0.0022) * 0.012
+	if cls == "pistol" and not fx.is_empty():
+		fx = fx.duplicate(); fx[0] = CombatData.PMAP.get(fx[0], fx[0]); if str(fx[1]) != "": fx[1] = CombatData.PMAP.get(fx[1], fx[1])
 	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "fx": fx, "trail": trail, "col": col}
 
 ## Posicion de la espada: en la mano si esta desenvainada, en la espalda si no (con transicion de 0,25 s).
