@@ -31,10 +31,10 @@ func _ready() -> void:
 	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
 	if DisplayServer.is_touchscreen_available():
 		# [texto, posicion, propiedad, mantenido?]
-		for b in [["⚔", Vector2(1150, 500), "want_attack", false], ["🔨", Vector2(1050, 470), "heavy_held", true], ["🛡", Vector2(1150, 400), "block_held", true],
-				["⇨", Vector2(1030, 580), "want_dodge", false], ["⤒", Vector2(1150, 600), "want_jump", false]]:
-			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(80, 80); tb.add_theme_font_size_override("font_size", 32)
-			tb.button_down.connect(func(): if player and player.can_fight: player.set(b[2], true))
+		for b in [["ATQ", Vector2(1150, 500), "want_attack", false], ["PES", Vector2(1050, 470), "heavy_held", true], ["BLQ", Vector2(1150, 400), "block_held", true],
+				["ESQ", Vector2(1030, 580), "want_dodge", false], ["SALTO", Vector2(1150, 600), "want_jump", false]]:
+			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(80, 80); tb.add_theme_font_size_override("font_size", 22); tb.modulate = Color(1, 1, 1, 0.8)
+			tb.button_down.connect(func(): if player: player.set(b[2], true))
 			if b[3]: tb.button_up.connect(func(): if player: player.set(b[2], false))
 			ui.add_child(tb)
 	load_ship(true)
@@ -62,7 +62,7 @@ func load_ship(first := false) -> void:
 	world = Node2D.new(); add_child(world); world.add_child(map)
 	var sp := Vector2(j["spawn"][0], j["spawn"][1])
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
-	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); hp_bar.visible = false; hp_lbl.text = ''; ext_btn.visible = false
+	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ''; ext_btn.visible = false
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
 	hol.z_index = 1
 

@@ -14,6 +14,7 @@ var diving := false; var land_t := 0.0
 var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
+var _touch := DisplayServer.is_touchscreen_available()
 var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
 
 func _init(player: Player) -> void:
@@ -24,9 +25,9 @@ func posing() -> bool:
 
 ## Entrada + maquina de estados. Devuelve true si el movimiento libre esta bloqueado.
 func update(dt: float, k: Callable, inp: Vector2) -> bool:
-	var l_now: bool = k.call(KEY_J) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var l_now: bool = k.call(KEY_J) or (not _touch and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	var h_now: bool = k.call(KEY_K) or p.heavy_held
-	var b_now: bool = k.call(KEY_B) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or p.block_held
+	var b_now: bool = k.call(KEY_B) or (not _touch and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or p.block_held
 	var d_now: bool = k.call(KEY_SPACE) or k.call(KEY_L)
 	var j_now: bool = k.call(KEY_F)
 	var l_ev := (l_now and not _l) or p.want_attack
@@ -94,6 +95,9 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		block_t += dt; p.move_mult = 0.45; p.lock_face = true
 	else: block_t = 0.0
 	return false
+
+static func _rest(sd: Vector2) -> float:
+	return Vector2(sd.x * 0.55, -1.0).angle()
 
 func draw() -> void:
 	if draw_k < 0.05: Sfx.play(p.get_parent(), "draw", -10.0)
@@ -191,8 +195,8 @@ func pose(dt: float) -> Dictionary:
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
 	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
 	var rot := 0.0; var sx := 1.0; var sy := 1.0; var off := Vector2.ZERO; var al := 1.0; var glow := 0.0
-	var sw_ang := phi + deg_to_rad(35.0); var sw_off := Vector2.ZERO; var trail := false; var col := Color(0.6, 1, 1)
-	var rest := phi + deg_to_rad(35.0)
+	var sw_ang := _rest(sd); var sw_off := Vector2.ZERO; var trail := false; var col := Color(0.6, 1, 1)
+	var rest := _rest(sd)
 	var xs := signf(sd.x) if absf(sd.x) > 0.1 else 1.0
 	if cur != "" and cur != "air_slam":
 		var a: Dictionary = CombatData.ATK[cur]; var k := clampf(t / float(a["d"]), 0.0, 1.0)
@@ -259,14 +263,18 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 	draw_k = move_toward(draw_k, want, dt / 0.25)
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
 	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
-	var hand := Vector2(0, -44.0) + sd * 7.0 + p.spr_base.position * 1.0
-	var back := Vector2(0, -52.0) - sd * 5.0 + p.spr_base.position
-	var ang_back := -PI / 2.0 + 0.55 * (1.0 if sd.x >= 0.0 else -1.0)
+	var tex: Texture2D = p.spr.sprite_frames.get_frame_texture("pose_S_idle", 0)
+	var tw := float(tex.get_width()); var th := float(tex.get_height()); var sc := p.spr.scale.x
+	var rv := Vector2(-sd.y, sd.x)       # lado derecho del heroe en pantalla
+	var off0 := p.spr_base.position
+	var hand := Vector2((76.0 + rv.x * 38.0 - tw / 2.0) * sc, (172.0 - th + 2.0) * sc) + off0
+	var back := Vector2((76.0 + rv.x * 30.0 - tw / 2.0) * sc, (92.0 - th + 2.0) * sc) + off0
+	var ang_back := Vector2(-rv.x * 0.6 - sd.x * 0.5, 1.0).angle()
 	var swa: float = ps.get("sw_ang", phi + deg_to_rad(35.0))
 	var ang := swa if draw_k >= 1.0 else lerp_angle(ang_back, swa, draw_k)
 	var so: Vector2 = ps.get("sw_off", Vector2.ZERO); var bo: Vector2 = ps.get("off", Vector2.ZERO)
 	var pos := back.lerp(hand + so + bo * 0.6, draw_k)
 	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
-	if draw_k < 0.5 and sd.y > 0.0: sword.z_index = 0      # envainada: detras del cuerpo si miramos al frente
+	if draw_k < 0.5 and sd.y > 0.15: sword.z_index = -1      # envainada: detras del cuerpo si miramos al frente
 	elif draw_k < 0.5: sword.z_index = 1
 	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0, ps.get("col", Color(0.6, 1, 1)))

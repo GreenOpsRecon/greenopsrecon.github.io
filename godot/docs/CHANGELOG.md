@@ -58,3 +58,8 @@
 - Controles: J/clic ligero · K mantener = pesado cargado · B/clic dcho = bloquear/parar · Espacio/L esquivar · F saltar (+ataque = golpe aéreo). Táctil: ⚔ 🔨 🛡 ⇨ ⤒.
 - Enemigo: críticos, aturdimiento al ser parado, golpes fuertes interrumpen su ataque.
 - Pruebas: `tests/sword.gd` (todos los ataques, cadena l1→l5, aéreo, parada/bloqueo), `tests/sword_shots.gd` (capturas).
+## 0.14
+- Espada: en reposo va a la espalda (detrás del cuerpo de frente, cruzada sobre la espalda de espaldas) y al combatir pasa a la mano derecha según la dirección; más pequeña y con postura de guardia hacia arriba.
+- Brazo robótico viejo: estaba pintado en `ship_full.jpg` (textura de los muros, visible al ocultarte tras ellos); sustituido en la zona de la forja por la imagen vacía. Solo queda el brazo animado.
+- Sala de estar sin acceso: el aparador tapaba la entrada (huella 1,3×0,8 → 0,5×0,35); verificado con BFS (`tests/reach2.gd`, `tests/reach_img.gd`).
+- Botones táctiles: ahora funcionan también en la nave (se puede practicar), usan texto (ATQ/PES/BLQ/ESQ/SALTO; los emojis salían como cuadros) y un toque ya no cuenta como clic de ratón.
