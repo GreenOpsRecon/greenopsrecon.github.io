@@ -16,6 +16,7 @@ func show(k: String, d: int, i: int) -> void:
 	var fi: Array = hero.frame_at(k, d, i)
 	pl.spr.animation = fi[0]; pl.spr.frame = fi[1]; cur = k
 	var pv: Vector2 = hero.pivot_of(k, d); pl.spr.offset = Vector2(hero.size / 2.0 - pv.x, hero.size / 2.0 - pv.y)
+	pl.spr.scale = pl.spr_sc * hero.zoom_of(k)
 
 ## Animacion de muerte (clip `defeat`) y desvanecido.
 func death(dt: float) -> void:

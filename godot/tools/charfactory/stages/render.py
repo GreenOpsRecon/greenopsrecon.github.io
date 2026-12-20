@@ -33,6 +33,18 @@ if VAR=='sword':
 elif VAR=='pistol':
     for sd in 'RL':
         w=make_pistol(); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[0,0,0]'))); weapons.append(w)
+ROT={'scythe':[-90,0,0],'spear':[-90,0,0],'whip':[0,0,0]}     # orientación del arma en la mano (grados); --wrot la sustituye
+HAFT={'scythe':.47,'spear':.47}                               # y (en el arma) donde apoya la mano izquierda (IK) en las armas a dos manos
+cord=None
+STOW={'forward_roll','air_dodge'}                              # clips con volteretas: las armas se guardan (no caben en el encuadre al girar)
+def two_hand_ik(w,hy):
+    """mano izquierda agarra el asta: IK de 2 huesos (antebrazo+brazo) hacia un empty pegado al arma"""
+    e=bpy.data.objects.new('haftL',None); bpy.context.collection.objects.link(e); e.parent=w; e.location=(0,hy,0)
+    c=arm.pose.bones['forearm_L'].constraints.new('IK'); c.target=e; c.chain_count=2; c.use_tail=True; global IKC; IKC=c
+if VAR in ('scythe','spear'):
+    w=(W.scythe if VAR=='scythe' else W.spear)(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w); two_hand_ik(w,HAFT[VAR])
+elif VAR=='whip':
+    w=W.whip_handle(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w); cord=W.WhipCord(arm)
 # --- cámara ---
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam
 cam.data.type='ORTHO'; cam.data.ortho_scale=ORTHO; cam.data.clip_start=0.1; cam.data.clip_end=60
@@ -40,28 +52,47 @@ T=Vector((0,0,float(opt('--tz',0.5)))); R=20.0
 cam.location=T+Vector((0,-math.cos(ELEV)*R,math.sin(ELEV)*R)); cam.rotation_euler=(math.pi/2-ELEV,0,0)
 # pivote en píxeles: proyección ortográfica del suelo bajo el personaje (0,cy,floor)
 P=json.load(open(opt('--profile',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','profiles','humanoid_apose.json'))))
-def project(p):
-    v=Vector(p)-cam.location; rot=cam.rotation_euler.to_matrix().inverted(); l=rot@v
-    return (SIZE/2+l.x/ORTHO*SIZE, SIZE/2-l.y/ORTHO*SIZE)
+def project(p,o=None):
+    o=o or ORTHO; v=Vector(p)-cam.location; rot=cam.rotation_euler.to_matrix().inverted(); l=rot@v
+    return (SIZE/2+l.x/o*SIZE, SIZE/2-l.y/o*SIZE)
 pivot=project((0,0,P['floor']))
 os.makedirs(OUT,exist_ok=True)
-acts=sorted(bpy.data.actions,key=lambda x:x.name); info={}
+def pick(n):   # clip propio de la variante (p. ej. scythe_melee_attack_1) o el genérico
+    return bpy.data.actions.get(VAR+'_'+n) or bpy.data.actions.get(n)
+if ONLY: acts=[(n,pick(n)) for n in ONLY if pick(n) is not None]
+else: acts=[(x.name,x) for x in sorted(bpy.data.actions,key=lambda x:x.name) if not x.name.startswith(('scythe_','spear_','whip_'))]
+info={}
+def cord_step():
+    bpy.context.view_layer.update(); inv=arm.matrix_world.inverted(); mw=weapons[0].matrix_world
+    tip=inv@(mw@Vector((0,.30,0))); d=(inv.to_3x3()@mw.to_3x3()@Vector((0,1,0))).normalized(); cord.step(tip,d)
 arm.animation_data_create()
-for act in acts:
-    if ONLY and act.name not in ONLY: continue
+for oname,act in acts:
     f0,f1=[int(round(v)) for v in act.frame_range]; step=(6 if (bool(act.get('loop',0)) and f1-f0>45) else 3) if bool(act.get('loop',0)) else max(1,int(round(30/FPS)))
     idx=list(range(f0,f1+1,step)); loop=bool(act.get('loop',0))
     if loop and idx and idx[-1]>=f1: idx=idx[:-1]
     if not idx: idx=[f0]
     arm.animation_data.action=act
-    SH=SHIFTS.get(act.name,{})
-    info[act.name]={'frames':len(idx),'fps':30/step,'loop':loop,'duration':round(len(idx)*step/30,3),'pivots':{d:[round(pivot[0]+SH.get(d,[0,0])[0],2),round(pivot[1]+SH.get(d,[0,0])[1],2)] for d in DIRS} if SH else None}
+    if VAR in ('scythe','spear','whip'):
+        st=oname in STOW; w0=weapons[0]   # volteretas: las armas a dos manos se guardan (invisibles) y la cuerda del látigo se oculta; no caben en el encuadre al girar
+        if VAR!='whip': w0.hide_render=st; IKC.influence=0.0 if st else 1.0
+        if cord: cord.o.hide_render=st
+    SH=SHIFTS.get(oname,{}); Z=float(SH.get('_z',1.0)); cam.data.ortho_scale=ORTHO*Z; pv0=project((0,0,P['floor']),ORTHO*Z)   # _z>1 = alejar la cámara (golpes por encima de la cabeza)
+    info[oname]={'frames':len(idx),'fps':30/step,'loop':loop,'duration':round(len(idx)*step/30,3),'zoom':Z,'pivots':{d:[round(pv0[0]+SH.get(d,[0,0])[0],2),round(pv0[1]+SH.get(d,[0,0])[1],2)] for d in DIRS} if SH else None}
     for d in DIRS:
         arm.rotation_euler=(0,0,math.radians(YAW[d])); dx,dy=SH.get(d,[0,0]); cam.data.shift_x=-dx/SIZE; cam.data.shift_y=dy/SIZE
-        dd=os.path.join(OUT,act.name,d); os.makedirs(dd,exist_ok=True)
-        for k,fr in enumerate(idx):
-            sc.frame_set(fr); sc.render.filepath=os.path.join(dd,f'{k:03d}.png'); bpy.ops.render.render(write_still=True)
-    print('RENDER',act.name,len(idx),'x',len(DIRS),flush=True)
+        dd=os.path.join(OUT,oname,d); os.makedirs(dd,exist_ok=True)
+        if cord:   # látigo: la cuerda se simula fotograma a fotograma desde un calentamiento previo (idéntica en las 8 direcciones)
+            sc.frame_set(f0); bpy.context.view_layer.update(); cord.x=None
+            for _ in range(24): cord_step()
+            seq=list(range(f0,f1+1))
+        else: seq=idx
+        for fr in seq:
+            sc.frame_set(fr)
+            if cord:
+                cord_step()
+                if fr not in idx: continue
+            k=idx.index(fr); sc.render.filepath=os.path.join(dd,f'{k:03d}.png'); bpy.ops.render.render(write_still=True)
+    print('RENDER',oname,len(idx),'x',len(DIRS),flush=True)
 IF=os.path.join(OUT,'render_info.json'); old=json.load(open(IF))['anims'] if os.path.exists(IF) and ONLY else {}   # render parcial: conserva los clips anteriores
 old.update(info); info=old
 json.dump({'size':SIZE,'ss':SS,'pivot':[round(pivot[0],2),round(pivot[1],2)],'elev':math.degrees(ELEV),'ortho':ORTHO,'tz':float(opt('--tz',0.5)),'px_per_m':SIZE/ORTHO,'variant':VAR,'anims':info},open(os.path.join(OUT,'render_info.json'),'w'),indent=1)

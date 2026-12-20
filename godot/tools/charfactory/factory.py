@@ -6,7 +6,7 @@ import argparse, os, sys, json, shutil, subprocess, glob
 HERE=os.path.dirname(os.path.abspath(__file__)); ST=os.path.join(HERE,'stages')
 GODOT=os.path.abspath(os.path.join(HERE,'..','..'))
 ap=argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--name',default='Character'); ap.add_argument('--profile',default=os.path.join(HERE,'profiles','humanoid_apose.json'))
-ap.add_argument('--size',type=int,default=224); ap.add_argument('--variants',default='unarmed,sword,pistol'); ap.add_argument('--stages',default='analyze,prep,rig,anim,render,pixel,fit,sheets,export')
+ap.add_argument('--size',type=int,default=224); ap.add_argument('--variants',default='unarmed,sword,pistol,scythe,spear,whip'); ap.add_argument('--stages',default='analyze,prep,rig,anim,render,pixel,fit,sheets,export')
 ap.add_argument('--tex',default=None); ap.add_argument('--tris',type=int,default=50000); ap.add_argument('--colors',type=int,default=48); ap.add_argument('--work',default=None); ap.add_argument('--jobs',type=int,default=3)
 ap.add_argument('--anims',default=None,help='solo estas animaciones (pruebas)')
 A=ap.parse_args()
@@ -34,7 +34,8 @@ if 'rig' in stages: sh([PY,f'{ST}/rig.py','--',prep,A.profile,rigged],f'{LOG}/ri
 if 'anim' in stages: sh([PY,f'{ST}/anim.py','--',rigged,A.profile,animb]+([A.anims] if A.anims else []),f'{LOG}/anim.log')
 SWORD='combat_idle,walk_forward,walk_backward,strafe_left,strafe_right,run,sprint,melee_attack_1,melee_attack_2,melee_attack_3,melee_combo,heavy_attack,charged_attack,run_attack,air_attack,block,forward_roll,skill_prepare,skill_cast,skill_execute,skill_recover,hit_reaction'
 PISTOL='combat_idle,walk_forward,walk_backward,strafe_left,strafe_right,run,sprint,ranged_aim,ranged_fire,reload,air_attack,block,forward_roll,skill_prepare,skill_cast,skill_execute,skill_recover,hit_reaction'
-var_anims={'unarmed':A.anims,'sword':A.anims or SWORD,'pistol':A.anims or PISTOL}
+HEAVY='combat_idle,walk_forward,walk_backward,strafe_left,strafe_right,run,sprint,melee_attack_1,melee_attack_2,melee_attack_3,heavy_attack,charged_attack,run_attack,air_attack,block,forward_roll,skill_prepare,skill_cast,skill_execute,skill_recover,hit_reaction'   # armas nuevas: clips propios (weapon_clips.py) + genéricos
+var_anims={'unarmed':A.anims,'sword':A.anims or SWORD,'pistol':A.anims or PISTOL,'scythe':A.anims or HEAVY,'spear':A.anims or HEAVY,'whip':A.anims or HEAVY}
 variants=A.variants.split(',')
 if 'render' in stages:
     procs=[]

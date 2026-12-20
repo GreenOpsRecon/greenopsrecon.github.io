@@ -1,0 +1,30 @@
+PASS spear/air_attack: 9 frames x 8 dirs
+PASS spear/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/block: 14 frames x 8 dirs
+PASS spear/charged_attack: 20 frames x 8 dirs
+PASS spear/combat_idle: 15 frames x 8 dirs
+PASS spear/forward_roll: 14 frames x 8 dirs
+PASS spear/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/heavy_attack: 17 frames x 8 dirs
+PASS spear/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/hit_reaction: 8 frames x 8 dirs
+PASS spear/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/melee_attack_1: 8 frames x 8 dirs
+PASS spear/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/melee_attack_2: 8 frames x 8 dirs
+PASS spear/melee_attack_2: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/melee_attack_3: 10 frames x 8 dirs
+PASS spear/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/run: 8 frames x 8 dirs
+PASS spear/run_attack: 9 frames x 8 dirs
+PASS spear/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/skill_cast: 6 frames x 8 dirs
+PASS spear/skill_execute: 7 frames x 8 dirs
+PASS spear/skill_execute: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear/skill_prepare: 7 frames x 8 dirs
+PASS spear/skill_recover: 8 frames x 8 dirs
+PASS spear/sprint: 7 frames x 8 dirs
+PASS spear/strafe_left: 10 frames x 8 dirs
+PASS spear/strafe_right: 10 frames x 8 dirs
+PASS spear/walk_backward: 12 frames x 8 dirs
+PASS spear/walk_forward: 11 frames x 8 dirs

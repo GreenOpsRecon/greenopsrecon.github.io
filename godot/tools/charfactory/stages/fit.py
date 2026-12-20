@@ -19,24 +19,40 @@ for v in VARS:
     bad=clipped(v)
     if not bad: print('FIT',v,'sin recortes'); continue
     ri=rinfo(v); ortho=ri['ortho']; tz=ri.get('tz',0.5); an=','.join(bad)
-    big=f'{WORK}/fit/{v}'
-    subprocess.check_call([PY,f'{HERE}/render.py','--',BL,big,'--size',str(SIZE*2),'--ss','1','--ortho',str(ortho*2),'--tz',str(tz),'--variant',v,'--profile',PROF,'--anims',an],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    big=f'{WORK}/fit/{v}'; zf=f'{WORK}/fitz_{v}.json'
+    def measure(zs):
+        json.dump({a:{'_z':z} for a,z in zs.items()},open(zf,'w'))
+        an2=','.join(zs)
+        subprocess.check_call([PY,f'{HERE}/render.py','--',BL,big,'--size',str(SIZE*2),'--ss','1','--ortho',str(ortho*2),'--tz',str(tz),'--variant',v,'--profile',PROF,'--anims',an2,'--shifts',zf],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        ext={}
+        for a_ in zs:
+            ext[a_]={}
+            for d in DIRS:
+                x0=y0=10**9; x1=y1=-1
+                for f in glob.glob(f'{big}/{a_}/{d}/*.png'):
+                    al=np.asarray(Image.open(f).convert('RGBA'))[...,3]; ys,xs=np.where(al>0)
+                    if len(xs): x0=min(x0,int(xs.min())-SIZE//2); x1=max(x1,int(xs.max())-SIZE//2); y0=min(y0,int(ys.min())-SIZE//2); y1=max(y1,int(ys.max())-SIZE//2)   # coords del lienzo normal
+                ext[a_][d]=(x0,x1,y0,y1)
+        return ext
+    def fit1(lo,hi,M=M):
+        if hi-lo+1>SIZE-2*M: return fit1(lo,hi,1) if M>1 and hi-lo+1<=SIZE-2 else None
+        if lo<M: return M-lo
+        if hi>SIZE-1-M: return SIZE-1-M-hi
+        return 0
+    zs={a:1.0 for a in bad}; ext=measure(zs)
+    big_a=[a for a in bad if any(fit1(e[0],e[1]) is None or fit1(e[2],e[3]) is None for e in ext[a].values())]
+    if big_a:   # no caben ni desplazando: se aleja la cámara solo en esos clips (el juego escala el sprite por `zoom`)
+        zz={a:max(max(e[1]-e[0]+1,e[3]-e[2]+1) for e in ext[a].values())/(SIZE-2.0*M)*1.02 for a in big_a}
+        ext2=measure(zz)
+        for a in big_a: zs[a]=round(zz[a],3); ext[a]=ext2[a]
     sh={}
     for a_ in bad:
-        def fit1(lo,hi):
-            if hi-lo+1>SIZE-2*M: return None
-            if lo<M: return M-lo
-            if hi>SIZE-1-M: return SIZE-1-M-hi
-            return 0
         sh[a_]={}
         for d in DIRS:
-            x0=y0=10**9; x1=y1=-1
-            for f in glob.glob(f'{big}/{a_}/{d}/*.png'):
-                al=np.asarray(Image.open(f).convert('RGBA'))[...,3]; ys,xs=np.where(al>0)
-                if len(xs): x0=min(x0,int(xs.min())-SIZE//2); x1=max(x1,int(xs.max())-SIZE//2); y0=min(y0,int(ys.min())-SIZE//2); y1=max(y1,int(ys.max())-SIZE//2)   # coords del lienzo normal
-            dx,dy=fit1(x0,x1),fit1(y0,y1)
+            x0,x1,y0,y1=ext[a_][d]; dx,dy=fit1(x0,x1),fit1(y0,y1)
             if dx is None or dy is None: print('FIT IMPOSIBLE',v,a_,d,'ancho',x1-x0+1,'alto',y1-y0+1,'> lienzo',SIZE); dx=dx or 0; dy=dy or 0
             sh[a_][d]=[dx,dy]
+        if zs[a_]!=1.0: sh[a_]['_z']=zs[a_]
         print('FIT',v,a_,sh[a_],flush=True)
     sf=f'{WORK}/shifts_{v}.json'; old=json.load(open(sf)) if os.path.exists(sf) else {}; old.update(sh); json.dump(old,open(sf,'w'))
     subprocess.check_call([PY,f'{HERE}/render.py','--',BL,f'{WORK}/raw/{v}','--size',str(SIZE),'--variant',v,'--profile',PROF,'--anims',an,'--shifts',sf],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

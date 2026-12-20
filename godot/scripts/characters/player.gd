@@ -47,6 +47,7 @@ var cmb: PlayerCombat
 var sword: Sword
 const DODGE_T := 0.28
 
+var spr_sc := Vector2.ONE   # escala base del sprite (el zoom por clip la multiplica)
 var spr_base: Node2D        # pivote en los pies: aqui se aplican rebote, escala e inclinacion
 var shadow: Sprite2D
 var _shadow_k := 1.0
@@ -56,7 +57,7 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	spr = AnimatedSprite2D.new()
 	hero = HeroSprites.new(); spr.sprite_frames = hero.frames; ac = AnimationController.new(self)
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / (hero.px_per_m * cos(deg_to_rad(float(HeroSprites.meta["camera_elevation"]))) * 2.0)   # px de pantalla por px de sprite (personaje de 2 m -> RADIUS_SPR)
-	spr.scale = Vector2(sc, sc); spr.centered = true
+	spr_sc = Vector2(sc, sc); spr.scale = spr_sc; spr.centered = true
 	spr.offset = Vector2(hero.size / 2.0 - hero.pivot.x, hero.size / 2.0 - hero.pivot.y)   # pivote (pies) en el origen
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_show("relaxed_idle", 0, 0)

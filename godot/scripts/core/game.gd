@@ -51,7 +51,9 @@ func _build_touch() -> void:
 	tbtns.clear(); tfing.clear()
 	if player: player.heavy_held = false; player.block_held = false; player.want_attack = false
 	if not DisplayServer.is_touchscreen_available(): return
-	for b in TBTN[cur_class]:
+	var lay: Array = TBTN[cur_class] if TBTN.has(cur_class) else TBTN["sword"].duplicate(true)
+	if not TBTN.has(cur_class): lay[5][0] = {"scythe": "GUADAÑA", "spear": "LANZA", "whip": "LÁTIGO"}.get(cur_class, "ARMA")
+	for b in lay:
 		var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
 		tb.add_theme_font_size_override("font_size", 26 if b[2] > 110 else (15 if b[0].length() > 5 else 19)); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
 		for st in ["normal", "pressed", "hover"]:

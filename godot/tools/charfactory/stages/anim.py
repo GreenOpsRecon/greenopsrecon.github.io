@@ -2,7 +2,7 @@
 import bpy, sys, os, json, math
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 sys.path.insert(0,os.path.abspath(os.path.join(HERE,'..','..','..','..','eclipse','tools','rig')))
-import anim_lib, clips, extra_clips
+import anim_lib, clips, extra_clips, weapon_clips
 from mathutils import Euler, Quaternion
 a=sys.argv[sys.argv.index('--')+1:]; SRC,PROF,OUT=a[:3]; ONLY=a[3].split(',') if len(a)>3 else None
 P=json.load(open(PROF)); AA=math.radians(P['a_pose_arm_deg']); AL=math.radians(P['a_pose_leg_deg'])

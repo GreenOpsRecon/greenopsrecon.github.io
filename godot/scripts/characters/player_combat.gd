@@ -15,7 +15,7 @@ var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
 var _touch := DisplayServer.is_touchscreen_available()
-var cls := ""                      # clase equipada: "" (ninguna), "sword", "pistol"
+var cls := ""                      # clase equipada: "" (ninguna), "sword", "pistol", "scythe", "spear", "whip"
 var skill_cd := 0.0; var air_cd := 0.0
 var armed := false                # espada invocada (por defecto guardada)
 var sm_t := -1.0; var sm_dur := 0.85; var sm_on := true   # animacion de invocar / guardar
@@ -139,7 +139,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 func set_class(c: String) -> void:
 	cls = c; armed = false; sm_t = -1.0; cur = ""; charging = false; blocking = false; buf = ""; idle_t = 99.0
 
-func _atk(id: String) -> Dictionary: return CombatData.GUN[id] if CombatData.GUN.has(id) else CombatData.ATK[id]
+func _atk(id: String) -> Dictionary: return CombatData.atk(cls, id)
 func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" else CombatData.TREE
 func _first() -> String: return "p1" if cls == "pistol" else "l1"
 func _aid(n: String) -> String: return ({"dash_atk": "p1", "counter": "pcounter"}).get(n, n) if cls == "pistol" else n

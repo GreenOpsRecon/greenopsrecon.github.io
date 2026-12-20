@@ -10,7 +10,18 @@ var size := 192
 var pivot := Vector2(96, 150)
 var px_per_m := 80.0
 
+static var _packs_done := false
+## Armas nuevas: sus hojas viajan en paquetes aparte (`w_<arma>.pck`, ver tools/build_web.py) para no superar el tamano maximo del paquete principal.
+## En la web index.html los precarga en la raiz del sistema de ficheros; en escritorio pueden estar junto al ejecutable. En el editor las hojas estan en res://.
+static func load_packs() -> void:
+	if _packs_done: return
+	_packs_done = true
+	for n in ["scythe", "spear", "whip"]:
+		for p in ["/w_%s.pck" % n, OS.get_executable_path().get_base_dir().path_join("w_%s.pck" % n)]:
+			if FileAccess.file_exists(p) and ProjectSettings.load_resource_pack(p): print("pack ", p, " ok"); break
+
 static func available() -> bool:
+	load_packs()
 	if meta.is_empty() and FileAccess.file_exists(ROOT + "Metadata/character.json"):
 		meta = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "Metadata/character.json"))
 	return not meta.is_empty()
@@ -26,6 +37,8 @@ func pivot_of(key: String, d: int) -> Vector2:
 	var inf: Dictionary = info(key)
 	if inf.has("pivots"): var pv: Array = inf["pivots"][DIRS[d]]; return Vector2(pv[0], pv[1])
 	return pivot
+## Factor de zoom del clip (>1 = se renderizo mas lejos para que quepa; el sprite se amplia igual).
+func zoom_of(key: String) -> float: return float(info(key).get("zoom", 1.0))
 func count(key: String) -> int: return int(info(key)["frames"])
 func duration(key: String) -> float: return float(info(key)["duration"])
 
@@ -33,7 +46,9 @@ func duration(key: String) -> float: return float(info(key)["duration"])
 func ensure(key: String) -> bool:
 	if _have.has(key): return true
 	if not has(key): return false
-	var inf: Dictionary = info(key); var tex := load(ROOT + String(inf["sheet"])) as Texture2D
+	var inf: Dictionary = info(key); var path: String = ROOT + String(inf["sheet"])
+	if not ResourceLoader.exists(path): return false   # paquete de arma no cargado
+	var tex := load(path) as Texture2D
 	if tex == null: return false
 	var n := int(inf["frames"])
 	for r in DIRS.size():

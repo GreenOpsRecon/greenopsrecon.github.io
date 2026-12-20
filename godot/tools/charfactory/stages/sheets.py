@@ -49,7 +49,7 @@ def run(PIX,CH,NAME,VAR,INFO):
         if an in HIT: ev.append({'frame':int(round(HIT[an]*(n-1))),'name':'hit' if an!='ranged_fire' else 'fire'})
         if an in ('walk_forward','walk_backward','run','sprint','strafe_left','strafe_right'): ev+= [{'frame':0,'name':'step'},{'frame':n//2,'name':'step'}]
         if an in ('jump_land','landing_heavy'): ev.append({'frame':max(0,int(n*0.2)),'name':'land'})
-        meta[pre+an]={'group':g,'sheet':f'Spritesheets/{g}/{pre}{an}.png','frames':n,'fps':round(ai['fps'],2),'loop':ai['loop'],'duration':ai['duration'],'frame_size':[size,size],'pivot':piv,**({'pivots':ai['pivots']} if ai.get('pivots') else {}),'directions':dirs,'row_order':dirs,'events':ev,'variant':VAR}
+        meta[pre+an]={'group':g,'sheet':f'Spritesheets/{g}/{pre}{an}.png','frames':n,'fps':round(ai['fps'],2),'loop':ai['loop'],'duration':ai['duration'],'frame_size':[size,size],'pivot':piv,**({'pivots':ai['pivots']} if ai.get('pivots') else {}),**({'zoom':ai['zoom']} if ai.get('zoom',1)!=1 else {}),'directions':dirs,'row_order':dirs,'events':ev,'variant':VAR}
     return meta,rep
 if __name__=='__main__':
     a=sys.argv[1:]; PIX,CH,NAME=a[:3]; VAR=opt(a,'--variant','unarmed'); INFO=opt(a,'--info',os.path.join(PIX,'..','render_info.json'))

@@ -51,6 +51,27 @@ const PANIM := {
 	"summon": [[0.0, "pconj"], [0.42, "pman"], [0.76, "pequip"]], "sheathe": [[0.0, "pequip"], [0.5, "pman"]],
 	"dodge": [[0.0, "pjmp"], [0.30, "proll"], [0.78, "pland"]],
 }
+## Armas de cuerpo a cuerpo nuevas: se derivan de los ataques de la espada con multiplicadores (duracion, alcance, arco, dano, empuje, aturdimiento, impulso).
+## `line` = los ataques en cono pasan a ser estocadas en linea de ese ancho (lanza). Los clips de animacion de cada arma son propios (hojas `<arma>_*`).
+const WMOD := {
+	"scythe": {"d": 1.25, "r": 1.30, "arc": 1.35, "dmg": 1.40, "kb": 1.4, "stg": 1.2, "lunge": 0.7},
+	"spear": {"d": 0.88, "r": 1.50, "arc": 1.0, "dmg": 0.95, "kb": 1.0, "stg": 0.9, "lunge": 1.3, "line": 1.5},
+	"whip": {"d": 0.80, "r": 1.90, "arc": 0.60, "dmg": 0.72, "kb": 0.5, "stg": 0.7, "lunge": 0.25},
+}
+static var _vc := {}
+## Ataque `id` de la clase `cls` (espada = datos base; GUN = pistolas).
+static func atk(cls: String, id: String) -> Dictionary:
+	if GUN.has(id): return GUN[id]
+	if not WMOD.has(cls): return ATK[id]
+	var key := cls + id
+	if _vc.has(key): return _vc[key]
+	var m: Dictionary = WMOD[cls]; var a: Dictionary = ATK[id].duplicate(true)
+	a["d"] = float(a["d"]) * float(m["d"]); a["r"] = float(a["r"]) * float(m["r"]); a["arc"] = minf(float(a["arc"]) * float(m["arc"]), 6.28) if a["shape"] != "circle" else a["arc"]
+	a["kb"] = float(a["kb"]) * float(m["kb"]); a["stg"] = float(a["stg"]) * float(m["stg"]); a["lunge"] = float(a["lunge"]) * float(m["lunge"])
+	a["dmg"] = a["dmg"].map(func(x): return float(x) * float(m["dmg"]))
+	if m.has("line") and a["shape"] == "cone": a["shape"] = "line"; a["width"] = float(m["line"]); a["arc"] = 0.0
+	_vc[key] = a; return a
+
 const CRIT_CHANCE := 0.15
 const CRIT_MULT := 1.8
 

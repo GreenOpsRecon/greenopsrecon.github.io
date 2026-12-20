@@ -9,7 +9,13 @@ const CLASSES := [
 	{"id": "sword", "name": "Espada de Plasma", "tag": "FILO DEL ECLIPSE", "pose": "sequip", "icon": "⚔",
 		"desc": "Cuerpo a cuerpo. Combo de 5 golpes, carga giratoria de 360°, parada perfecta con contraataque y golpe de suelo en el aire."},
 	{"id": "pistol", "name": "Pistolas de Plasma", "tag": "DÚO ECLIPSE", "pose": "pequip", "icon": "✦",
-		"desc": "A distancia. Disparos con ayuda de apuntado, doble y ráfaga final, megadisparo cargado, ráfaga 360° y escudo de energía con parada."}]
+		"desc": "A distancia. Disparos con ayuda de apuntado, doble y ráfaga final, megadisparo cargado, ráfaga 360° y escudo de energía con parada."},
+	{"id": "scythe", "name": "Guadaña del Eclipse", "tag": "SEGADORA", "pose": "sequip", "icon": "☽",
+		"desc": "Cuerpo a cuerpo pesado, a dos manos. Arcos amplios, gran daño y empuje, cargado giratorio de 360° y golpe cenital. Lenta pero devastadora."},
+	{"id": "spear", "name": "Lanza del Eclipse", "tag": "ALCANCE", "pose": "sequip", "icon": "➶",
+		"desc": "Cuerpo a cuerpo a dos manos. Estocadas rápidas en línea con gran alcance y avance, barrido bajo y embestida cargada."},
+	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "〰",
+		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."}]
 var cur := ""; var sel := 0
 var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
 var _eq: Button; var _btns: Array = []
@@ -65,8 +71,9 @@ func _refresh() -> void:
 
 ## Estadisticas calculadas desde CombatData: [nombre, valor, maximo, texto]
 func _stats(id: String) -> Array:
-	var A := CombatData.ATK
-	if id == "sword":
+	var A := {}
+	for k in CombatData.ATK: A[k] = CombatData.atk(id, k)
+	if id != "pistol":
 		var dmg := 0.0; var dur := 0.0
 		for k in ["l1", "l2", "l3", "l4", "l5"]:
 			for d in A[k]["dmg"]: dmg += float(d)

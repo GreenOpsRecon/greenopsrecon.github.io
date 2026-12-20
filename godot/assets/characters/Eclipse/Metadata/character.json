@@ -89,6 +89,75 @@
    "walk_backward",
    "walk_forward"
   ],
+  "whip": [
+   "whip_air_attack",
+   "whip_block",
+   "whip_charged_attack",
+   "whip_combat_idle",
+   "whip_forward_roll",
+   "whip_heavy_attack",
+   "whip_hit_reaction",
+   "whip_melee_attack_1",
+   "whip_melee_attack_2",
+   "whip_melee_attack_3",
+   "whip_run",
+   "whip_run_attack",
+   "whip_skill_cast",
+   "whip_skill_execute",
+   "whip_skill_prepare",
+   "whip_skill_recover",
+   "whip_sprint",
+   "whip_strafe_left",
+   "whip_strafe_right",
+   "whip_walk_backward",
+   "whip_walk_forward"
+  ],
+  "scythe": [
+   "scythe_air_attack",
+   "scythe_block",
+   "scythe_charged_attack",
+   "scythe_combat_idle",
+   "scythe_forward_roll",
+   "scythe_heavy_attack",
+   "scythe_hit_reaction",
+   "scythe_melee_attack_1",
+   "scythe_melee_attack_2",
+   "scythe_melee_attack_3",
+   "scythe_run",
+   "scythe_run_attack",
+   "scythe_skill_cast",
+   "scythe_skill_execute",
+   "scythe_skill_prepare",
+   "scythe_skill_recover",
+   "scythe_sprint",
+   "scythe_strafe_left",
+   "scythe_strafe_right",
+   "scythe_walk_backward",
+   "scythe_walk_forward"
+  ],
+  "spear": [
+   "spear_air_attack",
+   "spear_block",
+   "spear_charged_attack",
+   "spear_combat_idle",
+   "spear_forward_roll",
+   "spear_heavy_attack",
+   "spear_hit_reaction",
+   "spear_melee_attack_1",
+   "spear_melee_attack_2",
+   "spear_melee_attack_3",
+   "spear_run",
+   "spear_run_attack",
+   "spear_skill_cast",
+   "spear_skill_execute",
+   "spear_skill_prepare",
+   "spear_skill_recover",
+   "spear_sprint",
+   "spear_strafe_left",
+   "spear_strafe_right",
+   "spear_walk_backward",
+   "spear_walk_forward"
+  ],
   "pistol": [
    "pistol_air_attack",
    "pistol_block",
@@ -3002,6 +3071,4560 @@
     }
    ],
    "variant": "unarmed"
+  },
+  "whip_air_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_air_attack.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     139.74
+    ],
+    "SE": [
+     94.0,
+     169.74
+    ],
+    "E": [
+     59.0,
+     182.74
+    ],
+    "NE": [
+     112.0,
+     182.74
+    ],
+    "N": [
+     112.0,
+     182.74
+    ],
+    "NW": [
+     131.0,
+     182.74
+    ],
+    "W": [
+     165.0,
+     182.74
+    ],
+    "SW": [
+     112.0,
+     157.74
+    ]
+   },
+   "zoom": 1.209,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_block": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_block.png",
+   "frames": 14,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.4,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     114.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     196.53
+    ],
+    "N": [
+     112.0,
+     193.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     109.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_charged_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_charged_attack.png",
+   "frames": 21,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.4,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     181.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     176.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 11,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_combat_idle": {
+   "group": "Idle",
+   "sheet": "Spritesheets/Idle/whip_combat_idle.png",
+   "frames": 15,
+   "fps": 5.0,
+   "loop": true,
+   "duration": 3.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     193.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     191.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_forward_roll": {
+   "group": "Dodge",
+   "sheet": "Spritesheets/Dodge/whip_forward_roll.png",
+   "frames": 14,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.933,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     179.53
+    ],
+    "SE": [
+     112.0,
+     184.53
+    ],
+    "E": [
+     112.0,
+     186.53
+    ],
+    "NE": [
+     112.0,
+     181.53
+    ],
+    "N": [
+     112.0,
+     179.53
+    ],
+    "NW": [
+     112.0,
+     179.53
+    ],
+    "W": [
+     112.0,
+     186.53
+    ],
+    "SW": [
+     112.0,
+     181.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_heavy_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_heavy_attack.png",
+   "frames": 17,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     131.73
+    ],
+    "SE": [
+     112.0,
+     147.73
+    ],
+    "E": [
+     42.0,
+     184.73
+    ],
+    "NE": [
+     72.0,
+     184.73
+    ],
+    "N": [
+     112.0,
+     184.73
+    ],
+    "NW": [
+     112.0,
+     184.73
+    ],
+    "W": [
+     182.0,
+     184.73
+    ],
+    "SW": [
+     152.0,
+     168.73
+    ]
+   },
+   "zoom": 1.176,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 7,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_hit_reaction": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_hit_reaction.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_melee_attack_1": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_melee_attack_1.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     96.0,
+     197.53
+    ],
+    "E": [
+     104.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     129.0,
+     197.53
+    ],
+    "W": [
+     118.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_melee_attack_2": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_melee_attack_2.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_melee_attack_3.png",
+   "frames": 12,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     147.92
+    ],
+    "SE": [
+     110.0,
+     159.92
+    ],
+    "E": [
+     42.0,
+     185.92
+    ],
+    "NE": [
+     77.0,
+     185.92
+    ],
+    "N": [
+     112.0,
+     185.92
+    ],
+    "NW": [
+     114.0,
+     185.92
+    ],
+    "W": [
+     183.0,
+     185.92
+    ],
+    "SW": [
+     148.0,
+     178.92
+    ]
+   },
+   "zoom": 1.157,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 5,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_run": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/whip_run.png",
+   "frames": 8,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     189.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 4,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_run_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_run_attack.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     74.0,
+     197.53
+    ],
+    "E": [
+     67.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     151.0,
+     197.53
+    ],
+    "W": [
+     155.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     194.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_skill_cast": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/whip_skill_cast.png",
+   "frames": 6,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     185.53
+    ],
+    "N": [
+     112.0,
+     179.53
+    ],
+    "NW": [
+     112.0,
+     196.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_skill_execute": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/whip_skill_execute.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     171.39
+    ],
+    "SE": [
+     112.0,
+     171.39
+    ],
+    "E": [
+     72.0,
+     171.39
+    ],
+    "NE": [
+     95.0,
+     171.39
+    ],
+    "N": [
+     112.0,
+     171.39
+    ],
+    "NW": [
+     112.0,
+     171.39
+    ],
+    "W": [
+     151.0,
+     171.39
+    ],
+    "SW": [
+     129.0,
+     171.39
+    ]
+   },
+   "zoom": 1.44,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 2,
+     "name": "hit"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_skill_prepare": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/whip_skill_prepare.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_skill_recover": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/whip_skill_recover.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     196.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     80.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     198.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     144.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "whip_sprint": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/whip_sprint.png",
+   "frames": 7,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.7,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     181.53
+    ],
+    "SE": [
+     107.0,
+     197.53
+    ],
+    "E": [
+     111.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     116.0,
+     197.53
+    ],
+    "W": [
+     113.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     179.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 3,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_strafe_left": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/whip_strafe_left.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     184.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     183.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_strafe_right": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/whip_strafe_right.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     196.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     196.53
+    ],
+    "SW": [
+     112.0,
+     181.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_walk_backward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/whip_walk_backward.png",
+   "frames": 12,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.2,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 6,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "whip_walk_forward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/whip_walk_forward.png",
+   "frames": 11,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.1,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     195.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     190.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "whip"
+  },
+  "scythe_air_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_air_attack.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     172.16
+    ],
+    "SE": [
+     112.0,
+     176.16
+    ],
+    "E": [
+     112.0,
+     187.16
+    ],
+    "NE": [
+     112.0,
+     187.16
+    ],
+    "N": [
+     112.0,
+     187.16
+    ],
+    "NW": [
+     112.0,
+     187.16
+    ],
+    "W": [
+     112.0,
+     187.16
+    ],
+    "SW": [
+     112.0,
+     181.16
+    ]
+   },
+   "zoom": 1.138,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_block": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_block.png",
+   "frames": 14,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.4,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_charged_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_charged_attack.png",
+   "frames": 20,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.333,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     190.53
+    ],
+    "SE": [
+     95.0,
+     196.53
+    ],
+    "E": [
+     97.0,
+     197.53
+    ],
+    "NE": [
+     103.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     129.0,
+     197.53
+    ],
+    "W": [
+     127.0,
+     194.53
+    ],
+    "SW": [
+     121.0,
+     186.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 10,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_combat_idle": {
+   "group": "Idle",
+   "sheet": "Spritesheets/Idle/scythe_combat_idle.png",
+   "frames": 15,
+   "fps": 5.0,
+   "loop": true,
+   "duration": 3.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     108.0,
+     197.53
+    ],
+    "NE": [
+     102.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     116.0,
+     197.53
+    ],
+    "SW": [
+     122.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_forward_roll": {
+   "group": "Dodge",
+   "sheet": "Spritesheets/Dodge/scythe_forward_roll.png",
+   "frames": 14,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.933,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     179.53
+    ],
+    "SE": [
+     112.0,
+     184.53
+    ],
+    "E": [
+     112.0,
+     186.53
+    ],
+    "NE": [
+     112.0,
+     181.53
+    ],
+    "N": [
+     112.0,
+     179.53
+    ],
+    "NW": [
+     112.0,
+     179.53
+    ],
+    "W": [
+     112.0,
+     186.53
+    ],
+    "SW": [
+     112.0,
+     181.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_heavy_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_heavy_attack.png",
+   "frames": 18,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.2,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     164.22
+    ],
+    "SE": [
+     112.0,
+     166.22
+    ],
+    "E": [
+     112.0,
+     169.22
+    ],
+    "NE": [
+     112.0,
+     175.22
+    ],
+    "N": [
+     112.0,
+     182.22
+    ],
+    "NW": [
+     112.0,
+     182.22
+    ],
+    "W": [
+     112.0,
+     182.22
+    ],
+    "SW": [
+     112.0,
+     175.22
+    ]
+   },
+   "zoom": 1.218,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 7,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_hit_reaction": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_hit_reaction.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     105.0,
+     197.53
+    ],
+    "NE": [
+     111.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     119.0,
+     197.53
+    ],
+    "SW": [
+     113.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_melee_attack_1": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_melee_attack_1.png",
+   "frames": 11,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.733,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     110.0,
+     194.53
+    ],
+    "SE": [
+     83.0,
+     197.53
+    ],
+    "E": [
+     85.0,
+     197.53
+    ],
+    "NE": [
+     102.0,
+     197.53
+    ],
+    "N": [
+     114.0,
+     197.53
+    ],
+    "NW": [
+     141.0,
+     197.53
+    ],
+    "W": [
+     139.0,
+     197.53
+    ],
+    "SW": [
+     122.0,
+     180.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_melee_attack_2": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_melee_attack_2.png",
+   "frames": 10,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.667,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     117.0,
+     197.53
+    ],
+    "SE": [
+     96.0,
+     191.53
+    ],
+    "E": [
+     98.0,
+     197.53
+    ],
+    "NE": [
+     93.0,
+     197.53
+    ],
+    "N": [
+     107.0,
+     197.53
+    ],
+    "NW": [
+     128.0,
+     197.53
+    ],
+    "W": [
+     126.0,
+     197.53
+    ],
+    "SW": [
+     131.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_melee_attack_3.png",
+   "frames": 14,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.933,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     160.04
+    ],
+    "SE": [
+     112.0,
+     165.04
+    ],
+    "E": [
+     112.0,
+     171.04
+    ],
+    "NE": [
+     112.0,
+     183.04
+    ],
+    "N": [
+     112.0,
+     183.04
+    ],
+    "NW": [
+     112.0,
+     183.04
+    ],
+    "W": [
+     112.0,
+     183.04
+    ],
+    "SW": [
+     112.0,
+     170.04
+    ]
+   },
+   "zoom": 1.204,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 6,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_run": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/scythe_run.png",
+   "frames": 8,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     101.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     123.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 4,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_run_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_run_attack.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     169.53
+    ],
+    "SE": [
+     90.0,
+     183.53
+    ],
+    "E": [
+     105.0,
+     196.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     134.0,
+     197.53
+    ],
+    "W": [
+     119.0,
+     182.53
+    ],
+    "SW": [
+     112.0,
+     162.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_skill_cast": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/scythe_skill_cast.png",
+   "frames": 6,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_skill_execute": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/scythe_skill_execute.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     165.04
+    ],
+    "SE": [
+     112.0,
+     161.04
+    ],
+    "E": [
+     112.0,
+     169.04
+    ],
+    "NE": [
+     112.0,
+     182.04
+    ],
+    "N": [
+     112.0,
+     185.04
+    ],
+    "NW": [
+     112.0,
+     185.04
+    ],
+    "W": [
+     112.0,
+     179.04
+    ],
+    "SW": [
+     112.0,
+     172.04
+    ]
+   },
+   "zoom": 1.171,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 2,
+     "name": "hit"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_skill_prepare": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/scythe_skill_prepare.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     198.53
+    ],
+    "E": [
+     105.0,
+     197.53
+    ],
+    "NE": [
+     111.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     119.0,
+     197.53
+    ],
+    "SW": [
+     113.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_skill_recover": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/scythe_skill_recover.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     184.53
+    ],
+    "SE": [
+     112.0,
+     193.53
+    ],
+    "E": [
+     79.0,
+     197.53
+    ],
+    "NE": [
+     89.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     145.0,
+     197.53
+    ],
+    "SW": [
+     135.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "scythe_sprint": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/scythe_sprint.png",
+   "frames": 7,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.7,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     97.0,
+     197.53
+    ],
+    "NE": [
+     107.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     127.0,
+     197.53
+    ],
+    "SW": [
+     117.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 3,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_strafe_left": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/scythe_strafe_left.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     107.0,
+     197.53
+    ],
+    "NE": [
+     110.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     117.0,
+     197.53
+    ],
+    "SW": [
+     114.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_strafe_right": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/scythe_strafe_right.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     104.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     120.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_walk_backward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/scythe_walk_backward.png",
+   "frames": 12,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.2,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 6,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "scythe_walk_forward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/scythe_walk_forward.png",
+   "frames": 11,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.1,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     106.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     118.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "scythe"
+  },
+  "spear_air_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_air_attack.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     161.53
+    ],
+    "SE": [
+     94.0,
+     197.53
+    ],
+    "E": [
+     88.0,
+     217.53
+    ],
+    "NE": [
+     112.0,
+     215.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     130.0,
+     184.53
+    ],
+    "W": [
+     136.0,
+     154.53
+    ],
+    "SW": [
+     112.0,
+     145.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_block": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_block.png",
+   "frames": 14,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.4,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_charged_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_charged_attack.png",
+   "frames": 20,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.333,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     145.53
+    ],
+    "SE": [
+     103.0,
+     149.53
+    ],
+    "E": [
+     83.0,
+     158.53
+    ],
+    "NE": [
+     87.0,
+     190.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     121.0,
+     197.53
+    ],
+    "W": [
+     141.0,
+     161.53
+    ],
+    "SW": [
+     136.0,
+     142.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 10,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_combat_idle": {
+   "group": "Idle",
+   "sheet": "Spritesheets/Idle/spear_combat_idle.png",
+   "frames": 15,
+   "fps": 5.0,
+   "loop": true,
+   "duration": 3.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     88.0,
+     197.53
+    ],
+    "NE": [
+     87.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     136.0,
+     197.53
+    ],
+    "SW": [
+     137.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_forward_roll": {
+   "group": "Dodge",
+   "sheet": "Spritesheets/Dodge/spear_forward_roll.png",
+   "frames": 14,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.933,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     179.53
+    ],
+    "SE": [
+     112.0,
+     184.53
+    ],
+    "E": [
+     112.0,
+     186.53
+    ],
+    "NE": [
+     112.0,
+     181.53
+    ],
+    "N": [
+     112.0,
+     179.53
+    ],
+    "NW": [
+     112.0,
+     179.53
+    ],
+    "W": [
+     112.0,
+     186.53
+    ],
+    "SW": [
+     112.0,
+     181.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_heavy_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_heavy_attack.png",
+   "frames": 17,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 1.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     100.0,
+     178.53
+    ],
+    "SE": [
+     58.0,
+     197.53
+    ],
+    "E": [
+     68.0,
+     197.53
+    ],
+    "NE": [
+     87.0,
+     197.53
+    ],
+    "N": [
+     124.0,
+     197.53
+    ],
+    "NW": [
+     166.0,
+     197.53
+    ],
+    "W": [
+     156.0,
+     176.53
+    ],
+    "SW": [
+     136.0,
+     155.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 7,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_hit_reaction": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_hit_reaction.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     106.0,
+     197.53
+    ],
+    "E": [
+     88.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     118.0,
+     197.53
+    ],
+    "W": [
+     136.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_melee_attack_1": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_melee_attack_1.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.53
+    ],
+    "SE": [
+     63.0,
+     197.53
+    ],
+    "E": [
+     68.0,
+     197.53
+    ],
+    "NE": [
+     87.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     161.0,
+     197.53
+    ],
+    "W": [
+     156.0,
+     196.53
+    ],
+    "SW": [
+     136.0,
+     171.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_melee_attack_2": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_melee_attack_2.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     109.0,
+     195.53
+    ],
+    "SE": [
+     59.0,
+     197.53
+    ],
+    "E": [
+     69.0,
+     197.53
+    ],
+    "NE": [
+     87.0,
+     197.53
+    ],
+    "N": [
+     115.0,
+     197.53
+    ],
+    "NW": [
+     165.0,
+     197.53
+    ],
+    "W": [
+     155.0,
+     197.53
+    ],
+    "SW": [
+     136.0,
+     181.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_melee_attack_3.png",
+   "frames": 10,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.667,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     100.0,
+     170.53
+    ],
+    "SE": [
+     59.0,
+     158.53
+    ],
+    "E": [
+     68.0,
+     174.53
+    ],
+    "NE": [
+     87.0,
+     197.53
+    ],
+    "N": [
+     124.0,
+     197.53
+    ],
+    "NW": [
+     165.0,
+     197.53
+    ],
+    "W": [
+     156.0,
+     197.53
+    ],
+    "SW": [
+     136.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_run": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/spear_run.png",
+   "frames": 8,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     89.0,
+     197.53
+    ],
+    "E": [
+     81.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     135.0,
+     197.53
+    ],
+    "W": [
+     143.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 4,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_run_attack": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_run_attack.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     160.53
+    ],
+    "SE": [
+     67.0,
+     190.53
+    ],
+    "E": [
+     76.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     157.0,
+     197.53
+    ],
+    "W": [
+     148.0,
+     172.53
+    ],
+    "SW": [
+     112.0,
+     149.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_skill_cast": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/spear_skill_cast.png",
+   "frames": 6,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.6,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     112.0,
+     201.53
+    ],
+    "E": [
+     112.0,
+     199.53
+    ],
+    "NE": [
+     114.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     111.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_skill_execute": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/spear_skill_execute.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     150.53
+    ],
+    "SE": [
+     109.0,
+     190.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     115.0,
+     181.53
+    ],
+    "W": [
+     112.0,
+     144.53
+    ],
+    "SW": [
+     112.0,
+     131.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 2,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_skill_prepare": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/spear_skill_prepare.png",
+   "frames": 7,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.467,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     107.0,
+     202.53
+    ],
+    "E": [
+     88.0,
+     207.53
+    ],
+    "NE": [
+     112.0,
+     203.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     117.0,
+     197.53
+    ],
+    "W": [
+     136.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_skill_recover": {
+   "group": "Abilities",
+   "sheet": "Spritesheets/Abilities/spear_skill_recover.png",
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.533,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     168.53
+    ],
+    "SE": [
+     92.0,
+     197.53
+    ],
+    "E": [
+     64.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     132.0,
+     197.53
+    ],
+    "W": [
+     160.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     182.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "spear_sprint": {
+   "group": "Run",
+   "sheet": "Spritesheets/Run/spear_sprint.png",
+   "frames": 7,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 0.7,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.53
+    ],
+    "SE": [
+     88.0,
+     197.53
+    ],
+    "E": [
+     83.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     136.0,
+     197.53
+    ],
+    "W": [
+     141.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     195.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 3,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_strafe_left": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/spear_strafe_left.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     103.0,
+     197.53
+    ],
+    "E": [
+     81.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     121.0,
+     197.53
+    ],
+    "W": [
+     143.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_strafe_right": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/spear_strafe_right.png",
+   "frames": 10,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.0,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     87.0,
+     197.53
+    ],
+    "E": [
+     90.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     137.0,
+     197.53
+    ],
+    "W": [
+     134.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_walk_backward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/spear_walk_backward.png",
+   "frames": 12,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.2,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     91.0,
+     197.53
+    ],
+    "E": [
+     86.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     133.0,
+     197.53
+    ],
+    "W": [
+     138.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 6,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_walk_forward": {
+   "group": "Walk",
+   "sheet": "Spritesheets/Walk/spear_walk_forward.png",
+   "frames": 11,
+   "fps": 10.0,
+   "loop": true,
+   "duration": 1.1,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     197.53
+    ],
+    "SE": [
+     93.0,
+     197.53
+    ],
+    "E": [
+     83.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     131.0,
+     197.53
+    ],
+    "W": [
+     140.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     197.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 0,
+     "name": "step"
+    },
+    {
+     "frame": 5,
+     "name": "step"
+    }
+   ],
+   "variant": "spear"
   },
   "pistol_air_attack": {
    "group": "Combat",
