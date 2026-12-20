@@ -110,4 +110,4 @@
 
 ## 0.25
 - Enemigos: torso y piernas separados con paso alterno (zancada, elevación, balanceo), 3 ataques con aviso propio: zarpazo, combo de 2 golpes (revés) y salto con aterrizaje en área.
-- Mapas: cada mapa es una zona independiente (sin portales entre mapas), con entrada en un extremo y punto de extracción en el opuesto; enemigos en las 4 zonas.
+- Mapas: zonas enlazadas como antes; en la Zona 2 se invierten entrada (derecha) y salida (izquierda). Enemigos en las 4 zonas.

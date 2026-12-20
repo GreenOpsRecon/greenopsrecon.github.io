@@ -7,5 +7,5 @@ func _init() -> void:
 		var bad := 0
 		for e in get_nodes_in_group("enemies"):
 			if not m.player.grid.walkable(e.world.x, e.world.y): bad += 1
-		print("zona ", z, " enemigos ", get_nodes_in_group("enemies").size(), " fuera ", bad, " extract ", m.extract_w != null, " spawn ok ", m.player.grid.walkable(m.player.world.x, m.player.world.y), " d_extract ", snappedf(m.player.world.distance_to(m.extract_w), 0.1))
+		print("zona ", z, " enemigos ", get_nodes_in_group("enemies").size(), " fuera ", bad, " extract ", m.extract_w != null, " spawn ok ", m.player.grid.walkable(m.player.world.x, m.player.world.y), " ")
 	quit()
