@@ -19,23 +19,9 @@ sh.light='STUDIO'; sh.studio_light='rim.sl' if False else 'studio.sl'; sh.color_
 sh.show_specular_highlight=False; sh.show_shadows=False; sh.show_object_outline=False
 sc.view_settings.view_transform='Standard'
 # --- armas (variantes) ---
-def mat(name,col,emit=0):
-    m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=col; m.diffuse_color=col; return m
-def mkbox(name,sz,loc,m):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.scale=sz; o.data.materials.append(m); return o
-def attach(o,bone):
-    o.parent=arm; o.parent_type='BONE'; o.parent_bone=bone; o.matrix_parent_inverse=(arm.matrix_world@arm.pose.bones[bone].matrix).inverted() if False else o.matrix_parent_inverse
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import weapons as W   # diseños de las armas en stages/weapons.py
 weapons=[]
-def make_sword(side='R'):
-    steel=mat('steel',(.75,.82,.9,1)); glow=mat('glow',(.2,.95,1,1)); dark=mat('hilt',(.12,.1,.14,1))
-    parts=[mkbox('blade',(0.07,0.92,0.02),(0,0.52,0),steel), mkbox('edge',(0.03,0.93,0.03),(0,0.52,0),glow), mkbox('guard',(0.26,0.05,0.05),(0,0.05,0),dark), mkbox('grip',(0.03,0.2,0.03),(0,-0.06,0),dark)]
-    for p in parts: p.select_set(True)
-    bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join(); bpy.context.scene.cursor.location=(0,0,0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR'); o=bpy.context.object; o.name='Weapon_sword'; return o
-def make_pistol():
-    dark=mat('pdark',(.15,.16,.2,1)); glow=mat('pglow',(.2,.95,1,1)); steel=mat('psteel',(.7,.75,.85,1))
-    parts=[mkbox('body',(0.07,0.34,0.09),(0,0.15,0.0),steel),mkbox('grip',(0.06,0.09,0.15),(0,0.0,-0.09),dark),mkbox('glow',(0.02,0.30,0.02),(0,0.17,0.05),glow)]
-    for p in parts: p.select_set(True)
-    bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join(); bpy.context.scene.cursor.location=(0,0,0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR'); o=bpy.context.object; o.name='Weapon_pistol'; return o
+make_sword=W.sword; make_pistol=W.pistol
 def parent_bone(o,bone,rot=(0,0,0),off=(0,0,0)):
     """cuelga el objeto del hueso (socket_*): su eje +Y = dirección del hueso (hacia delante al empuñar)"""
     for x in bpy.data.objects: x.select_set(False)
