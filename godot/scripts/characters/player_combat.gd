@@ -348,7 +348,7 @@ func pose(dt: float) -> Dictionary:
 		fx = ["gw" if p.vel.length() > 0.35 else "guard", "", 0.0]; sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
 		if block_t < 0.28: glow = 0.8   # ventana de parada
 	elif p.dodge_t >= 0.0:
-		var q := p.dodge_t / Player.DODGE_T; fx = seq("dodge", q); rot = 0.0; sx = 1.0 + 0.08 * (1.0 - q); sy = 0.97; al = 0.8; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
+		var q := p.dodge_t / Player.DODGE_T; fx = seq("dodge", q); rot = 0.0; sx = 1.0 + 0.08 * (1.0 - q); sy = 0.97; al = 1.0; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
 	elif sm_t >= 0.0:
 		fx = seq("summon" if sm_on else "sheathe", clampf(sm_t / sm_dur, 0.0, 1.0)); glow = 0.3
 	elif p.stun > 0.0 or p.flash > 0.0:

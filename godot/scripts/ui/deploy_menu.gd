@@ -24,7 +24,7 @@ func _ready() -> void:
 	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(300, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
 	for i in 7:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 44)
-		if i < Zone.ZONES.size(): b.text = " " + String(Zone.ZONES[i]["name"]); b.pressed.connect(_pick.bind(i))
+		if i == 0: b.text = " ZONA 1 · RUINAS DE LA COLMENA"; b.pressed.connect(_pick.bind(0))
 		else: b.text = " 🔒 ZONA %d · sin datos" % (i + 1); b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 8); row.add_child(right)
@@ -53,7 +53,8 @@ func _style(b: Button) -> void:
 
 func _pick(i: int) -> void:
 	sel = i; var z: Dictionary = Zone.ZONES[i]
-	_prev.texture = load(z["img"]); _title.text = z["name"]; _desc.text = z["desc"]
+	_prev.texture = load(z["img"]); _title.text = "ZONA 1 · RUINAS DE LA COLMENA"
+	_desc.text = "4 mapas conectados: Plaza del Eclipse → Senderos del Abismo → Árbol Ancestral → Plataforma de extracción. Cruza los portales para avanzar."
 	for k in _btns.size(): _btns[k].modulate = Color(1, 1, 1) if k != i else Color(1.3, 1.5, 1.6)
 
 func close() -> void:
