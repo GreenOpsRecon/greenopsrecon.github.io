@@ -1,7 +1,7 @@
 # Zona 2 · Bosque de las Ruinas — documentación de producción
 
 Mapa jugable de 160×160 m (80×80 baldosas de 2 m), misma cámara/proyección isométrica que el resto del juego (`Iso`, S = 44 px/m, escala de arte = escala del héroe 0,729).
-Se genera de forma **determinista** (semilla fija) con `godot/tools/zonefactory/` y se carga con `scripts/world/forest.gd` (`Forest.build`). Entrada: mapa 4 (punta oeste) ↔ bosque (extremo sur); también desde la Mesa de despliegue (ZONA 2).
+Se genera de forma **determinista** (semilla fija) con `godot/tools/zonefactory/` y se carga con `scripts/world/forest.gd` (`Forest.build`). Entrada: solo desde la Mesa de despliegue (ZONA 2); el mapa 4 ya no tiene salida al bosque. La salida sur del bosque lleva al mapa 4.
 
 ## Estructura
 | Carpeta | Contenido |
