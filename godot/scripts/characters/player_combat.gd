@@ -375,6 +375,7 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 	var act := cur != "" or charging or blocking or p.jy > 0.02 or p.dodge_t >= 0.0 or post_dodge > 0.0
 	var want := 1.0 if (armed and (act or (idle_t < 4.0 and p.vel.length() < 0.8))) else 0.0   # al caminar la guarda
 	draw_k = move_toward(draw_k, want, dt / 0.25)
+	if p.hero != null: sword.visible = false; return   # el arma va incluida en los sprites 3D
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
 	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
 	var tex: Texture2D = p.spr.sprite_frames.get_frame_texture("pose_S_idle", 0)

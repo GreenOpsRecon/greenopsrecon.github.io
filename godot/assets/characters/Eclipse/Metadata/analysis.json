@@ -1,0 +1,88 @@
+{
+ "file": "cyborg_warrior.fbx",
+ "size_mb": 14.45,
+ "meshes": [
+  {
+   "name": "mesh_0",
+   "verts": 347560,
+   "tris": 500000,
+   "uv_layers": [
+    "UVMap"
+   ],
+   "vertex_groups": 0,
+   "non_manifold_edges": 171086,
+   "quads": 0,
+   "bbox_min": [
+    -0.649,
+    -0.222,
+    -0.999
+   ],
+   "bbox_max": [
+    0.648,
+    0.225,
+    1.0
+   ],
+   "dimensions": [
+    1.296,
+    0.447,
+    1.999
+   ],
+   "materials": [
+    {
+     "name": "PrincipledMaterial",
+     "textures": [
+      {
+       "name": "albedo",
+       "size": [
+        4096,
+        4096
+       ],
+       "colorspace": "sRGB"
+      },
+      {
+       "name": "roughness",
+       "size": [
+        4096,
+        4096
+       ],
+       "colorspace": "Non-Color"
+      },
+      {
+       "name": "metallic",
+       "size": [
+        4096,
+        4096
+       ],
+       "colorspace": "Non-Color"
+      }
+     ]
+    }
+   ],
+   "object_rotation_deg": [
+    90.0,
+    -0.0,
+    0.0
+   ]
+  }
+ ],
+ "armatures": [],
+ "actions": 0,
+ "problems": [
+  "500000 tris: requiere retopolog\u00eda/decimaci\u00f3n (objetivo \u226460k para skinning)",
+  "171086 aristas no-manifold (20%): geometr\u00eda suelta/duplicada \u2192 soldar v\u00e9rtices"
+ ],
+ "notes": [],
+ "up_axis": "Z",
+ "height_m": 1.999,
+ "width_over_height": 0.65,
+ "pose_guess": "T/A-pose",
+ "symmetry_x": 0.997,
+ "humanoid": true,
+ "has_rig": false,
+ "has_weights": false,
+ "has_animations": false,
+ "recommended": {
+  "retopo": "decimate-collapse (UV conservada)",
+  "rig": "rig humanoide autom\u00e1tico + pesos geod\u00e9sicos"
+ }
+}

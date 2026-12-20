@@ -1,0 +1,10 @@
+{
+  "_doc": "Perfil de esqueleto para humanoides en A-pose, mirando a -Y, Z arriba, altura 2 m con suelo en z=-0.999. Coordenadas del lado IZQUIERDO (+X); el derecho es el espejo. Cada hueso: [cabeza?, cola].",
+  "height": 1.998, "floor": -0.999, "cy": 0.02,
+  "a_pose_arm_deg": 30, "a_pose_leg_deg": 9,
+  "spine": {"pelvis": [[0,0.02,-0.17],[0,0.02,-0.03]], "spine_01": [0,0.03,0.12], "spine_02": [0,0.04,0.30], "spine_03": [0,0.04,0.50], "neck": [0,0.0,0.68], "head": [0,-0.02,1.0]},
+  "arm": {"clavicle": [[0.03,0.04,0.53],[0.25,0.01,0.55]], "upperarm": [0.48,0.0,0.22], "forearm": [0.58,-0.085,0.02], "hand": [0.645,-0.10,-0.13]},
+  "leg": {"thigh": [[0.11,0.0,-0.17],[0.20,-0.04,-0.58]], "calf": [0.235,-0.03,-0.90], "foot": [0.255,-0.12,-0.975], "toes": [0.265,-0.22,-0.99]},
+  "sockets": {"socket_hand_R": "hand_R", "socket_hand_L": "hand_L", "socket_back": [0,0.20,0.30], "socket_hip": [0.2,0.0,-0.14]},
+  "weights": {"iterations": 24, "zones": [[[0,0.02,-0.15],0.22,70],[[0.27,0.0,0.52],0.13,25],[[-0.27,0.0,0.52],0.13,25],[[0,0.0,0.60],0.10,20]], "arm_band_x": 0.30, "arm_band_zmin": -0.4, "arm_band_zmax": 0.75}
+}

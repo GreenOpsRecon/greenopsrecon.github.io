@@ -12,6 +12,8 @@ var height := 0.0
 var joy := Vector2.ZERO     # joystick tactil (x derecha, y arriba)
 var dir := 0
 var spr: AnimatedSprite2D
+var hero: HeroSprites
+var _hk := ""; var _hit_t := 9.0
 
 signal died
 var hp := 100.0
@@ -38,28 +40,12 @@ var shadow: Polygon2D
 func setup(g: ShipGrid, spawn: Vector2) -> void:
 	grid = g; world = spawn
 	spr = AnimatedSprite2D.new()
-	var sf := SpriteFrames.new(); sf.remove_animation("default")
-	var tex_h := 0.0
-	for d in DIRS:
-		for f in ["idle", "walk1", "walk2"]:
-			var t: Texture2D = load("res://assets/hero/%s_%s.png" % [d, f])
-			tex_h = t.get_height()
-			var im: Image = t.get_image(); im.generate_mipmaps(); t = ImageTexture.create_from_image(im)   # mipmaps reales (en movil faltaban y el sprite se veia traslucido)
-			var an := "pose_%s_%s" % [d, f]
-			sf.add_animation(an); sf.set_animation_speed(an, 1); sf.set_animation_loop(an, false); sf.add_frame(an, t)
-	ARM = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hero/arm.json"))
-	for d in ARM:
-		var tb: Texture2D = load("res://assets/hero/body_%s.png" % d)
-		var imb: Image = tb.get_image(); imb.generate_mipmaps()
-		sf.add_animation("pose_%s_body" % d); sf.add_frame("pose_%s_body" % d, ImageTexture.create_from_image(imb))
-		var ta: Texture2D = load("res://assets/hero/arm_%s.png" % d)
-		var ima: Image = ta.get_image(); ima.generate_mipmaps(); arm_tex[d] = ImageTexture.create_from_image(ima)
-	spr.sprite_frames = sf
-	fx_box = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hero/fx/fx.json"))
-	var sc := RADIUS_SPR * Iso.CP * Iso.S / tex_h
+	hero = HeroSprites.new(); spr.sprite_frames = hero.frames
+	var sc := RADIUS_SPR * Iso.CP * Iso.S / (hero.px_per_m * cos(deg_to_rad(float(HeroSprites.meta["camera_elevation"]))) * 2.0)   # px de pantalla por px de sprite (personaje de 2 m -> RADIUS_SPR)
 	spr.scale = Vector2(sc, sc); spr.centered = true
-	spr.offset = Vector2(0, -tex_h / 2.0 + 2)   # pies en el origen
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	spr.offset = Vector2(hero.size / 2.0 - hero.pivot.x, hero.size / 2.0 - hero.pivot.y)   # pivote (pies) en el origen
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_show("relaxed_idle", 0, 0)
 	shadow = Polygon2D.new(); var pts := PackedVector2Array()
 	for k in 24: pts.append(Vector2(cos(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 1.4, sin(TAU * k / 24) * 0.45 * Iso.S * Iso.C * 0.75))
 	shadow.polygon = pts; shadow.color = Color(0, 0, 0, 0.38); shadow.z_index = -1
@@ -71,7 +57,6 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 		else: fxs2 = f
 	arm = Sprite2D.new(); arm.centered = false; arm.visible = false; arm.z_index = 2
 	arm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; spr.add_child(arm)
-	spr.play("pose_S_idle"); spr.speed_scale = 0.0
 	sword = Sword.new(); add_child(sword); sword.setup(map.sorter); cmb = PlayerCombat.new(self); cmb.sword = sword
 	var cl := CanvasLayer.new(); cl.layer = 40; add_child(cl)
 	ovl = ColorRect.new(); ovl.color = Color(1, 1, 1, 0); ovl.set_anchors_preset(Control.PRESET_FULL_RECT); ovl.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(ovl)
@@ -91,6 +76,7 @@ func punch(k: float) -> void:
 
 ## Imagen residual (estela) del fotograma actual.
 func ghost() -> void:
+	if spr.animation == &"" or not spr.sprite_frames.has_animation(spr.animation): return
 	var g := Sprite2D.new(); var src_ok := fxs.visible and fxs.texture != null
 	if src_ok: g.texture = fxs.texture; g.centered = false; g.offset = fxs.offset
 	else: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame); g.centered = true; g.offset = spr.offset
@@ -120,9 +106,7 @@ func _physics_process(dt: float) -> void:
 	var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
 	var target := Vector2.ZERO
 	if dead:
-		fxs.visible = false; fxs2.visible = false; fx_k = 0.0; spr.visible = true
-		if arm.visible: arm.visible = false; spr.play("pose_%s_idle" % DIRS[dir])
-		spr_base.rotation = lerpf(spr_base.rotation, PI / 2.0, 1.0 - exp(-8.0 * dt)); spr_base.position.y = lerpf(spr_base.position.y, 10.0, 0.2); spr.modulate.a = maxf(0.25, spr.modulate.a - dt * 0.5); return
+		_dead_t += dt; _show("defeat", dir, int(_dead_t * 15.0)); spr.modulate.a = maxf(0.35, 1.0 - _dead_t * 0.25); return
 	var busy := cmb.update(dt, k, Vector2(ix, iy))
 	if busy: moving = false
 	if moving:
@@ -154,47 +138,59 @@ func _physics_process(dt: float) -> void:
 	cmb.update_sword(dt, _ps)
 	_place()
 
-## Animacion procedural sobre los 3 fotogramas por direccion: ciclo de paso por distancia,
-## rebote vertical, estirar/aplastar, inclinacion segun la marcha, respiracion en reposo.
+## Muestra el fotograma i de la animacion `key` (hoja 3D->pixel art) en la direccion d.
+func _show(key: String, d: int, i: int) -> void:
+	if not hero.ensure(key): return
+	var fi := hero.frame_at(key, d, i)
+	spr.animation = fi[0]; spr.frame = fi[1]; _hk = key
+
+const ATTACK_CLIP := {"l1": "melee_attack_1", "l2": "melee_attack_2", "l3": "melee_attack_3", "l4": "charged_attack", "l5": "heavy_attack", "h_over": "heavy_attack", "h_horiz": "melee_attack_2",
+	"h_thrust": "melee_attack_3", "h_charged": "charged_attack", "dash_atk": "run_attack", "air_slam": "air_attack", "counter": "melee_attack_1",
+	"p1": "ranged_fire", "p2": "ranged_fire", "p3": "ranged_fire", "pshort": "ranged_fire", "pmega": "skill_execute", "p360": "skill_execute", "pcounter": "ranged_fire"}
+var _pflash := 0.0; var _air_t := 0.0; var _dead_t := 0.0
+## Elige animacion y fotograma segun el estado (la fisica y las colisiones no dependen de la animacion).
 func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
-	var d: String = DIRS[dir]
-	body_on = false; shown = d
-	if cmb.posing() or cmb.draw_k > 0.5: _fx_pose(dt, d); _was_moving = false; return
-	if fx_k > 0.0 or fxs.visible: _hide_fx(dt)
-	_ps = cmb.pose(dt); spr.modulate = Color.WHITE
-	var sf: float = clampf(spd / RUN, 0.0, 1.0)
-	if spd > 0.35:
-		var ph := fposmod(stride, 1.0)
-		# 4 poses por ciclo: contacto A, paso, contacto B, paso
-		var f: String = ["walk1", "idle", "walk2", "idle"][int(ph * 4.0) % 4]
-		spr.play("pose_%s_%s" % [d, f]); spr.speed_scale = 0.0
-		# rebote: minimo en contacto, maximo en el paso (dos veces por ciclo)
-		var bob := absf(sin(ph * TAU)) * (2.6 if not run else 4.2) * (0.5 + 0.5 * sf)
-		spr_base.position.y = -bob
-		# estirar al subir, aplastar al contacto
-		var st := 1.0 + 0.035 * (absf(sin(ph * TAU)) - 0.5) * (1.0 + (0.6 if run else 0.0))
-		spr_base.scale = Vector2(1.0 / st, st) * Vector2(1.0 + squash * 0.06, 1.0 - squash * 0.06)
-		# inclinacion hacia el avance (en pantalla) y balanceo suave
-		var scr := Vector2((vel.x - vel.y) * Iso.C, (vel.x + vel.y) * Iso.C)
-		var tl := clampf(scr.x / RUN, -1.0, 1.0) * (0.07 if not run else 0.13)
-		lean = lerpf(lean, tl, 1.0 - exp(-12.0 * dt))
-		spr_base.rotation = lean + sin(ph * TAU) * 0.018 * (1.0 + (1.0 if run else 0.0))
-		spr_base.skew = -lean * 0.35
-		shadow.scale = Vector2(1.0 - 0.12 * (bob / 4.0), 1.0 - 0.12 * (bob / 4.0))
-		t_idle = 0.0
+	var c := cmb; var n: int
+	shown = DIRS[dir]; body_on = false
+	if flash > _pflash: _hit_t = 0.0
+	_pflash = flash; _hit_t += dt
+	_air_t = _air_t + dt if jy > 0.02 else 0.0
+	var pre := (c.cls + "_") if (c.armed and c.cls != "") else ""
+	var key := ""; var fi := 0
+	if stun > 0.0: key = "stagger"; fi = int(_hit_t * 15.0)
+	elif _hit_t < 0.3: key = "hit_reaction"; fi = int(_hit_t * 15.0)
+	elif dodge_t >= 0.0:
+		key = "air_dodge" if jy > 0.05 else "forward_roll"; n = hero.count(key); fi = int((1.0 - dodge_t / DODGE_T) * n)
+	elif c.cur != "":
+		var a: Dictionary = c._atk(c.cur)
+		key = pre + ATTACK_CLIP.get(c.cur, "melee_attack_1"); if not hero.has(key): key = ATTACK_CLIP.get(c.cur, "melee_attack_1")
+		fi = int(clampf(c.t / float(a["d"]), 0.0, 0.999) * hero.count(key))
+	elif c.charging:
+		key = pre + "charged_attack"; if not hero.has(key): key = "charged_attack"
+		fi = int(clampf(c.charge / 0.9, 0.0, 1.0) * 0.45 * hero.count(key))
+	elif c.blocking: key = pre + "block"; if not hero.has(key): key = "block"; fi = int(t_idle * 10.0) + 0; t_idle += dt
+	elif c.sm_t >= 0.0:
+		key = pre + "skill_prepare"; if not hero.has(key): key = "skill_prepare"
+		var q := clampf(c.sm_t / c.sm_dur, 0.0, 1.0); fi = int((q if c.sm_on else 1.0 - q) * (hero.count(key) - 1))
+	elif jy > 0.02 or c.diving:
+		if c.diving: key = "air_attack"; fi = hero.count(key) - 1
+		elif jv > 0.0 and _air_t < 0.25: key = "jump_start"; fi = int(_air_t * 15.0)
+		else: key = "jump_loop"; fi = int(_air_t * 10.0)
+	elif c.fx_land > 0.0: key = "landing_heavy"; fi = int((1.0 - c.fx_land / 0.3) * 8.0)
+	elif c.land_t > 0.0: key = "jump_land"; fi = int((1.0 - c.land_t / 0.25) * hero.count("jump_land")) if hero.ensure("jump_land") else 0
+	elif spd > 0.35:
+		key = pre + ("sprint" if run else "walk_forward"); if not hero.has(key): key = "sprint" if run else "walk_forward"
+		n = hero.count(key); fi = int(fposmod(stride, 1.0) * n); t_idle = 0.0
 	else:
-		# reposo: pose quieta con respiracion
 		t_idle += dt
-		spr.play("pose_%s_idle" % d); spr.speed_scale = 0.0
-		var br := sin(t_idle * 2.2) * 0.012
-		spr_base.position.y = lerpf(spr_base.position.y, 0.0, 1.0 - exp(-16.0 * dt))
-		spr_base.scale = spr_base.scale.lerp(Vector2(1.0 - br * 0.5, 1.0 + br), 1.0 - exp(-14.0 * dt))
-		lean = lerpf(lean, 0.0, 1.0 - exp(-10.0 * dt))
-		spr_base.rotation = lean; spr_base.skew = 0.0
-		shadow.scale = shadow.scale.lerp(Vector2.ONE, 1.0 - exp(-10.0 * dt))
-		if _was_moving: squash = -0.6   # al parar: pequeno rebote
+		key = (pre + "combat_idle") if c.armed and hero.has(pre + "combat_idle") else ("combat_idle" if c.armed else "relaxed_idle")
+		fi = int(t_idle * float(hero.info(key)["fps"]))
+	_show(key, dir, fi)
+	spr.modulate = Color(1.6, 1.6, 1.6) if flash > 0.0 else Color.WHITE
+	_ps = c.pose(dt)
+	spr_base.position = recoil; spr_base.rotation = 0.0; spr_base.skew = 0.0; spr_base.scale = Vector2.ONE
+	shadow.scale = Vector2.ONE * (1.0 - clampf(jy * 0.12, 0.0, 0.4))
 	_was_moving = spd > 0.35
-	squash = lerpf(squash, 0.0, 1.0 - exp(-14.0 * dt))
 
 func _free(x: float, z: float) -> bool:
 	return grid.walkable(x, z) and not map.blocked(x, z, grid.height(x, z), 0.25)
@@ -210,13 +206,6 @@ var arm_tex := {}
 var arm: Sprite2D                 # brazo derecho articulado en el hombro (sostiene la espada)
 var shown := "S"                  # direccion mostrada (puede girar respecto a dir durante los ataques)
 var fxs: Sprite2D; var fxs2: Sprite2D   # fotograma de las hojas (sustituye cuerpo+brazo+espada mientras actua)
-static var _fxt := {}              # texturas de fotogramas (compartidas entre escenas, carga perezosa)
-const FXK := 0.6                   # factor de reduccion con que se guardan (tools/sheet_cut.py)
-var fx_box := {}
-func _ftex(n: String) -> Texture2D:
-	if not _fxt.has(n):
-		var im: Image = (load("res://assets/hero/fx/%s.png" % n) as Texture2D).get_image(); im.generate_mipmaps(); _fxt[n] = ImageTexture.create_from_image(im)
-	return _fxt[n]
 var fx_k := 0.0                   # mezcla cuerpo base -> fotograma
 var body_on := false              # se esta mostrando el cuerpo sin brazo
 
@@ -231,50 +220,3 @@ func hitstop(sec: float) -> void:
 
 func on_kill(_e: Node) -> void:
 	kills += 1
-
-## Pose durante ataque / bloqueo / esquiva / salto / golpe: la calcula PlayerCombat sobre el fotograma de la direccion actual.
-func _fx_pose(dt: float, d: String) -> void:
-	_ps = cmb.pose(dt)
-	if (_ps.get("fx", []) as Array).is_empty(): d = DIRS[posmod(dir + int(_ps.get("turn", 0)), 8)]
-	shown = d
-	var anim_f := "walk1" if (cmb.cur != "" or cmb.charging or cmb.blocking) else "idle"
-	body_on = cmb.draw_k > 0.5 and ARM.has(d)
-	if body_on: anim_f = "body"
-	spr.play("pose_%s_%s" % [d, anim_f]); spr.speed_scale = 0.0
-	var fx: Array = _ps.get("fx", [])
-	var gl: float = _ps["glow"]
-	var mod := Color(1.6, 1.6, 1.6, 1) if flash > 0.0 else Color(1.0 + gl * 0.5, 1.0 + gl * 0.8, 1.0 + gl * 0.9, _ps["al"])
-	if fx.size() > 0:
-		# fotograma de la hoja: la pose ya viene dibujada; solo un leve desplazamiento de impulso
-		fx_k = move_toward(fx_k, 1.0, dt / 0.05)
-		spr_base.rotation = float(_ps["rot"]) * 0.6; spr_base.scale = Vector2.ONE.lerp(Vector2(_ps["sx"], _ps["sy"]), 0.75); spr_base.position = (_ps["off"] as Vector2) * 0.8
-		spr_base.position += recoil
-		_show_fx(d, fx, mod)
-		if vel.length() > 0.35 and not fx.is_empty() and (str(fx[0]) in ["aw1", "aw2", "gw", "cprep"] or (cmb.cls == "pistol" and cmb.cur != "")):   # avanzando con la guardia/carga: paso con rebote al ritmo de la zancada
-			var ph := fposmod(stride, 1.0)
-			spr_base.position.y -= absf(sin(ph * TAU)) * 3.2; spr_base.rotation += sin(ph * TAU) * 0.035
-	else:
-		_hide_fx(dt)
-		spr_base.rotation = _ps["rot"]; spr_base.scale = Vector2(_ps["sx"], _ps["sy"]); spr_base.position = _ps["off"]
-		spr.modulate = mod
-
-func _show_fx(d: String, fx: Array, mod: Color) -> void:
-	var a := "%s_%s" % [fx[0], d]
-	fxs.texture = _ftex(a); fxs.visible = true; fxs.scale = spr.scale / FXK
-	var bx: Array = fx_box[a]; fxs.offset = Vector2(bx[0] - 150, bx[1] - 358) * FXK; fxs.position = spr.position
-	fxs.modulate = mod
-	if str(fx[1]) != "":
-		var b := "%s_%s" % [fx[1], d]
-		fxs2.texture = _ftex(b); fxs2.visible = true; fxs2.scale = spr.scale / FXK
-		var bb: Array = fx_box[b]; fxs2.offset = Vector2(bb[0] - 150, bb[1] - 358) * FXK; fxs2.position = spr.position
-		fxs2.modulate = Color(mod, mod.a * float(fx[2]))
-	else: fxs2.visible = false
-	spr.visible = fx_k < 0.95
-	if fx_k >= 0.95: arm.visible = false
-
-func _hide_fx(dt: float) -> void:
-	fx_k = move_toward(fx_k, 0.0, dt / 0.1)
-	fxs2.visible = false
-	spr.visible = true
-	if fx_k <= 0.0: fxs.visible = false
-	else: fxs.modulate.a = fx_k

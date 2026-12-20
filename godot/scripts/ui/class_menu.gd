@@ -11,7 +11,7 @@ const CLASSES := [
 	{"id": "pistol", "name": "Pistolas de Plasma", "tag": "DÚO ECLIPSE", "pose": "pequip", "icon": "✦",
 		"desc": "A distancia. Disparos con ayuda de apuntado, doble y ráfaga final, megadisparo cargado, ráfaga 360° y escudo de energía con parada."}]
 var cur := ""; var sel := 0
-var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
+var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
 var _eq: Button; var _btns: Array = []
 
 func _ready() -> void:
@@ -107,7 +107,12 @@ func close() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt; (_prev.material as ShaderMaterial).set_shader_parameter("t", _t)
-	_prev.texture = load("res://assets/hero/fx/%s_%s.png" % [CLASSES[sel]["pose"], DIRS[int(_t / 1.1) % 8]])   # gira por las 8 direcciones
+	if _hs == null: _hs = HeroSprites.new()
+	var key: String = String(CLASSES[sel]["id"]) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
+	if _hs.ensure(key):
+		var fi := _hs.frame_at(key, int(_t / 1.1) % 8, int(_t * float(_hs.info(key)["fps"])))
+		_prev.texture = _hs.frames.get_frame_texture(fi[0], fi[1])
+		_prev.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	modulate.a = 0.94 + 0.06 * sin(_t * 17.0)
 
 func _unhandled_key_input(e: InputEvent) -> void:

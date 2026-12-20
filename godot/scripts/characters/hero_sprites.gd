@@ -1,0 +1,44 @@
+class_name HeroSprites
+## Protagonista «Eclipse»: modelo 3D -> pixel art (tools/charfactory). Hojas de sprites por animacion (filas = 8 direcciones, columnas = fotogramas),
+## carga perezosa y SpriteFrames con AtlasTexture. Claves: "<variante>_<animacion>" (variante unarmed = sin prefijo; sword_*, pistol_*).
+const ROOT := "res://assets/characters/Eclipse/"
+const DIRS := ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
+static var meta: Dictionary = {}
+var frames := SpriteFrames.new()
+var _have := {}
+var size := 192
+var pivot := Vector2(96, 150)
+var px_per_m := 80.0
+
+static func available() -> bool:
+	if meta.is_empty() and FileAccess.file_exists(ROOT + "Metadata/character.json"):
+		meta = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "Metadata/character.json"))
+	return not meta.is_empty()
+
+func _init() -> void:
+	available();
+	size = int(meta["frame_size"]); pivot = Vector2(meta["pivot"][0], meta["pivot"][1]); px_per_m = float(meta["px_per_m"])
+
+func has(key: String) -> bool: return meta["animations"].has(key)
+func info(key: String) -> Dictionary: return meta["animations"][key]
+func count(key: String) -> int: return int(info(key)["frames"])
+func duration(key: String) -> float: return float(info(key)["duration"])
+
+## Crea (una vez) las 8 animaciones de la hoja. Devuelve false si la clave no existe.
+func ensure(key: String) -> bool:
+	if _have.has(key): return true
+	if not has(key): return false
+	var inf: Dictionary = info(key); var tex := load(ROOT + String(inf["sheet"])) as Texture2D
+	if tex == null: return false
+	var n := int(inf["frames"])
+	for r in DIRS.size():
+		var an := "%s_%s" % [key, DIRS[r]]; frames.add_animation(an); frames.set_animation_speed(an, 1.0); frames.set_animation_loop(an, false)
+		for c in n:
+			var at := AtlasTexture.new(); at.atlas = tex; at.region = Rect2(c * size, r * size, size, size); frames.add_frame(an, at)
+	_have[key] = true
+	return true
+
+## Fotograma i (con bucle opcional) de la animacion `key` en la direccion `d` (indice 0-7).
+func frame_at(key: String, d: int, i: int) -> Array:
+	var n := count(key); var ix := posmod(i, n) if bool(info(key)["loop"]) else clampi(i, 0, n - 1)
+	return ["%s_%s" % [key, DIRS[d]], ix]
