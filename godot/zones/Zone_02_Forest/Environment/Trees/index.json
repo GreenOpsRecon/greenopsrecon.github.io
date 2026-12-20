@@ -1,0 +1,22 @@
+{
+ "tree": [
+  "tree_a0",
+  "tree_a1",
+  "tree_a2",
+  "tree_a3",
+  "tree_a4",
+  "tree_g0",
+  "tree_g1",
+  "tree_g2",
+  "tree_g3",
+  "tree_w0",
+  "tree_w1",
+  "tree_w2",
+  "tree_w3"
+ ],
+ "bush": [
+  "bush0",
+  "bush1",
+  "bush2"
+ ]
+}

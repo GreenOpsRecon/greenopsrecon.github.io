@@ -1,0 +1,47 @@
+{
+ "small": [
+  "fern0",
+  "fern1",
+  "fern2",
+  "fern3",
+  "tuft0",
+  "tuft1",
+  "tuft2",
+  "tuft3",
+  "dry0",
+  "dry1",
+  "dry2",
+  "flower0",
+  "flower1",
+  "flower2",
+  "mush0",
+  "mush1",
+  "pebble0",
+  "pebble1",
+  "pebble2",
+  "pebble3",
+  "debris0",
+  "debris1",
+  "reeds0",
+  "reeds1",
+  "lily0",
+  "lily1"
+ ],
+ "prop": [
+  "stump0",
+  "stump1",
+  "log0",
+  "log1",
+  "urn",
+  "grave0",
+  "grave1",
+  "lantern",
+  "torch"
+ ],
+ "crystal": [
+  "crystal0",
+  "crystal1",
+  "crystal2",
+  "crystal3"
+ ]
+}

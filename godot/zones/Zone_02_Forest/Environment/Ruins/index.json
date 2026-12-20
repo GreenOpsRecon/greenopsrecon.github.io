@@ -1,0 +1,31 @@
+{
+ "ruin": [
+  "col0",
+  "col1",
+  "colb0",
+  "colb1",
+  "colb2",
+  "arch0",
+  "arch1",
+  "archb",
+  "wall_x",
+  "wallb_x0",
+  "wallb_x1",
+  "wallb_x2",
+  "wall_z",
+  "wallb_z0",
+  "wallb_z1",
+  "wallb_z2",
+  "stairs0",
+  "stairs1",
+  "stairs2",
+  "stairs3",
+  "pedestal0",
+  "pedestal1",
+  "statue_horse",
+  "statue_gothic",
+  "obelisk0",
+  "obelisk1",
+  "cavearch"
+ ]
+}

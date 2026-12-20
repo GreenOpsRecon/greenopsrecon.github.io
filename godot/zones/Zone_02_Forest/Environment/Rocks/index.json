@@ -1,0 +1,30 @@
+{
+ "rock": [
+  "rock7_0",
+  "rock7_1",
+  "rock7_2",
+  "rock9_0",
+  "rock9_1",
+  "rock9_2",
+  "rockm0",
+  "rockm1",
+  "rockm2",
+  "boulder0",
+  "boulder1"
+ ],
+ "cliff": [
+  "cliff0",
+  "cliff1",
+  "cliff2",
+  "mount0",
+  "mount1",
+  "mount2",
+  "cliffm0",
+  "cliffm1",
+  "cliffm2",
+  "cavemass"
+ ],
+ "cave": [
+  "cave"
+ ]
+}

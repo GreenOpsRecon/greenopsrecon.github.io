@@ -133,3 +133,9 @@
 - `fit.py`: si un clip no cabe ni desplazando la cámara, se aleja la cámara solo en ese clip (`zoom` en metadatos) y el juego escala el sprite (`AnimationController.show`). QA: 0 fallos en las 3 armas.
 - Paquetes de arma externos (`w_<arma>.pck`, ≈7 MiB) cargados al inicio (`HeroSprites.load_packs`; `index.html` los precarga) para no superar 32 MiB por archivo; `tools/build_web.py` automatiza la compresión y la exportación. Probado en navegador (Chromium): los 3 paquetes se montan.
 - Pruebas: `tests/weapons_new.gd`.
+## 0.33
+- **ZONA 2 · Bosque de las Ruinas** (160×160 m, misma cámara/escala): `scripts/world/forest.gd` + `zones/Zone_02_Forest/` (Scene, Terrain, Tilesets, Environment, VFX, Materials, Navigation, Audio, Documentation). Terreno con 8 `TileMapLayer` (hierba + 6 capas de transición + río animado), ~2300 props en atlas (árboles ×13 variantes, arbustos, rocas, ruinas modulares, puente, cristales, cueva), Y-sort, árboles translúcidos al quedar el jugador detrás, viento, sombras proyectadas, brillos, llamas, luciérnagas, hojas, polvo y niebla; colisión horneada en rejilla de 0,25 m; 6 puntos interactivos, arena con 4 enemigos y 12 enemigos en total.
+- Cadena de producción reproducible en `tools/zonefactory/` (Blender/bpy → PNG ortográfico → paleta común/contorno/sombras → atlas; baldosas periódicas sin costuras; `mapgen.py` con comprobación de conectividad).
+- Conexión: mapa 4 (punta oeste) ↔ bosque; Mesa de despliegue lista la zona 2. `game.gd`: tamaño de mapa por zona, aviso/tecla E de interacción, color de fondo por zona.
+- `tools/build_web.py` crea `z_forest.pck` (imágenes de la zona) además de los paquetes de armas; `HeroSprites.load_packs` lo carga.
+- Pruebas: `tests/forest.gd` (carga, capas, colisión, BFS a todos los POI y recorrido real del jugador, interacción, transiciones) y `tests/forest_shot.gd` (capturas).

@@ -35,7 +35,11 @@ const ZONES := [{
 	"poly_px": [[[2083,830],[2060,905],[1991,975],[1880,1035],[1736,1081],[1570,1110],[1390,1120],[1210,1110],[1044,1081],[900,1035],[789,975],[720,905],[697,830],[720,755],[789,685],[900,625],[1044,579],[1210,550],[1390,540],[1570,550],[1736,579],[1880,625],[1991,685],[2060,755]],[[1800,480],[2000,380],[2200,314],[2330,286],[2340,340],[2210,376],[2010,450],[1820,544]],[[1700,620],[1790,520],[1830,470],[1930,500],[1930,660],[1860,680]]],
 	"obst": [[690, 540, 0.8]],
 	"spawn_px": [2120, 380], "extract_px": [1390, 830], "enemies": [[1882, 853], [1677, 1077], [1052, 796], [763, 899], [1159, 1086], [1621, 611]],
-	"exits": [{"px": [2310, 316], "r": 2.4, "to": 2, "spawn_px": [515, 1288]}],
+	"exits": [{"px": [2310, 316], "r": 2.4, "to": 2, "spawn_px": [515, 1288]}, {"px": [735, 830], "r": 2.4, "to": 4, "spawn_px": [-1, -1]}],
+}, {
+	"name": "ZONA 2 · BOSQUE DE LAS RUINAS", "img": "res://zones/Zone_02_Forest/Terrain/preview.jpg", "forest": true,
+	"desc": "Bosque antiguo de ruinas olvidadas: sendero de entrada, río con puente, monolito del Eclipse, claro secreto y la entrada sellada de una cueva.",
+	"iso": {"S": 44.0, "OX": 5400.0, "OY": 1100.0},
 }]
 static func px_to_world(p: Vector2) -> Vector2:
 	var a := (p.x - Iso.OX) / (Iso.C * Iso.S)               # X - Z
@@ -45,6 +49,7 @@ static func px_to_world(p: Vector2) -> Vector2:
 ## Configura Iso para la zona y devuelve {grid, map}. El poligono esta en coordenadas de vista 1288 px (x2 = imagen).
 static func build(i: int) -> Dictionary:
 	var z: Dictionary = ZONES[i]
+	if z.get("forest", false): return Forest.build(z)
 	Iso.S = z["iso"]["S"]; Iso.OX = z["iso"]["OX"]; Iso.OY = z["iso"]["OY"]
 	var polys: Array = []
 	if z.has("poly"):

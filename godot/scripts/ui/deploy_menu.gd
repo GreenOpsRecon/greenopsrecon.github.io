@@ -25,6 +25,7 @@ func _ready() -> void:
 	for i in 7:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 44)
 		if i == 0: b.text = " ZONA 1 · RUINAS DE LA COLMENA"; b.pressed.connect(_pick.bind(0))
+		elif i == 1: b.text = " ZONA 2 · BOSQUE DE LAS RUINAS"; b.pressed.connect(_pick.bind(1))
 		else: b.text = " 🔒 ZONA %d · sin datos" % (i + 1); b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 8); row.add_child(right)
@@ -37,7 +38,7 @@ func _ready() -> void:
 	_desc = Label.new(); _desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; right.add_child(_desc)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(120, 46); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
-	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(sel)); bot.add_child(_go)
+	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(0 if sel == 0 else 4)); bot.add_child(_go)
 	_pick(0)
 
 func _style(b: Button) -> void:
@@ -52,9 +53,9 @@ func _style(b: Button) -> void:
 	b.add_theme_color_override("font_color", Color(0.8, 1, 1)); b.add_theme_color_override("font_disabled_color", Color(0.35, 0.5, 0.55))
 
 func _pick(i: int) -> void:
-	sel = i; var z: Dictionary = Zone.ZONES[i]
-	_prev.texture = load(z["img"]); _title.text = "ZONA 1 · RUINAS DE LA COLMENA"
-	_desc.text = "4 mapas conectados: Plaza del Eclipse → Senderos del Abismo → Árbol Ancestral → Plataforma de extracción. Cruza los portales para avanzar."
+	sel = i; var z: Dictionary = Zone.ZONES[0 if i == 0 else 4]
+	_prev.texture = load(z["img"]); _title.text = z["name"] if i > 0 else "ZONA 1 · RUINAS DE LA COLMENA"
+	_desc.text = z["desc"] if i > 0 else "4 mapas conectados: Plaza del Eclipse → Senderos del Abismo → Árbol Ancestral → Plataforma de extracción. Cruza los portales para avanzar."
 	for k in _btns.size(): _btns[k].modulate = Color(1, 1, 1) if k != i else Color(1.3, 1.5, 1.6)
 
 func close() -> void:

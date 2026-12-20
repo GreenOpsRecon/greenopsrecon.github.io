@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Compila la versión web: importa, aplica la compresión (hojas con pérdida 0.9, fondos jpg 0.8, fx 0.85), genera los presets
 (paquete principal sin las hojas de armas + un paquete `w_<arma>.pck` por arma) y exporta todo a build/web.
-Los paquetes de armas existen porque un único .pck superaría los 32 MiB que admite la publicación; en la web los precarga index.html.
+También `z_forest.pck` con las imágenes de la zona 2 (zones/**/*.png|jpg). Los paquetes externos existen porque un único .pck superaría los 32 MiB que admite la publicación; en la web los precarga index.html.
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (con --pub copia los resultados como *.pck.txt y comprueba el límite de 32 MiB)"""
 import os, sys, glob, re, shutil, subprocess
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-WEAPONS=['scythe','spear','whip']; SHEETS='assets/characters/Eclipse/Spritesheets'
+WEAPONS=['scythe','spear','whip']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
 def run(*a):
     r=subprocess.run([G,'--headless','--path','.',*a],capture_output=True,text=True)
     if r.returncode and 'export' in ' '.join(a): sys.exit(r.stdout[-1500:]+r.stderr[-1500:])
@@ -16,8 +16,10 @@ def tune():
     sub(glob.glob(f'{SHEETS}/*/*.png.import'),0.9); sub(glob.glob('assets/*.jpg.import'),0.8); sub(glob.glob('assets/fx/*.import'),0.85)
 run('--import'); tune(); run('--import')
 files={w:sorted(glob.glob(f'{SHEETS}/*/{w}_*.png')) for w in WEAPONS}
+files['forest']=sorted(glob.glob('zones/**/*.png',recursive=True)+glob.glob('zones/**/*.jpg',recursive=True))
+PACKS=[(w,f'w_{w}') for w in WEAPONS]+[('forest','z_forest')]
 opts=open('export_presets.cfg').read().split('[preset.0.options]')[1].split('[preset.1]')[0]
-excl='tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,'+','.join(f'{SHEETS}/*/{w}_*' for w in WEAPONS)
+excl='tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,'+','.join(f'{SHEETS}/*/{w}_*' for w in WEAPONS)+','+ZIMG
 cfg=f'''[preset.0]
 
 name="Web"
@@ -32,7 +34,7 @@ export_path="build/web/index.html"
 
 [preset.0.options]{opts.rstrip()}
 '''
-for i,w in enumerate(WEAPONS,1):
+for i,(w,fn) in enumerate(PACKS,1):
     lst=','.join(f'"res://{f}"' for f in files[w])
     cfg+=f'''
 [preset.{i}]
@@ -46,15 +48,15 @@ export_filter="resources"
 export_files=PackedStringArray({lst})
 include_filter=""
 exclude_filter=""
-export_path="build/web/w_{w}.pck"
+export_path="build/web/{fn}.pck"
 
 [preset.{i}.options]{opts.rstrip()}
 '''
 open('export_presets.cfg','w').write(cfg)
 os.makedirs('build/web',exist_ok=True)
 run('--export-release','Web','build/web/index.html')
-for w in WEAPONS: run('--export-pack',f'Pack_{w}',f'build/web/w_{w}.pck')
-sizes={f:os.path.getsize('build/web/'+f)/1048576 for f in ['index.pck']+[f'w_{w}.pck' for w in WEAPONS]}
+for w,fn in PACKS: run('--export-pack',f'Pack_{w}',f'build/web/{fn}.pck')
+sizes={f:os.path.getsize('build/web/'+f)/1048576 for f in ['index.pck']+[f'{fn}.pck' for w,fn in PACKS]}
 print({k:round(v,1) for k,v in sizes.items()})
 if '--pub' in sys.argv:
     pub=sys.argv[sys.argv.index('--pub')+1]

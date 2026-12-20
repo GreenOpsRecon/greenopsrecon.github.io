@@ -16,8 +16,8 @@ static var _packs_done := false
 static func load_packs() -> void:
 	if _packs_done: return
 	_packs_done = true
-	for n in ["scythe", "spear", "whip"]:
-		for p in ["/w_%s.pck" % n, OS.get_executable_path().get_base_dir().path_join("w_%s.pck" % n)]:
+	for n in ["w_scythe", "w_spear", "w_whip", "z_forest"]:   # z_forest = imágenes de la zona 2 (tools/build_web.py)
+		for p in ["/%s.pck" % n, OS.get_executable_path().get_base_dir().path_join("%s.pck" % n)]:
 			if FileAccess.file_exists(p) and ProjectSettings.load_resource_pack(p): print("pack ", p, " ok"); break
 
 static func available() -> bool:

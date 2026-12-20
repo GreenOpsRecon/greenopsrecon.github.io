@@ -1,0 +1,245 @@
+class_name Forest
+extends RefCounted
+## ZONA 2 · BOSQUE DE LAS RUINAS. Construye el mapa a partir de zones/Zone_02_Forest (generado por tools/zonefactory):
+## capas de baldosas isométricas (TileMapLayer), props en atlas (Sprite2D con Y-sort), colisión horneada en ShipGrid,
+## iluminación/efectos ligeros y objetos interactivos. Mismo Iso/cámara que el resto de zonas.
+const DIR := "res://zones/Zone_02_Forest/"
+const SIZE := 160.0
+const CELL := 2.0
+const ART_SC := 0.72936        # = escala del sprite del héroe: 60.33 px de arte por metro * 0.729 = 44 px/m en pantalla
+const TW := 172; const TH := 88
+const OX := 5400.0; const OY := 1100.0
+const MAP_W := 10800.0; const MAP_H := 6900.0
+const GROUND_ORDER := ["forest", "moss", "rockg", "sand", "dirt", "stone"]
+const TERRAIN_LAYERS := ["dirt", "sand", "forest", "stone", "moss", "rockg"]   # orden de filas en terrain_atlas.png
+const FLAT_IDS := ["pebble", "debris", "stairs", "bridge"]                    # van al suelo (no se ordenan en Y)
+static var debug_collision := false
+
+static func zone_def() -> Dictionary:
+	return {"name": "ZONA 2 · BOSQUE DE LAS RUINAS", "img": DIR + "Terrain/preview.jpg", "forest": true, "iso": {"S": 44.0, "OX": OX, "OY": OY},
+		"desc": "Bosque antiguo de ruinas olvidadas: sendero de entrada, río con puente, monolito del Eclipse, claro secreto y la entrada sellada de una cueva."}
+
+static func build(z: Dictionary) -> Dictionary:
+	Iso.S = z["iso"]["S"]; Iso.OX = z["iso"]["OX"]; Iso.OY = z["iso"]["OY"]
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "Terrain/layout.json"))
+	var meta: Dictionary = L["meta"]
+	var grid := ShipGrid.new(); grid.load_file(DIR + "Terrain/collision.bin")
+	var m := ForestMap.new(); m.build_flat(null)
+	m.setup(L)
+	var exits: Array = []
+	var ex: Array = meta["exit"]
+	var ew := Vector2(ex[0], ex[1])
+	exits.append({"w": ew, "r": 2.4, "to": 3, "spawn_px": [820, 830]})
+	var mk := Zone.ExitMark.new(); mk.position = Iso.to_px(ew.x, ew.y, 0.0); m.sorter.add_child(mk)
+	var en: Array = []
+	for e in L["enemies"]: en.append(Vector2(e[0], e[1]))
+	var its: Array = []
+	for it in L["interact"]: its.append(it)
+	return {"grid": grid, "map": m, "exits": exits, "enemies": en, "extract": null, "interact": its, "w": MAP_W, "h": MAP_H,
+		"spawn_w": Vector2(meta["spawn_front"][0], meta["spawn_front"][1]), "forest": true}
+
+static func tileset(tex_path: String, water: bool) -> TileSet:
+	var ts := TileSet.new(); ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC; ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN; ts.tile_size = Vector2i(TW, TH)
+	var src := TileSetAtlasSource.new(); src.texture = load(tex_path); src.texture_region_size = Vector2i(TW, TH)
+	if water:
+		for c in [0, 8]:
+			for r in 30:
+				var co := Vector2i(c, r); src.create_tile(co)
+				src.set_tile_animation_frames_count(co, 8)
+				for f in 8: src.set_tile_animation_frame_duration(co, f, 0.2)
+	else:
+		for k in 4: src.create_tile(Vector2i(0, k))
+		for li in TERRAIN_LAYERS.size():
+			for k in 4:
+				for mk in range(1, 16): src.create_tile(Vector2i(mk, 4 + li * 4 + k))
+	ts.add_source(src, 0)
+	return ts
+
+class ForestMap extends ShipMap:
+	var A: Array = []            # texturas de atlas de props
+	var P: Dictionary = {}       # info de sprites
+	var mats: Dictionary = {}
+	var ground: Node2D; var deco: Node2D; var water_n: Node2D; var inter_n: Node2D; var fx_n: Node2D; var fore: Node2D
+	var cmod: CanvasModulate
+	var glows: Array = []; var flames: Array = []; var shafts: Array = []; var runes: Array = []; var marks: Array = []
+	var follow: Array = []
+	var t := 0.0
+	var dbg: Node2D
+	var add_mat := CanvasItemMaterial.new()
+
+	func blocked(_x: float, _z: float, _h: float, _r: float) -> bool: return false   # la colisión está horneada en la rejilla
+
+	func _mat(sway: float, fade: float, hs := 300.0) -> ShaderMaterial:
+		var key := "%s_%s_%s" % [sway, fade, hs]
+		if mats.has(key): return mats[key]
+		var sm := ShaderMaterial.new(); sm.shader = load(Forest.DIR + "Materials/forest_sprite.gdshader")
+		sm.set_shader_parameter("sway", sway); sm.set_shader_parameter("fade", fade); sm.set_shader_parameter("hscale", hs)
+		mats[key] = sm; return sm
+
+	func _sprite(id: String, x: float, z: float, parent: Node2D, mat: Material = null, alpha := 1.0) -> Sprite2D:
+		var d: Dictionary = P[id]
+		var s := Sprite2D.new(); s.texture = A[int(d["a"])]; s.region_enabled = true; s.region_rect = Rect2(d["x"], d["y"], d["w"], d["h"])
+		s.centered = false; s.offset = -Vector2(d["ax"], d["ay"]); s.scale = Vector2(ART_SC, ART_SC); s.position = Iso.to_px(x, z, 0.0)
+		if mat: s.material = mat
+		if alpha < 1.0: s.modulate.a = alpha
+		parent.add_child(s); return s
+
+	func _layer(parent: Node2D, ts: TileSet) -> TileMapLayer:
+		var l := TileMapLayer.new(); l.tile_set = ts; l.scale = Vector2(0.7235, 0.722); l.position = Iso.to_px(CELL / 2.0, CELL / 2.0, 0.0)
+		l.navigation_enabled = false; l.collision_enabled = false; l.y_sort_enabled = false; parent.add_child(l); return l
+
+	func setup(L: Dictionary) -> void:
+		RenderingServer.set_default_clear_color(Color(0.035, 0.05, 0.07))
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Forest.DIR + "Environment/props_atlas.json"))
+		P = info["sprites"]; A = [load(Forest.DIR + "Environment/props_atlas.png"), load(Forest.DIR + "Environment/props_atlas2.png")]
+		var N := int(L["meta"]["N"])
+		# --- capas (orden de dibujado) ---
+		ground = Node2D.new(); ground.name = "Ground"; ground.z_index = -3; add_child(ground)
+		water_n = Node2D.new(); water_n.name = "Water"; water_n.z_index = -2; add_child(water_n)
+		deco = Node2D.new(); deco.name = "GroundDecoration"; deco.z_index = -1; add_child(deco)
+		inter_n = Node2D.new(); inter_n.name = "Interaction"; inter_n.z_index = 0; add_child(inter_n)
+		fx_n = Node2D.new(); fx_n.name = "Effects"; fx_n.z_index = 30; add_child(fx_n)
+		fore = Node2D.new(); fore.name = "Foreground"; fore.z_index = 25; add_child(fore)
+		sorter.name = "Objects"
+		cmod = CanvasModulate.new(); cmod.color = Color(0.9, 0.94, 1.0); add_child(cmod)
+		var tsT := Forest.tileset(Forest.DIR + "Tilesets/terrain_atlas.png", false)
+		var tsW := Forest.tileset(Forest.DIR + "Tilesets/water_atlas.png", true)
+		var base := _layer(ground, tsT); base.name = "Base"
+		var lay := {}
+		for n in Forest.GROUND_ORDER:
+			var l := _layer(ground, tsT); l.name = n.capitalize(); lay[n] = l
+		var wl := _layer(water_n, tsW); wl.name = "River"
+		for j in N:
+			for i in N:
+				var k := (i % 2) + 2 * (j % 2)
+				base.set_cell(Vector2i(i, j), 0, Vector2i(0, k))
+				for n in Forest.GROUND_ORDER:
+					var mk := ("0x" + String(L["layers"][n][j * N + i])).hex_to_int()
+					if mk > 0: lay[n].set_cell(Vector2i(i, j), 0, Vector2i(mk, 4 + Forest.TERRAIN_LAYERS.find(n) * 4 + k))
+				var wm := ("0x" + String(L["water"][j * N + i])).hex_to_int()
+				if wm > 0:
+					wl.set_cell(Vector2i(i, j), 0, Vector2i((k % 2) * 8, (k / 2) * 15 + (wm - 1)))
+		# --- decals de suelo (runas) ---
+		for d in L["deco"]:
+			var tx: Texture2D = load(Forest.DIR + "VFX/%s.png" % d[0]); var s := Sprite2D.new(); s.texture = tx; s.scale = Vector2(ART_SC, ART_SC)
+			s.position = Iso.to_px(d[1], d[2], 0.0); s.material = add_mat; s.modulate = Color(0.5, 0.9, 1.0, 0.8); deco.add_child(s); runes.append(s)
+		# --- props ---
+		var sh_a := 0.4
+		for p in L["props"]:
+			var id: String = p[0]; var d: Dictionary = P[id]; var cat: String = d["cat"]
+			var flat := false
+			for f in Forest.FLAT_IDS:
+				if id.begins_with(f): flat = true
+			if cat == "small" and not id.begins_with("mush"): flat = true
+			if P.has(id + "_sh"):
+				var sd: Dictionary = P[id + "_sh"]; _sprite(id + "_sh", p[1], p[2], deco, null, float(sd.get("alpha", sh_a)))
+			var mat: Material = null
+			match cat:
+				"tree": mat = _mat(9.0, 1.0, 320.0)
+				"bush": mat = _mat(3.5, 0.0, 90.0)
+				"small": mat = _mat(2.5, 0.0, 70.0) if not flat or id.begins_with("tuft") or id.begins_with("fern") or id.begins_with("flower") or id.begins_with("dry") else null
+				"ruin": mat = _mat(0.0, 1.0, 300.0)
+				"crystal", "prop": mat = null
+				"cave": mat = null
+			if id.begins_with("reeds") or id.begins_with("lily"): mat = _mat(3.0, 0.0, 90.0)
+			if id.begins_with("bridge"): flat = true
+			_sprite(id, p[1], p[2], deco if flat else sorter, mat)
+		# --- luces falsas (sprites aditivos) ---
+		for lt in L["lights"]:
+			var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/%s.png" % lt["k"]); s.material = add_mat
+			var sc: float = float(lt["s"]) * 44.0 / 128.0 * 2.0
+			s.scale = Vector2(sc, sc * 0.62); s.position = Iso.to_px(lt["x"], lt["z"], lt["h"]); s.modulate = Color(1, 1, 1, lt["a"])
+			fx_n.add_child(s); glows.append([s, float(lt["a"]), randf() * 6.28])
+		for f in L["fx"]:
+			match f["k"]:
+				"flame": _flame(f)
+				"shaft": _shaft(f)
+				"fireflies": _fireflies(f)
+				"mist": _mist(f)
+		# --- zonas interactivas ---
+		for it in L["interact"]:
+			var mk := Marker.new(); mk.position = Iso.to_px(it["x"], it["z"], 0.0); mk.cave = it.has("cave"); inter_n.add_child(mk); marks.append(mk)
+		# --- partículas siguen al jugador ---
+		_ambient()
+		var cl := CanvasLayer.new(); cl.layer = 4; add_child(cl)
+		var fog := ColorRect.new(); fog.set_anchors_preset(Control.PRESET_FULL_RECT); fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fm := ShaderMaterial.new(); fm.shader = load(Forest.DIR + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(Forest.DIR + "VFX/fog.png")); fog.material = fm; cl.add_child(fog)
+		dbg = ColDebug.new(); dbg.visible = Forest.debug_collision; dbg.name = "Collision"; add_child(dbg)
+
+	func _flame(f: Dictionary) -> void:
+		var s := Sprite2D.new(); s.material = add_mat; s.position = Iso.to_px(f["x"], f["z"], f["h"]) + Vector2(0, -14); var sc: float = float(f.get("s", 1.0)) * 1.5
+		s.scale = Vector2(sc, sc); s.texture = load(Forest.DIR + "VFX/flame0.png"); fx_n.add_child(s); flames.append([s, randf() * 6.0])
+	func _shaft(f: Dictionary) -> void:
+		var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/shaft.png"); s.material = add_mat; s.centered = false; s.offset = Vector2(-55, -440)
+		s.position = Iso.to_px(f["x"], f["z"], 0.0); s.rotation = 0.22; s.modulate = Color(1.0, 0.95, 0.7, 0.0); s.scale = Vector2(1.3, 1.3); fore.add_child(s); shafts.append([s, randf() * 6.28])
+	func _mist(f: Dictionary) -> void:
+		var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/fog.png"); s.position = Iso.to_px(f["x"], f["z"], 0.3); s.scale = Vector2(2.6, 0.8)
+		s.modulate = Color(0.75, 0.9, 0.95, 0.16); fx_n.add_child(s); follow.append([s, randf() * 6.28, s.position])
+	func _fireflies(f: Dictionary) -> void:
+		var pt := CPUParticles2D.new(); pt.texture = load(Forest.DIR + "VFX/firefly.png"); pt.material = add_mat; pt.amount = 12; pt.lifetime = 4.5
+		pt.position = Iso.to_px(f["x"], f["z"], 1.0); pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; pt.emission_sphere_radius = float(f["r"]) * 30.0
+		pt.gravity = Vector2.ZERO; pt.initial_velocity_min = 4; pt.initial_velocity_max = 12; pt.direction = Vector2(0, -1); pt.spread = 180.0
+		var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0]); g.colors = PackedColorArray([Color(1, 1, 0.5, 0), Color(0.8, 1, 0.45, 1), Color(0.8, 1, 0.45, 1), Color(1, 1, 0.5, 0)])
+		pt.color_ramp = g; pt.scale_amount_min = 0.7; pt.scale_amount_max = 1.2; pt.preprocess = 4.0; fx_n.add_child(pt)
+	var amb: Node2D
+	func _ambient() -> void:
+		amb = Node2D.new(); fore.add_child(amb)
+		var lf := CPUParticles2D.new(); lf.texture = load(Forest.DIR + "VFX/leaf0.png"); lf.amount = 34; lf.lifetime = 8.0; lf.preprocess = 8.0
+		lf.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; lf.emission_rect_extents = Vector2(780, 460); lf.local_coords = false
+		lf.gravity = Vector2(22, 16); lf.initial_velocity_min = 8; lf.initial_velocity_max = 22; lf.direction = Vector2(1, 0.5); lf.spread = 40
+		lf.angular_velocity_min = -90; lf.angular_velocity_max = 90; lf.scale_amount_min = 1.6; lf.scale_amount_max = 3.0
+		lf.color = Color(0.75, 0.95, 0.45, 0.85); amb.add_child(lf)
+		var du := CPUParticles2D.new(); du.texture = load(Forest.DIR + "VFX/dust.png"); du.amount = 40; du.lifetime = 6.0; du.preprocess = 6.0; du.local_coords = false
+		du.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; du.emission_rect_extents = Vector2(780, 460); du.gravity = Vector2(4, -3)
+		du.initial_velocity_min = 2; du.initial_velocity_max = 8; du.direction = Vector2(1, -0.3); du.spread = 90; du.scale_amount_min = 1.0; du.scale_amount_max = 2.2
+		du.color = Color(1, 0.95, 0.8, 0.45); du.material = add_mat; amb.add_child(du)
+
+	func _process(dt: float) -> void:
+		t += dt
+		if player == null: return
+		var pp: Vector2 = player.global_position
+		for k in mats: (mats[k] as ShaderMaterial).set_shader_parameter("ppos", pp)
+		amb.global_position = pp + Vector2(0, -60)
+		for g in glows:
+			var fl: float = 0.88 + 0.12 * sin(t * 3.1 + g[2]) + 0.05 * sin(t * 7.3 + g[2] * 2.0)
+			(g[0] as Sprite2D).modulate.a = g[1] * fl
+		for f in flames:
+			var fi := int(t * 10.0 + f[1]) % 6
+			(f[0] as Sprite2D).texture = _flame_tex(fi)
+		for s in shafts: (s[0] as Sprite2D).modulate.a = 0.11 * (0.55 + 0.45 * sin(t * 0.5 + s[1]))
+		for r in runes: (r as Sprite2D).modulate.a = 0.55 + 0.35 * sin(t * 1.6 + r.position.x * 0.01)
+		for f in follow: (f[0] as Sprite2D).position = f[2] + Vector2(sin(t * 0.25 + f[1]) * 40.0, 0)
+		if dbg.visible: dbg.queue_redraw()
+	var _ft: Array = []
+	func _flame_tex(i: int) -> Texture2D:
+		if _ft.is_empty():
+			for k in 6: _ft.append(load(Forest.DIR + "VFX/flame%d.png" % k))
+		return _ft[i]
+
+class Marker extends Node2D:
+	var cave := false
+	var tt := randf() * 6.0
+	func _process(dt: float) -> void: tt += dt; queue_redraw()
+	func _draw() -> void:
+		var a := 0.45 + 0.3 * sin(tt * 2.5); var c := Color(0.5, 0.95, 1.0, a) if not cave else Color(0.8, 0.6, 1.0, a)
+		var pts := PackedVector2Array()
+		for i in 25: pts.append(Vector2(cos(i * TAU / 24.0) * 38.0, sin(i * TAU / 24.0) * 19.0))
+		draw_polyline(pts, c, 2.0)
+		for i in 25: pts[i] *= 0.62
+		draw_polyline(pts, Color(c.r, c.g, c.b, a * 0.6), 1.5)
+
+class ColDebug extends Node2D:
+	func _draw() -> void:
+		var g: ShipGrid = (get_parent() as ShipMap).player.get("grid") if (get_parent() as ShipMap).player else null
+		if g == null: return
+		var pw: Vector2 = (get_parent() as ShipMap).player.world
+		for j in range(int(pw.y / g.cell) - 60, int(pw.y / g.cell) + 60):
+			for i in range(int(pw.x / g.cell) - 60, int(pw.x / g.cell) + 60):
+				if g.at(i, j) == 0:
+					var c := Iso.to_px((i + 0.5) * g.cell, (j + 0.5) * g.cell, 0.0); draw_rect(Rect2(c - Vector2(5, 2.5), Vector2(10, 5)), Color(1, 0, 0, 0.45))
+
+## Interacción (llamada desde game.gd): devuelve el texto mostrado.
+static func interact(game: Node, it: Dictionary) -> String:
+	if it.has("heal") and game.player: game.player.hp = game.player.maxhp
+	return "%s\n%s" % [it["label"], it["text"]]

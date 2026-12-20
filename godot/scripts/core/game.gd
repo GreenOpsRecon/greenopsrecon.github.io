@@ -32,10 +32,14 @@ func _ready() -> void:
 	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
 	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
+	int_btn = Button.new(); int_btn.visible = false; int_btn.position = Vector2(500, 540); int_btn.custom_minimum_size = Vector2(280, 52); int_btn.pressed.connect(do_interact); ui.add_child(int_btn)
+	note = Label.new(); note.position = Vector2(290, 120); note.size = Vector2(700, 100); note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note)
 	var cf := ConfigFile.new()
 	if cf.load("user://eclipse.cfg") == OK: cur_class = str(cf.get_value("p", "class", ""))
 	_build_touch()
 	load_ship(true)
+	if "--zona2" in OS.get_cmdline_args(): load_zone(4)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
 
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 ## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
@@ -100,7 +104,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 		joy_ui.player = player
 
 func load_ship(first := false) -> void:
-	_clear(); mode = "ship"; back.visible = false
+	_clear(); RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
 	var map := ShipMap.new(); map.build(j, load("res://assets/ship_bg.jpg"), load("res://assets/ship_full.jpg"))
 	world = Node2D.new(); add_child(world); world.add_child(map)
@@ -111,14 +115,16 @@ func load_ship(first := false) -> void:
 	hol.z_index = 1
 
 var exits: Array = []; var busy := false; var fade: ColorRect
+var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
 func load_zone(i: int, spawn_px: Variant = null) -> void:
 	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false
-	var d := Zone.build(i); map_w = 2576.0; map_h = 1449.0; exits = d["exits"]
+	var d := Zone.build(i); map_w = d.get("w", 2576.0); map_h = d.get("h", 1449.0); exits = d["exits"]; interact = d.get("interact", [])
+	if not d.has("forest"): RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
-	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i]["spawn_px"]
-	cur_zone = i; extract_w = d["extract"]; ext_btn.visible = false
-	_spawn(d["grid"], d["map"], Zone.px_to_world(Vector2(sp[0], sp[1])))
+	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i].get("spawn_px", [-1, -1])
+	cur_zone = i; extract_w = d["extract"]; ext_btn.visible = false; int_btn.visible = false
+	_spawn(d["grid"], d["map"], d["spawn_w"] if sp[0] < 0 else Zone.px_to_world(Vector2(sp[0], sp[1])))
 	player.can_fight = true; hp_bar.visible = true
 	for w in d["enemies"]:
 		var en := Enemy.new(); d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, w)
@@ -145,6 +151,12 @@ func open_armory() -> void:
 	cm.equip.connect(set_class)
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
+## Objetos interactivos de la zona (ver Forest.interact): muestra el texto unos segundos.
+func do_interact() -> void:
+	if cur_int == null or int_cd > 0.0 or busy: return
+	int_cd = 2.5; note.text = Forest.interact(self, cur_int); note.modulate.a = 1.0
+	var tw := create_tween(); tw.tween_interval(3.2); tw.tween_property(note, "modulate:a", 0.0, 0.8)
+
 func extract() -> void:
 	if mode != "zone" or busy: return
 	busy = true; player.set_physics_process(false); ext_btn.visible = false
@@ -170,6 +182,13 @@ func _process(_dt: float) -> void:
 			if near and Input.is_physical_key_pressed(KEY_E): extract(); return
 		for e in exits:
 			if player.world.distance_to(e["w"]) < float(e["r"]): go_zone(int(e["to"]), e["spawn_px"]); return
+		cur_int = null
+		for it in interact:
+			if player.world.distance_to(Vector2(it["x"], it["z"])) < float(it["r"]): cur_int = it; break
+		int_btn.visible = cur_int != null and extract_w == null
+		if cur_int != null: int_btn.text = "[E] " + str(cur_int["label"])
+		int_cd = maxf(0.0, int_cd - _dt)
+		if cur_int != null and Input.is_physical_key_pressed(KEY_E): do_interact()
 		return
 	if mode != "ship" or player == null or menu: return
 	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
