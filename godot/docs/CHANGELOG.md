@@ -82,3 +82,6 @@
 - Botones táctiles en arco para el pulgar derecho, redondos y más grandes (ATQ 124 px).
 - Empuñadura de la espada dentro del puño (0.16b).
 - Tamaño: tras `--import`, poner `compress/mode=1` (lossy 0.85) en los `.import` de `assets/hero/fx` y `assets/fx` antes de exportar (`sed -i 's/^compress\/mode=0/compress\/mode=1/' assets/hero/fx/*.import assets/fx/*.import`); los `.import` no se versionan. Paquete: 34 MB → 25,5 MB.
+## 0.18
+- La espada se guarda sola tras 2 s sin combate (ataque, bloqueo, carga, esquiva o daño recibido reinician el contador).
+- Botones táctiles multitoque (`game.gd::_input`, un botón por dedo): se pueden pulsar con el joystick activo.

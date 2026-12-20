@@ -39,10 +39,21 @@ func _ready() -> void:
 				var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
 				sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
 				tb.add_theme_stylebox_override(st, sb)
-			tb.button_down.connect(func(): if player: player.set(b[3], true))
-			if b[4]: tb.button_up.connect(func(): if player: player.set(b[3], false))
+			tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.set_meta("prop", b[3]); tb.set_meta("hold", b[4]); tbtns.append(tb)   # tactil multitoque: ver _input
 			ui.add_child(tb)
 	load_ship(true)
+
+var tbtns: Array = []; var tfing := {}   # boton tactil por dedo (se pueden pulsar varios a la vez, tambien con el joystick)
+func _input(e: InputEvent) -> void:
+	if tbtns.is_empty() or player == null: return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			for tb in tbtns:
+				if Rect2(tb.position, tb.size).grow(10.0).has_point(e.position):
+					tfing[e.index] = tb; player.set(tb.get_meta("prop"), true); tb.modulate = Color(1.6, 1.6, 1.6, 1); break
+		elif tfing.has(e.index):
+			var tb: Button = tfing[e.index]; tfing.erase(e.index); tb.modulate = Color(1, 1, 1, 0.85)
+			if tb.get_meta("hold"): player.set(tb.get_meta("prop"), false)
 
 func _clear() -> void:
 	if world: remove_child(world); world.queue_free()

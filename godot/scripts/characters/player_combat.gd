@@ -57,6 +57,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		return true
 	if not armed and (l_ev or h_down): s_ev = true
 	if not armed: l_ev = false; h_down = false; h_now = false; b_now = false
+	if armed and idle_t >= 2.0 and cur == "" and not charging and not blocking and p.dodge_t < 0.0 and p.jy <= 0.02 and p.flash <= 0.0: s_ev = true   # 2 s sin combate: guarda el arma
 	if s_ev and cur == "" and not charging and p.dodge_t < 0.0 and p.jy <= 0.02:
 		sm_on = not armed; sm_t = 0.0; sm_dur = 0.85 if sm_on else 0.45; blocking = false; block_t = 0.0
 		Sfx.play(p.get_parent(), "draw", -6.0, 1.0 if sm_on else 0.7); if sm_on: Fx.vfx(p.map.sorter, p.world, "charge", 2.2, 0.0, 0.0, 10.0, 6)
@@ -65,7 +66,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	if d_ev and p.dodge_t < 0.0 and dodge_cd <= 0.0 and p.jy <= 0.02:
 		var m := Iso.screen_to_world(inp.x, inp.y) if inp.length() > 0.0 else p.face
 		p.dodge_v = m * 11.0; p.face = m; p.dir = Iso.dir8(m.x, m.y); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35)
-		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; Fx.vfx(p.map.sorter, p.world, "dash", 2.2, 0.0, 0.5, 16.0, 5, m.x - m.y < 0.0); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
+		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; idle_t = 0.0; Fx.vfx(p.map.sorter, p.world, "dash", 2.2, 0.0, 0.5, 16.0, 5, m.x - m.y < 0.0); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
 	if p.dodge_t >= 0.0:
 		p.dodge_t += dt
 		if l_ev: p.dodge_t = -1.0; start("dash_atk"); return true      # ataque de carrera
@@ -213,7 +214,7 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
 	else:
 		p.stun = 0.22; p.vel = kdir * 7.0; cur = ""; charging = false; buf = ""; diving = false; p.jv = minf(p.jv, 0.0)
 		Sfx.play(p.get_parent(), "hurt", -4.0); shake(4.0, 0.2); p.hitstop(0.05)
-	p.hp = maxf(0.0, p.hp - amount); p.inv = 0.6 if amount > 1.0 else 0.25; p.flash = 0.15 if amount > 1.0 else 0.0
+	idle_t = 0.0; p.hp = maxf(0.0, p.hp - amount); p.inv = 0.6 if amount > 1.0 else 0.25; p.flash = 0.15 if amount > 1.0 else 0.0
 	Fx.pop(p.map.sorter, p.world, str(int(amount)), Color(1, 0.35, 0.35))
 	return p.hp <= 0.0
 
