@@ -97,7 +97,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	return false
 
 static func _rest(sd: Vector2) -> float:
-	return Vector2(sd.x * 0.55, -1.0).angle()
+	return Vector2(sd.x * 0.5 - sd.y * 0.6, -1.0).angle()   # guardia: hoja arriba, hacia delante y hacia fuera (lado derecho)
 
 func draw() -> void:
 	if draw_k < 0.05: Sfx.play(p.get_parent(), "draw", -10.0)
@@ -197,6 +197,7 @@ func pose(dt: float) -> Dictionary:
 	var rot := 0.0; var sx := 1.0; var sy := 1.0; var off := Vector2.ZERO; var al := 1.0; var glow := 0.0
 	var sw_ang := _rest(sd); var sw_off := Vector2.ZERO; var trail := false; var col := Color(0.6, 1, 1)
 	var rest := _rest(sd)
+	var ext := 0.0; var turn := 0
 	var xs := signf(sd.x) if absf(sd.x) > 0.1 else 1.0
 	if cur != "" and cur != "air_slam":
 		var a: Dictionary = CombatData.ATK[cur]; var k := clampf(t / float(a["d"]), 0.0, 1.0)
@@ -204,9 +205,9 @@ func pose(dt: float) -> Dictionary:
 		var a0 := deg_to_rad(float(a["a0"])); var a1 := deg_to_rad(float(a["a1"]))
 		var kind: String = a["pose"]; col = a["col"]
 		var w := minf(k / wp, 1.0); var s := clampf((k - wp) / (se - wp), 0.0, 1.0); var rcv := clampf((k - se) / (1.0 - se), 0.0, 1.0)
-		if k < wp: sw_ang = lerpf(rest, phi + a0, _ease_out(w))
-		elif k < se: sw_ang = phi + lerpf(a0, a1, _ease_in(s)); trail = true
-		else: sw_ang = lerpf(phi + a1, rest, rcv); trail = rcv < 0.3
+		if k < wp: sw_ang = lerpf(rest, phi + a0, _ease_out(w)); ext = 0.9 * _ease_out(w)
+		elif k < se: sw_ang = phi + lerpf(a0, a1, _ease_in(s)); trail = true; ext = 1.0
+		else: sw_ang = lerpf(phi + a1, rest, rcv); trail = rcv < 0.3; ext = 1.0 - _ease_out(rcv)
 		var amp := 1.0 if kind != "finisher" else 1.5
 		match kind:
 			"slash", "slash_r":
@@ -219,8 +220,7 @@ func pose(dt: float) -> Dictionary:
 				elif k < se: sy = 0.88 + 0.26 * s; off = Vector2(0, 6.0 - 16.0 * s) + sd * 8.0 * s; rot = -xs * 0.10 * s
 				else: sy = 1.14 - 0.14 * rcv; off = Vector2(0, -10.0 * (1.0 - rcv))
 			"spin":
-				if k >= wp and k < 0.95: rot = TAU * clampf((k - wp) / (0.95 - wp), 0.0, 1.0) * -xs; sx = 0.95; off = Vector2(0, -3)
-				else: rot = 0.0
+				if k >= wp and k < se: sx = 0.96; off = Vector2(0, -3)
 			"finisher":
 				if k < wp: rot = -xs * 0.26 * w; off = -sd * 10.0 * w - Vector2(0, 8.0 * w); sy = 1.0 + 0.06 * w
 				elif k < se: rot = -xs * 0.26 + xs * 0.55 * _ease_in(s); off = lerp(-sd * 10.0 - Vector2(0, 8.0), sd * 24.0, _ease_in(s)); sx = 1.0 + 0.2 * s; sy = 1.06 - 0.16 * s
@@ -233,18 +233,20 @@ func pose(dt: float) -> Dictionary:
 				if k < wp: off = -sd * 9.0 * w; rot = -xs * 0.1 * w; sy = 1.0 - 0.06 * w
 				elif k < se: off = lerp(-sd * 9.0, sd * 28.0, _ease_out(s)); sx = 1.0 + 0.22 * s; sy = 0.94 - 0.06 * s; rot = xs * 0.15 * s
 				else: off = sd * 28.0 * (1.0 - rcv); sx = 1.22 - 0.22 * rcv
+		if kind == "spin": turn = -int(floor((sw_ang - phi) / (PI / 4.0) + 0.5))
+		elif kind != "thrust": turn = clampi(-int(round(angle_difference(phi, sw_ang) / (PI / 2.0))), -1, 1)
 		if kind == "thrust":
 			var reach := lerpf(-12.0, 34.0, _ease_out(s)) if k >= wp else -12.0 * w
 			sw_off = sd * (reach if k < se else lerpf(34.0, 0.0, rcv)); sw_ang = phi + deg_to_rad(4.0) if k < se else lerpf(phi, rest, rcv)
 		if cur == "h_charged" or cur == "h_over": glow = maxf(glow, 0.35)
 	elif cur == "air_slam" or diving:
-		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; col = Color(1, 0.8, 0.4); off = Vector2(0, 2)
+		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; ext = 1.0; col = Color(1, 0.8, 0.4); off = Vector2(0, 2)
 	elif charging:
 		var q := clampf(charge / 0.9, 0.0, 1.0); rot = -xs * 0.14; off = -sd * 5.0 + Vector2(0, -4.0 * q + sin(charge * 40.0) * q * 1.2); sy = 1.0 + 0.04 * q
-		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q
+		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1
 		if charge >= 0.9: glow = 0.6 + 0.4 * sin(charge * 30.0)
 	elif blocking:
-		sw_ang = phi - deg_to_rad(70.0); sw_off = sd * 10.0; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
+		sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
 		if block_t < 0.28: glow = 0.8   # ventana de parada
 	elif p.dodge_t >= 0.0:
 		var q := p.dodge_t / Player.DODGE_T; rot = xs * 0.35; sx = 1.0 + 0.22 * (1.0 - q); sy = 0.88; al = 0.5; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
@@ -254,27 +256,43 @@ func pose(dt: float) -> Dictionary:
 		var up := p.jv > 0.0; sy = 1.1 if up else 1.03; sx = 0.94 if up else 1.0; sw_ang = phi + deg_to_rad(60.0 if up else 20.0)
 	elif land_t > 0.0:
 		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
-	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "trail": trail, "col": col}
+	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "trail": trail, "col": col}
 
 ## Posicion de la espada: en la mano si esta desenvainada, en la espalda si no (con transicion de 0,25 s).
 func update_sword(dt: float, ps: Dictionary) -> void:
 	if sword == null: return
-	var want := 1.0 if (idle_t < 4.0 or cur != "" or charging or blocking or p.jy > 0.02) else 0.0
+	var act := cur != "" or charging or blocking or p.jy > 0.02
+	var want := 1.0 if (act or (idle_t < 4.0 and p.vel.length() < 0.8)) else 0.0   # al caminar la guarda
 	draw_k = move_toward(draw_k, want, dt / 0.25)
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
 	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
 	var tex: Texture2D = p.spr.sprite_frames.get_frame_texture("pose_S_idle", 0)
 	var tw := float(tex.get_width()); var th := float(tex.get_height()); var sc := p.spr.scale.x
 	var rv := Vector2(-sd.y, sd.x)       # lado derecho del heroe en pantalla
-	var off0 := p.spr_base.position
+	var off0 := p.spr_base.position + p.spr.position
 	var hand := Vector2((76.0 + rv.x * 38.0 - tw / 2.0) * sc, (172.0 - th + 2.0) * sc) + off0
 	var back := Vector2((76.0 + rv.x * 30.0 - tw / 2.0) * sc, (92.0 - th + 2.0) * sc) + off0
 	var ang_back := Vector2(-rv.x * 0.6 - sd.x * 0.5, 1.0).angle()
-	var swa: float = ps.get("sw_ang", phi + deg_to_rad(35.0))
+	var swa: float = ps.get("sw_ang", _rest(sd))
+	var front := true
+	# brazo articulado: el puno sigue a la espada (guardia = antebrazo bajado, golpe = brazo extendido en la hoja)
+	if p.body_on:
+		var inf: Dictionary = p.ARM[p.shown]
+		var pv := Vector2(inf["pivot"][0], inf["pivot"][1]); var fs := Vector2(inf["fist"][0], inf["fist"][1])
+		var rest_a := (fs - pv).angle()
+		var guard_a := rest_a + 0.25 * signf(angle_difference(rest_a, sd.angle()))   # antebrazo un poco hacia delante
+		var ah := lerp_angle(guard_a, swa, clampf(float(ps.get("ext", 0.0)), 0.0, 1.0))
+		p.arm.texture = p.arm_tex[p.shown]; p.arm.offset = -pv
+		p.arm.position = pv - Vector2(tw / 2.0, th - 2.0)
+		p.arm.rotation = angle_difference(rest_a, ah) - p.spr_base.rotation
+		p.arm.visible = true
+		hand = p.to_local(p.arm.to_global(fs - pv))
+	else:
+		p.arm.visible = false
+		front = p.shown != "W"
 	var ang := swa if draw_k >= 1.0 else lerp_angle(ang_back, swa, draw_k)
-	var so: Vector2 = ps.get("sw_off", Vector2.ZERO); var bo: Vector2 = ps.get("off", Vector2.ZERO)
-	var pos := back.lerp(hand + so + bo * 0.6, draw_k)
+	var pos := back.lerp(hand, draw_k) if not p.body_on else hand
 	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
-	if draw_k < 0.5 and sd.y > 0.15: sword.z_index = -1      # envainada: detras del cuerpo si miramos al frente
-	elif draw_k < 0.5: sword.z_index = 1
+	if draw_k < 0.5: sword.z_index = -1 if sd.y > 0.15 else 1   # envainada: detras del cuerpo si miramos al frente
+	else: sword.z_index = 1 if front else -1                    # en mano: entre el cuerpo y el puno
 	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0, ps.get("col", Color(0.6, 1, 1)))

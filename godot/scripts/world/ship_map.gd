@@ -13,6 +13,7 @@ var player: Node2D
 var _walls: Array = []   # {node, a, b, n}
 var pieces: Array = []   # {X,Z,wx,wz,h} huellas solidas (metros)
 var sorter: Node2D       # contenedor con y_sort: piezas + jugador
+var _anims: Array = []   # [sprite, Vector2 mundo]: props animados (no estan pintados en la textura de los muros)
 
 func build(j: Dictionary, bg_tex: Texture2D, wall_tex: Texture2D) -> void:
 	var bg := Sprite2D.new(); bg.texture = bg_tex; bg.centered = false; bg.z_index = -1
@@ -39,7 +40,7 @@ func add_overlay(tex: Texture2D, outer: Array, hole: Array, apx: Vector2, bpx: V
 	var holder := Node2D.new(); holder.z_index = 20; add_child(holder)
 	for pl in Geometry2D.clip_polygons(po, ph):
 		var pg := Polygon2D.new(); pg.polygon = pl; pg.uv = pl; pg.texture = tex; holder.add_child(pg)
-	_walls.append({"node": holder, "a": a, "n": n})
+	_walls.append({"node": holder, "a": a, "b": b, "n": n})
 
 ## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
 ## y, si es solida, un rectangulo de colision exacto en metros.
@@ -60,7 +61,7 @@ func _add_anim() -> void:
 		for i in int(d["frames"]): fr.add_frame("default", load("res://assets/anim/%s_%d.png" % [d["n"], i]))
 		var sp := AnimatedSprite2D.new(); sp.sprite_frames = fr; sp.centered = false; sp.name = d["n"]
 		sp.offset = Vector2(-float(d["ax"]), -float(d["ay"])); sp.position = Iso.to_px(d["X"], d["Z"], 0.0)
-		sorter.add_child(sp); sp.play("default"); sp.frame = randi() % int(d["frames"])
+		sorter.add_child(sp); _anims.append([sp, Vector2(d["X"], d["Z"])]); sp.play("default"); sp.frame = randi() % int(d["frames"])
 		for r in d["rects"]: pieces.append({"X": r[0], "Z": r[1], "wx": r[2], "wz": r[3], "h": 0.0})
 
 ## true si un circulo de radio r en (x,z) a altura h toca alguna pieza solida.
@@ -114,7 +115,7 @@ func _add_wall(w: Dictionary, tex: Texture2D) -> void:
 	# normal hacia la camara (+X+Z)
 	var n := Vector2(-dir.y, dir.x)
 	if n.x + n.y < 0.0: n = -n
-	_walls.append({"node": holder, "a": a, "n": n})
+	_walls.append({"node": holder, "a": a, "b": b, "n": n})
 
 func _process(_dt: float) -> void:
 	if player == null: return
@@ -122,4 +123,14 @@ func _process(_dt: float) -> void:
 	for w in _walls:
 		# oculto si el jugador esta del lado de la camara; visible si esta detras
 		w["node"].visible = (p - w["a"]).dot(w["n"]) < 0.0
+	# un prop animado delante de un muro visible se dibuja sobre el muro (si no, el muro lo recorta)
+	for an in _anims:
+		var up := false; var down := false
+		for w in _walls:
+			if not w["node"].visible: continue
+			var q: Vector2 = an[1]
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w["a"], w["b"])) > 7.0: continue
+			if (q - w["a"]).dot(w["n"]) > 0.0: up = true
+			else: down = true
+		an[0].z_index = 11 if up and not down else 0
 

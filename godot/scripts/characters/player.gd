@@ -46,6 +46,13 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 			var im: Image = t.get_image(); im.generate_mipmaps(); t = ImageTexture.create_from_image(im)   # mipmaps reales (en movil faltaban y el sprite se veia traslucido)
 			var an := "pose_%s_%s" % [d, f]
 			sf.add_animation(an); sf.set_animation_speed(an, 1); sf.set_animation_loop(an, false); sf.add_frame(an, t)
+	ARM = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hero/arm.json"))
+	for d in ARM:
+		var tb: Texture2D = load("res://assets/hero/body_%s.png" % d)
+		var imb: Image = tb.get_image(); imb.generate_mipmaps()
+		sf.add_animation("pose_%s_body" % d); sf.add_frame("pose_%s_body" % d, ImageTexture.create_from_image(imb))
+		var ta: Texture2D = load("res://assets/hero/arm_%s.png" % d)
+		var ima: Image = ta.get_image(); ima.generate_mipmaps(); arm_tex[d] = ImageTexture.create_from_image(ima)
 	spr.sprite_frames = sf
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / tex_h
 	spr.scale = Vector2(sc, sc); spr.centered = true
@@ -56,6 +63,8 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	shadow.polygon = pts; shadow.color = Color(0, 0, 0, 0.38); shadow.z_index = -1
 	add_child(shadow)
 	spr_base = Node2D.new(); add_child(spr_base); spr_base.add_child(spr)
+	arm = Sprite2D.new(); arm.centered = false; arm.visible = false; arm.z_index = 2
+	arm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; spr.add_child(arm)
 	spr.play("pose_S_idle"); spr.speed_scale = 0.0
 	sword = Sword.new(); add_child(sword); sword.setup(map.sorter); cmb = PlayerCombat.new(self); cmb.sword = sword
 	_place()
@@ -81,6 +90,7 @@ func _physics_process(dt: float) -> void:
 	var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
 	var target := Vector2.ZERO
 	if dead:
+		if arm.visible: arm.visible = false; spr.play("pose_%s_idle" % DIRS[dir])
 		spr_base.rotation = lerpf(spr_base.rotation, PI / 2.0, 1.0 - exp(-8.0 * dt)); spr_base.position.y = lerpf(spr_base.position.y, 10.0, 0.2); spr.modulate.a = maxf(0.25, spr.modulate.a - dt * 0.5); return
 	var busy := cmb.update(dt, k, Vector2(ix, iy))
 	if busy: moving = false
@@ -113,7 +123,8 @@ func _physics_process(dt: float) -> void:
 ## rebote vertical, estirar/aplastar, inclinacion segun la marcha, respiracion en reposo.
 func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
 	var d: String = DIRS[dir]
-	if cmb.posing(): _fx_pose(dt, d); _was_moving = false; return
+	body_on = false; shown = d
+	if cmb.posing() or cmb.draw_k > 0.5: _fx_pose(dt, d); _was_moving = false; return
 	_ps = cmb.pose(dt); spr.modulate = Color.WHITE
 	var sf: float = clampf(spd / RUN, 0.0, 1.0)
 	if spd > 0.35:
@@ -158,6 +169,11 @@ func _place() -> void:
 
 
 var _ps := {}
+var ARM: Dictionary = {}          # direccion -> {pivot, fist} (px de textura) del brazo derecho recortado
+var arm_tex := {}
+var arm: Sprite2D                 # brazo derecho articulado en el hombro (sostiene la espada)
+var shown := "S"                  # direccion mostrada (puede girar respecto a dir durante los ataques)
+var body_on := false              # se esta mostrando el cuerpo sin brazo
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 	if cmb.take_damage(amount, kdir, attacker):
@@ -174,7 +190,10 @@ func on_kill(_e: Node) -> void:
 ## Pose durante ataque / bloqueo / esquiva / salto / golpe: la calcula PlayerCombat sobre el fotograma de la direccion actual.
 func _fx_pose(dt: float, d: String) -> void:
 	_ps = cmb.pose(dt)
+	d = DIRS[posmod(dir + int(_ps.get("turn", 0)), 8)]; shown = d
 	var anim_f := "walk1" if (cmb.cur != "" or cmb.charging or cmb.blocking) else "idle"
+	body_on = cmb.draw_k > 0.5 and ARM.has(d)
+	if body_on: anim_f = "body"
 	spr.play("pose_%s_%s" % [d, anim_f]); spr.speed_scale = 0.0
 	spr_base.rotation = _ps["rot"]; spr_base.scale = Vector2(_ps["sx"], _ps["sy"]); spr_base.position = _ps["off"]
 	var gl: float = _ps["glow"]

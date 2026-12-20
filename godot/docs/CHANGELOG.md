@@ -63,3 +63,8 @@
 - Brazo robótico viejo: estaba pintado en `ship_full.jpg` (textura de los muros, visible al ocultarte tras ellos); sustituido en la zona de la forja por la imagen vacía. Solo queda el brazo animado.
 - Sala de estar sin acceso: el aparador tapaba la entrada (huella 1,3×0,8 → 0,5×0,35); verificado con BFS (`tests/reach2.gd`, `tests/reach_img.gd`).
 - Botones táctiles: ahora funcionan también en la nave (se puede practicar), usan texto (ATQ/PES/BLQ/ESQ/SALTO; los emojis salían como cuadros) y un toque ya no cuenta como clic de ratón.
+## 0.15
+- Brazo derecho articulado: `tools/arm_cut.py` recorta el brazo vendado de las vistas idle (7 direcciones; en W queda oculto tras el cuerpo) → `assets/hero/body_<D>.png` (cuerpo sin brazo, hueco del torso rellenado por inpainting), `arm_<D>.png` y `arm.json` (hombro y puño). Con la espada en mano el brazo gira en el hombro: en guardia cuelga con la hoja hacia delante/arriba, en el golpe se extiende siguiendo la hoja. Orden de dibujo cuerpo → espada → puño: la mano agarra la empuñadura.
+- Animación del cuerpo por fotogramas: giro de torso usando las vistas vecinas (preparación hacia un lado, golpe hacia el otro), el giro de espada recorre las 8 vistas (antes rotaba el sprite), carga girada; se mantienen estocada/salto/aplastamiento. Al caminar guarda la espada.
+- Forja: los props animados delante de un muro visible se dibujan encima (el muro recortaba el brazo robótico).
+- Pruebas: `tests/anim_strip.gd` (capturas fotograma a fotograma por ataque y dirección).
