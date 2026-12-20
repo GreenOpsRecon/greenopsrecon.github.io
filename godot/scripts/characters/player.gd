@@ -10,10 +10,24 @@ var map: ShipMap
 var world := Vector2.ZERO   # (X, Z)
 var height := 0.0
 var joy := Vector2.ZERO     # joystick tactil (x derecha, y arriba)
-var dir := 0
+var dc := DirectionController.new()
+var ac: AnimationController
+var dir: int:
+	get: return dc.dir
+	set(v): dc.dir = v
+var face: Vector2:
+	get: return dc.face
+	set(v): dc.face = v
+var lock_face: bool:
+	get: return dc.lock
+	set(v): dc.lock = v
+var squash: float:
+	get: return dc.squash
+	set(v): dc.squash = v
+var _hk: String:
+	get: return ac.cur
 var spr: AnimatedSprite2D
 var hero: HeroSprites
-var _hk := ""; var _hit_t := 9.0
 
 signal died
 var hp := 100.0
@@ -21,13 +35,12 @@ var maxhp := 100.0
 var dead := false
 var can_fight := false      # solo en zonas (no en la nave)
 var kills := 0
-var face := Vector2(0, 1)   # direccion de mirada (mundo)
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
 var inv := 0.0; var flash := 0.0; var stun := 0.0
 var ovl: ColorRect; var _zt: Tween; var _zb := Vector2.ZERO; var recoil := Vector2.ZERO; var _gcd := 0.0; var _half := 0
 var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
 var heavy_held := false; var block_held := false                                # botones tactiles mantenidos
-var move_mult := 1.0; var lock_face := false
+var move_mult := 1.0
 var jy := 0.0; var jv := 0.0                                                    # altura y velocidad vertical del salto (m)
 var cam: Camera2D
 var cmb: PlayerCombat
@@ -41,7 +54,7 @@ var _shadow_k := 1.0
 func setup(g: ShipGrid, spawn: Vector2) -> void:
 	grid = g; world = spawn
 	spr = AnimatedSprite2D.new()
-	hero = HeroSprites.new(); spr.sprite_frames = hero.frames
+	hero = HeroSprites.new(); spr.sprite_frames = hero.frames; ac = AnimationController.new(self)
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / (hero.px_per_m * cos(deg_to_rad(float(HeroSprites.meta["camera_elevation"]))) * 2.0)   # px de pantalla por px de sprite (personaje de 2 m -> RADIUS_SPR)
 	spr.scale = Vector2(sc, sc); spr.centered = true
 	spr.offset = Vector2(hero.size / 2.0 - hero.pivot.x, hero.size / 2.0 - hero.pivot.y)   # pivote (pies) en el origen
@@ -88,10 +101,6 @@ func ghost() -> void:
 var vel := Vector2.ZERO     # velocidad en el mundo (m/s), con aceleracion
 var stride := 0.0           # fase del paso (1.0 = un ciclo completo: izq+der), avanza con la distancia recorrida
 var lean := 0.0             # inclinacion suavizada
-var squash := 0.0           # impulso de aplastamiento (cambio de direccion / parada)
-var t_idle := 0.0
-var _dir_prev := 0
-var _was_moving := false
 const ACCEL := 26.0
 const DECEL := 34.0
 const STEP_LEN := 1.9       # metros por ciclo completo (dos pasos) al caminar
@@ -106,16 +115,13 @@ func _physics_process(dt: float) -> void:
 	var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
 	var target := Vector2.ZERO
 	if dead:
-		_dead_t += dt; _show("defeat", dir, int(_dead_t * 15.0)); spr.modulate.a = maxf(0.35, 1.0 - _dead_t * 0.25); return
+		ac.death(dt); return
 	var busy := cmb.update(dt, k, Vector2(ix, iy))
 	if busy: moving = false
 	if moving:
 		var m := Iso.screen_to_world(ix, iy)
 		target = m * (RUN if run else WALK) * mag * move_mult
-		var nd := Iso.dir8(m.x, m.y)
-		if not lock_face:
-			if nd != dir: squash = 0.5; _dir_prev = dir
-			dir = nd; face = m
+		dc.steer(m)
 	# aceleracion / frenado suaves
 	var rate := ACCEL if moving else DECEL
 	vel = vel.move_toward(target, rate * dt)
@@ -129,7 +135,7 @@ func _physics_process(dt: float) -> void:
 		elif _free(world.x, nz): world.y = nz; vel.x = 0.0
 		else: vel = Vector2.ZERO
 		stride += world.distance_to(before) / (STEP_LEN * (1.25 if run else 1.0))
-	_animate(dt, spd, run, moving)
+	ac.animate(dt, spd, run)
 	recoil = recoil.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * dt)); _gcd -= dt
 	if _gcd <= 0.0 and cmb.ghosting(): _gcd = 0.05; ghost()
 	var hs := int(stride * 2.0)
@@ -138,60 +144,8 @@ func _physics_process(dt: float) -> void:
 	cmb.update_sword(dt, _ps)
 	_place()
 
-## Muestra el fotograma i de la animacion `key` (hoja 3D->pixel art) en la direccion d.
-func _show(key: String, d: int, i: int) -> void:
-	if not hero.ensure(key): return
-	var fi := hero.frame_at(key, d, i)
-	spr.animation = fi[0]; spr.frame = fi[1]; _hk = key
-	var pv := hero.pivot_of(key, d); spr.offset = Vector2(hero.size / 2.0 - pv.x, hero.size / 2.0 - pv.y)
-
-const ATTACK_CLIP := {"l1": "melee_attack_1", "l2": "melee_attack_2", "l3": "melee_attack_3", "l4": "charged_attack", "l5": "heavy_attack", "h_over": "heavy_attack", "h_horiz": "melee_attack_2",
-	"h_thrust": "melee_attack_3", "h_charged": "charged_attack", "dash_atk": "run_attack", "air_slam": "air_attack", "counter": "melee_attack_1",
-	"p1": "ranged_fire", "p2": "ranged_fire", "p3": "ranged_fire", "pshort": "ranged_fire", "pmega": "skill_execute", "p360": "skill_execute", "pcounter": "ranged_fire"}
-var _pflash := 0.0; var _air_t := 0.0; var _dead_t := 0.0
-## Elige animacion y fotograma segun el estado (la fisica y las colisiones no dependen de la animacion).
-func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
-	var c := cmb; var n: int
-	shown = DIRS[dir]; body_on = false
-	if flash > _pflash: _hit_t = 0.0
-	_pflash = flash; _hit_t += dt
-	_air_t = _air_t + dt if jy > 0.02 else 0.0
-	var pre := (c.cls + "_") if (c.armed and c.cls != "") else ""
-	var key := ""; var fi := 0
-	if stun > 0.0: key = "stagger"; fi = int(_hit_t * 15.0)
-	elif _hit_t < 0.3: key = "hit_reaction"; fi = int(_hit_t * 15.0)
-	elif dodge_t >= 0.0:
-		key = "air_dodge" if jy > 0.05 else "forward_roll"; n = hero.count(key); fi = int((1.0 - dodge_t / DODGE_T) * n)
-	elif c.cur != "":
-		var a: Dictionary = c._atk(c.cur)
-		key = pre + ATTACK_CLIP.get(c.cur, "melee_attack_1"); if not hero.has(key): key = ATTACK_CLIP.get(c.cur, "melee_attack_1")
-		fi = int(clampf(c.t / float(a["d"]), 0.0, 0.999) * hero.count(key))
-	elif c.charging:
-		key = pre + "charged_attack"; if not hero.has(key): key = "charged_attack"
-		fi = int(clampf(c.charge / 0.9, 0.0, 1.0) * 0.45 * hero.count(key))
-	elif c.blocking: key = pre + "block"; if not hero.has(key): key = "block"; fi = int(t_idle * 10.0) + 0; t_idle += dt
-	elif c.sm_t >= 0.0:
-		key = pre + "skill_prepare"; if not hero.has(key): key = "skill_prepare"
-		var q := clampf(c.sm_t / c.sm_dur, 0.0, 1.0); fi = int((q if c.sm_on else 1.0 - q) * (hero.count(key) - 1))
-	elif jy > 0.02 or c.diving:
-		if c.diving: key = "air_attack"; fi = hero.count(key) - 1
-		elif jv > 0.0 and _air_t < 0.25: key = "jump_start"; fi = int(_air_t * 15.0)
-		else: key = "jump_loop"; fi = int(_air_t * 10.0)
-	elif c.fx_land > 0.0: key = "landing_heavy"; fi = int((1.0 - c.fx_land / 0.3) * 8.0)
-	elif c.land_t > 0.0: key = "jump_land"; fi = int((1.0 - c.land_t / 0.25) * hero.count("jump_land")) if hero.ensure("jump_land") else 0
-	elif spd > 0.35:
-		key = pre + ("sprint" if run else "walk_forward"); if not hero.has(key): key = "sprint" if run else "walk_forward"
-		n = hero.count(key); fi = int(fposmod(stride, 1.0) * n); t_idle = 0.0
-	else:
-		t_idle += dt
-		key = (pre + "combat_idle") if c.armed and hero.has(pre + "combat_idle") else ("combat_idle" if c.armed else "relaxed_idle")
-		fi = int(t_idle * float(hero.info(key)["fps"]))
-	_show(key, dir, fi)
-	spr.modulate = Color(1.6, 1.6, 1.6) if flash > 0.0 else Color.WHITE
-	_ps = c.pose(dt)
-	spr_base.position = recoil; spr_base.rotation = 0.0; spr_base.skew = 0.0; spr_base.scale = Vector2.ONE
-	shadow.scale = Vector2.ONE * _shadow_k * (1.0 - clampf(jy * 0.12, 0.0, 0.4))
-	_was_moving = spd > 0.35
+## Delegan en los controladores (animacion y direccion).
+func _show(key: String, d: int, i: int) -> void: ac.show(key, d, i)
 
 func _free(x: float, z: float) -> bool:
 	return grid.walkable(x, z) and not map.blocked(x, z, grid.height(x, z), 0.25)
