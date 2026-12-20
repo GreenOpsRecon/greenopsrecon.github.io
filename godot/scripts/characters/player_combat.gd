@@ -15,6 +15,7 @@ var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
 var _touch := DisplayServer.is_touchscreen_available()
+var fx_land := 0.0               # aterrizaje del golpe aereo (fotograma 'land')
 var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
 
 func _init(player: Player) -> void:
@@ -37,7 +38,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	_l = l_now; _h = h_now; _d = d_now; _j = j_now; p.want_attack = false; p.want_dodge = false; p.want_jump = false
 	p.inv = maxf(0.0, p.inv - dt); p.flash = maxf(0.0, p.flash - dt); p.stun = maxf(0.0, p.stun - dt)
 	combo_t = maxf(0.0, combo_t - dt); post_dodge = maxf(0.0, post_dodge - dt); dodge_cd = maxf(0.0, dodge_cd - dt); heavy_cd = maxf(0.0, heavy_cd - dt)
-	land_t = maxf(0.0, land_t - dt); idle_t += dt
+	land_t = maxf(0.0, land_t - dt); idle_t += dt; fx_land = maxf(0.0, fx_land - dt)
 	p.move_mult = 1.0; p.lock_face = false
 	_camera(dt)
 	if not p.can_fight: return false
@@ -66,11 +67,11 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		elif h_down: buf = "H"
 		t += dt
 		while hit_i < a["hits"].size() and t >= float(a["hits"][hit_i]) * float(a["d"]): _apply(a, hit_i); hit_i += 1
-		if buf != "" and t >= float(a["d"]) * 0.62:
+		if buf != "" and t >= float(a["d"]) * 0.5:
 			var nxt: String = CombatData.TREE.get(cur, {}).get(buf, "")
 			if nxt != "" and not (nxt == "h_charged" and heavy_cd > 0.0): start(nxt); return true
 		if t >= float(a["d"]):
-			if CombatData.TREE.has(cur): combo_id = cur; combo_t = 0.55
+			if CombatData.TREE.has(cur): combo_id = cur; combo_t = 0.7
 			if cur == "h_charged": heavy_cd = 1.2
 			cur = ""; buf = ""
 		return cur != ""
@@ -96,8 +97,17 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	else: block_t = 0.0
 	return false
 
+## Fotograma(s) de una secuencia: [a, b, mezcla] con fundido corto hacia el siguiente.
+static func seq(id: String, k: float) -> Array:
+	var kf: Array = CombatData.ANIM[id]; var i := 0
+	while i + 1 < kf.size() and k >= float(kf[i + 1][0]): i += 1
+	if i + 1 < kf.size():
+		var nk: float = kf[i + 1][0]; var m := (k - (nk - CombatData.CROSS)) / CombatData.CROSS
+		if m > 0.0: return [kf[i][1], kf[i + 1][1], smoothstep(0.0, 1.0, m)]
+	return [kf[i][1], "", 0.0]
+
 static func _rest(sd: Vector2) -> float:
-	return Vector2(sd.x * 0.5 - sd.y * 0.6, -1.0).angle()   # guardia: hoja arriba, hacia delante y hacia fuera (lado derecho)
+	return Vector2(-sd.x * 0.35 - sd.y * 0.6, -1.0).angle()   # guardia: hoja arriba, hacia delante y hacia fuera (lado derecho)
 
 func draw() -> void:
 	if draw_k < 0.05: Sfx.play(p.get_parent(), "draw", -10.0)
@@ -153,7 +163,7 @@ func _air(dt: float, j_ev: bool) -> void:
 		if p.jy <= 0.0:
 			p.jy = 0.0; p.jv = 0.0; land_t = 0.25; p.squash = 0.8
 			if diving:
-				diving = false; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
+				diving = false; fx_land = 0.3; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
 				var n := _area_hit(a, float(a["dmg"][0]), p.world)
 				Fx.ring(p.map.sorter, p.world, float(a["r"]), a["col"]); Fx.sparks(p.map.sorter, p.world, a["col"], 16)
 				Sfx.play(p.get_parent(), "land", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); cur = ""
@@ -197,13 +207,14 @@ func pose(dt: float) -> Dictionary:
 	var rot := 0.0; var sx := 1.0; var sy := 1.0; var off := Vector2.ZERO; var al := 1.0; var glow := 0.0
 	var sw_ang := _rest(sd); var sw_off := Vector2.ZERO; var trail := false; var col := Color(0.6, 1, 1)
 	var rest := _rest(sd)
-	var ext := 0.0; var turn := 0
+	var ext := 0.0; var turn := 0; var fx: Array = []
 	var xs := signf(sd.x) if absf(sd.x) > 0.1 else 1.0
 	if cur != "" and cur != "air_slam":
 		var a: Dictionary = CombatData.ATK[cur]; var k := clampf(t / float(a["d"]), 0.0, 1.0)
 		var wp: float = a["wp"]; var hits: Array = a["hits"]; var se := minf(0.92, float(hits[hits.size() - 1]) + 0.1)
 		var a0 := deg_to_rad(float(a["a0"])); var a1 := deg_to_rad(float(a["a1"]))
 		var kind: String = a["pose"]; col = a["col"]
+		if CombatData.ANIM.has(cur): fx = seq(cur, k)
 		var w := minf(k / wp, 1.0); var s := clampf((k - wp) / (se - wp), 0.0, 1.0); var rcv := clampf((k - se) / (1.0 - se), 0.0, 1.0)
 		if k < wp: sw_ang = lerpf(rest, phi + a0, _ease_out(w)); ext = 0.9 * _ease_out(w)
 		elif k < se: sw_ang = phi + lerpf(a0, a1, _ease_in(s)); trail = true; ext = 1.0
@@ -240,28 +251,30 @@ func pose(dt: float) -> Dictionary:
 			sw_off = sd * (reach if k < se else lerpf(34.0, 0.0, rcv)); sw_ang = phi + deg_to_rad(4.0) if k < se else lerpf(phi, rest, rcv)
 		if cur == "h_charged" or cur == "h_over": glow = maxf(glow, 0.35)
 	elif cur == "air_slam" or diving:
-		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; ext = 1.0; col = Color(1, 0.8, 0.4); off = Vector2(0, 2)
+		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; ext = 1.0; col = Color(1, 0.8, 0.4); off = Vector2(0, 2); fx = ["roll", "", 0.0]
 	elif charging:
 		var q := clampf(charge / 0.9, 0.0, 1.0); rot = -xs * 0.14; off = -sd * 5.0 + Vector2(0, -4.0 * q + sin(charge * 40.0) * q * 1.2); sy = 1.0 + 0.04 * q
-		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1
+		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1; fx = ["sprep", "", 0.0]
 		if charge >= 0.9: glow = 0.6 + 0.4 * sin(charge * 30.0)
 	elif blocking:
-		sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
+		fx = ["guard", "", 0.0]; sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
 		if block_t < 0.28: glow = 0.8   # ventana de parada
 	elif p.dodge_t >= 0.0:
-		var q := p.dodge_t / Player.DODGE_T; rot = xs * 0.35; sx = 1.0 + 0.22 * (1.0 - q); sy = 0.88; al = 0.5; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
+		var q := p.dodge_t / Player.DODGE_T; fx = seq("dodge", q); rot = 0.0; sx = 1.0 + 0.08 * (1.0 - q); sy = 0.97; al = 0.8; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
 	elif p.stun > 0.0 or p.flash > 0.0:
 		rot = -xs * 0.12; sy = 0.94
 	elif p.jy > 0.02:
 		var up := p.jv > 0.0; sy = 1.1 if up else 1.03; sx = 0.94 if up else 1.0; sw_ang = phi + deg_to_rad(60.0 if up else 20.0)
+	elif fx_land > 0.0:
+		fx = ["land", "", 0.0]
 	elif land_t > 0.0:
 		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
-	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "trail": trail, "col": col}
+	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "fx": fx, "trail": trail, "col": col}
 
 ## Posicion de la espada: en la mano si esta desenvainada, en la espalda si no (con transicion de 0,25 s).
 func update_sword(dt: float, ps: Dictionary) -> void:
 	if sword == null: return
-	var act := cur != "" or charging or blocking or p.jy > 0.02
+	var act := cur != "" or charging or blocking or p.jy > 0.02 or p.dodge_t >= 0.0 or post_dodge > 0.0
 	var want := 1.0 if (act or (idle_t < 4.0 and p.vel.length() < 0.8)) else 0.0   # al caminar la guarda
 	draw_k = move_toward(draw_k, want, dt / 0.25)
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
@@ -274,6 +287,7 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 	var back := Vector2((76.0 + rv.x * 30.0 - tw / 2.0) * sc, (92.0 - th + 2.0) * sc) + off0
 	var ang_back := Vector2(-rv.x * 0.6 - sd.x * 0.5, 1.0).angle()
 	var swa: float = ps.get("sw_ang", _rest(sd))
+	var fxk: float = 1.0 if not (ps.get("fx", []) as Array).is_empty() else p.fx_k
 	var front := true
 	# brazo articulado: el puno sigue a la espada (guardia = antebrazo bajado, golpe = brazo extendido en la hoja)
 	if p.body_on:
@@ -285,7 +299,7 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 		p.arm.texture = p.arm_tex[p.shown]; p.arm.offset = -pv
 		p.arm.position = pv - Vector2(tw / 2.0, th - 2.0)
 		p.arm.rotation = angle_difference(rest_a, ah) - p.spr_base.rotation
-		p.arm.visible = true
+		p.arm.visible = fxk < 0.3
 		hand = p.to_local(p.arm.to_global(fs - pv))
 	else:
 		p.arm.visible = false
@@ -295,4 +309,5 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
 	if draw_k < 0.5: sword.z_index = -1 if sd.y > 0.15 else 1   # envainada: detras del cuerpo si miramos al frente
 	else: sword.z_index = 1 if front else -1                    # en mano: entre el cuerpo y el puno
-	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0, ps.get("col", Color(0.6, 1, 1)))
+	sword.visible = fxk < 0.3
+	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0 and fxk < 0.3, ps.get("col", Color(0.6, 1, 1)))

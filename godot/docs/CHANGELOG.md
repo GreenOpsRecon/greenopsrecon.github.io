@@ -68,3 +68,9 @@
 - Animación del cuerpo por fotogramas: giro de torso usando las vistas vecinas (preparación hacia un lado, golpe hacia el otro), el giro de espada recorre las 8 vistas (antes rotaba el sprite), carga girada; se mantienen estocada/salto/aplastamiento. Al caminar guarda la espada.
 - Forja: los props animados delante de un muro visible se dibujan encima (el muro recortaba el brazo robótico).
 - Pruebas: `tests/anim_strip.gd` (capturas fotograma a fotograma por ataque y dirección).
+## 0.16
+- Animaciones y espada nuevas a partir de las 4 hojas del protagonista (8 direcciones × 3 poses): `tools/sheet_cut.py` las corta (fondo, rombo y rejilla eliminados) → `assets/hero/fx/<pose>_<DIR>.png` + `fx.json` (originales en `tools/sheets/`).
+- Poses: ataque 1/2/3 (corte, revés, remate), giro 360 (preparación, anillo, remate), esquiva (impulso, voltereta, rodada), guardia, parada y contraataque.
+- `CombatData.ANIM`: secuencia de fotogramas por ataque con fundido corto entre poses (l1-l5, pesados, ataque de carrera, contraataque, esquiva, golpe aéreo); el cuerpo ya no se rota como pieza rígida, se desplaza/aplasta ligeramente en el impacto. Tiempos de ataque −16 %, cancelación al 50 % y ventana de combo 0,7 s (más ágil).
+- Espada nueva (`tools/sword_sprite.py`): hoja cian luminosa, guarda de madera, empuñadura vendada; en reposo y al caminar sigue usando el brazo articulado de 0.15.
+- Pruebas: `tests/fx_states.gd`, `tests/anim_strip.gd`.

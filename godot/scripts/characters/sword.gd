@@ -3,7 +3,7 @@ extends Node2D
 ## Espada «Filo del Eclipse»: sprite + estela. Se posiciona desde PlayerCombat (mano / espalda).
 var spr: Sprite2D; var glow: Sprite2D
 var trail: Trail
-var tip_local := Vector2(0, -46.0)
+var tip_local := Vector2(0, -47.0)
 
 class Trail extends Node2D:
 	var pts: Array = []        # [punta, base] en coordenadas del contenedor
@@ -24,7 +24,7 @@ class Trail extends Node2D:
 
 func setup(host: Node2D) -> void:
 	spr = Sprite2D.new(); spr.texture = load("res://assets/sword/blade.png"); spr.centered = false
-	spr.offset = Vector2(-12, -90); spr.scale = Vector2(0.52, 0.52); add_child(spr)
+	spr.offset = Vector2(-14, -100); spr.scale = Vector2(0.5, 0.5); add_child(spr)
 	trail = Trail.new(); trail.z_index = 12; host.add_child(trail)
 
 ## hand: posicion local de la empuñadura · ang: direccion de la hoja en pantalla (rad) · front: delante/detras del cuerpo

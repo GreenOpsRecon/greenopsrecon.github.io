@@ -54,6 +54,10 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 		var ta: Texture2D = load("res://assets/hero/arm_%s.png" % d)
 		var ima: Image = ta.get_image(); ima.generate_mipmaps(); arm_tex[d] = ImageTexture.create_from_image(ima)
 	spr.sprite_frames = sf
+	fx_box = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hero/fx/fx.json"))
+	for n in fx_box:
+		var tf: Texture2D = load("res://assets/hero/fx/%s.png" % n)
+		var imf: Image = tf.get_image(); imf.generate_mipmaps(); fx_tex[n] = ImageTexture.create_from_image(imf)
 	var sc := RADIUS_SPR * Iso.CP * Iso.S / tex_h
 	spr.scale = Vector2(sc, sc); spr.centered = true
 	spr.offset = Vector2(0, -tex_h / 2.0 + 2)   # pies en el origen
@@ -63,6 +67,10 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	shadow.polygon = pts; shadow.color = Color(0, 0, 0, 0.38); shadow.z_index = -1
 	add_child(shadow)
 	spr_base = Node2D.new(); add_child(spr_base); spr_base.add_child(spr)
+	for k in 2:
+		var f := Sprite2D.new(); f.centered = false; f.visible = false; f.z_index = 2; f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		spr_base.add_child(f); if k == 0: fxs = f
+		else: fxs2 = f
 	arm = Sprite2D.new(); arm.centered = false; arm.visible = false; arm.z_index = 2
 	arm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; spr.add_child(arm)
 	spr.play("pose_S_idle"); spr.speed_scale = 0.0
@@ -90,6 +98,7 @@ func _physics_process(dt: float) -> void:
 	var run: bool = k.call(KEY_SHIFT) or joy.length() > 0.95
 	var target := Vector2.ZERO
 	if dead:
+		fxs.visible = false; fxs2.visible = false; fx_k = 0.0; spr.visible = true
 		if arm.visible: arm.visible = false; spr.play("pose_%s_idle" % DIRS[dir])
 		spr_base.rotation = lerpf(spr_base.rotation, PI / 2.0, 1.0 - exp(-8.0 * dt)); spr_base.position.y = lerpf(spr_base.position.y, 10.0, 0.2); spr.modulate.a = maxf(0.25, spr.modulate.a - dt * 0.5); return
 	var busy := cmb.update(dt, k, Vector2(ix, iy))
@@ -125,6 +134,7 @@ func _animate(dt: float, spd: float, run: bool, moving: bool) -> void:
 	var d: String = DIRS[dir]
 	body_on = false; shown = d
 	if cmb.posing() or cmb.draw_k > 0.5: _fx_pose(dt, d); _was_moving = false; return
+	if fx_k > 0.0 or fxs.visible: _hide_fx(dt)
 	_ps = cmb.pose(dt); spr.modulate = Color.WHITE
 	var sf: float = clampf(spd / RUN, 0.0, 1.0)
 	if spd > 0.35:
@@ -173,6 +183,9 @@ var ARM: Dictionary = {}          # direccion -> {pivot, fist} (px de textura) d
 var arm_tex := {}
 var arm: Sprite2D                 # brazo derecho articulado en el hombro (sostiene la espada)
 var shown := "S"                  # direccion mostrada (puede girar respecto a dir durante los ataques)
+var fxs: Sprite2D; var fxs2: Sprite2D   # fotograma de las hojas (sustituye cuerpo+brazo+espada mientras actua)
+var fx_tex := {}; var fx_box := {}
+var fx_k := 0.0                   # mezcla cuerpo base -> fotograma
 var body_on := false              # se esta mostrando el cuerpo sin brazo
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
@@ -190,11 +203,42 @@ func on_kill(_e: Node) -> void:
 ## Pose durante ataque / bloqueo / esquiva / salto / golpe: la calcula PlayerCombat sobre el fotograma de la direccion actual.
 func _fx_pose(dt: float, d: String) -> void:
 	_ps = cmb.pose(dt)
-	d = DIRS[posmod(dir + int(_ps.get("turn", 0)), 8)]; shown = d
+	if (_ps.get("fx", []) as Array).is_empty(): d = DIRS[posmod(dir + int(_ps.get("turn", 0)), 8)]
+	shown = d
 	var anim_f := "walk1" if (cmb.cur != "" or cmb.charging or cmb.blocking) else "idle"
 	body_on = cmb.draw_k > 0.5 and ARM.has(d)
 	if body_on: anim_f = "body"
 	spr.play("pose_%s_%s" % [d, anim_f]); spr.speed_scale = 0.0
-	spr_base.rotation = _ps["rot"]; spr_base.scale = Vector2(_ps["sx"], _ps["sy"]); spr_base.position = _ps["off"]
+	var fx: Array = _ps.get("fx", [])
 	var gl: float = _ps["glow"]
-	spr.modulate = Color(3, 3, 3, 1) if flash > 0.0 else Color(1.0 + gl * 0.8, 1.0 + gl * 1.2, 1.0 + gl * 1.3, _ps["al"])
+	var mod := Color(1.6, 1.6, 1.6, 1) if flash > 0.0 else Color(1.0 + gl * 0.5, 1.0 + gl * 0.8, 1.0 + gl * 0.9, _ps["al"])
+	if fx.size() > 0:
+		# fotograma de la hoja: la pose ya viene dibujada; solo un leve desplazamiento de impulso
+		fx_k = move_toward(fx_k, 1.0, dt / 0.05)
+		spr_base.rotation = float(_ps["rot"]) * 0.6; spr_base.scale = Vector2.ONE.lerp(Vector2(_ps["sx"], _ps["sy"]), 0.75); spr_base.position = (_ps["off"] as Vector2) * 0.8
+		_show_fx(d, fx, mod)
+	else:
+		_hide_fx(dt)
+		spr_base.rotation = _ps["rot"]; spr_base.scale = Vector2(_ps["sx"], _ps["sy"]); spr_base.position = _ps["off"]
+		spr.modulate = mod
+
+func _show_fx(d: String, fx: Array, mod: Color) -> void:
+	var a := "%s_%s" % [fx[0], d]
+	fxs.texture = fx_tex[a]; fxs.visible = true; fxs.scale = spr.scale
+	var bx: Array = fx_box[a]; fxs.offset = Vector2(bx[0] - 150, bx[1] - 358); fxs.position = spr.position
+	fxs.modulate = mod
+	if str(fx[1]) != "":
+		var b := "%s_%s" % [fx[1], d]
+		fxs2.texture = fx_tex[b]; fxs2.visible = true; fxs2.scale = spr.scale
+		var bb: Array = fx_box[b]; fxs2.offset = Vector2(bb[0] - 150, bb[1] - 358); fxs2.position = spr.position
+		fxs2.modulate = Color(mod, mod.a * float(fx[2]))
+	else: fxs2.visible = false
+	spr.visible = fx_k < 0.95
+	if fx_k >= 0.95: arm.visible = false
+
+func _hide_fx(dt: float) -> void:
+	fx_k = move_toward(fx_k, 0.0, dt / 0.1)
+	fxs2.visible = false
+	spr.visible = true
+	if fx_k <= 0.0: fxs.visible = false
+	else: fxs.modulate.a = fx_k
