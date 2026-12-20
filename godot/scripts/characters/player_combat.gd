@@ -84,6 +84,8 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		if l_ev: buf = "L"
 		elif h_down: buf = "H"
 		t += dt
+		if inp.length() > 0.3 and hit_i == 0 and t < float(a["hits"][0]) * float(a["d"]) * 0.8:   # se puede reorientar el golpe hacia donde apuntas antes de que impacte
+			var mv := Iso.screen_to_world(inp.x, inp.y); p.face = mv; p.dir = Iso.dir8(mv.x, mv.y)
 		while hit_i < a["hits"].size() and t >= float(a["hits"][hit_i]) * float(a["d"]): _apply(a, hit_i); hit_i += 1
 		if buf != "" and t >= float(a["d"]) * 0.5:
 			var nxt: String = CombatData.TREE.get(cur, {}).get(buf, "")
@@ -96,7 +98,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	# --- libre: cargar pesado / ligero / bloqueo ---
 	if h_now and p.jy <= 0.02 and heavy_cd <= 0.0:
 		if not charging: charging = true; charge = 0.0; draw()
-		charge += dt; p.move_mult = 0.35; p.lock_face = true
+		charge += dt; p.move_mult = 0.35
 		if charge > 0.3 and fmod(charge, 0.5) < dt: Sfx.play(p.get_parent(), "draw", -16.0, 0.8 + charge * 0.4)
 		return false
 	if charging and h_rel:
@@ -111,7 +113,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	blocking = b_now and p.jy <= 0.02 and not charging
 	if blocking:
 		if block_t == 0.0: draw()
-		block_t += dt; p.move_mult = 0.45; p.lock_face = true
+		block_t += dt; p.move_mult = 0.45
 	else: block_t = 0.0
 	return false
 

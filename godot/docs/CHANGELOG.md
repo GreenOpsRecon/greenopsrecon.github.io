@@ -85,3 +85,6 @@
 ## 0.18
 - La espada se guarda sola tras 2 s sin combate (ataque, bloqueo, carga, esquiva o daño recibido reinician el contador).
 - Botones táctiles multitoque (`game.gd::_input`, un botón por dedo): se pueden pulsar con el joystick activo.
+## 0.19
+- Bloqueo y carga ya no fijan la mirada: el personaje se mueve (lento) y gira hacia donde apuntas el joystick/teclas, con rebote de paso al ritmo de la zancada.
+- Los golpes se pueden reorientar hacia donde apuntas hasta poco antes del impacto.
