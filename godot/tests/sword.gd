@@ -5,6 +5,7 @@ func _init() -> void:
 	await process_frame; await process_frame
 	m.load_zone(0); for i in 3: await process_frame
 	var p: Player = m.player; var c: PlayerCombat = p.cmb
+	c.armed = true
 	var en := get_nodes_in_group("enemies"); var e: Enemy = en[0]
 	for o in en:
 		if o != e: o.queue_free()

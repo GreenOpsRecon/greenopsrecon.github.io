@@ -7,7 +7,8 @@ from PIL import Image, ImageFile
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 DIRS = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
-SHEETS = {"attack": ["a1", "a2", "a3"], "dodge": ["dash", "roll", "land"], "spin": ["sprep", "sring", "sfin"], "block": ["guard", "parry", "counter"]}
+SHEETS = {"attack": ["a1", "a2", "a3"], "dodge": ["dash", "roll", "land"], "spin": ["sprep", "sring", "sfin"], "block": ["guard", "parry", "counter"],
+          "jump": ["jmp", "fall", "slam"], "charge": ["cprep", "crel", "cwave"], "summon": ["sconj", "sman", "sequip"]}
 X0, Y0, CW, CH = 354.0, 322.0, 267.6, 352.0
 CAN_W, CAN_H, AX, AY = 300, 400, 150, 330   # el ancla de juego es (150, 358): pies de las poses de pie
 
@@ -59,7 +60,7 @@ def extract(c):
 
 def main():
     out = {}
-    sheet_dbg = Image.new("RGBA", (8 * CAN_W // 2, 12 * CAN_H // 2), (255, 0, 255, 255))
+    sheet_dbg = Image.new("RGBA", (8 * CAN_W // 2, 21 * CAN_H // 2), (255, 0, 255, 255))
     ri = 0
     for s, rows in SHEETS.items():
         im = np.array(Image.open(f"tools/sheets/{s}.jpg").convert("RGB"))

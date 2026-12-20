@@ -15,6 +15,9 @@ var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
 var _touch := DisplayServer.is_touchscreen_available()
+var armed := false                # espada invocada (por defecto guardada)
+var sm_t := -1.0; var sm_dur := 0.85; var sm_on := true   # animacion de invocar / guardar
+var _q := false
 var fx_land := 0.0               # aterrizaje del golpe aereo (fotograma 'land')
 var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
 
@@ -22,7 +25,7 @@ func _init(player: Player) -> void:
 	p = player
 
 func posing() -> bool:
-	return cur != "" or charging or blocking or p.dodge_t >= 0.0 or p.flash > 0.0 or p.stun > 0.0 or p.jy > 0.02 or land_t > 0.0
+	return cur != "" or charging or blocking or p.dodge_t >= 0.0 or p.flash > 0.0 or p.stun > 0.0 or p.jy > 0.02 or land_t > 0.0 or sm_t >= 0.0 or (armed and p.vel.length() < 0.8)
 
 ## Entrada + maquina de estados. Devuelve true si el movimiento libre esta bloqueado.
 func update(dt: float, k: Callable, inp: Vector2) -> bool:
@@ -31,6 +34,9 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	var b_now: bool = k.call(KEY_B) or (not _touch and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or p.block_held
 	var d_now: bool = k.call(KEY_SPACE) or k.call(KEY_L)
 	var j_now: bool = k.call(KEY_F)
+	var q_now: bool = k.call(KEY_Q)
+	var s_ev := (q_now and not _q) or p.want_sword
+	_q = q_now; p.want_sword = false
 	var l_ev := (l_now and not _l) or p.want_attack
 	var h_down := h_now and not _h; var h_rel := _h and not h_now
 	var d_ev := (d_now and not _d) or p.want_dodge
@@ -43,12 +49,23 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	_camera(dt)
 	if not p.can_fight: return false
 	_air(dt, j_ev)
-	if p.stun > 0.0: cur = ""; charging = false; buf = ""; return true
+	if p.stun > 0.0: cur = ""; charging = false; buf = ""; sm_t = -1.0; return true
+	# --- invocar / guardar la espada ---
+	if sm_t >= 0.0:
+		sm_t += dt
+		if sm_t >= sm_dur: sm_t = -1.0; armed = sm_on; idle_t = 0.0
+		return true
+	if not armed and (l_ev or h_down): s_ev = true
+	if not armed: l_ev = false; h_down = false; h_now = false; b_now = false
+	if s_ev and cur == "" and not charging and p.dodge_t < 0.0 and p.jy <= 0.02:
+		sm_on = not armed; sm_t = 0.0; sm_dur = 0.85 if sm_on else 0.45; blocking = false; block_t = 0.0
+		Sfx.play(p.get_parent(), "draw", -6.0, 1.0 if sm_on else 0.7); if sm_on: Fx.vfx(p.map.sorter, p.world, "charge", 2.2, 0.0, 0.0, 10.0, 6)
+		return true
 	# --- esquiva (cancela ataque; i-frames) ---
 	if d_ev and p.dodge_t < 0.0 and dodge_cd <= 0.0 and p.jy <= 0.02:
 		var m := Iso.screen_to_world(inp.x, inp.y) if inp.length() > 0.0 else p.face
 		p.dodge_v = m * 11.0; p.face = m; p.dir = Iso.dir8(m.x, m.y); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35)
-		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
+		cur = ""; buf = ""; charging = false; dodge_cd = 0.45; Fx.vfx(p.map.sorter, p.world, "dash", 2.2, 0.0, 0.5, 16.0, 5, m.x - m.y < 0.0); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
 	if p.dodge_t >= 0.0:
 		p.dodge_t += dt
 		if l_ev: p.dodge_t = -1.0; start("dash_atk"); return true      # ataque de carrera
@@ -132,8 +149,10 @@ func _apply(a: Dictionary, i: int) -> void:
 	hit_set.clear()
 	var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
 	var n := _area_hit(a, dmg, p.world)
-	if a.get("ring", false): Fx.ring(p.map.sorter, p.world, float(a["r"]), a["col"])
-	else: Fx.slash(p.map.sorter, p.world, p.face, float(a["r"]), maxf(float(a["arc"]), 0.4), a["col"])
+	var fscr := Vector2((p.face.x - p.face.y) * Iso.C, (p.face.x + p.face.y) * Iso.C * Iso.T)
+	if cur == "h_charged": Fx.vfx(p.map.sorter, p.world, "wave", float(a["r"]) * 2.8, 0.0, 0.0, 13.0, 6)
+	elif a.get("ring", false): Fx.vfx(p.map.sorter, p.world, "ring", float(a["r"]) * 2.6, 0.0, 0.6, 15.0, 6)
+	else: Fx.vfx(p.map.sorter, p.world + p.face * float(a["r"]) * 0.45, "slash", float(a["r"]) * 1.7, fscr.angle() + 0.6, 0.7, 18.0, 5, (hit_i % 2) == 1)
 	log.append([cur, n])
 
 func _area_hit(a: Dictionary, dmg: float, c: Vector2) -> int:
@@ -149,7 +168,7 @@ func _area_hit(a: Dictionary, dmg: float, c: Vector2) -> int:
 		if not ok: continue
 		var crit := randf() < CombatData.CRIT_CHANCE
 		e.take_damage(dmg * (CombatData.CRIT_MULT if crit else 1.0), v.normalized(), float(a["kb"]), float(a["stg"]), crit)
-		Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 14 if crit else 8)
+		Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 14 if crit else 8); Fx.vfx(p.map.sorter, e.world, "hit", 1.5 if crit else 1.0, randf() * TAU, 0.9, 20.0, 5)
 		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if dmg >= 26.0 else "hit"), -6.0)
 		crit_any = crit or crit_any; n += 1
 	if n > 0:
@@ -165,9 +184,9 @@ func _air(dt: float, j_ev: bool) -> void:
 		if p.jy <= 0.0:
 			p.jy = 0.0; p.jv = 0.0; land_t = 0.25; p.squash = 0.8
 			if diving:
-				diving = false; fx_land = 0.3; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
+				diving = false; fx_land = 0.45; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
 				var n := _area_hit(a, float(a["dmg"][0]), p.world)
-				Fx.ring(p.map.sorter, p.world, float(a["r"]), a["col"]); Fx.sparks(p.map.sorter, p.world, a["col"], 16)
+				Fx.vfx(p.map.sorter, p.world, "wave", float(a["r"]) * 2.8, 0.0, 0.0, 13.0, 6); Fx.sparks(p.map.sorter, p.world, a["col"], 16)
 				Sfx.play(p.get_parent(), "land", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); cur = ""
 			else: Sfx.play(p.get_parent(), "land", -14.0, 1.4)
 
@@ -184,7 +203,7 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
 	if p.inv > 0.0 or p.dead or not p.can_fight: return false
 	if blocking and p.face.dot(-kdir) > 0.25:
 		if block_t <= 0.28:
-			Fx.pop(p.map.sorter, p.world, "¡PARADA!", Color(1, 0.95, 0.5)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(1, 1, 0.7), 18)
+			Fx.pop(p.map.sorter, p.world, "¡PARADA!", Color(1, 0.95, 0.5)); Fx.sparks(p.map.sorter, p.world + p.face * 0.8, Color(1, 1, 0.7), 18); Fx.vfx(p.map.sorter, p.world + p.face * 0.8, "hit", 2.2, 0.0, 0.9, 16.0, 6)
 			Sfx.play(p.get_parent(), "parry", -3.0); shake(4.0, 0.2); p.hitstop(0.12); p.inv = 0.8
 			if attacker and attacker.has_method("parried"): attacker.parried()
 			start("counter"); return false
@@ -253,31 +272,36 @@ func pose(dt: float) -> Dictionary:
 			sw_off = sd * (reach if k < se else lerpf(34.0, 0.0, rcv)); sw_ang = phi + deg_to_rad(4.0) if k < se else lerpf(phi, rest, rcv)
 		if cur == "h_charged" or cur == "h_over": glow = maxf(glow, 0.35)
 	elif cur == "air_slam" or diving:
-		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; ext = 1.0; col = Color(1, 0.8, 0.4); off = Vector2(0, 2); fx = ["roll", "", 0.0]
+		sy = 1.18; sx = 0.88; sw_ang = phi + deg_to_rad(80.0); trail = true; ext = 1.0; col = Color(1, 0.8, 0.4); off = Vector2(0, 2); fx = ["fall", "", 0.0]
 	elif charging:
 		var q := clampf(charge / 0.9, 0.0, 1.0); rot = -xs * 0.14; off = -sd * 5.0 + Vector2(0, -4.0 * q + sin(charge * 40.0) * q * 1.2); sy = 1.0 + 0.04 * q
-		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1; fx = ["sprep", "", 0.0]
+		sw_ang = lerpf(rest, phi - deg_to_rad(150.0), _ease_out(clampf(charge / 0.3, 0.0, 1.0))); glow = q; ext = 0.9; turn = 1; fx = ["cprep", "", 0.0]
 		if charge >= 0.9: glow = 0.6 + 0.4 * sin(charge * 30.0)
 	elif blocking:
 		fx = ["guard", "", 0.0]; sw_ang = phi - deg_to_rad(70.0); ext = 0.45; off = -sd * 3.0; sy = 0.95; rot = -xs * 0.06
 		if block_t < 0.28: glow = 0.8   # ventana de parada
 	elif p.dodge_t >= 0.0:
 		var q := p.dodge_t / Player.DODGE_T; fx = seq("dodge", q); rot = 0.0; sx = 1.0 + 0.08 * (1.0 - q); sy = 0.97; al = 0.8; off = Vector2(0, 6); sw_ang = phi + deg_to_rad(110.0)
+	elif sm_t >= 0.0:
+		fx = seq("summon" if sm_on else "sheathe", clampf(sm_t / sm_dur, 0.0, 1.0)); glow = 0.3
 	elif p.stun > 0.0 or p.flash > 0.0:
 		rot = -xs * 0.12; sy = 0.94
 	elif p.jy > 0.02:
 		var up := p.jv > 0.0; sy = 1.1 if up else 1.03; sx = 0.94 if up else 1.0; sw_ang = phi + deg_to_rad(60.0 if up else 20.0)
+		if armed: fx = ["jmp" if up else "fall", "", 0.0]; sy = 1.0; sx = 1.0
 	elif fx_land > 0.0:
-		fx = ["land", "", 0.0]
+		fx = ["slam", "", 0.0]
 	elif land_t > 0.0:
 		var q := land_t / 0.25; sy = 1.0 - 0.14 * q; sx = 1.0 + 0.1 * q; off = Vector2(0, 3.0 * q)
+	elif armed and p.vel.length() < 0.8:
+		fx = ["sequip", "", 0.0]; sy = 1.0 + sin(Time.get_ticks_msec() * 0.0022) * 0.012
 	return {"rot": rot, "sx": sx, "sy": sy, "off": off, "al": al, "glow": glow, "sw_ang": sw_ang, "sw_off": sw_off, "ext": ext, "turn": turn, "fx": fx, "trail": trail, "col": col}
 
 ## Posicion de la espada: en la mano si esta desenvainada, en la espalda si no (con transicion de 0,25 s).
 func update_sword(dt: float, ps: Dictionary) -> void:
 	if sword == null: return
 	var act := cur != "" or charging or blocking or p.jy > 0.02 or p.dodge_t >= 0.0 or post_dodge > 0.0
-	var want := 1.0 if (act or (idle_t < 4.0 and p.vel.length() < 0.8)) else 0.0   # al caminar la guarda
+	var want := 1.0 if (armed and (act or (idle_t < 4.0 and p.vel.length() < 0.8))) else 0.0   # al caminar la guarda
 	draw_k = move_toward(draw_k, want, dt / 0.25)
 	var f := p.face; var scr := Vector2((f.x - f.y) * Iso.C, (f.x + f.y) * Iso.C * Iso.T)
 	var sd := scr.normalized() if scr.length() > 0.01 else Vector2.DOWN; var phi := sd.angle()
@@ -301,7 +325,7 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 		p.arm.texture = p.arm_tex[p.shown]; p.arm.offset = -pv
 		p.arm.position = pv - Vector2(tw / 2.0, th - 2.0)
 		p.arm.rotation = angle_difference(rest_a, ah) - p.spr_base.rotation
-		p.arm.visible = fxk < 0.3
+		p.arm.visible = fxk < 0.3 and armed
 		hand = p.to_local(p.arm.to_global(fs - pv))
 	else:
 		p.arm.visible = false
@@ -311,5 +335,5 @@ func update_sword(dt: float, ps: Dictionary) -> void:
 	sword.set_pose(pos, ang, draw_k > 0.5, float(ps.get("glow", 0.0)))
 	if draw_k < 0.5: sword.z_index = -1 if sd.y > 0.15 else 1   # envainada: detras del cuerpo si miramos al frente
 	else: sword.z_index = 1 if front else -1                    # en mano: entre el cuerpo y el puno
-	sword.visible = fxk < 0.3
+	sword.visible = fxk < 0.3 and armed
 	sword.record(bool(ps.get("trail", false)) and draw_k >= 1.0 and fxk < 0.3, ps.get("col", Color(0.6, 1, 1)))

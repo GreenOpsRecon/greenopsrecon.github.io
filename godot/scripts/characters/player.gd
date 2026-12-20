@@ -22,7 +22,7 @@ var kills := 0
 var face := Vector2(0, 1)   # direccion de mirada (mundo)
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
 var inv := 0.0; var flash := 0.0; var stun := 0.0
-var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
+var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
 var heavy_held := false; var block_held := false                                # botones tactiles mantenidos
 var move_mult := 1.0; var lock_face := false
 var jy := 0.0; var jv := 0.0                                                    # altura y velocidad vertical del salto (m)

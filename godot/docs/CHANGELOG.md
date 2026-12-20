@@ -74,3 +74,10 @@
 - `CombatData.ANIM`: secuencia de fotogramas por ataque con fundido corto entre poses (l1-l5, pesados, ataque de carrera, contraataque, esquiva, golpe aéreo); el cuerpo ya no se rota como pieza rígida, se desplaza/aplasta ligeramente en el impacto. Tiempos de ataque −16 %, cancelación al 50 % y ventana de combo 0,7 s (más ágil).
 - Espada nueva (`tools/sword_sprite.py`): hoja cian luminosa, guarda de madera, empuñadura vendada; en reposo y al caminar sigue usando el brazo articulado de 0.15.
 - Pruebas: `tests/fx_states.gd`, `tests/anim_strip.gd`.
+## 0.17
+- Hojas nuevas cortadas (`tools/sheet_cut.py`): salto/caída/impacto, carga/liberación/onda, invocación/manifestación/equipar; hoja de VFX (`tools/vfx_cut.py` → `assets/fx/vfx_*`, mezcla aditiva, `Fx.vfx`).
+- La espada empieza GUARDADA (no se dibuja en reposo): botón ESPADA (táctil) / Q invoca o guarda con su animación; atacar sin espada la invoca. Armada y quieta usa la pose «equipar».
+- Salto con pose de salto y caída; ATQ en el aire = golpe de suelo con pose de impacto y onda. Carga (PES) con pose de carga y liberación 360 con onda.
+- VFX en tajos, anillo 360, impactos, parada y esquiva.
+- Botones táctiles en arco para el pulgar derecho, redondos y más grandes (ATQ 124 px).
+- Empuñadura de la espada dentro del puño (0.16b).

@@ -70,3 +70,22 @@ class Ring extends Node2D:
 		draw_polyline(pts, Color(col, 1.0 - k), 5.0 * (1.0 - k) + 1.0)
 static func ring(parent: Node, world: Vector2, rad: float, col: Color) -> void:
 	var r := Ring.new(); r.rad = rad; r.col = col; r.position = Iso.to_px(world.x, world.y, 0.0); r.z_index = 5; parent.add_child(r)
+
+## Efectos de la hoja VFX (assets/fx/vfx_<fila>_<n>.png, 6 fotogramas, mezcla aditiva). size_m = ancho aprox. en metros-pantalla.
+class Vfx extends Sprite2D:
+	var fr: Array = []; var fps := 16.0; var t := 0.0
+	func _process(dt: float) -> void:
+		t += dt; var i := int(t * fps)
+		if i >= fr.size(): queue_free(); return
+		texture = fr[i]
+static var _vt := {}
+static var _vm: CanvasItemMaterial
+static func vfx(parent: Node, world: Vector2, row: String, size_m: float, rot := 0.0, h := 0.0, fps := 16.0, last := 5, flip := false) -> void:
+	if not _vt.has(row):
+		var a: Array = []
+		for i in 6: a.append(load("res://assets/fx/vfx_%s_%d.png" % [row, i + 1]))
+		_vt[row] = a
+	if _vm == null: _vm = CanvasItemMaterial.new(); _vm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var v := Vfx.new(); v.fr = (_vt[row] as Array).slice(0, last); v.fps = fps; v.texture = v.fr[0]; v.material = _vm
+	v.position = Iso.to_px(world.x, world.y, h); v.rotation = rot; v.z_index = 6
+	var sc := size_m * Iso.C * Iso.S / 300.0; v.scale = Vector2(-sc if flip else sc, sc); parent.add_child(v)

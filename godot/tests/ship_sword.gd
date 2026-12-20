@@ -7,6 +7,7 @@ func _init() -> void:
 	var pre: String = OS.get_cmdline_user_args()[0]
 	await process_frame; await process_frame
 	var p: Player = m.player; var c: PlayerCombat = p.cmb
+	c.armed = true
 	print("nave can_fight=", p.can_fight)
 	m.cam.zoom = Vector2(2.2, 2.2)
 	var i := 0

@@ -15,7 +15,7 @@ func _ready() -> void:
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ui = CanvasLayer.new(); add_child(ui)
-	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar"
+	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar espada"
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
 	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
@@ -30,12 +30,17 @@ func _ready() -> void:
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
 	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
 	if DisplayServer.is_touchscreen_available():
-		# [texto, posicion, propiedad, mantenido?]
-		for b in [["ATQ", Vector2(1150, 500), "want_attack", false], ["PES", Vector2(1050, 470), "heavy_held", true], ["BLQ", Vector2(1150, 400), "block_held", true],
-				["ESQ", Vector2(1030, 580), "want_dodge", false], ["SALTO", Vector2(1150, 600), "want_jump", false]]:
-			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(80, 80); tb.add_theme_font_size_override("font_size", 22); tb.modulate = Color(1, 1, 1, 0.8)
-			tb.button_down.connect(func(): if player: player.set(b[2], true))
-			if b[3]: tb.button_up.connect(func(): if player: player.set(b[2], false))
+		# [texto, posicion (esquina), lado, propiedad, mantenido?]  -- pulgar derecho en arco alrededor de ATQ
+		for b in [["ATQ", Vector2(1128, 538), 124, "want_attack", false], ["SALTO", Vector2(1160, 410), 88, "want_jump", false], ["ESQ", Vector2(1030, 456), 88, "want_dodge", false],
+				["PES", Vector2(1004, 584), 88, "heavy_held", true], ["BLQ", Vector2(890, 612), 80, "block_held", true], ["ESPADA", Vector2(1176, 300), 80, "want_sword", false]]:
+			var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
+			tb.add_theme_font_size_override("font_size", 26 if b[0] == "ATQ" else 19); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
+			for st in ["normal", "pressed", "hover"]:
+				var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
+				sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
+				tb.add_theme_stylebox_override(st, sb)
+			tb.button_down.connect(func(): if player: player.set(b[3], true))
+			if b[4]: tb.button_up.connect(func(): if player: player.set(b[3], false))
 			ui.add_child(tb)
 	load_ship(true)
 
