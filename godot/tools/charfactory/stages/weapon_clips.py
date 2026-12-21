@@ -83,28 +83,35 @@ def thrust(rise=0):
     Wd=spec(**_cs(0,twist=-34,lean=2,h=(0,-.04,-.12),head=(-2,-14,0),armR=dict(sh=(24,22,-10),el=100,**HOLD),pyaw=-18,legL=dict(th=(20,5,0),kn=30),legR=dict(th=(-30,12,0),kn=44)))
     H=spec(**_cs(0,twist=18,lean=22,h=(0,.26,-.16),head=(-4,8,0),armR=dict(sh=(84+rise,8,0),el=6,**HOLD),pyaw=14,legL=dict(th=(54,3,0),kn=58),legR=dict(th=(-38,6,0),kn=6,ft=12)))
     return Wd,H
+# Combo estilo anime (referencia: «Anime-Style Spear Combo Animation»): 1 estocada larga a una mano, 2 barrido ascendente desde agachado,
+# 3 voltereta lateral con patada y barrido, 4 pirueta a una pierna (carga), 5 tajo cenital con aterrizaje en zancada profunda.
 @W2('spear_melee_attack_1')
 def _():
-    Wd,H=thrust(); return seq([(0,SP0,'sm'),(.14,Wd,'out'),(.2,H,'snap'),(.3,H,'lin'),(.5,SP0,'sm')])
+    Wd=spec(**_cs(0,twist=-52,lean=6,h=(0,-.08,-.24),head=(-2,-20,0),armR=dict(sh=(20,24,-14),el=112,wr=(-90,0,0),**HOLD),pyaw=-26,legL=dict(th=(26,5,0),kn=40),legR=dict(th=(-30,14,0),kn=52)))
+    H=spec(**_cs(0,twist=44,lean=32,h=(0,.55,-.34),head=(-6,10,0),armR=dict(sh=(92,2,0),el=0,wr=(-90,0,0),**HOLD),armL=dict(sh=(-30,50,0),el=20,curl=20),pyaw=24,legL=dict(th=(78,3,0),kn=84),legR=dict(th=(-62,8,0),kn=2,ft=22)))
+    return seq([(0,SP0,'sm'),(.14,Wd,'out'),(.22,H,'snap'),(.34,H,'lin'),(.56,SP0,'sm')])
 @W2('spear_melee_attack_2')
 def _():
-    Wd,H=thrust(6); Wd=spec(**_cs(0,twist=-30,lean=4,h=(0,-.02,-.14),head=(-2,-10,0),armR=dict(sh=(30,-10,12),el=96,**HOLD),pyaw=-14,legL=dict(th=(16,10,0),kn=28),legR=dict(th=(-26,6,0),kn=38)))
-    return seq([(0,SP0,'sm'),(.12,Wd,'out'),(.18,H,'snap'),(.27,H,'lin'),(.46,SP0,'sm')])
+    LO=spec(**_cs(0,twist=-62,lean=28,h=(0,.02,-.38),head=(4,-24,0),armR=dict(sh=(-8,64,-34),el=74,wr=(-100,0,0),**HOLD),pyaw=-30,legL=dict(th=(40,14,0),kn=78),legR=dict(th=(-20,22,0),kn=70)))
+    HI=spec(**_cs(0,twist=52,lean=-8,h=(0,.12,-.04),head=(-12,22,0),armR=dict(sh=(150,-12,38),el=20,wr=(-30,0,0),**HOLD),armL=dict(sh=(60,40,0),el=30,curl=20),pyaw=26,legL=dict(th=(28,4,0),kn=22),legR=dict(th=(-34,6,0),kn=10,ft=26)))
+    return seq([(0,SP0,'sm'),(.16,LO,'out'),(.3,HI,'snap'),(.42,HI,'lin'),(.68,SP0,'sm')])
 @W2('spear_melee_attack_3')
 def _():
-    LO=spec(**_cs(0,twist=-40,lean=14,h=(0,0,-.26),head=(2,-16,0),armR=dict(sh=(14,50,-30),el=60,**HOLD),pyaw=-22,legL=dict(th=(34,8,0),kn=56),legR=dict(th=(-24,14,0),kn=54)))
-    HI=spec(**_cs(0,twist=44,lean=10,h=(0,.1,-.1),head=(-6,24,0),armR=dict(sh=(92,-16,30),el=14,**HOLD),pyaw=24,legL=dict(th=(40,3,0),kn=40),legR=dict(th=(-30,8,0),kn=12,ft=10)))
-    return seq([(0,SP0,'sm'),(.16,LO,'out'),(.28,HI,'snap'),(.4,HI,'lin'),(.62,SP0,'sm')])
+    CR=spec(**_cs(0,twist=-40,lean=26,h=(0,0,-.34),head=(-2,-16,0),armR=dict(sh=(40,50,-20),el=70,wr=(-90,0,0),**HOLD),pyaw=-20,legL=dict(th=(40,10,0),kn=74),legR=dict(th=(-24,16,0),kn=66)))
+    UP=spec(**_cs(0,root=(0,.15,.5,0),proll=-52,twist=34,lean=10,h=(0,0,0),head=(-4,20,0),armR=dict(sh=(78,62,0),el=8,wr=(-90,0,0),**HOLD),armL=dict(sh=(10,80,0),el=10,curl=20),pyaw=0,legL=dict(th=(30,10,0),kn=96,flat=0,ft=10),legR=dict(th=(112,24,0),kn=16,flat=0,ft=14)))
+    KI=spec(**_cs(0,root=(0,.45,.42,0),proll=-60,twist=40,lean=6,h=(0,0,0),head=(-6,24,0),armR=dict(sh=(80,70,0),el=4,wr=(-90,0,0),**HOLD),armL=dict(sh=(10,86,0),el=10,curl=20),legL=dict(th=(36,10,0),kn=100,flat=0,ft=10),legR=dict(th=(100,34,0),kn=8,flat=0,ft=14)))
+    LD=spec(**_cs(0,twist=-24,lean=22,h=(0,.2,-.3),head=(-2,-10,0),armR=dict(sh=(50,40,-14),el=50,wr=(-90,0,0),**HOLD),pyaw=-14,legL=dict(th=(44,8,0),kn=64),legR=dict(th=(-30,10,0),kn=50)))
+    return seq([(0,SP0,'sm'),(.14,CR,'out'),(.26,UP,'snap'),(.38,KI,'lin'),(.52,LD,'in2'),(.78,SP0,'sm')])
 @W2('spear_heavy_attack')
 def _():
-    Wd,H=thrust(10); Wd=spec(**_cs(0,twist=-42,lean=0,h=(0,-.08,-.2),head=(0,-18,0),armR=dict(sh=(18,28,-10),el=118,**HOLD),pyaw=-26,legL=dict(th=(18,5,0),kn=40),legR=dict(th=(-34,12,0),kn=56)))
-    H=spec(**_cs(0,twist=22,lean=30,h=(0,.42,-.24),head=(-6,8,0),armR=dict(sh=(88,6,0),el=4,**HOLD),pyaw=18,legL=dict(th=(66,3,0),kn=74),legR=dict(th=(-42,6,0),kn=4,ft=14)))
-    return seq([(0,SP0,'sm'),(.3,Wd,'out'),(.42,Wd,'lin'),(.5,H,'snap'),(.8,H,'lin'),(1.1,SP0,'sm')])
+    UP=spec(**_cs(0,twist=12,lean=-12,h=(0,-.02,.03),head=(-14,6,0),armR=dict(sh=(168,8,0),el=24,**HOLD),armL=dict(sh=(160,-10,0),el=30,curl=40),pyaw=6,legL=dict(th=(8,4,0),kn=6,ft=22),legR=dict(th=(-10,6,0),kn=8,ft=22)))
+    SL=spec(**_cs(0,twist=18,lean=44,h=(0,.46,-.46),head=(-8,6,0),armR=dict(sh=(72,10,0),el=16,wr=(-140,0,0),**HOLD),armL=dict(sh=(60,-6,0),el=30,curl=40),pyaw=12,legL=dict(th=(82,3,0),kn=92),legR=dict(th=(-58,8,0),kn=6,ft=22)))
+    return seq([(0,SP0,'sm'),(.3,UP,'out'),(.46,UP,'lin'),(.54,SL,'snap'),(.86,SL,'lin'),(1.2,SP0,'sm')])
 @W2('spear_charged_attack')
 def _():
-    CH=spec(**_cs(0,twist=-50,lean=18,h=(0,-.02,-.3),head=(-4,-22,0),armR=dict(sh=(30,70,-35),el=46,**HOLD),pyaw=-26,legL=dict(th=(40,10,0),kn=66),legR=dict(th=(-26,18,0),kn=60)))
-    SPN=spec(**_cs(0,twist=26,lean=26,h=(0,.02,-.26),armR=dict(sh=(70,98,-25),el=10,**HOLD),pyaw=6,legL=dict(th=(34,8,0),kn=54),legR=dict(th=(-22,14,0),kn=50)))
-    return spin(SP0,CH,SPN,.5,.4,.4)
+    CH=spec(**_cs(0,twist=-54,lean=20,h=(0,-.02,-.3),head=(-4,-22,0),armR=dict(sh=(30,74,-35),el=40,wr=(-90,0,0),**HOLD),pyaw=-28,legL=dict(th=(34,10,0),kn=62),legR=dict(th=(-30,18,0),kn=60)))
+    SPN=spec(**_cs(0,twist=26,lean=22,h=(0,.02,-.12),armR=dict(sh=(72,98,-25),el=8,wr=(-90,0,0),**HOLD),armL=dict(sh=(20,80,0),el=20,curl=20),pyaw=6,legL=dict(th=(10,6,0),kn=14),legR=dict(th=(62,26,0),kn=78,flat=0,ft=12)))
+    return spin(SP0,CH,SPN,.5,.44,.4)
 @W2('spear_run_attack')
 def _():
     A=gait(.1,amp=1.0,lean=14,stride=34,knee=75,bob=.03,sprint=True)

@@ -173,6 +173,12 @@
 - **Contratos aleatorios** (`missions/mission_gen.gd`): 3 por perfil, 2-3 etapas combinadas de 15 tipos + extracción, determinista por semilla, recompensa +25 %, se renuevan al completarlos o con «↻ Renovar»; no alteran la campaña; dificultad hasta 1 nivel sobre tu mejor.
 - Pruebas: `tests/crafting.gd` (recetas, consumo, equipo, consumibles, botín, 300 contratos válidos) y `tests/missions.gd` (+8 contratos jugados de principio a fin).
 
+## 0.43 · Combo de lanza estilo anime
+
+- Referencia: vídeo «Anime-Style Spear Combo Animation» (solo como guía visual de las poses; no se copió ninguna animación). Nuevos clips en `tools/charfactory/stages/weapon_clips.py`: 1 estocada larga a una mano con zancada profunda, 2 barrido ascendente desde agachado, 3 voltereta lateral con patada y barrido, 4 pirueta a una pierna con giro de 360° (ataque cargado), 5 tajo cenital con aterrizaje en zancada. La muñeca (`wr`) orienta el asta (antes apuntaba siempre hacia arriba).
+- Re-renderizadas las 5 hojas de ataque de `spear`, `spear_storm` y `spear_thorn` (`variants.py <ids> --anims ...` ahora admite armas base y lista de clips). Sin cambios de código en el juego.
+- Límites: sin estela de energía cian (el juego usa su FX de tajo genérico); animación creada a mano por poses, no captura de movimiento.
+
 ## 0.42 · Arte propio para las variantes de arma
 
 - 10 diseños 3D nuevos (`tools/charfactory/stages/weapons.py`, `DESIGN`): Espada Solar (hoja dorada de llama y disco solar), Filo Umbral (hoja negra dentada, núcleo violeta), Pistolas de Arco (bobinas y púas eléctricas), Incendiarias (depósito y boca de llama), Guadaña Sanguina (hoja carmesí dentada), del Vacío (hoja violeta con orbe), Lanza Tormenta (punta de rayo), de Espinas (punta verde con púas), Látigos Venenoso (cuerda verde, colmillos) y Aurora (cuerda rosa-violeta).

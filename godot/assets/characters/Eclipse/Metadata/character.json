@@ -5830,10 +5830,10 @@
   "spear_charged_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_charged_attack.png",
-   "frames": 20,
+   "frames": 21,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.333,
+   "duration": 1.4,
    "frame_size": [
     224,
     224
@@ -5842,6 +5842,40 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.53
+    ],
+    "SE": [
+     112.0,
+     184.53
+    ],
+    "E": [
+     104.0,
+     176.53
+    ],
+    "NE": [
+     108.0,
+     183.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     120.0,
+     197.53
+    ],
+    "SW": [
+     116.0,
+     196.53
+    ]
+   },
    "directions": [
     "S",
     "SE",
@@ -5864,7 +5898,7 @@
    ],
    "events": [
     {
-     "frame": 10,
+     "frame": 11,
      "name": "hit"
     }
    ],
@@ -5983,10 +6017,10 @@
   "spear_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_heavy_attack.png",
-   "frames": 17,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.133,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -5998,37 +6032,38 @@
    "pivots": {
     "S": [
      112.0,
-     193.53
+     163.33
     ],
     "SE": [
-     82.0,
-     197.53
+     112.0,
+     176.33
     ],
     "E": [
-     102.0,
-     197.53
+     112.0,
+     183.33
     ],
     "NE": [
      112.0,
-     197.53
+     183.33
     ],
     "N": [
      112.0,
-     197.53
+     183.33
     ],
     "NW": [
-     142.0,
-     197.53
+     112.0,
+     183.33
     ],
     "W": [
-     122.0,
-     197.53
+     112.0,
+     183.33
     ],
     "SW": [
      112.0,
-     193.53
+     174.33
     ]
    },
+   "zoom": 1.199,
    "directions": [
     "S",
     "SE",
@@ -6098,10 +6133,10 @@
   "spear_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_melee_attack_1.png",
-   "frames": 8,
+   "frames": 9,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.6,
    "frame_size": [
     224,
     224
@@ -6113,14 +6148,14 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     182.53
     ],
     "SE": [
-     98.0,
+     85.0,
      197.53
     ],
     "E": [
-     112.0,
+     85.0,
      197.53
     ],
     "NE": [
@@ -6132,16 +6167,16 @@
      197.53
     ],
     "NW": [
-     127.0,
+     139.0,
      197.53
     ],
     "W": [
-     112.0,
-     197.53
+     139.0,
+     169.53
     ],
     "SW": [
      112.0,
-     197.53
+     159.53
     ]
    },
    "directions": [
@@ -6175,10 +6210,10 @@
   "spear_melee_attack_2": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_melee_attack_2.png",
-   "frames": 8,
+   "frames": 11,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.733,
    "frame_size": [
     224,
     224
@@ -6190,18 +6225,96 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     183.87
     ],
     "SE": [
-     102.0,
-     197.53
+     112.0,
+     183.87
     ],
     "E": [
      112.0,
-     197.53
+     179.87
     ],
     "NE": [
      112.0,
+     176.87
+    ],
+    "N": [
+     112.0,
+     183.87
+    ],
+    "NW": [
+     112.0,
+     183.87
+    ],
+    "W": [
+     112.0,
+     183.87
+    ],
+    "SW": [
+     112.0,
+     183.87
+    ]
+   },
+   "zoom": 1.19,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear"
+  },
+  "spear_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_melee_attack_3.png",
+   "frames": 12,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     179.53
+    ],
+    "SE": [
+     110.0,
+     171.53
+    ],
+    "E": [
+     76.0,
+     186.53
+    ],
+    "NE": [
+     107.0,
      197.53
     ],
     "N": [
@@ -6209,16 +6322,16 @@
      197.53
     ],
     "NW": [
-     122.0,
+     114.0,
      197.53
     ],
     "W": [
-     112.0,
+     148.0,
      197.53
     ],
     "SW": [
-     112.0,
-     197.53
+     117.0,
+     193.53
     ]
    },
    "directions": [
@@ -6243,50 +6356,7 @@
    ],
    "events": [
     {
-     "frame": 3,
-     "name": "hit"
-    }
-   ],
-   "variant": "spear"
-  },
-  "spear_melee_attack_3": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/spear_melee_attack_3.png",
-   "frames": 10,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.667,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 4,
+     "frame": 5,
      "name": "hit"
     }
    ],
@@ -13712,10 +13782,10 @@
   "spear_storm_charged_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_storm_charged_attack.png",
-   "frames": 20,
+   "frames": 21,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.333,
+   "duration": 1.4,
    "frame_size": [
     224,
     224
@@ -13724,6 +13794,40 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     114.0,
+     188.53
+    ],
+    "SE": [
+     111.0,
+     183.53
+    ],
+    "E": [
+     101.0,
+     174.53
+    ],
+    "NE": [
+     104.0,
+     182.53
+    ],
+    "N": [
+     110.0,
+     197.53
+    ],
+    "NW": [
+     113.0,
+     197.53
+    ],
+    "W": [
+     124.0,
+     197.53
+    ],
+    "SW": [
+     120.0,
+     196.53
+    ]
+   },
    "directions": [
     "S",
     "SE",
@@ -13746,7 +13850,7 @@
    ],
    "events": [
     {
-     "frame": 10,
+     "frame": 11,
      "name": "hit"
     }
    ],
@@ -13865,10 +13969,10 @@
   "spear_storm_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_storm_heavy_attack.png",
-   "frames": 17,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.133,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -13880,37 +13984,38 @@
    "pivots": {
     "S": [
      112.0,
-     193.53
+     161.93
     ],
     "SE": [
-     80.0,
-     197.53
+     112.0,
+     174.93
     ],
     "E": [
-     99.0,
-     197.53
+     112.0,
+     181.93
     ],
     "NE": [
      112.0,
-     197.53
+     181.93
     ],
     "N": [
      112.0,
-     197.53
+     181.93
     ],
     "NW": [
-     145.0,
-     197.53
+     112.0,
+     181.93
     ],
     "W": [
-     125.0,
-     197.53
+     112.0,
+     181.93
     ],
     "SW": [
      112.0,
-     193.53
+     174.93
     ]
    },
+   "zoom": 1.223,
    "directions": [
     "S",
     "SE",
@@ -13980,10 +14085,10 @@
   "spear_storm_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_storm_melee_attack_1.png",
-   "frames": 8,
+   "frames": 9,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.6,
    "frame_size": [
     224,
     224
@@ -13995,14 +14100,14 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     178.53
     ],
     "SE": [
-     95.0,
+     83.0,
      197.53
     ],
     "E": [
-     109.0,
+     82.0,
      197.53
     ],
     "NE": [
@@ -14014,16 +14119,16 @@
      197.53
     ],
     "NW": [
-     129.0,
+     141.0,
      197.53
     ],
     "W": [
-     115.0,
-     197.53
+     142.0,
+     166.53
     ],
     "SW": [
      112.0,
-     197.53
+     156.53
     ]
    },
    "directions": [
@@ -14057,10 +14162,10 @@
   "spear_storm_melee_attack_2": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_storm_melee_attack_2.png",
-   "frames": 8,
+   "frames": 11,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.733,
    "frame_size": [
     224,
     224
@@ -14072,18 +14177,96 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     182.45
     ],
     "SE": [
-     99.0,
-     197.53
+     112.0,
+     182.45
     ],
     "E": [
      112.0,
-     197.53
+     179.45
     ],
     "NE": [
      112.0,
+     175.45
+    ],
+    "N": [
+     112.0,
+     182.45
+    ],
+    "NW": [
+     112.0,
+     182.45
+    ],
+    "W": [
+     112.0,
+     182.45
+    ],
+    "SW": [
+     112.0,
+     182.45
+    ]
+   },
+   "zoom": 1.214,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear_storm"
+  },
+  "spear_storm_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_storm_melee_attack_3.png",
+   "frames": 12,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     177.53
+    ],
+    "SE": [
+     108.0,
+     168.53
+    ],
+    "E": [
+     73.0,
+     184.53
+    ],
+    "NE": [
+     104.0,
      197.53
     ],
     "N": [
@@ -14091,16 +14274,16 @@
      197.53
     ],
     "NW": [
-     125.0,
+     116.0,
      197.53
     ],
     "W": [
-     112.0,
+     151.0,
      197.53
     ],
     "SW": [
-     112.0,
-     197.53
+     120.0,
+     193.53
     ]
    },
    "directions": [
@@ -14125,50 +14308,7 @@
    ],
    "events": [
     {
-     "frame": 3,
-     "name": "hit"
-    }
-   ],
-   "variant": "spear_storm"
-  },
-  "spear_storm_melee_attack_3": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/spear_storm_melee_attack_3.png",
-   "frames": 10,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.667,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 4,
+     "frame": 5,
      "name": "hit"
     }
    ],
@@ -14876,10 +15016,10 @@
   "spear_thorn_charged_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_thorn_charged_attack.png",
-   "frames": 20,
+   "frames": 21,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.333,
+   "duration": 1.4,
    "frame_size": [
     224,
     224
@@ -14888,6 +15028,40 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     112.0,
+     188.53
+    ],
+    "SE": [
+     112.0,
+     183.53
+    ],
+    "E": [
+     103.0,
+     175.53
+    ],
+    "NE": [
+     107.0,
+     183.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     121.0,
+     197.53
+    ],
+    "SW": [
+     117.0,
+     195.53
+    ]
+   },
    "directions": [
     "S",
     "SE",
@@ -14910,7 +15084,7 @@
    ],
    "events": [
     {
-     "frame": 10,
+     "frame": 11,
      "name": "hit"
     }
    ],
@@ -15029,10 +15203,10 @@
   "spear_thorn_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_thorn_heavy_attack.png",
-   "frames": 17,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.133,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -15044,37 +15218,38 @@
    "pivots": {
     "S": [
      112.0,
-     193.53
+     163.04
     ],
     "SE": [
-     81.0,
-     197.53
+     112.0,
+     175.04
     ],
     "E": [
-     102.0,
-     197.53
+     112.0,
+     183.04
     ],
     "NE": [
      112.0,
-     197.53
+     183.04
     ],
     "N": [
      112.0,
-     197.53
+     183.04
     ],
     "NW": [
-     143.0,
-     197.53
+     112.0,
+     183.04
     ],
     "W": [
-     123.0,
-     197.53
+     112.0,
+     183.04
     ],
     "SW": [
      112.0,
-     193.53
+     174.04
     ]
    },
+   "zoom": 1.204,
    "directions": [
     "S",
     "SE",
@@ -15144,10 +15319,10 @@
   "spear_thorn_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_1.png",
-   "frames": 8,
+   "frames": 9,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.6,
    "frame_size": [
     224,
     224
@@ -15159,14 +15334,14 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     181.53
     ],
     "SE": [
-     97.0,
+     84.0,
      197.53
     ],
     "E": [
-     112.0,
+     84.0,
      197.53
     ],
     "NE": [
@@ -15178,16 +15353,16 @@
      197.53
     ],
     "NW": [
-     127.0,
+     140.0,
      197.53
     ],
     "W": [
-     112.0,
-     197.53
+     140.0,
+     168.53
     ],
     "SW": [
      112.0,
-     197.53
+     158.53
     ]
    },
    "directions": [
@@ -15221,10 +15396,10 @@
   "spear_thorn_melee_attack_2": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_2.png",
-   "frames": 8,
+   "frames": 11,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.733,
    "frame_size": [
     224,
     224
@@ -15236,18 +15411,96 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     183.33
     ],
     "SE": [
-     101.0,
-     197.53
+     112.0,
+     183.33
     ],
     "E": [
      112.0,
-     197.53
+     179.33
     ],
     "NE": [
      112.0,
+     176.33
+    ],
+    "N": [
+     112.0,
+     183.33
+    ],
+    "NW": [
+     112.0,
+     183.33
+    ],
+    "W": [
+     112.0,
+     183.33
+    ],
+    "SW": [
+     112.0,
+     183.33
+    ]
+   },
+   "zoom": 1.199,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "spear_thorn"
+  },
+  "spear_thorn_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_3.png",
+   "frames": 12,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.8,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     178.53
+    ],
+    "SE": [
+     109.0,
+     170.53
+    ],
+    "E": [
+     76.0,
+     186.53
+    ],
+    "NE": [
+     107.0,
      197.53
     ],
     "N": [
@@ -15255,16 +15508,16 @@
      197.53
     ],
     "NW": [
-     123.0,
+     115.0,
      197.53
     ],
     "W": [
-     112.0,
+     149.0,
      197.53
     ],
     "SW": [
-     112.0,
-     197.53
+     117.0,
+     193.53
     ]
    },
    "directions": [
@@ -15289,50 +15542,7 @@
    ],
    "events": [
     {
-     "frame": 3,
-     "name": "hit"
-    }
-   ],
-   "variant": "spear_thorn"
-  },
-  "spear_thorn_melee_attack_3": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_3.png",
-   "frames": 10,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.667,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 4,
+     "frame": 5,
      "name": "hit"
     }
    ],
