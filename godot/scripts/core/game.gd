@@ -52,12 +52,16 @@ func _ready() -> void:
 	if cf.load("user://eclipse.cfg") == OK: cur_wid = str(cf.get_value("p", "class", "")); cur_class = WeaponDefs.cls_of(cur_wid)
 	_build_touch()
 	Profile.load_p()
+	if TEST_UNLOCK_ALL:   # modo pruebas: todas las armas y variantes desbloqueadas (poner a false para la progresión normal)
+		for w in WeaponDefs.ordered(): Profile.d["weapons"][w] = true
+		Profile.save()
 	if cur_wid != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][cur_wid] = true; Profile.save()   # partidas anteriores: su arma equipada cuenta como la inicial
 	if cur_wid != "" and not bool(Profile.d["weapons"].get(cur_wid, false)): cur_wid = ""; cur_class = ""
 	load_ship(true)
 	if Profile.d["weapons"].is_empty(): call_deferred("_need_weapon", true)
 	if "--zona2" in OS.get_cmdline_args(): load_zone(4)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
 
+const TEST_UNLOCK_ALL := true
 var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 ## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
