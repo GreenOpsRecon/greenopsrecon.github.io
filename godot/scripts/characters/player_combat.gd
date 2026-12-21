@@ -102,7 +102,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		var a: Dictionary = _atk(cur)
 		if l_ev: buf = "L"
 		elif h_down: buf = "H"
-		_t0 = t; t += dt
+		_t0 = t; t += dt; _trail(a)
 		for q in a.get("push", []):
 			if _t0 < float(q[0]) * float(a["d"]) and t >= float(q[0]) * float(a["d"]): p.vel = p.face * float(q[1])
 		if inp.length() > 0.3 and hit_i == 0 and not a.has("push") and t < float(a["hits"][0]) * float(a["d"]) * 0.8:   # se puede reorientar el golpe hacia donde apuntas antes de que impacte
@@ -214,6 +214,30 @@ func _fire(a: Dictionary, i: int) -> void:
 		var dir := Vector2.from_angle(ang); var side := Vector2(-dir.y, dir.x) * (off * lat if not radial else 0.0)
 		Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, bool(g.get("big", false)), a)
 	shake(float(a["shake"]) * 0.5, 0.1)
+
+## Estela de energia del barrido: dibuja la cinta de la(s) hoja(s) durante la ventana de impactos (arco a0→a1, estocada recta en `line`).
+var _rib: Array = []
+func _ribbon(i: int, col: Color) -> Ribbon:
+	var sorter: Node = p.map.sorter
+	while _rib.size() <= i: _rib.append(null)
+	if _rib[i] == null or not is_instance_valid(_rib[i]) or _rib[i].get_parent() != sorter: _rib[i] = Ribbon.make(sorter, col, 0.28)
+	_rib[i].col = col; return _rib[i]
+func _trail(a: Dictionary) -> void:
+	if a.has("gun") or a["hits"].is_empty(): return
+	var d := float(a["d"]); var hs: Array = a["hits"]; var multi: bool = hs.size() > 1 or a["shape"] == "circle"
+	var t0 := float(hs[0]) * d - (0.12 if multi else 0.16) * d; var t1 := float(hs[hs.size() - 1]) * d + 0.1 * d
+	if t < t0 or t > t1: return
+	var u := clampf((t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0); var col: Color = p.wcol if not p.wv.is_empty() else a["col"]
+	var r := float(a["r"]); var n := 2 if cls == "dagger" else 1
+	for k in n:
+		var tip: Vector2; var base: Vector2
+		if a["shape"] == "line":
+			var side := Vector2(-p.face.y, p.face.x) * (0.0 if n == 1 else (0.32 if k == 0 else -0.32))
+			tip = p.world + p.face * r * (0.35 + 0.65 * u) + side; base = p.world + p.face * r * (0.3 + 0.55 * u) + side
+		else:
+			var ang := p.face.angle() + deg_to_rad(lerpf(float(a["a0"]), float(a["a1"]), u)) * (1.0 if k == 0 else -1.0)
+			tip = p.world + Vector2.from_angle(ang) * r * 0.95; base = p.world + Vector2.from_angle(ang) * r * 0.66
+		_ribbon(k, col).push(Iso.to_px(tip.x, tip.y, 1.1), Iso.to_px(base.x, base.y, 1.0))
 
 ## Aplica un impacto: zona segun la forma del ataque; un mismo enemigo solo recibe un golpe por impacto.
 func _apply(a: Dictionary, i: int) -> void:

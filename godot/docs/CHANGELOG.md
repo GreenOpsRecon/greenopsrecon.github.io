@@ -213,3 +213,6 @@
 - **Animaciones propias** (`stages/weapon_clips.py`, ref. vídeo «dagas»): combo 1 giro de media luna, 2 tajo bajo agachado, 3 salto con V ascendente, 4 torbellino cargado 360°, 5 estocada doble en zancada; carrera con tajo cruzado, giro plano en el aire, guardia en X, idle y locomoción con las hojas en guardia.
 - **Ultimate «Torbellino Eclipse»** (G / ULT): hojas cruzadas → salto → turbina plana de 1440° con 7 golpes → picado y cruz final X (140 de daño), invulnerable durante la animación.
 - Paquetes web `w_dagger*` (4). Limitación: poses hechas a mano, sin estelas de energía; balance sin playtest.
+
+## 0.46 · Estelas de energía
+- `core/ribbon.gd`: cinta de energía que se desvanece. `PlayerCombat._trail` dibuja el barrido de cada golpe de melé (arco a0→a1, estocada recta en ataques en línea, dos cintas simétricas en las dagas) con el color del arma/variante, también en ultimates; las balas de las pistolas (`Bolt`) dejan su propia estela. Limitación: la estela sigue el arco de los datos de combate, no la punta real del sprite.
