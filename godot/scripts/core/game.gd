@@ -128,8 +128,9 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
 	_spawn(d["grid"], d["map"], sw)
 	player.can_fight = true; hp_bar.visible = true
-	for w in d["enemies"]:
-		var en := Enemy.new(); d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, w)
+	var mix := ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion
+	for k in d["enemies"].size():
+		var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
 
 ## Cambio de zona con fundido a negro.
 func go_zone(i: int, spawn_px: Array) -> void:

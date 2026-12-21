@@ -146,3 +146,8 @@
 ## 0.35 — Armas en la mano
 - Guadaña y lanza se usan a una mano (`render.py`: `GRIP` por arma, `ROT` [-30,0,0], el IK de la mano izquierda solo con `--twohand`); pistolas con cañón al frente (`--wrot` por defecto [-100,0,0]). Opciones de prueba `--grip`, `--wrot`, `--one`.
 - Sheets de pistol/scythe/spear regenerados.
+
+## 0.36 — Enemigos nuevos (Centinela, Acechador, Golem)
+- Eliminado el alien antiguo (`assets/enemy`, `tools/enemy_sprites.py`). Nuevos enemigos a partir de los modelos 3D del usuario (`characters_src/Enemies/`): `tools/enemyfactory/` los riguea (cápsulas), los anima por claves y los renderiza a pixel art en 8 direcciones (`assets/enemies/<tipo>/<clip>.png`).
+- **Acechador Abisal** (`alien`): rápido; zarpazo con brazo-cuchilla, revés y salto con aterrizaje en área. **Centinela Mecánico** (`mech`): mantiene la distancia y dispara ráfagas de 3, puñetazo si se le acercan. **Golem Biomecánico** (`golem`, 4 brazos): garras + brazos menores cuerpo a cuerpo (barrido, golpe en área, combo barrido + disparo) y brazo-cañón que dispara proyectiles (`EBolt`); super armadura ante golpes ligeros.
+- `Enemy` se reescribe dirigido por datos (`DEF`): cada ataque es un clip con eventos (golpe/disparo/impacto) y aviso rojo (círculo o línea). Paquetes web `e_<tipo>.pck`.

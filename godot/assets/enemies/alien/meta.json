@@ -1,0 +1,59 @@
+{
+ "frame_w": 253,
+ "frame_h": 197,
+ "pivot": [
+  127.0,
+  158.0
+ ],
+ "px_per_m": 62.0,
+ "clips": {
+  "idle": {
+   "frames": 8,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "frames": 8,
+   "fps": 12,
+   "loop": true
+  },
+  "run": {
+   "frames": 8,
+   "fps": 15,
+   "loop": true
+  },
+  "alert": {
+   "frames": 12,
+   "fps": 12,
+   "loop": false
+  },
+  "claw": {
+   "frames": 14,
+   "fps": 15,
+   "loop": false,
+   "hit": 0.5
+  },
+  "claw2": {
+   "frames": 12,
+   "fps": 15,
+   "loop": false,
+   "hit": 0.5
+  },
+  "pounce": {
+   "frames": 16,
+   "fps": 15,
+   "loop": false,
+   "hit": 0.72
+  },
+  "hit": {
+   "frames": 5,
+   "fps": 12,
+   "loop": false
+  },
+  "death": {
+   "frames": 12,
+   "fps": 10,
+   "loop": false
+  }
+ }
+}
