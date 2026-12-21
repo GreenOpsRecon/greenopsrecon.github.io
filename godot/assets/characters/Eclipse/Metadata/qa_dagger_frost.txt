@@ -1,0 +1,32 @@
+PASS dagger_frost/air_attack: 10 frames x 8 dirs
+PASS dagger_frost/air_attack: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/block: 14 frames x 8 dirs
+PASS dagger_frost/charged_attack: 20 frames x 8 dirs
+PASS dagger_frost/combat_idle: 12 frames x 8 dirs
+PASS dagger_frost/forward_roll: 14 frames x 8 dirs
+PASS dagger_frost/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/heavy_attack: 17 frames x 8 dirs
+PASS dagger_frost/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/hit_reaction: 8 frames x 8 dirs
+PASS dagger_frost/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/melee_attack_1: 9 frames x 8 dirs
+PASS dagger_frost/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/melee_attack_2: 9 frames x 8 dirs
+PASS dagger_frost/melee_attack_2: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/melee_attack_3: 13 frames x 8 dirs
+PASS dagger_frost/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/run: 8 frames x 8 dirs
+PASS dagger_frost/run_attack: 9 frames x 8 dirs
+PASS dagger_frost/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/skill_cast: 6 frames x 8 dirs
+PASS dagger_frost/skill_execute: 5 frames x 8 dirs
+PASS dagger_frost/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/skill_prepare: 7 frames x 8 dirs
+PASS dagger_frost/skill_recover: 8 frames x 8 dirs
+PASS dagger_frost/sprint: 7 frames x 8 dirs
+PASS dagger_frost/strafe_left: 10 frames x 8 dirs
+PASS dagger_frost/strafe_right: 10 frames x 8 dirs
+PASS dagger_frost/ultimate: 50 frames x 8 dirs
+PASS dagger_frost/ultimate: 8 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_frost/walk_backward: 12 frames x 8 dirs
+PASS dagger_frost/walk_forward: 11 frames x 8 dirs

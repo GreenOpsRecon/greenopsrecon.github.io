@@ -63,7 +63,7 @@ func _init() -> void:
 	ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful("Plano: Espada de Plasma"), "con plano y materiales se fabrica la espada y su plano deja de caer")
 	m.open_armory(); cm = m.menu; cm._pick(0); cm._equip(); ok(m.cur_class == "sword", "la espada fabricada ya se puede equipar"); cm.queue_free(); m.menu = null
 	# --- variantes de arma ---
-	ok(cm._items.size() == 15, "la armería lista 15 armas (5 base + 10 variantes)")
+	ok(cm._items.size() == 19, "la armería lista 19 armas (6 base + 13 variantes)")
 	var vs := Crafting.get_r("sword_solar"); Profile.grant({"mats": {"Quitina Abisal": 6, "Componente Tecnológico": 4, "Resina Antigua": 3}, "bps": ["Plano: Espada Solar"]})
 	ok(Crafting.can_craft(vs), "variante con plano, materiales y arma base: se puede fabricar")
 	var vp := Crafting.get_r("pistol_arc"); Profile.grant({"mats": {"Componente Tecnológico": 6, "Cristal de Éter": 3, "Fragmento de Cristal": 2}, "bps": ["Plano: Pistolas de Arco"]}); Profile.d["weapons"].erase("pistol")
@@ -77,11 +77,11 @@ func _init() -> void:
 	ok(dummy.hp < hp_before, "la quemadura le quita vida con el tiempo (%.0f → %.0f)" % [hp_before, dummy.hp]); dummy.queue_free()
 	m.player.wv = WeaponDefs.def("scythe_blood"); m.player.hp = 10.0; m.player.maxhp = 100.0; m.player.weapon_hit(Enemy.new(), 50.0); ok(absf(m.player.hp - 15.0) < 0.01, "guadaña sanguina: roba el 10 % del daño como vida")
 	m.apply_gear()
-	m.load_ship(); await process_frame; m.open_table(); ok(m.menu is CraftMenu and m.menu.mode == "table" and m.menu._rs.size() == 15, "mesa de fabricación: 15 recetas de arma"); m.menu._view = "planos"; m.menu._pick(0); ok(m.menu._info.text.contains("PLANOS"), "pestaña de planos"); m.menu.queue_free(); m.menu = null
+	m.load_ship(); await process_frame; m.open_table(); ok(m.menu is CraftMenu and m.menu.mode == "table" and m.menu._rs.size() == 19, "mesa de fabricación: 19 recetas de arma"); m.menu._view = "planos"; m.menu._pick(0); ok(m.menu._info.text.contains("PLANOS"), "pestaña de planos"); m.menu.queue_free(); m.menu = null
 	var bpv := 0; for r in Crafting.RECIPES: if r.has("variant") and r["bp"] in all: bpv += 1
-	ok(bpv == 10, "los 10 planos de variantes tienen fuente de botín")
+	ok(bpv == 13, "los 13 planos de variantes tienen fuente de botín")
 	var wp := 0; for r in Crafting.RECIPES: if r["kind"] == "weapon" and Crafting.get_r(r["id"])["bp"] in all: wp += 1
-	ok(wp == 15, "los 15 planos de arma tienen fuente de botín")
+	ok(wp == 19, "los 19 planos de arma tienen fuente de botín")
 	m.open_craft(); ok(m.menu is CraftMenu, "menú de forja se abre"); m.menu.queue_free(); m.menu = null
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
 

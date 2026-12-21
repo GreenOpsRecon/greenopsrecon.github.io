@@ -15,7 +15,9 @@ const CLASSES := [
 	{"id": "spear", "name": "Lanza del Eclipse", "tag": "ALCANCE", "pose": "sequip", "icon": "➶",
 		"desc": "Cuerpo a cuerpo a dos manos. Estocadas rápidas en línea con gran alcance y avance, barrido bajo y embestida cargada."},
 	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "〰",
-		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."}]
+		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."},
+	{"id": "dagger", "name": "Dagas Gemelas", "tag": "TORBELLINO", "pose": "sequip", "icon": "✂",
+		"desc": "Dos hojas veloces. Combo acrobático de 5 golpes (medias lunas, tajo bajo, V ascendente), estocada doble, torbellino cargado y ultimate de turbina plana."}]
 var _items: Array = []   # clases base + variantes fabricadas (cada base seguida de las suyas)
 var cur := ""; var sel := 0
 var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label

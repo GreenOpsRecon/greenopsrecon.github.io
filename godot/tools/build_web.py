@@ -5,8 +5,8 @@ También `z_forest.pck` con las imágenes de la zona 2 (zones/**/*.png|jpg). Los
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (con --pub copia los resultados como *.pck.txt y comprueba el límite de 32 MiB)"""
 import os, sys, glob, re, shutil, subprocess
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-VARIANTS=['sword_solar','sword_umbra','pistol_arc','pistol_inc','scythe_blood','scythe_void','spear_storm','spear_thorn','whip_venom','whip_aurora']   # arte propio de las variantes: un paquete cada una
-WEAPONS=['sword','pistol','scythe','spear','whip']+VARIANTS; ENEMIES=['alien','mech','golem']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
+VARIANTS=['sword_solar','sword_umbra','pistol_arc','pistol_inc','scythe_blood','scythe_void','spear_storm','spear_thorn','whip_venom','whip_aurora','dagger_umbra','dagger_ember','dagger_frost']   # arte propio de las variantes: un paquete cada una
+WEAPONS=['sword','pistol','scythe','spear','whip','dagger']+VARIANTS; ENEMIES=['alien','mech','golem']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
 def run(*a):
     r=subprocess.run([G,'--headless','--path','.',*a],capture_output=True,text=True)
     if r.returncode and 'export' in ' '.join(a): sys.exit(r.stdout[-1500:]+r.stderr[-1500:])

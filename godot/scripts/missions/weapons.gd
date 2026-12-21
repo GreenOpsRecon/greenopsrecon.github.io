@@ -2,7 +2,7 @@ class_name WeaponDefs
 extends RefCounted
 ## Variantes de arma por clase (2 por cada una de las 5 clases base). Usan el mismo modelo/animaciones de la clase y cambian estadisticas, color de impactos y un efecto:
 ## dmg = multiplicador de dano · crit = prob. de critico extra · leech = vida robada (fraccion del dano) · burn = [dps, segundos] de quemadura/veneno.
-const BASE := ["sword", "pistol", "scythe", "spear", "whip"]
+const BASE := ["sword", "pistol", "scythe", "spear", "whip", "dagger"]
 const VARIANTS := {
 	"sword_solar": {"cls": "sword", "name": "Espada Solar", "tag": "FILO ÍGNEO", "dmg": 1.12, "burn": [7.0, 3.0], "col": Color(1, 0.6, 0.25), "perk": "Quema: 7 de daño por segundo durante 3 s.", "desc": "Hoja de plasma sobrecalentada. Mismo estilo de combate que la Espada de Plasma, con impactos incendiarios."},
 	"sword_umbra": {"cls": "sword", "name": "Filo Umbral", "tag": "SIFÓN OSCURO", "dmg": 1.05, "crit": 0.08, "leech": 0.06, "col": Color(0.7, 0.5, 1), "perk": "+8 % de crítico y roba el 6 % del daño como vida.", "desc": "Filo de éter oscuro que se alimenta de sus víctimas."},
@@ -13,6 +13,9 @@ const VARIANTS := {
 	"spear_storm": {"cls": "spear", "name": "Lanza Tormenta", "tag": "RAYO", "dmg": 1.0, "crit": 0.15, "col": Color(0.5, 0.8, 1), "perk": "+15 % de probabilidad de crítico.", "desc": "Punta cargada de energía estática que abre críticos."},
 	"spear_thorn": {"cls": "spear", "name": "Lanza de Espinas", "tag": "ZARZA", "dmg": 1.1, "leech": 0.05, "col": Color(0.55, 1, 0.5), "perk": "+10 % de daño y roba el 5 % como vida.", "desc": "Lanza de savia viva que cura a su portador."},
 	"whip_venom": {"cls": "whip", "name": "Látigo Venenoso", "tag": "TOXINA", "dmg": 0.95, "burn": [8.0, 4.0], "col": Color(0.6, 1, 0.3), "perk": "Veneno: 8 de daño por segundo durante 4 s.", "desc": "Cuerda impregnada de toxina de la colmena."},
+	"dagger_umbra": {"cls": "dagger", "name": "Colmillos Umbra", "tag": "SOMBRA", "dmg": 1.05, "crit": 0.10, "leech": 0.05, "col": Color(0.75, 0.5, 1), "perk": "+10 % de crítico y roba el 5 % del daño como vida.", "desc": "Hojas serradas de éter oscuro: cada tajo sorbe vida."},
+	"dagger_ember": {"cls": "dagger", "name": "Dagas Ígneas", "tag": "BRASA VIVA", "dmg": 1.0, "burn": [6.0, 3.0], "col": Color(1, 0.5, 0.2), "perk": "Quema: 6 de daño por segundo durante 3 s.", "desc": "Cuchillas al rojo vivo que prenden a cada golpe."},
+	"dagger_frost": {"cls": "dagger", "name": "Dagas de Escarcha", "tag": "CRISTAL", "dmg": 1.15, "crit": 0.06, "col": Color(0.65, 0.95, 1), "perk": "+15 % de daño y +6 % de crítico.", "desc": "Hojas de hielo cristalino: finas, rápidas y muy afiladas."},
 	"whip_aurora": {"cls": "whip", "name": "Látigo Aurora", "tag": "DESTELLO", "dmg": 1.1, "crit": 0.10, "col": Color(1, 0.6, 0.9), "perk": "+10 % de daño y +10 % de crítico.", "desc": "Chasquidos luminosos de gran precisión."},
 }
 static func is_variant(id: String) -> bool: return VARIANTS.has(id)

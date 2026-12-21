@@ -26,6 +26,7 @@ const ULT := {
 	"u_scythe": {"name": "Cosecha Eterna", "d": 2.7, "hits": [0.19, 0.3, 0.41, 0.52, 0.68], "dmg": [24.0, 24.0, 24.0, 24.0, 150.0], "shape": "circle", "r": 5.0, "arc": 6.28, "kb": 8.0, "stg": 0.9, "lunge": 2.0, "a0": -90, "a1": 630, "wp": 0.1, "pose": "spin", "shake": 9.0, "stop": 0.1, "col": Color(0.7, 0.6, 1), "ring": true, "push": [[0.1, 5.0]], "iframes": 2.4},
 	"u_spear": {"name": "Rompecielos", "d": 3.1, "hits": [0.54], "dmg": [170.0], "shape": "line", "r": 9.5, "arc": 0.0, "width": 3.0, "kb": 12.0, "stg": 1.4, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.1, "pose": "thrust", "shake": 11.0, "stop": 0.16, "col": Color(0.7, 1, 1), "ring": true, "push": [[0.28, 13.0]], "iframes": 2.6},
 	"u_whip": {"name": "Espiral Aurora", "d": 3.1, "hits": [0.42, 0.52, 0.61, 0.73], "dmg": [32.0, 32.0, 32.0, 120.0], "shape": "circle", "r": 6.0, "arc": 6.28, "kb": 7.0, "stg": 0.8, "lunge": 0.0, "a0": 0, "a1": 720, "wp": 0.1, "pose": "spin", "shake": 8.0, "stop": 0.08, "col": Color(1, 0.6, 0.9), "ring": true, "push": [[0.1, 4.0]], "iframes": 2.6},
+	"u_dagger": {"name": "Torbellino Eclipse", "d": 3.3, "hits": [0.33, 0.37, 0.41, 0.45, 0.49, 0.53, 0.57, 0.70], "dmg": [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 140.0], "shape": "circle", "r": 5.0, "arc": 6.28, "kb": 5.0, "stg": 0.7, "lunge": 0.0, "a0": 0, "a1": 1440, "wp": 0.1, "pose": "spin", "shake": 7.0, "stop": 0.05, "col": Color(0.6, 1, 1), "ring": true, "push": [[0.2, 7.0], [0.31, 8.0], [0.37, 7.0], [0.43, 7.0], [0.49, 7.0], [0.56, 6.0], [0.66, 9.0]], "iframes": 2.8},
 }
 ## Tiempos del combo ligero/pesado de la espada con los clips acrobáticos propios (sobrescriben ATK en la clase espada).
 const SWORD_OV := {
@@ -70,7 +71,13 @@ const PANIM := {
 const WMOD := {
 	"scythe": {"d": 1.25, "r": 1.30, "arc": 1.35, "dmg": 1.40, "kb": 1.4, "stg": 1.2, "lunge": 0.7},
 	"spear": {"d": 0.88, "r": 1.50, "arc": 1.0, "dmg": 0.95, "kb": 1.0, "stg": 0.9, "lunge": 1.3, "line": 1.5},
+	"dagger": {"d": 1.0, "r": 0.78, "arc": 1.0, "dmg": 1.0, "kb": 0.7, "stg": 0.8, "lunge": 1.15},
 	"whip": {"d": 0.80, "r": 1.90, "arc": 0.60, "dmg": 0.72, "kb": 0.5, "stg": 0.7, "lunge": 0.25},
+}
+## Dagas: combo mas rapido y ligero que el de la espada (duraciones y daños propios; el resto sale de WMOD["dagger"]).
+const DAGGER_OV := {
+	"l1": {"d": 0.40, "hits": [0.46], "dmg": [10.0]}, "l2": {"d": 0.40, "hits": [0.44], "dmg": [11.0]}, "l3": {"d": 0.56, "hits": [0.44], "dmg": [13.0]},
+	"l4": {"d": 0.80, "hits": [0.40, 0.62], "dmg": [10.0, 12.0]}, "l5": {"d": 0.70, "hits": [0.46], "dmg": [26.0]},
 }
 static var _vc := {}
 ## Ataque `id` de la clase `cls` (espada = datos base; GUN = pistolas).
@@ -89,6 +96,7 @@ static func atk(cls: String, id: String) -> Dictionary:
 	a["kb"] = float(a["kb"]) * float(m["kb"]); a["stg"] = float(a["stg"]) * float(m["stg"]); a["lunge"] = float(a["lunge"]) * float(m["lunge"])
 	a["dmg"] = a["dmg"].map(func(x): return float(x) * float(m["dmg"]))
 	if m.has("line") and a["shape"] == "cone": a["shape"] = "line"; a["width"] = float(m["line"]); a["arc"] = 0.0
+	if cls == "dagger" and DAGGER_OV.has(id): a.merge(DAGGER_OV[id], true)
 	_vc[key] = a; return a
 
 const CRIT_CHANCE := 0.15

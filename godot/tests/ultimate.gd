@@ -9,13 +9,14 @@ func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
 	ok(CombatData.atk("sword", "l1")["d"] == 0.5 and absf(float(CombatData.atk("spear", "l1")["d"]) - 0.264) < 0.001, "tiempos del combo: espada con clips propios, lanza intacta")
+	ok(CombatData.atk("dagger", "l1")["d"] == 0.4 and CombatData.atk("dagger", "h_charged")["dmg"].size() == 1, "dagas: combo propio")
 	m.load_zone(0); for i in 3: await process_frame
 	var p: Player = m.player; var c: PlayerCombat = p.cmb
 	var en := get_nodes_in_group("enemies"); var e: Enemy = en[0]
 	for o in en: if o != e: o.queue_free()
 	e.player = p; p.maxhp = 99999.0; p.hp = 99999.0; e.set_physics_process(false)
 	var put := func(d: float): p.world = e.world - Vector2(d, 0); p.face = Vector2(1, 0); p.dir = Iso.dir8(1, 0); e.hp = 99999.0; e.max_hp = 99999.0
-	for cl in ["sword", "pistol", "scythe", "spear", "whip"]:
+	for cl in ["sword", "pistol", "scythe", "spear", "whip", "dagger"]:
 		m.set_class(cl); c.idle_t = 0.0; c.ult = 0.0; put.call(3.5); c.armed = true
 		p.want_ult = true; await fr(4); ok(c.cur == "", cl + ": con la ultimate sin cargar no se lanza")
 		c.ult = 100.0; put.call(3.5); p.inv = 0.0; p.want_ult = true; await fr(6)

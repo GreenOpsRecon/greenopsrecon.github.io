@@ -1,0 +1,32 @@
+PASS dagger_ember/air_attack: 10 frames x 8 dirs
+PASS dagger_ember/air_attack: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/block: 14 frames x 8 dirs
+PASS dagger_ember/charged_attack: 20 frames x 8 dirs
+PASS dagger_ember/combat_idle: 12 frames x 8 dirs
+PASS dagger_ember/forward_roll: 14 frames x 8 dirs
+PASS dagger_ember/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/heavy_attack: 17 frames x 8 dirs
+PASS dagger_ember/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/hit_reaction: 8 frames x 8 dirs
+PASS dagger_ember/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/melee_attack_1: 9 frames x 8 dirs
+PASS dagger_ember/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/melee_attack_2: 9 frames x 8 dirs
+PASS dagger_ember/melee_attack_2: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/melee_attack_3: 13 frames x 8 dirs
+PASS dagger_ember/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/run: 8 frames x 8 dirs
+PASS dagger_ember/run_attack: 9 frames x 8 dirs
+PASS dagger_ember/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/skill_cast: 6 frames x 8 dirs
+PASS dagger_ember/skill_execute: 5 frames x 8 dirs
+PASS dagger_ember/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/skill_prepare: 7 frames x 8 dirs
+PASS dagger_ember/skill_recover: 8 frames x 8 dirs
+PASS dagger_ember/sprint: 7 frames x 8 dirs
+PASS dagger_ember/strafe_left: 10 frames x 8 dirs
+PASS dagger_ember/strafe_right: 10 frames x 8 dirs
+PASS dagger_ember/ultimate: 50 frames x 8 dirs
+PASS dagger_ember/ultimate: 8 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger_ember/walk_backward: 12 frames x 8 dirs
+PASS dagger_ember/walk_forward: 11 frames x 8 dirs

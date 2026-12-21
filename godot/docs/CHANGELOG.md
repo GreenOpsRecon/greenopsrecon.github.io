@@ -206,3 +206,10 @@
 - **Recetas de arma** (5, kind `weapon`) con plano + materiales de la zona 2; planos de arma en botín (élites: pistolas, látigo, lanza; jefes: guadaña, espada) y como recompensa de operaciones (f6 espada, f7 guadaña, f12 pistolas, f9 látigo, f13 lanza). El plano de un arma ya desbloqueada no vuelve a caer.
 - **Forja**: iconos vectoriales (`ui/item_icon.gd`) en lista y vista grande animada; vista previa del personaje con el arma (armas) y estadísticas antes → después (equipo).
 - Pendiente anunciado: mesa de fabricación específica para armas/contenido de planos.
+
+## 0.45 · Clase de dagas gemelas
+- **Nueva clase `dagger`** (Dagas Gemelas, melé): dos hojas (una por mano, montaje como las pistolas) con 3 variantes de arte propio: Colmillos Umbra (crítico + robo de vida), Dagas Ígneas (quemadura), Dagas de Escarcha (+15 % daño, +6 % crítico). Receta/planos en la forja y botín (`crafting.gd`), icono vectorial, entrada en el menú de armas, botón táctil «DAGAS».
+- **Combate**: usa el árbol de combos de la espada con tiempos/daños propios (`CombatData.DAGGER_OV`, `WMOD["dagger"]`: rápida, alcance corto, mucho impulso).
+- **Animaciones propias** (`stages/weapon_clips.py`, ref. vídeo «dagas»): combo 1 giro de media luna, 2 tajo bajo agachado, 3 salto con V ascendente, 4 torbellino cargado 360°, 5 estocada doble en zancada; carrera con tajo cruzado, giro plano en el aire, guardia en X, idle y locomoción con las hojas en guardia.
+- **Ultimate «Torbellino Eclipse»** (G / ULT): hojas cruzadas → salto → turbina plana de 1440° con 7 golpes → picado y cruz final X (140 de daño), invulnerable durante la animación.
+- Paquetes web `w_dagger*` (4). Limitación: poses hechas a mano, sin estelas de energía; balance sin playtest.

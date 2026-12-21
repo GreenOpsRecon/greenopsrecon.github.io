@@ -22,7 +22,7 @@ sc.view_settings.view_transform='Standard'
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import weapons as W   # diseños de las armas en stages/weapons.py
 weapons=[]
 BASE=W.DESIGN[VAR][0] if VAR in W.DESIGN else VAR   # variante de arma (p. ej. sword_solar): mismo montaje que su clase base, diseño propio
-make_sword=W.DESIGN[VAR][1] if VAR in W.DESIGN else W.sword; make_pistol=W.DESIGN[VAR][1] if VAR in W.DESIGN else W.pistol
+make_sword=W.DESIGN[VAR][1] if VAR in W.DESIGN else W.sword; make_pistol=W.DESIGN[VAR][1] if VAR in W.DESIGN else (W.dagger if VAR=='dagger' else W.pistol)
 def parent_bone(o,bone,rot=(0,0,0),off=(0,0,0)):
     """cuelga el objeto del hueso (socket_*): su eje +Y = dirección del hueso (hacia delante al empuñar)"""
     for x in bpy.data.objects: x.select_set(False)
@@ -31,9 +31,11 @@ def parent_bone(o,bone,rot=(0,0,0),off=(0,0,0)):
     o.location=(off[0],off[1]-0.08,off[2]); o.rotation_euler=Euler([math.radians(v) for v in rot])
 if BASE=='sword':
     w=make_sword(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot','[0,0,0]')),off=(0,0,0)); weapons.append(w)
-elif BASE=='pistol':
+elif BASE in ('pistol','dagger'):
     for sd in 'RL':
-        w=make_pistol(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',0)),0))); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[-100,0,0]'))); weapons.append(w)
+        w=make_pistol()
+        if BASE=='dagger': W._scale(w,1.3)   # dagas algo mayores para que se lean en el sprite
+        w.data.transform(Matrix.Translation((0,-float(opt('--grip',0)),0))); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[-100,0,0]' if BASE=='pistol' else '[0,0,0]'))); weapons.append(w)
 ROT={'scythe':[-30,0,0],'spear':[-30,0,0],'whip':[0,0,0]}     # orientación del arma en la mano (grados); --wrot la sustituye
 GRIP={'scythe':0.4,'spear':0.45}                               # punto del asta (y del arma) que empuña la mano derecha
 HAFT={'scythe':.47,'spear':.47}                               # y (en el arma) donde apoya la mano izquierda (IK) en las armas a dos manos
@@ -64,7 +66,7 @@ os.makedirs(OUT,exist_ok=True)
 def pick(n):   # clip propio de la variante (p. ej. scythe_melee_attack_1) o el genérico
     return bpy.data.actions.get(BASE+'_'+n) or bpy.data.actions.get(n)
 if ONLY: acts=[(n,pick(n)) for n in ONLY if pick(n) is not None]
-else: acts=[(x.name,x) for x in sorted(bpy.data.actions,key=lambda x:x.name) if not x.name.startswith(('scythe_','spear_','whip_'))]
+else: acts=[(x.name,x) for x in sorted(bpy.data.actions,key=lambda x:x.name) if not x.name.startswith(('scythe_','spear_','whip_','dagger_'))]
 info={}
 def cord_step():
     bpy.context.view_layer.update(); inv=arm.matrix_world.inverted(); mw=weapons[0].matrix_world

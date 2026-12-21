@@ -235,8 +235,40 @@ def whip_aurora():
     for y in (-.04,.04,.12): P.append(cyl(.027,.014,(0,y,0),'pink',seg=8))
     P.append(cyl(.03,.05,(0,.20,0),'ice',seg=8)); P.append(cyl(.04,.02,(0,.24,0),'violet',seg=8)); P.append(sph(.04,(0,.29,0),'pink')); P.append(box(.06,.05,.06,(0,-.10,0),'violet'))
     return _join(P,'Weapon_whip_aurora')
+def dagger():
+    """Daga del Eclipse: hoja corta curva blanca con núcleo cian, guarda alada naranja, empuñadura marrón (se usa un par)"""
+    P=[]
+    P.append(prism([(-.032,.10),(.032,.10),(.036,.30),(.012,.50),(-.006,.54),(-.020,.30)],.016,'white'))        # hoja curva (punta en +Y)
+    P.append(prism([(-.010,.12),(.010,.12),(.012,.30),(.004,.46),(-.004,.30)],.026,'cyan',bevel=0.002))        # núcleo de energía
+    P.append(prism([(-.075,.075),(-.03,.10),(.03,.10),(.075,.075),(.05,.125),(-.05,.125)],.03,'orange'))       # guarda
+    P.append(cyl(.016,.15,(0,.0,0),'brown',seg=8)); P.append(sph(.022,(0,-.085,0),'cyan'))                      # empuñadura + pomo
+    return _join(P,'Weapon_dagger')
+def dagger_umbra():
+    """Colmillos Umbra: hoja negra serrada con filo violeta y guarda en garra."""
+    P=[]
+    P.append(prism([(-.03,.09),(.03,.09),(.04,.26),(.025,.36),(.04,.40),(.0,.56),(-.03,.40),(-.02,.26)],.018,'dark'))
+    P.append(prism([(-.006,.11),(.006,.11),(.01,.40),(.0,.52),(-.01,.40)],.026,'violet',bevel=0.002))
+    P.append(prism([(-.09,.06),(-.04,.12),(.04,.12),(.09,.06),(.06,.16),(.0,.13),(-.06,.16)],.03,'purple'))
+    P.append(cyl(.016,.15,(0,.0,0),'dark',seg=8)); P.append(sph(.024,(0,-.085,0),'violet'))
+    return _join(P,'Weapon_dagger_umbra')
+def dagger_ember():
+    """Dagas Ígneas: hoja ancha tipo cuchillo, rojo carbón con vetas de llama y empuñadura dorada."""
+    P=[]
+    P.append(prism([(-.04,.09),(.04,.09),(.05,.28),(.0,.52),(-.05,.28)],.02,'crimson'))
+    P.append(prism([(-.014,.12),(.014,.12),(.016,.28),(.0,.44),(-.016,.28)],.03,'flame',bevel=0.002))
+    P.append(prism([(-.07,.07),(-.03,.10),(.03,.10),(.07,.07),(.04,.13),(-.04,.13)],.034,'gold'))
+    P.append(cyl(.018,.15,(0,.0,0),'brown',seg=8)); P.append(cyl(.022,.012,(0,.04,0),'gold',seg=8)); P.append(sph(.024,(0,-.085,0),'yellow'))
+    return _join(P,'Weapon_dagger_ember')
+def dagger_frost():
+    """Dagas de Escarcha: hoja de cristal de hielo larga y fina con guarda plateada."""
+    P=[]
+    P.append(prism([(-.024,.09),(.024,.09),(.03,.34),(.0,.62),(-.03,.34)],.014,'ice'))
+    P.append(prism([(-.008,.12),(.008,.12),(.01,.34),(.0,.54),(-.01,.34)],.024,'white',bevel=0.002))
+    P.append(prism([(-.06,.07),(-.02,.10),(.02,.10),(.06,.07),(.03,.12),(-.03,.12)],.03,'steel'))
+    P.append(cyl(.015,.15,(0,.0,0),'steel',seg=8)); P.append(sph(.02,(0,-.085,0),'ice'))
+    return _join(P,'Weapon_dagger_frost')
 # id -> (clase base, constructor, colores de la cuerda si es látigo)
-DESIGN={'sword_solar':('sword',sword_solar),'sword_umbra':('sword',sword_umbra),'pistol_arc':('pistol',pistol_arc),'pistol_inc':('pistol',pistol_inc),
+DESIGN={'dagger_umbra':('dagger',dagger_umbra),'dagger_ember':('dagger',dagger_ember),'dagger_frost':('dagger',dagger_frost),'sword_solar':('sword',sword_solar),'sword_umbra':('sword',sword_umbra),'pistol_arc':('pistol',pistol_arc),'pistol_inc':('pistol',pistol_inc),
         'scythe_blood':('scythe',scythe_blood),'scythe_void':('scythe',scythe_void),'spear_storm':('spear',spear_storm),'spear_thorn':('spear',spear_thorn),
         'whip_venom':('whip',whip_venom),'whip_aurora':('whip',whip_aurora)}
 CORD={'whip_venom':('green','lime'),'whip_aurora':('pink','violet')}

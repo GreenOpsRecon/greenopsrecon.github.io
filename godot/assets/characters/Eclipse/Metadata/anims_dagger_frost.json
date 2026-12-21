@@ -1,0 +1,1103 @@
+{
+ "dagger_frost_air_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_air_attack.png",
+  "frames": 10,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.667,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 4,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_block": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_block.png",
+  "frames": 14,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_charged_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_charged_attack.png",
+  "frames": 20,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.333,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 10,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_combat_idle": {
+  "group": "Idle",
+  "sheet": "Spritesheets/Idle/dagger_frost_combat_idle.png",
+  "frames": 12,
+  "fps": 5.0,
+  "loop": true,
+  "duration": 2.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_forward_roll": {
+  "group": "Dodge",
+  "sheet": "Spritesheets/Dodge/dagger_frost_forward_roll.png",
+  "frames": 14,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.933,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    169.53
+   ],
+   "SE": [
+    112.0,
+    170.53
+   ],
+   "E": [
+    112.0,
+    171.53
+   ],
+   "NE": [
+    112.0,
+    171.53
+   ],
+   "N": [
+    112.0,
+    166.53
+   ],
+   "NW": [
+    112.0,
+    171.53
+   ],
+   "W": [
+    112.0,
+    171.53
+   ],
+   "SW": [
+    112.0,
+    170.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_heavy_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_heavy_attack.png",
+  "frames": 17,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    156.53
+   ],
+   "SE": [
+    112.0,
+    169.53
+   ],
+   "E": [
+    90.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    195.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    134.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    168.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 7,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_hit_reaction": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_hit_reaction.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_melee_attack_1": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_melee_attack_1.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_melee_attack_2": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_melee_attack_2.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    194.53
+   ],
+   "SE": [
+    112.0,
+    196.53
+   ],
+   "E": [
+    112.0,
+    196.53
+   ],
+   "NE": [
+    110.0,
+    194.53
+   ],
+   "N": [
+    112.0,
+    195.53
+   ],
+   "NW": [
+    112.0,
+    187.53
+   ],
+   "W": [
+    112.0,
+    184.53
+   ],
+   "SW": [
+    114.0,
+    187.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_melee_attack_3": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_melee_attack_3.png",
+  "frames": 13,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.867,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    191.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    193.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 5,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_run": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/dagger_frost_run.png",
+  "frames": 8,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.8,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 4,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_run_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_run_attack.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_skill_cast": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/dagger_frost_skill_cast.png",
+  "frames": 6,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_skill_execute": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/dagger_frost_skill_execute.png",
+  "frames": 5,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.333,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 1,
+    "name": "hit"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_skill_prepare": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/dagger_frost_skill_prepare.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_skill_recover": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/dagger_frost_skill_recover.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_sprint": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/dagger_frost_sprint.png",
+  "frames": 7,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.7,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 3,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_strafe_left": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/dagger_frost_strafe_left.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_strafe_right": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/dagger_frost_strafe_right.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_walk_backward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/dagger_frost_walk_backward.png",
+  "frames": 12,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.2,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 6,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_walk_forward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/dagger_frost_walk_forward.png",
+  "frames": 11,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.1,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "dagger_frost"
+ },
+ "dagger_frost_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/dagger_frost_ultimate.png",
+  "frames": 50,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 3.333,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    185.49
+   ],
+   "SE": [
+    112.0,
+    191.49
+   ],
+   "E": [
+    112.0,
+    197.49
+   ],
+   "NE": [
+    112.0,
+    197.49
+   ],
+   "N": [
+    112.0,
+    191.49
+   ],
+   "NW": [
+    112.0,
+    187.49
+   ],
+   "W": [
+    112.0,
+    187.49
+   ],
+   "SW": [
+    112.0,
+    187.49
+   ]
+  },
+  "zoom": 1.133,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "dagger_frost"
+ }
+}

@@ -325,3 +325,94 @@ def _():   # voltereta lateral con los brazos abiertos → látigo en espiral (g
         if t<2.7: return CK
         return mix(CK,WH0,sm(min(1,(t-2.7)/.4)))
     return fn,int(3.1*30)
+# =============================================================== DAGAS GEMELAS (ref. vídeo «dagas»): giros de media luna, tajos bajos, V ascendente, estocada con las dos hojas, giro plano y cruz final
+HD=dict(**HOLD)
+def dgs(**kw): return spec(**_cs(0,**kw))
+def dg_idle(b=0): return _cs(0,h=(0,.02,-.16+.012*b),lean=14+b*1.5,twist=-8,head=(-5,4,0),armR=dict(sh=(62,16,0),el=84,wr=(-30,0,0),**HD),armL=dict(sh=(54,-14,0),el=92,wr=(-30,0,0),**HD),legL=dict(th=(26,6,0),kn=40),legR=dict(th=(-20,10,0),kn=36,ft=6),pyaw=-5)
+DG0=dgs(**dg_idle(0))
+def ARM(r=(60,16,0),l=(54,-14,0),er=84,el=92,w=(-30,0,0)): return dict(armR=dict(sh=r,el=er,wr=w,**HD),armL=dict(sh=l,el=el,wr=w,**HD))
+@W2('dagger_combat_idle',True)
+def _():
+    def fn(f,n): b=S(f/n*2*math.pi); return spec(**dg_idle(b))
+    return fn,84
+@W2('dagger_melee_attack_1')   # giro amplio: las dos hojas dibujan una media luna a derecha e izquierda
+def _():
+    Wd=dgs(twist=-76,lean=18,h=(0,-.04,-.26),head=(2,-30,0),**ARM((70,70,-30),(60,-50,10),70,80),pyaw=-30,legL=dict(th=(34,10,0),kn=60),legR=dict(th=(-28,16,0),kn=54))
+    H=dgs(twist=78,lean=24,h=(0,.14,-.28),head=(-4,32,0),**ARM((80,-30,30),(86,70,-30),10,20),pyaw=34,legL=dict(th=(52,4,0),kn=66),legR=dict(th=(-36,12,0),kn=14,ft=12))
+    return seq([(0,DG0,'sm'),(.12,Wd,'out'),(.23,H,'snap'),(.34,H,'lin'),(.52,DG0,'sm')])
+@W2('dagger_melee_attack_2')   # tajo bajo agachado: barrido de las dos hojas a ras de suelo
+def _():
+    Wd=dgs(twist=60,lean=26,h=(0,-.06,-.44),head=(0,24,0),**ARM((30,-30,20),(40,50,-20),60,50),pyaw=28,legL=dict(th=(62,10,0),kn=100),legR=dict(th=(-24,18,0),kn=70,ft=10))
+    H=dgs(twist=-72,lean=34,h=(0,.2,-.5),head=(-4,-28,0),**ARM((70,76,-20),(60,-22,30),10,14),pyaw=-30,legL=dict(th=(-30,12,0),kn=20,ft=8),legR=dict(th=(80,6,0),kn=110))
+    return seq([(0,DG0,'sm'),(.12,Wd,'out'),(.24,H,'snap'),(.36,H,'lin'),(.55,DG0,'sm')])
+@W2('dagger_melee_attack_3')   # salto con tajo ascendente en V (las dos hojas suben cruzándose)
+def _():
+    CR=dgs(twist=0,lean=26,h=(0,0,-.36),head=(-4,0,0),**ARM((40,36,0),(40,-36,0),90,90),legL=dict(th=(44,10,0),kn=84),legR=dict(th=(-24,14,0),kn=70))
+    UP=dgs(root=(0,.2,.6,0),lean=-12,h=(0,0,0),head=(-14,0,0),**ARM((170,30,0),(170,-30,0),14,14,(0,0,0)),legL=dict(th=(40,8,0),kn=100,flat=0,ft=10),legR=dict(th=(8,10,0),kn=74,flat=0,ft=14))
+    DN=dgs(root=(0,.35,.15,0),lean=34,h=(0,.1,0),head=(-6,0,0),**ARM((70,20,0),(70,-20,0),20,20),legL=dict(th=(58,6,0),kn=80,flat=0,ft=10),legR=dict(th=(-14,8,0),kn=30,flat=0))
+    LD=dgs(twist=0,lean=30,h=(0,.26,-.36),head=(-6,0,0),**ARM((60,26,0),(60,-26,0),40,40),legL=dict(th=(68,6,0),kn=80),legR=dict(th=(-44,10,0),kn=8,ft=16))
+    return seq([(0,DG0,'sm'),(.12,CR,'out'),(.26,UP,'snap'),(.38,UP,'lin'),(.48,DN,'in2'),(.56,LD,'snap'),(.8,DG0,'sm')])
+@W2('dagger_heavy_attack')   # estocada con las dos hojas al frente (zancada larga)
+def _():
+    CH=dgs(twist=0,lean=6,h=(0,-.1,-.32),head=(0,0,0),**ARM((20,50,0),(20,-50,0),110,110),legL=dict(th=(30,10,0),kn=66),legR=dict(th=(-26,14,0),kn=62))
+    ST=dgs(twist=0,lean=44,h=(0,.55,-.5),head=(-8,0,0),**ARM((88,10,0),(88,-10,0),6,6,(-90,0,0)),legL=dict(th=(86,3,0),kn=96),legR=dict(th=(-60,6,0),kn=6,ft=22))
+    return seq([(0,DG0,'sm'),(.24,CH,'out'),(.4,CH,'lin'),(.48,ST,'snap'),(.76,ST,'lin'),(1.06,DG0,'sm')])
+@W2('dagger_charged_attack')   # carga y torbellino de 360° con las dos hojas abiertas
+def _():
+    CH=dgs(twist=-60,lean=18,h=(0,-.02,-.34),head=(-4,-26,0),**ARM((40,80,-20),(50,-70,20),50,60),pyaw=-26,legL=dict(th=(36,10,0),kn=64),legR=dict(th=(-28,18,0),kn=60))
+    SP=dgs(twist=20,lean=22,h=(0,.02,-.26),**ARM((90,96,0),(90,-96,0),6,6,(0,0,0)),pyaw=4,legL=dict(th=(30,8,0),kn=48),legR=dict(th=(-22,14,0),kn=46))
+    return spin(DG0,CH,SP,.5,.42,.4)
+@W2('dagger_run_attack')   # tajo cruzado en carrera
+def _():
+    A=gait(.1,amp=1.0,lean=18,stride=34,knee=75,bob=.03,sprint=True)
+    Wd=dgs(twist=-50,lean=22,h=(0,0,-.2),head=(-4,-20,0),**ARM((70,60,-20),(70,-40,10),60,60),pyaw=-20,legL=dict(th=(42,3,0),kn=52),legR=dict(th=(-34,8,0),kn=70,ft=14))
+    H=dgs(twist=50,lean=28,h=(0,.16,-.22),head=(-5,22,0),**ARM((84,-24,30),(84,70,-20),10,14),pyaw=20,legL=dict(th=(-30,3,0),kn=70,ft=14),legR=dict(th=(54,8,0),kn=38))
+    return seq([(0,A,'sm'),(.12,Wd,'out'),(.22,H,'snap'),(.34,H,'lin'),(.52,gait(.6,amp=1.0,lean=14,stride=34,knee=75,bob=.03,sprint=True),'sm')])
+@W2('dagger_air_attack')   # giro plano en el aire con las hojas abiertas
+def _():
+    AIR=dict(legL=dict(th=(40,6,0),kn=80,ft=18,flat=0),legR=dict(th=(14,8,0),kn=92,ft=18,flat=0))
+    Wd=dgs(lean=-6,h=(0,0,.12),twist=-30,**ARM((100,60,0),(100,-60,0),40,40),**AIR)
+    H=dgs(lean=34,h=(0,.12,0),twist=20,head=(-12,0,0),**ARM((80,86,0),(80,-86,0),8,8,(0,0,0)),legL=dict(th=(58,6,0),kn=86,ft=18,flat=0),legR=dict(th=(30,6,0),kn=96,ft=18,flat=0))
+    def fn(f,n):
+        t=f/30; K=keyed([(0,dgs(**AIR),'sm'),(.12,Wd,'out'),(.22,H,'snap'),(.46,H,'lin'),(.6,dgs(**AIR),'sm')])
+        P=dict(K(f,n)); u=min(1,max(0,(t-.12)/.3)); P['root_yaw']=-360*sm(u); return P
+    return fn,int(.62*30)
+@W2('dagger_block',True)   # guardia cruzada: las dos hojas en X delante del pecho
+def _():
+    def fn(f,n):
+        b=S(f/n*2*math.pi); return spec(**_cs(0,twist=0,lean=10,h=(0,0,-.2+.004*b),head=(-4,0,0),**ARM((80,-20,20),(80,20,-20),100,100,(-10,0,0)),pyaw=0,legL=dict(th=(28,8,0),kn=44),legR=dict(th=(-22,12,0),kn=40)))
+    return fn,40
+_ARM2=_ARM
+def carry2(base):
+    def mk():
+        fn,n=CLIPS[base][0]()
+        def f(fr,nn):
+            P=dict(fn(fr,nn)); C=spec(**dg_idle(0))
+            for k,v in C.items():
+                if k.split('_')[0] in _ARM2 and k[-2:] in ('_R','_L'): P[k]=v
+            return P
+        return f,n
+    return mk
+for _b,_loop in (('walk_forward',True),('walk_backward',True),('strafe_left',True),('strafe_right',True),('run',True),('sprint',True)):
+    CLIPS[f'dagger_{_b}']=(carry2(_b),_loop)
+@W2('dagger_ultimate')   # carga con hojas cruzadas → salto → torbellino plano que perfora (cuerpo horizontal girando) → picado y cruz final X
+def _():
+    CR=dgs(twist=0,lean=28,h=(0,-.06,-.4),head=(-4,0,0),**ARM((40,20,0),(40,-20,0),100,100),legL=dict(th=(46,10,0),kn=90),legR=dict(th=(-22,14,0),kn=74))
+    W1=dgs(twist=-70,lean=18,h=(0,0,-.3),head=(2,-26,0),**ARM((70,76,-30),(66,-60,20),60,70),pyaw=-30,legL=dict(th=(34,10,0),kn=62),legR=dict(th=(-28,16,0),kn=56))
+    J1=dgs(root=(0,.2,.9,0),pitch=-30,lean=14,h=(0,0,0),**ARM((130,70,0),(130,-70,0),20,20,(0,0,0)),**AIRL(40,20))
+    J2=dgs(root=(0,.3,1.4,0),pitch=-70,lean=20,h=(0,0,0),**ARM((90,96,0),(90,-96,0),6,6,(0,0,0)),**AIRL(50,40))
+    def vort(f,n):   # giro plano: cuerpo casi horizontal que gira como una turbina, hojas a los dos lados
+        t=f/30; u=min(1,t/1.0); return dgs(root=(0,.9*u,1.35+.1*S(u*9.4),-1440*sm(u)),pitch=-78,lean=6,h=(0,0,0),**ARM((90,96,0),(90,-96,0),4,4,(0,0,0)),**AIRL(20,10))
+    DV=dgs(root=(0,.5,.5,0),pitch=-20,lean=48,h=(0,.1,0),**ARM((160,16,0),(160,-16,0),10,10),legL=dict(th=(40,6,0),kn=60,flat=0),legR=dict(th=(-20,8,0),kn=20,flat=0))
+    X=dgs(twist=0,lean=44,h=(0,.5,-.5),head=(-10,0,0),**ARM((70,-30,40),(70,30,-40),10,10,(0,0,0)),legL=dict(th=(86,3,0),kn=96),legR=dict(th=(-58,8,0),kn=6,ft=22))
+    ks=[(0,DG0,'sm'),(.2,CR,'out'),(.32,W1,'snap'),(.5,J1,'out'),(.7,J2,'lin')]; base=keyed(ks)
+    def fn(f,n):
+        t=f/30
+        if t<.7: return base(f,n)
+        if t<1.0: return mix(J2,vort(0,1),sm((t-.7)/.3))
+        if t<2.0: return vort(int((t-1.0)*30),n)
+        if t<2.22: return mix(vort(30,1),DV,sm((t-2.0)/.22))
+        if t<2.3: return mix(DV,X,EASE['snap']((t-2.22)/.08))
+        if t<2.9: return X
+        return mix(X,DG0,sm(min(1,(t-2.9)/.4)))
+    return fn,int(3.3*30)

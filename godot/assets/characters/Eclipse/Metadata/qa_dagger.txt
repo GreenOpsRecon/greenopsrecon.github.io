@@ -1,0 +1,32 @@
+PASS dagger/air_attack: 10 frames x 8 dirs
+PASS dagger/air_attack: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/block: 14 frames x 8 dirs
+PASS dagger/charged_attack: 20 frames x 8 dirs
+PASS dagger/combat_idle: 12 frames x 8 dirs
+PASS dagger/forward_roll: 14 frames x 8 dirs
+PASS dagger/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/heavy_attack: 17 frames x 8 dirs
+PASS dagger/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/hit_reaction: 8 frames x 8 dirs
+PASS dagger/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/melee_attack_1: 9 frames x 8 dirs
+PASS dagger/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/melee_attack_2: 9 frames x 8 dirs
+PASS dagger/melee_attack_2: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/melee_attack_3: 13 frames x 8 dirs
+PASS dagger/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/run: 8 frames x 8 dirs
+PASS dagger/run_attack: 9 frames x 8 dirs
+PASS dagger/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/skill_cast: 6 frames x 8 dirs
+PASS dagger/skill_execute: 5 frames x 8 dirs
+PASS dagger/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/skill_prepare: 7 frames x 8 dirs
+PASS dagger/skill_recover: 8 frames x 8 dirs
+PASS dagger/sprint: 7 frames x 8 dirs
+PASS dagger/strafe_left: 10 frames x 8 dirs
+PASS dagger/strafe_right: 10 frames x 8 dirs
+PASS dagger/ultimate: 50 frames x 8 dirs
+PASS dagger/ultimate: 8 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS dagger/walk_backward: 12 frames x 8 dirs
+PASS dagger/walk_forward: 11 frames x 8 dirs
