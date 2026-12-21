@@ -1,0 +1,75 @@
+extends SceneTree
+## QA del sistema de operaciones (zona 2): cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, fracaso, perfil persistente.
+## Ejecutar con: godot --headless --fixed-fps 60 --path . -s tests/missions.gd
+var fails := 0
+func ok(c: bool, msg: String) -> void:
+	print(("OK    " if c else "FALLO "), msg)
+	if not c: fails += 1
+func st(id: String) -> String: return MissionDefs.status(MissionDefs.get_op(id))
+func kill_all() -> void:
+	for e in get_nodes_in_group("munit"): if e.st != Enemy.St.DEAD: e.take_damage(1.0e7, Vector2.ZERO)
+## Juega la operacion con un "bot" que cumple cada etapa; devuelve los tipos de etapa recorridos.
+func play(m: Node, id: String, tier := 0) -> Array:
+	m.start_mission(id, tier); await process_frame
+	var ms: Mission = m.mission; var seen: Array = []; var p: Player = m.player; var n := 0
+	while ms.active and n < 30000:
+		n += 1; p.hp = p.maxhp; var k: String = ms.stage["k"]
+		if not k in seen: seen.append(k)
+		match k:
+			"kill": kill_all()
+			"hack", "sabotage":
+				for o in ms.objs: if not o.done: p.world = o.world + Vector2(0.5, 0.5); break
+				ms.hold = true
+			"defend": kill_all(); p.world = ms.S["core"].world + Vector2(2.5, 0)
+			"survive": if ms.S["t"] > 3.0: ms.S["t"] = float(ms.stage["secs"]); kill_all()
+			"boss":
+				kill_all(); if is_instance_valid(ms.boss) and ms.boss.st != Enemy.St.DEAD: ms.boss.take_damage(1.0e8, Vector2.ZERO)
+			"extract": p.world = ms.S["pad"].world
+		await process_frame
+		if not is_instance_valid(ms) or not ms.active: break
+	if is_instance_valid(ms): ms.hold = false
+	return seen
+func finish_ui(m: Node) -> void:
+	if m.res_ui: m.res_ui.queue_free(); m.res_ui = null
+	m.busy = false
+func _init() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p()
+	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
+	await process_frame; await process_frame
+	ok(st("f1") == "open" and st("f2") == "locked" and st("f6") == "hidden" and st("f7") == "locked", "estado inicial: f1 abierta, resto bloqueado, f6 oculta")
+	ok(not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1), "dificultad DIFÍCIL bloqueada hasta ganar en NORMAL")
+	# --- fracaso: morir ---
+	m.start_mission("f1", 0); await process_frame
+	ok(m.mode == "zone" and m.mission != null and m.mission.active, "operación f1 iniciada en la zona 2")
+	ok(get_nodes_in_group("enemies").size() == 0, "sin patrullas del despliegue libre al empezar")
+	for i in 120: await process_frame
+	ok(get_nodes_in_group("munit").size() > 0 and get_nodes_in_group("munit").size() <= 12, "horda controlada (%d unidades, tope 12)" % get_nodes_in_group("munit").size())
+	m.player.take_damage(1.0e7, Vector2.ZERO); await process_frame; await process_frame
+	ok(m.res_ui != null and not Profile.done("f1"), "morir = pantalla de fracaso y la operación no se completa")
+	ok(int(Profile.d["xp"]) < 30, "fracaso solo da recompensa parcial (xp %d)" % int(Profile.d["xp"]))
+	finish_ui(m)
+	# --- cadena de campaña ---
+	var xp0 := int(Profile.d["xp"])
+	var k1 := await play(m, "f1"); ok(Profile.done("f1") and k1 == ["kill", "extract"], "f1 PERÍMETRO completada (etapas %s)" % str(k1))
+	ok(Profile.level() >= 1 and int(Profile.d["xp"]) > xp0 and int(Profile.d["cr"]) > 0, "recompensas guardadas (xp %d, cr %d)" % [int(Profile.d["xp"]), int(Profile.d["cr"])])
+	ok(st("f2") == "open" and st("f3") == "locked", "f1 desbloquea f2 (infiltración)"); finish_ui(m)
+	var k2 := await play(m, "f2"); ok(Profile.done("f2") and k2 == ["hack", "extract"], "f2 ESTACIÓN DE CAMPO completada (%s)" % str(k2))
+	ok(st("f3") == "open" and st("f4") == "open" and st("f6") == "hidden", "f2 desbloquea sabotaje y defensa; jefe secreto sigue oculto"); finish_ui(m)
+	var k3 := await play(m, "f3"); ok(Profile.done("f3") and k3 == ["sabotage", "extract"], "f3 SABOTAJE completada (%s)" % str(k3))
+	ok(Profile.revealed("f6") and st("f6") == "open", "el sabotaje REVELA la ubicación del jefe secreto (f6 abierta)")
+	ok("Plano: Hoja de Colmena" in Profile.d["bps"], "primer sabotaje otorga plano"); finish_ui(m)
+	var k4 := await play(m, "f4"); ok(Profile.done("f4") and k4 == ["defend", "extract"], "f4 DEFENSA DE NÚCLEO completada (%s)" % str(k4)); finish_ui(m)
+	var k5 := await play(m, "f5"); ok(Profile.done("f5") and k5 == ["survive", "extract"], "f5 SUPERVIVENCIA completada (%s)" % str(k5)); finish_ui(m)
+	var k6 := await play(m, "f6"); ok(Profile.done("f6") and k6 == ["boss", "extract"], "f6 CAZA DEL JEFE SECRETO completada (%s)" % str(k6))
+	ok(st("f7") == "open", "f5 + f6 desbloquean la operación de élite f7"); finish_ui(m)
+	var k7 := await play(m, "f7", 0); ok(Profile.done("f7") and k7 == ["hack", "defend", "boss", "extract"], "f7 OPERACIÓN DE ÉLITE completada (%s)" % str(k7)); finish_ui(m)
+	ok(MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1) and not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 2), "ganar en NORMAL desbloquea DIFÍCIL pero no EXPERTO")
+	# --- dificultad alta ---
+	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
+	# --- persistencia ---
+	var lv := Profile.level(); var cr := int(Profile.d["cr"]); Profile.d = {}; Profile.load_p()
+	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])
+	# --- interfaz ---
+	m.load_ship(); await process_frame
+	m.open_ops(); await process_frame; ok(m.menu is OpsMenu, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
+	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)

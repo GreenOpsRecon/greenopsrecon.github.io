@@ -179,7 +179,7 @@ func start(id: String) -> void:
 
 ## Disparo de las pistolas: proyectiles (Bolt) con ayuda de apuntado; megadisparo = rayo instantaneo en linea.
 func _fire(a: Dictionary, i: int) -> void:
-	var g: Dictionary = a["gun"]; var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
+	var g: Dictionary = a["gun"]; var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)]) * p.power
 	var base := p.face.angle(); var near := 0.45
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var v: Vector2 = e.world - p.world
@@ -210,7 +210,7 @@ func _fire(a: Dictionary, i: int) -> void:
 func _apply(a: Dictionary, i: int) -> void:
 	hit_set.clear()
 	if a.has("gun"): _fire(a, i); return
-	var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)])
+	var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)]) * p.power
 	var n := _area_hit(a, dmg, p.world)
 	var fscr := Vector2((p.face.x - p.face.y) * Iso.C, (p.face.x + p.face.y) * Iso.C * Iso.T)
 	if cur == "h_charged": Fx.vfx(p.map.sorter, p.world, "wave", float(a["r"]) * 2.8, 0.0, 0.0, 13.0, 6)
@@ -252,7 +252,7 @@ func _air(dt: float, j_ev: bool) -> void:
 			p.jy = 0.0; p.jv = 0.0; land_t = 0.25; p.squash = 0.8
 			if diving:
 				diving = false; fx_land = 0.45; var a: Dictionary = CombatData.ATK["air_slam"]; hit_set.clear()
-				var n := _area_hit(a, float(a["dmg"][0]), p.world)
+				var n := _area_hit(a, float(a["dmg"][0]) * p.power, p.world)
 				Fx.vfx(p.map.sorter, p.world, "wave", float(a["r"]) * 2.8, 0.0, 0.0, 13.0, 6); Pix.ring(p.map.sorter, p.world, 30, 260.0); Pix.dust(p.map.sorter, p.world, 14, 200.0); p.screen_flash(0.4, Color(1, 1, 1), 0.07); p.punch(0.035); Fx.sparks(p.map.sorter, p.world, a["col"], 16)
 				Sfx.play(p.get_parent(), "land", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); cur = ""
 			else: Sfx.play(p.get_parent(), "land", -14.0, 1.4); Pix.dust(p.map.sorter, p.world, 6, 110.0)

@@ -1,0 +1,333 @@
+class_name Mission
+extends Node
+## Gestor de operaciones: ejecuta la lista de ETAPAS de una operacion (datos en MissionDefs) sobre la zona abierta.
+## Etapas: kill | hack | sabotage | defend | survive | boss | extract. Genera enemigos con tope (movil 8 / PC 12) y dificultad por nivel,
+## gestiona objetivos opcionales, fracaso (caida, nucleo destruido, cuenta atras), rango, recompensas y desbloqueos (Profile).
+const CY := Color(0.35, 0.9, 1.0)
+var g: Node; var player: Player; var map: ShipMap; var grid: ShipGrid
+var op: Dictionary; var tier := 0; var T: Dictionary
+var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
+var t_run := 0.0; var active := false; var k0 := 0
+var loot: Dictionary = {}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
+var objs: Array = []; var hold := false; var boss: Enemy = null
+var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label
+var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
+
+func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
+	g = game; player = g.player; map = player.map; grid = player.grid; op = op_def; tier = tier_i; T = MissionDefs.TIERS[tier]
+	Profile.load_p(); k0 = player.kills
+	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
+	Enemy.on_death = _on_death; Enemy.targets.clear(); Enemy.alarm_k = 1.0
+	_build_hud(); active = true; _enter(0)
+	_announce("OPERACIÓN: %s\n%s · %s" % [op["name"], op["mode"], T["name"]])
+
+func cleanup() -> void:
+	Enemy.targets.clear(); Enemy.alarm_k = 1.0; Enemy.on_death = Callable()
+	for o in objs: if is_instance_valid(o): o.queue_free()
+	if hud: hud.queue_free()
+	for n in [boss_bar, boss_lbl, act_btn, alarm_lbl, l_guide]: if n: n.queue_free()
+	queue_free()
+
+# ------------------------------------------------------------------ utilidades
+func _ring(c: Vector2, rmin: float, rmax: float) -> Vector2:
+	for k in 50:
+		var q := c + Vector2.from_angle(randf() * TAU) * randf_range(rmin, rmax)
+		if grid.walkable(q.x, q.y) and not map.blocked(q.x, q.y, 0.0, 0.6): return q
+	return c
+func _snap(p: Vector2) -> Vector2:
+	if grid.walkable(p.x, p.y) and not map.blocked(p.x, p.y, 0.0, 0.8): return p
+	for k in 60:
+		for a in 12:
+			var q := p + Vector2.from_angle(TAU * a / 12.0) * k * 0.5
+			if grid.walkable(q.x, q.y) and not map.blocked(q.x, q.y, 0.0, 0.8): return q
+	return p
+func _pos(n: String) -> Vector2: return _snap(MissionDefs.pos(n))
+func _cap() -> int: return (8 if DisplayServer.is_touchscreen_available() else 12)
+func _alive() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("munit"): if e.st != Enemy.St.DEAD: n += 1
+	return n
+func _kind(prog: float, elite := false) -> String:
+	if elite: return "golem" if (float(T["elite"]) > 0.1 or prog > 0.6) else "mech"
+	var w := {"alien": 55.0 - 10.0 * tier, "mech": 30.0 + 4.0 * tier, "golem": 4.0 + 6.0 * tier + prog * 8.0}; var tot := 0.0
+	for k in w: tot += w[k]
+	var r := randf() * tot
+	for k in w:
+		r -= w[k]
+		if r <= 0.0: return k
+	return "alien"
+func _spawn(kind: String, pos: Vector2, o := {}) -> Enemy:
+	var e := Enemy.new(); e.kind = kind; e.unit = true; e.hunt = bool(o.get("hunt", false)); e.aggro_k = float(o.get("aggro", 1.0))
+	map.sorter.add_child(e); e.setup(grid, map, player, pos); e.apply_diff(T); e.add_to_group("munit")
+	if o.get("hunt", false) or o.get("chase", false): e._set_state(Enemy.St.CHASE)
+	if o.get("elite", false):
+		e.elite = true; e.max_hp *= 1.6; e.hp = e.max_hp; e.dmg *= 1.15; e.modulate = Color(1.3, 1.15, 0.6)
+	return e
+func _spawn_elite_chance(prog: float) -> bool: return randf() < float(T["elite"]) * 0.5
+func _on_death(e: Enemy) -> void:
+	if not e.unit: return
+	var d := {"alien": ["Quitina Abisal", 0.35], "mech": ["Componente Tecnológico", 0.4], "golem": ["Núcleo Biomecánico", 0.55]}[e.kind] as Array
+	if randf() < float(d[1]) * (1.0 + 0.15 * tier) * (3.0 if e.boss else 1.0): loot[d[0]] = int(loot.get(d[0], 0)) + 1
+	if e.elite or e.boss: elites += 1
+	if e.boss: S["boss_dead"] = true
+func _announce(txt: String, c := Color(0.5, 1, 0.8)) -> void:
+	g.banner.text = txt; g.banner.add_theme_color_override("font_color", c); g.banner.add_theme_font_size_override("font_size", 30)
+	var tw := create_tween(); tw.tween_property(g.banner, "modulate:a", 1.0, 0.25); tw.tween_interval(2.4); tw.tween_property(g.banner, "modulate:a", 0.0, 0.8)
+func _channel(o: MObj, dt: float, secs: float) -> void:   # mantener E (o el boton ACTIVAR) dentro del radio
+	var near := player.world.distance_to(o.world) < o.rad + 0.8
+	if near and (hold or Input.is_physical_key_pressed(KEY_E)): o.prog = minf(1.0, o.prog + dt / secs)
+	else: o.prog = maxf(0.0, o.prog - dt * 0.35)
+func _nearest_undone() -> Variant:
+	var best: Variant = null; var bd := 1.0e9
+	for o in objs:
+		if o.done or o.kind in ["supply", "spore"]: continue
+		var d: float = o.world.distance_to(player.world)
+		if d < bd: bd = d; best = o
+	return best
+
+# ------------------------------------------------------------------ etapas
+func _enter(i: int) -> void:
+	for o in objs: if is_instance_valid(o): o.queue_free()
+	objs.clear(); Enemy.targets.clear(); si = i; stage = op["stages"][i]; S = {"t": 0.0}
+	match stage["k"]:
+		"kill": S["n"] = int(ceil(int(stage["n"]) * float(T["count"]))); S["k0"] = player.kills; S["spawned"] = 0; S["timer"] = 1.0
+		"hack", "sabotage":
+			S["alarm"] = false; S["react"] = false; var kd := "terminal" if stage["k"] == "hack" else "emitter"
+			for n in stage["at"]:
+				var p := _pos(n); var o := MObj.make(map, kd, p, 2.0, CY if kd == "terminal" else Color(1, 0.5, 0.2)); objs.append(o)
+				for j in int(stage.get("guards", 2)): _spawn(_kind(0.2 + 0.2 * j), _ring(p, 3.0, 7.0), {"aggro": 0.6 if kd == "terminal" else 0.8})
+			S["total"] = objs.size()
+		"defend":
+			var p := _pos(stage["at"]); var c := MObj.make(map, "core", p, 2.2, Color(0.4, 1, 0.6)); c.hp = float(stage["hp"]); c.max_hp = c.hp; c.sh = c.hp * 0.5; c.max_sh = c.sh
+			objs.append(c); Enemy.targets.append(c); S["core"] = c; S["wave"] = 0; S["rest"] = 9.0; S["queue"] = 0; S["state"] = "rest"; S["sp"] = 0.0
+		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
+		"boss":
+			var p := _pos(stage["at"]); boss = _spawn("golem", p, {"aggro": 2.6})
+			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(1.3); S["ph"] = 1; S["boss_dead"] = false
+			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
+			boss_bar.visible = true; boss_lbl.visible = true; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 1"
+		"extract":
+			var p := _pos(stage["at"]); var pad := MObj.make(map, "pad", p, 3.0, Color(0.4, 1, 0.7)); objs.append(pad); S["pad"] = pad
+			S["limit"] = float(stage.get("limit", 0.0))
+			if S["limit"] > 0.0: _announce("¡SOBRECARGA! Llega a la extracción · %d s" % int(S["limit"]), Color(1, 0.5, 0.3)); Enemy.alarm_k = 1.6
+			else: _announce("OBJETIVO COMPLETADO\nDirígete a la extracción")
+	if stage["k"] != "boss": boss_bar.visible = false; boss_lbl.visible = false
+
+func _next() -> void:
+	if si + 1 < op["stages"].size(): _enter(si + 1)
+	else: finish(true, "")
+
+func _process(dt: float) -> void:
+	if not active: return
+	if player.dead or player.hp <= 0.0: return
+	t_run += dt; S["t"] = float(S["t"]) + dt
+	match stage["k"]:
+		"kill": _u_kill(dt)
+		"hack", "sabotage": _u_points(dt)
+		"defend": _u_defend(dt)
+		"survive": _u_survive(dt)
+		"boss": _u_boss(dt)
+		"extract": _u_extract(dt)
+	_hud(dt)
+
+func _u_kill(dt: float) -> void:
+	var killed := player.kills - int(S["k0"]); S["timer"] = float(S["timer"]) - dt
+	var cap := mini(_cap(), int(stage.get("cap", 6) * sqrt(float(T["count"]))))
+	if S["timer"] <= 0.0 and S["spawned"] < S["n"] and _alive() < cap:
+		S["timer"] = 1.8; S["spawned"] = int(S["spawned"]) + 1; var el: bool = int(S["spawned"]) % 5 == 0
+		_spawn(_kind(float(killed) / S["n"], el), _ring(player.world, 13.0, 19.0), {"chase": true, "elite": el, "aggro": 1.6})
+	if killed >= int(S["n"]): _next()
+
+func _u_points(dt: float) -> void:
+	var done_n := 0; var hack: bool = stage["k"] == "hack"
+	for o in objs:
+		if o.done: done_n += 1; continue
+		_channel(o, dt, float(stage["t"]))
+		if o.prog >= 1.0:
+			o.done = true; done_n += 1; Fx.sparks(map.sorter, o.world, o.col, 18); player.cmb.shake(2.0, 0.2)
+			if not hack:
+				Fx.slash(map.sorter, o.world, Vector2.RIGHT, 6.0, 6.0, Color(1, 0.6, 0.2), 0.4)
+				for j in 2 + tier: _spawn(_kind(0.5), _ring(o.world, 9.0, 14.0), {"chase": true, "aggro": 2.0})   # los vigilantes acuden al ruido
+			_announce("%s %d / %d" % ["TERMINAL HACKEADO" if hack else "EMISOR DESTRUIDO", done_n, int(S["total"])])
+	# alarma: algun vigilante te ha detectado
+	if hack and bool(stage.get("alarm", false)) and not S["alarm"]:
+		for e in get_tree().get_nodes_in_group("munit"):
+			if e.st in [Enemy.St.ALERT, Enemy.St.CHASE, Enemy.St.WINDUP] and e.world.distance_to(player.world) < 30.0: _raise_alarm(); break
+	if done_n >= int(S["total"]):
+		if hack and S["alarm"]: Enemy.alarm_k = 1.0; alarm_lbl.visible = false
+		_next()
+
+func _raise_alarm() -> void:
+	S["alarm"] = true; alarm_ever = true; Enemy.alarm_k = 2.2; alarm_lbl.visible = true
+	_announce("¡ALARMA! Refuerzos en camino", Color(1, 0.35, 0.3))
+	for j in 3 + tier: _spawn(_kind(0.4), _ring(player.world, 15.0, 20.0), {"chase": true, "aggro": 2.0})
+
+func _u_defend(dt: float) -> void:
+	var c: MObj = S["core"]; core_min = minf(core_min, (c.hp + c.sh) / (c.max_hp + c.max_sh))
+	if not c.alive: finish(false, "El núcleo ha sido destruido"); return
+	var total: int = int(stage["waves"])
+	if S["state"] == "rest":
+		S["rest"] = float(S["rest"]) - dt
+		if S["rest"] <= 0.0:
+			S["state"] = "wave"; S["wave"] = int(S["wave"]) + 1; S["queue"] = int((5 + 3 * int(S["wave"])) * float(T["count"]))
+			_announce("OLEADA %d / %d" % [S["wave"], total], Color(1, 0.6, 0.4))
+	else:
+		S["sp"] = float(S["sp"]) - dt
+		if S["queue"] > 0 and S["sp"] <= 0.0 and _alive() < _cap():
+			S["sp"] = 1.1; S["queue"] = int(S["queue"]) - 1; var el: bool = int(S["queue"]) % 6 == 0 and int(S["wave"]) > 1
+			var dirn := Vector2.from_angle(TAU * float(int(S["queue"]) % 3) / 3.0 + int(S["wave"]))
+			var q := _snap(c.world + dirn * 26.0)
+			_spawn(_kind(float(S["wave"]) / total, el), _ring(q, 0.5, 4.0), {"hunt": true, "elite": el})
+		elif S["queue"] <= 0 and _alive() == 0:
+			loot["cr"] = int(loot.get("cr", 0)) + 80 * int(S["wave"]); _announce("OLEADA %d SUPERADA" % S["wave"])
+			if int(S["wave"]) >= total: _next()
+			else: S["state"] = "rest"; S["rest"] = 12.0
+
+func _u_survive(dt: float) -> void:
+	var secs := float(stage["secs"]); var k := clampf(float(S["t"]) / secs, 0.0, 1.0)
+	S["spawn_t"] = float(S["spawn_t"]) - dt; S["supply_t"] = float(S["supply_t"]) - dt; S["evt_t"] = float(S["evt_t"]) - dt; S["elite_t"] = float(S["elite_t"]) - dt
+	var cap := mini(_cap(), int((5.0 + 7.0 * k) * sqrt(float(T["count"]))))
+	if S["spawn_t"] <= 0.0 and _alive() < cap:
+		S["spawn_t"] = lerpf(3.2, 1.3, k) / sqrt(float(T["count"])); _spawn(_kind(k), _ring(player.world, 14.0, 20.0), {"chase": true, "aggro": 1.8})
+	if S["elite_t"] <= 0.0 and _alive() < _cap() + 1:
+		S["elite_t"] = 45.0; _spawn(_kind(k, true), _ring(player.world, 16.0, 22.0), {"chase": true, "elite": true, "aggro": 2.0}); _announce("¡UNIDAD DE ÉLITE!", Color(1, 0.8, 0.4))
+	if S["supply_t"] <= 0.0:
+		S["supply_t"] = 38.0; var o := MObj.make(map, "supply", _ring(player.world, 8.0, 13.0), 1.6, Color(1, 0.85, 0.3)); objs.append(o); _announce("Cápsula de suministro detectada", Color(1, 0.9, 0.4))
+	if S["evt_t"] <= 0.0:
+		S["evt_t"] = randf_range(26.0, 36.0); _announce("¡ESTALLIDO DE ESPORAS!", Color(0.7, 1, 0.4))
+		for j in 3: var sp := MObj.make(map, "spore", _ring(player.world, 1.0, 6.0), 2.6, Color(0.5, 1, 0.4)); sp.warn = 2.0; objs.append(sp)
+	for o in objs.duplicate():
+		if not is_instance_valid(o): objs.erase(o); continue
+		if o.kind == "supply" and player.world.distance_to(o.world) < o.rad + 0.6:
+			player.hp = minf(player.maxhp, player.hp + player.maxhp * 0.35); supplies += 1; loot["Resina Antigua"] = int(loot.get("Resina Antigua", 0)) + 1
+			Fx.pop(map.sorter, player.world, "+SUMINISTRO", Color(1, 0.9, 0.4)); objs.erase(o); o.queue_free()
+		elif o.kind == "spore":
+			o.warn -= dt
+			if o.warn <= 0.0 and not o.done:
+				o.done = true; Fx.sparks(map.sorter, o.world, Color(0.5, 1, 0.4), 16)
+				if player.world.distance_to(o.world) < o.rad: player.take_damage(18.0 * float(T["dmg"]), (player.world - o.world).normalized(), null)
+			if o.warn < -0.5: objs.erase(o); o.queue_free()
+	if float(S["t"]) >= secs: _next()
+
+func _u_boss(dt: float) -> void:
+	if not is_instance_valid(boss) or boss.st == Enemy.St.DEAD:
+		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
+		return
+	var f := boss.hp / boss.max_hp; boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
+	if S["ph"] == 1 and f < 0.66:
+		S["ph"] = 2; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 2"; boss.speed *= 1.15; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
+		for j in 2: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
+	elif S["ph"] == 2 and f < 0.33:
+		S["ph"] = 3; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 3 · FURIA"; boss.cd_k *= 0.6; boss.dmg *= 1.25; boss.modulate = Color(1.4, 0.8, 0.8); _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
+		for j in 2: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
+
+func _u_extract(dt: float) -> void:
+	var pad: MObj = S["pad"]; var inside := player.world.distance_to(pad.world) < pad.rad
+	if S["limit"] > 0.0:
+		S["limit"] = float(S["limit"]) - dt
+		if S["limit"] <= 0.0: finish(false, "La instalación explotó antes de que escaparas"); return
+	if inside: pad.prog = minf(1.0, pad.prog + dt / 5.0)
+	else: pad.prog = maxf(0.0, pad.prog - dt * 0.5)
+	if inside and bool(stage.get("defend", true)) and S["limit"] <= 0.0 and randf() < dt * 0.4 and _alive() < 5: _spawn(_kind(0.4), _ring(pad.world, 12.0, 17.0), {"chase": true, "aggro": 2.0})
+	if pad.prog >= 1.0: finish(true, "")
+
+# ------------------------------------------------------------------ resultado
+func _opt_done(o: Dictionary) -> bool:
+	match o["t"]:
+		"time": return t_run <= float(op["par"])
+		"stealth": return not alarm_ever
+		"elites": return elites >= int(o.get("n", 1))
+		"core": return core_min >= 0.5
+		"supply": return supplies >= int(o.get("n", 1))
+	return false
+
+func finish(ok: bool, why: String) -> void:
+	if not active: return
+	active = false; player.set_physics_process(false)
+	for e in get_tree().get_nodes_in_group("munit"): e.set_physics_process(false)
+	var res := {"ok": ok, "why": why, "op": op, "tier": tier, "time": t_run, "kills": player.kills - k0, "opts": [], "rank": "", "rew": {}, "unlocked": [], "lore": "", "lvl0": Profile.level(), "lvl1": Profile.level(), "loot": loot}
+	var pts := 0
+	for o in op["opt"]: var dn := ok and _opt_done(o); res["opts"].append({"text": o["text"], "done": dn}); if dn: pts += 1
+	var rr := {"xp": 0, "cr": 0, "mats": {}, "bps": []}
+	if ok:
+		res["rank"] = ["C", "B", "A", "S"][mini(3, pts)]; var rk: float = [1.0, 1.1, 1.25, 1.5][mini(3, pts)]; var m: float = float(T["rew"]) * rk
+		var rw: Dictionary = op["reward"]; rr["xp"] = int(rw["xp"] * m); rr["cr"] = int(rw["cr"] * m)
+		for k in rw.get("mats", {}): rr["mats"][k] = int(ceil(rw["mats"][k] * m))
+		for k in loot:
+			if k == "cr": rr["cr"] += int(loot[k] * float(T["rew"]))
+			else: rr["mats"][k] = int(rr["mats"].get(k, 0)) + int(loot[k])
+		var po := Profile.op(op["id"]); var first := not bool(po["done"])
+		if first: rr["bps"] = rw.get("bps", [])
+		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
+		po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
+		if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
+		if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
+		for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
+		for i in MissionDefs.OPS.size():
+			var st := MissionDefs.status(MissionDefs.OPS[i])
+			if before[i] in ["locked", "hidden"] and st == "open": res["unlocked"].append(MissionDefs.OPS[i]["name"] + (" (señal revelada)" if before[i] == "hidden" else ""))
+		res["lore"] = op["lore"]
+	else:   # fracaso: solo se conserva una parte del botin recogido
+		for k in loot:
+			if k == "cr": rr["cr"] += int(loot[k] * 0.25)
+			else: rr["mats"][k] = int(loot[k] * 0.25)
+		rr["xp"] = int(0.15 * float(op["reward"]["xp"]))
+	Profile.grant(rr); res["rew"] = rr; res["lvl1"] = Profile.level()
+	g.show_results(res)
+
+# ------------------------------------------------------------------ interfaz
+func _lbl(parent: Node, size: int, c := Color(0.85, 1, 1)) -> Label:
+	var l := Label.new(); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
+
+func _build_hud() -> void:
+	hud = PanelContainer.new(); hud.position = Vector2(12, 62); hud.custom_minimum_size = Vector2(300, 0)
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.12, 0.18, 0.78); sb.border_color = CY; sb.set_border_width_all(1); sb.border_width_left = 4; sb.set_corner_radius_all(3); sb.set_content_margin_all(10); hud.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 3); hud.add_child(v)
+	l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 10); v.add_child(l_bar)
+	l_x = _lbl(v, 14, Color(1, 0.9, 0.5)); l_opt = _lbl(v, 12, Color(0.7, 0.85, 0.9)); g.ui.add_child(hud)
+	l_guide = Label.new(); l_guide.position = Vector2(440, 62); l_guide.size = Vector2(400, 30); l_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_guide.add_theme_font_size_override("font_size", 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide)
+	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 100); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
+	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar)
+	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl)
+	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); alarm_lbl.add_theme_font_size_override("font_size", 22); g.ui.add_child(alarm_lbl)
+	act_btn = Button.new(); act_btn.text = "ACTIVAR (mantener)"; act_btn.position = Vector2(500, 540); act_btn.custom_minimum_size = Vector2(280, 52); act_btn.visible = false
+	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn)
+
+func _fmt(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
+func _arrow(v: Vector2) -> String:
+	var sv := Vector2((v.x - v.y) * Iso.C, (v.x + v.y) * Iso.C * Iso.T); var i := posmod(roundi(sv.angle() / (PI / 4.0)), 8)
+	return ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][i]
+
+func _hud(dt: float) -> void:
+	l_title.text = "%s · %s · %s   ⏱ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)]
+	var obj := ""; var x := ""; var pv := 0.0; var tgt: Variant = null; var k: String = stage["k"]
+	match k:
+		"kill":
+			var kd := player.kills - int(S["k0"]); obj = "Elimina a las unidades de la Colmena"; x = "Bajas %d / %d · enemigos %d" % [kd, S["n"], _alive()]; pv = float(kd) / S["n"]
+			var bd := 1.0e9; for e in get_tree().get_nodes_in_group("munit"): if e.st != Enemy.St.DEAD and e.world.distance_to(player.world) < bd: bd = e.world.distance_to(player.world); tgt = e.world
+		"hack", "sabotage":
+			var dn := 0; for o in objs: if o.done: dn += 1
+			obj = "Hackea los terminales" if k == "hack" else "Destruye los emisores del nido"; x = "%d / %d completados" % [dn, S["total"]]; pv = float(dn) / S["total"]
+			var n: Variant = _nearest_undone(); if n != null: tgt = n.world; x += " · mantén E cerca (%d %%)" % int(n.prog * 100.0)
+		"defend":
+			var c: MObj = S["core"]; tgt = c.world; pv = (c.hp + c.sh) / (c.max_hp + c.max_sh); obj = "Protege el núcleo"
+			x = ("Pausa: oleada %d en %d s" % [int(S["wave"]) + 1, int(maxf(S["rest"], 0.0))]) if S["state"] == "rest" else "Oleada %d / %d · enemigos %d" % [S["wave"], stage["waves"], int(S["queue"]) + _alive()]
+		"survive":
+			var secs := float(stage["secs"]); obj = "Sobrevive"; x = "Quedan %s · enemigos %d" % [_fmt(maxf(secs - float(S["t"]), 0.0)), _alive()]; pv = float(S["t"]) / secs
+			for o in objs: if o.kind == "supply": tgt = o.world; break
+		"boss":
+			obj = "Derrota al Guardián Biomecánico"; x = "Fase %d / 3" % S["ph"]; pv = boss.hp / boss.max_hp if is_instance_valid(boss) else 0.0; if is_instance_valid(boss): tgt = boss.world
+		"extract":
+			var pad: MObj = S["pad"]; tgt = pad.world; pv = pad.prog; obj = "Llega a la extracción"
+			x = "Mantente en la zona (%d %%)" % int(pad.prog * 100.0) if player.world.distance_to(pad.world) < pad.rad else "Ve al punto de extracción"
+			if S["limit"] > 0.0: x += " · ⏱ %d s" % int(S["limit"])
+	l_obj.text = obj; l_x.text = x; l_bar.value = pv * 100.0
+	var ol := ""; for o in op["opt"]: ol += "%s %s\n" % [("⏱" if _opt_done(o) else "✘") if o["t"] == "time" else ("✔" if _opt_done(o) else "◇"), o["text"]]
+	l_opt.text = "Opcionales:\n" + ol.strip_edges()
+	if tgt != null:
+		var v: Vector2 = tgt - player.world; l_guide.text = "%s %d m" % [_arrow(v), int(v.length())]
+	else: l_guide.text = ""
+	var near := false
+	for o in objs: if (not o.done) and o.kind in ["terminal", "emitter"] and player.world.distance_to(o.world) < o.rad + 0.8: near = true
+	act_btn.visible = near and DisplayServer.is_touchscreen_available()

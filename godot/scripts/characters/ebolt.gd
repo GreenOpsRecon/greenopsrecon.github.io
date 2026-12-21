@@ -20,5 +20,7 @@ func _process(dt: float) -> void:
 	world += dir * spd * dt; life -= dt; _place(); _tp -= dt
 	if _tp <= 0.0: _tp = 0.04; Pix.burst(p.map.sorter, world, h, -dir, 1, 22.0, 0.45, [col, Color(1, 1, 1)], 0.2, 3.0)
 	if life <= 0.0 or not p.grid.walkable(world.x, world.y): Fx.sparks(p.map.sorter, world, col, 5); queue_free(); return
+	for tg in Enemy.targets:
+		if tg.alive and tg.world.distance_to(world) < rad + tg.rad: tg.hurt(dmg); Fx.sparks(p.map.sorter, world, col, 10); queue_free(); return
 	if not p.dead and p.hp > 0.0 and p.world.distance_to(world) < rad:
 		p.take_damage(dmg, dir, src); Fx.sparks(p.map.sorter, world, col, 10); queue_free()

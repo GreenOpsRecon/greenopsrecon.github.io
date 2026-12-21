@@ -25,6 +25,8 @@ const DEF := {
 		"combo": {"clip": "combo", "ev": [{"t": 0.28, "k": "melee", "reach": 1.7, "r": 2.5, "m": 0.9}, {"t": 0.7, "k": "shot", "m": 1.1}], "adv": [0.2, 0.34, 4.0], "cd": 2.5, "track": 0.26, "col": Color(0.3, 1, 0.75), "bsize": 2.3, "bspd": 12.0}}},
 }
 static var META := {}; static var TEX := {}
+## Sistema de operaciones (scripts/missions): objetivos danables (nucleos) a los que atacan los enemigos `hunt`, alarma global y callback de muerte.
+static var targets: Array = []; static var alarm_k := 1.0; static var on_death := Callable()
 @export var kind := "alien"
 var max_hp := 70.0; var speed := 3.2; var aggro := 9.0; var dmg := 14.0; var hp := 70.0
 var D: Dictionary; var M: Dictionary; var fw := 192; var fh := 192; var pivot := Vector2(96, 180)
@@ -34,6 +36,7 @@ var st := St.IDLE; var t := 0.0; var vel := Vector2.ZERO; var face := Vector2(0,
 var spr: Sprite2D; var base: Node2D; var shadow: Polygon2D; var tele: Telegraph; var hpbar: HpBar
 var stride := 0.0; var flash := 0.0; var wander := Vector2.ZERO; var wt := 0.0; var respawn_t := 0.0; var idle_off := 0.0
 var atk_cd := 0.0; var cds := {}; var cur: Dictionary = {}; var cname := ""; var ct := 0.0; var cdur := 1.0; var ei := 0; var jump := 0.0; var pounce_to := Vector2.ZERO; var jump_from := Vector2.ZERO
+var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var tp := Vector2.ZERO; var boss := false; var elite := false
 var chain := 0; var hit_dur := 0.35; var strafe := 1.0; var sc := 1.0; var hpy := -120.0
 
 class Telegraph extends Node2D:
@@ -118,8 +121,13 @@ func _physics_process(dt: float) -> void:
 		respawn_t -= dt
 		if respawn_t <= 0.0: _respawn()
 		_anim(dt); return
-	var to_p := player.world - world; var d := to_p.length()
-	var seen := d < aggro and not player.dead and player.hp > 0.0
+	tp = player.world
+	var hunting := false
+	if hunt and not targets.is_empty():
+		var bt: Variant = _near_target()
+		if bt != null and (player.world.distance_to(world) > 4.5 or player.dead): tp = bt.world; hunting = true
+	var to_p := tp - world; var d := to_p.length()
+	var seen := hunting or (d < aggro * aggro_k * alarm_k and not player.dead and player.hp > 0.0)
 	match st:
 		St.IDLE:
 			wt -= dt
@@ -192,7 +200,7 @@ func _attack(dt: float, to_p: Vector2, seen: bool) -> void:
 		face = face.lerp(to_p.normalized(), minf(1.0, dt * 6.0)).normalized()
 	if cur.has("jump"):
 		var j: Array = cur["jump"]
-		if fr < float(j[0]): pounce_to = player.world + (player.world - world).normalized() * 0.4; jump_from = world
+		if fr < float(j[0]): pounce_to = tp + (tp - world).normalized() * 0.4; jump_from = world
 		elif fr < float(j[1]):
 			var k := (fr - float(j[0])) / (float(j[1]) - float(j[0])); jump = sin(k * PI)
 			face = (pounce_to - world).normalized() if world.distance_to(pounce_to) > 0.15 else face
@@ -224,11 +232,13 @@ func _fire(ev: Dictionary) -> void:
 			var c := _ev_pos(ev)
 			Fx.slash(map.sorter, world, face, 2.6, 2.0, Color(1, 0.35, 0.3), 0.2)
 			if player.world.distance_to(c) < float(ev["r"]): player.take_damage(dmg * m, face, self); hit_ok = true
+			_hit_targets(c, float(ev["r"]), m)
 		"land":
 			var c := _ev_pos(ev); jump = 0.0
 			Fx.slash(map.sorter, c, face, float(ev["r"]) * 1.9, float(ev["r"]) * 1.9, Color(1, 0.45, 0.2), 0.3); Fx.sparks(map.sorter, c, Color(1, 0.6, 0.3), 14)
 			if cname == "smash": player.cmb.shake(3.0, 0.25)
 			if player.world.distance_to(c) < float(ev["r"]): player.take_damage(dmg * m, (player.world - c).normalized(), self); hit_ok = true
+			_hit_targets(c, float(ev["r"]), m)
 		"shot":
 			var d := face.rotated(randf_range(-0.04, 0.04)); var o := world + d * 1.0
 			EBolt.spawn(player, o, d, dmg * m, cur["col"], float(cur["bsize"]), float(cur["bspd"]), self)
@@ -237,8 +247,8 @@ func _fire(ev: Dictionary) -> void:
 
 func _finish(seen: bool) -> void:
 	tele.on = false; tele.queue_redraw(); jump = 0.0
-	cds[cname] = float(cur["cd"]) if cname in ["pounce", "shoot", "cannon"] else 0.0
-	atk_cd = float(cur["cd"]) if cname not in ["pounce", "shoot", "cannon"] else 0.6
+	cds[cname] = float(cur["cd"]) * cd_k if cname in ["pounce", "shoot", "cannon"] else 0.0
+	atk_cd = (float(cur["cd"]) if cname not in ["pounce", "shoot", "cannon"] else 0.6) * cd_k
 	if kind == "alien" and cname == "claw" and chain == 0 and player.hp > 0.0 and player.world.distance_to(world) < 3.2:   # encadena un segundo zarpazo
 		chain = 1; _begin("claw2"); return
 	chain = 0; _set_state(St.CHASE if seen else St.IDLE)
@@ -265,8 +275,9 @@ func parried() -> void:
 	Fx.pop(map.sorter, world, "ATURDIDO", Color(1, 0.95, 0.4))
 
 func _die(kdir: Vector2) -> void:
-	st = St.DEAD; t = 0.0; vel = kdir * 2.0; respawn_t = 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false; jump = 0.0
+	st = St.DEAD; t = 0.0; vel = kdir * 2.0; respawn_t = 1.0e9 if unit else 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false; jump = 0.0
 	remove_from_group("enemies"); player.on_kill(self)
+	if on_death.is_valid(): on_death.call(self)
 
 func _respawn() -> void:
 	world = home; hp = max_hp; vel = Vector2.ZERO; modulate = Color.WHITE; visible = true; chain = 0
@@ -289,10 +300,32 @@ func _anim(dt: float) -> void:
 		St.DEAD:
 			c = "death"; f = _frac_frame(c, t / _dur("death"))
 			modulate.a = 1.0 - clampf((t - 2.6) / 1.0, 0.0, 1.0); shadow.visible = t < 3.2
-			if t > 3.8: visible = false
+			if t > 3.8:
+				visible = false
+				if unit: queue_free()
 	_show(c, f)
 	base.position = Vector2(0, -jump * 70.0); shadow.scale = Vector2.ONE * (1.0 - 0.35 * jump)
 	spr.modulate = Color(3, 3, 3, 1) if flash > 0.0 else Color.WHITE
 
 func _place() -> void:
 	position = Iso.to_px(world.x, world.y, 0.0)
+
+## Dificultad de operaciones: vida, dano, velocidad, radio de deteccion (inteligencia) y rapidez entre ataques.
+func apply_diff(m: Dictionary) -> void:
+	max_hp *= float(m["hp"]); hp = max_hp; dmg *= float(m["dmg"]); speed *= float(m["spd"]); aggro *= float(m["aggro"]); cd_k = float(m["cd"])
+
+func _near_target() -> Variant:
+	var best: Variant = null; var bd := 1.0e9
+	for tg in targets:
+		if not tg.alive: continue
+		var dd: float = tg.world.distance_to(world)
+		if dd < bd: bd = dd; best = tg
+	return best
+
+func _hit_targets(c: Vector2, r: float, m: float) -> void:
+	for tg in targets:
+		if tg.alive and tg.world.distance_to(c) < r + tg.rad: tg.hurt(dmg * m)
+
+## Jefe: mas grande (sprite, sombra, barra de vida) y con nombre para la barra superior.
+func make_boss(scale_mul: float) -> void:
+	boss = true; spr.scale *= scale_mul; shadow.scale *= scale_mul; hpbar.position.y *= scale_mul

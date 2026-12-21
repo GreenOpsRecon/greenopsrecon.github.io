@@ -32,6 +32,7 @@ var hero: HeroSprites
 signal died
 var hp := 100.0
 var maxhp := 100.0
+var power := 1.0   # multiplicador de dano por nivel (Profile)
 var dead := false
 var can_fight := false      # solo en zonas (no en la nave)
 var kills := 0

@@ -3,10 +3,11 @@ extends Control
 ## Menu holografico de despliegue (mesa de mando): lista de zonas + vista previa + boton DESPLEGAR.
 signal deploy(zone: int)
 signal closed
+signal ops
 const CY := Color(0.35, 0.9, 1.0)
 var sel := 0
 var _btns: Array = []
-var _prev: TextureRect; var _title: Label; var _desc: Label; var _go: Button
+var _ops: Button; var _prev: TextureRect; var _title: Label; var _desc: Label; var _go: Button
 var _t := 0.0
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_desc = Label.new(); _desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; right.add_child(_desc)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(120, 46); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
+	_ops = Button.new(); _ops.text = "◈ OPERACIONES (campaña)"; _ops.custom_minimum_size = Vector2(260, 46); _style(_ops); _ops.pressed.connect(func(): ops.emit()); bot.add_child(_ops)
 	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(0 if sel == 0 else 4)); bot.add_child(_go)
 	_pick(0)
 
@@ -56,6 +58,7 @@ func _pick(i: int) -> void:
 	sel = i; var z: Dictionary = Zone.ZONES[0 if i == 0 else 4]
 	_prev.texture = load(z["img"]); _title.text = z["name"] if i > 0 else "ZONA 1 · RUINAS DE LA COLMENA"
 	_desc.text = z["desc"] if i > 0 else "4 mapas conectados: Plaza del Eclipse → Senderos del Abismo → Árbol Ancestral → Plataforma de extracción. Cruza los portales para avanzar."
+	_ops.visible = i == 1
 	for k in _btns.size(): _btns[k].modulate = Color(1, 1, 1) if k != i else Color(1.3, 1.5, 1.6)
 
 func close() -> void:

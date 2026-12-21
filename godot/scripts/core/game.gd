@@ -38,6 +38,7 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	if cf.load("user://eclipse.cfg") == OK: cur_class = str(cf.get_value("p", "class", ""))
 	_build_touch()
+	Profile.load_p()
 	load_ship(true)
 	if "--zona2" in OS.get_cmdline_args(): load_zone(4)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
 
@@ -87,13 +88,14 @@ func _input(e: InputEvent) -> void:
 			if tb.get_meta("hold"): player.set(tb.get_meta("prop"), false)
 
 func _clear() -> void:
+	if mission and is_instance_valid(mission) and mode == "zone": end_mission()
 	if world: remove_child(world); world.queue_free()
 	if menu: menu.queue_free(); menu = null
 
 func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	player = Player.new(); player.map = map; map.sorter.add_child(player)
 	player.setup(grid, _free_spawn(grid, map, sp)); map.player = player
-	player.hp = hp_keep; player.died.connect(_on_died)
+	player.maxhp = 100.0 * Profile.hp_mul(); player.power = Profile.power(); player.hp = minf(hp_hp(), player.maxhp); player.died.connect(_on_died)
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
@@ -146,7 +148,31 @@ func open_menu() -> void:
 	if menu or mode != "ship": return
 	var dm := DeployMenu.new(); menu = dm; ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
 	dm.deploy.connect(func(z: int): load_zone(z))
+	dm.ops.connect(open_ops)
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+var mission: Mission = null; var res_ui: Control = null
+
+func open_ops() -> void:
+	if mode != "ship": return
+	if menu: menu.queue_free(); menu = null
+	var om := OpsMenu.new(); menu = om; ui.add_child(om)
+	om.start.connect(func(id: String, t: int): start_mission(id, t))
+	om.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+## Despliega la operacion en la zona 2 (el bosque) y arranca el gestor de misiones.
+func start_mission(id: String, tier: int) -> void:
+	end_mission(); load_zone(4)
+	mission = Mission.new(); add_child(mission); mission.start(self, MissionDefs.get_op(id), tier)
+
+func end_mission() -> void:
+	if mission and is_instance_valid(mission): mission.cleanup()
+	mission = null
+
+func show_results(r: Dictionary) -> void:
+	busy = true; if mission: mission.cleanup(); mission = null
+	res_ui = ResultsScreen.new(r); ui.add_child(res_ui)
+	res_ui.back.connect(func(): busy = false; hp_keep = 100.0; load_ship())
 
 func open_armory() -> void:
 	if menu or mode != "ship": return
@@ -172,7 +198,10 @@ func extract() -> void:
 	load_ship(); busy = false
 	tw = create_tween(); tw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
+func hp_hp() -> float: return hp_keep * Profile.hp_mul() if hp_keep <= 100.0 else hp_keep
+
 func _on_died() -> void:
+	if mission and is_instance_valid(mission) and mission.active: mission.finish(false, "Has caído en combate"); return
 	busy = true; banner.text = "HAS CAÍDO"; banner.add_theme_color_override("font_color", Color(1, 0.4, 0.4)); banner.modulate.a = 1.0
 	await get_tree().create_timer(2.4).timeout
 	banner.modulate.a = 0.0; banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); hp_keep = 100.0
