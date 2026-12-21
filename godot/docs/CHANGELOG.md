@@ -142,3 +142,7 @@
 ## 0.34
 - **Interior de la cueva** (96×96 m, `tools/zonefactory/cavegen.py`, `tests/cave.gd`): 6 cámaras con túneles, lago subterráneo, sala de ruinas, arena rúnica, altar y nicho; ambiente oscuro configurable por `meta.mood`. Se entra con [E] en la entrada de la cueva del bosque y [E] «Salir de la cueva» vuelve a ella.
 - Eliminada la salida del bosque al mapa 4: no hay conexiones entre zonas (acceso solo desde la mesa; la salida será la extracción). `go_zone` admite punto de aparición alternativo; `mapcommon.py` comparte utilidades entre generadores.
+
+## 0.35 — Armas en la mano
+- Guadaña y lanza se usan a una mano (`render.py`: `GRIP` por arma, `ROT` [-30,0,0], el IK de la mano izquierda solo con `--twohand`); pistolas con cañón al frente (`--wrot` por defecto [-100,0,0]). Opciones de prueba `--grip`, `--wrot`, `--one`.
+- Sheets de pistol/scythe/spear regenerados.

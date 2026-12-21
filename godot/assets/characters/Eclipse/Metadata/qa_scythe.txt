@@ -19,6 +19,17 @@ PASS scythe/run_attack: 9 frames x 8 dirs
 PASS scythe/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS scythe/skill_cast: 6 frames x 8 dirs
 PASS scythe/skill_execute: 7 frames x 8 dirs
+FAIL scythe/skill_execute/S/1: contenido recortado en el borde
+FAIL scythe/skill_execute/S/2: contenido recortado en el borde
+FAIL scythe/skill_execute/S/3: contenido recortado en el borde
+FAIL scythe/skill_execute/S/4: contenido recortado en el borde
+FAIL scythe/skill_execute/S/5: contenido recortado en el borde
+FAIL scythe/skill_execute/S/6: contenido recortado en el borde
+FAIL scythe/skill_execute/SE/2: contenido recortado en el borde
+FAIL scythe/skill_execute/SE/3: contenido recortado en el borde
+FAIL scythe/skill_execute/SE/4: contenido recortado en el borde
+FAIL scythe/skill_execute/SE/5: contenido recortado en el borde
+FAIL scythe/skill_execute/SE/6: contenido recortado en el borde
 PASS scythe/skill_execute: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS scythe/skill_prepare: 7 frames x 8 dirs
 PASS scythe/skill_recover: 8 frames x 8 dirs

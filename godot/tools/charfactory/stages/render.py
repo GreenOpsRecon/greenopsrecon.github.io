@@ -1,7 +1,7 @@
 # Etapa RENDER: 8 cámaras (el personaje gira sobre su eje, cámara/luz fijas = escala, encuadre e iluminación idénticos).
 # uso: python render.py -- anim.blend OUTDIR [--size 192] [--ss 3] [--fps 15] [--anims a,b] [--variant unarmed|sword|pistol] [--elev 30] [--ortho 2.9] [--dirs S,SE,..]
 import bpy, sys, os, json, math
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 a=sys.argv[sys.argv.index('--')+1:]; SRC,OUT=a[0],a[1]
 def opt(k,d):
     return a[a.index(k)+1] if k in a else d
@@ -32,8 +32,9 @@ if VAR=='sword':
     w=make_sword(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot','[0,0,0]')),off=(0,0,0)); weapons.append(w)
 elif VAR=='pistol':
     for sd in 'RL':
-        w=make_pistol(); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[0,0,0]'))); weapons.append(w)
-ROT={'scythe':[-90,0,0],'spear':[-90,0,0],'whip':[0,0,0]}     # orientación del arma en la mano (grados); --wrot la sustituye
+        w=make_pistol(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',0)),0))); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[-100,0,0]'))); weapons.append(w)
+ROT={'scythe':[-30,0,0],'spear':[-30,0,0],'whip':[0,0,0]}     # orientación del arma en la mano (grados); --wrot la sustituye
+GRIP={'scythe':0.4,'spear':0.45}                               # punto del asta (y del arma) que empuña la mano derecha
 HAFT={'scythe':.47,'spear':.47}                               # y (en el arma) donde apoya la mano izquierda (IK) en las armas a dos manos
 cord=None
 STOW={'forward_roll','air_dodge'}                              # clips con volteretas: las armas se guardan (no caben en el encuadre al girar)
@@ -42,7 +43,9 @@ def two_hand_ik(w,hy):
     e=bpy.data.objects.new('haftL',None); bpy.context.collection.objects.link(e); e.parent=w; e.location=(0,hy,0)
     c=arm.pose.bones['forearm_L'].constraints.new('IK'); c.target=e; c.chain_count=2; c.use_tail=True; global IKC; IKC=c
 if VAR in ('scythe','spear'):
-    w=(W.scythe if VAR=='scythe' else W.spear)(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w); two_hand_ik(w,HAFT[VAR])
+    w=(W.scythe if VAR=='scythe' else W.spear)(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',GRIP[VAR])),0)))   # la mano agarra el asta en y=GRIP (arma de una mano)
+    parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w)
+    if '--twohand' in a: two_hand_ik(w,HAFT[VAR])
 elif VAR=='whip':
     w=W.whip_handle(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w); cord=W.WhipCord(arm)
 # --- cámara ---
@@ -71,10 +74,13 @@ for oname,act in acts:
     idx=list(range(f0,f1+1,step)); loop=bool(act.get('loop',0))
     if loop and idx and idx[-1]>=f1: idx=idx[:-1]
     if not idx: idx=[f0]
+    if '--one' in a: idx=idx[:1]
     arm.animation_data.action=act
     if VAR in ('scythe','spear','whip'):
         st=oname in STOW; w0=weapons[0]   # volteretas: las armas a dos manos se guardan (invisibles) y la cuerda del látigo se oculta; no caben en el encuadre al girar
-        if VAR!='whip': w0.hide_render=st; IKC.influence=0.0 if st else 1.0
+        if VAR!='whip':
+            w0.hide_render=st
+            if '--twohand' in a: IKC.influence=0.0 if st else 1.0
         if cord: cord.o.hide_render=st
     SH=SHIFTS.get(oname,{}); Z=float(SH.get('_z',1.0)); cam.data.ortho_scale=ORTHO*Z; pv0=project((0,0,P['floor']),ORTHO*Z)   # _z>1 = alejar la cámara (golpes por encima de la cabeza)
     info[oname]={'frames':len(idx),'fps':30/step,'loop':loop,'duration':round(len(idx)*step/30,3),'zoom':Z,'pivots':{d:[round(pv0[0]+SH.get(d,[0,0])[0],2),round(pv0[1]+SH.get(d,[0,0])[1],2)] for d in DIRS} if SH else None}
