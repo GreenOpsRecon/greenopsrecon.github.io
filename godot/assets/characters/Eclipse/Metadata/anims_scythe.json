@@ -1164,5 +1164,78 @@
    }
   ],
   "variant": "scythe"
+ },
+ "scythe_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/scythe_ultimate.png",
+  "frames": 41,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 2.733,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    170.56
+   ],
+   "SE": [
+    112.0,
+    171.56
+   ],
+   "E": [
+    112.0,
+    171.56
+   ],
+   "NE": [
+    112.0,
+    171.56
+   ],
+   "N": [
+    112.0,
+    179.56
+   ],
+   "NW": [
+    112.0,
+    171.56
+   ],
+   "W": [
+    112.0,
+    171.56
+   ],
+   "SW": [
+    112.0,
+    171.56
+   ]
+  },
+  "zoom": 1.436,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "scythe"
  }
 }

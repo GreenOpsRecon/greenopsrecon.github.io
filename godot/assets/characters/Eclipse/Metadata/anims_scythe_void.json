@@ -1234,5 +1234,78 @@
    }
   ],
   "variant": "scythe_void"
+ },
+ "scythe_void_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/scythe_void_ultimate.png",
+  "frames": 41,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 2.733,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    166.9
+   ],
+   "SE": [
+    112.0,
+    167.9
+   ],
+   "E": [
+    112.0,
+    167.9
+   ],
+   "NE": [
+    112.0,
+    167.9
+   ],
+   "N": [
+    112.0,
+    175.9
+   ],
+   "NW": [
+    112.0,
+    171.9
+   ],
+   "W": [
+    112.0,
+    167.9
+   ],
+   "SW": [
+    112.0,
+    167.9
+   ]
+  },
+  "zoom": 1.53,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "scythe_void"
  }
 }

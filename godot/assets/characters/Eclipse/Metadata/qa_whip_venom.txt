@@ -18,5 +18,6 @@ PASS whip_venom/skill_recover: 8 frames x 8 dirs
 PASS whip_venom/sprint: 7 frames x 8 dirs
 PASS whip_venom/strafe_left: 10 frames x 8 dirs
 PASS whip_venom/strafe_right: 10 frames x 8 dirs
+PASS whip_venom/ultimate: 47 frames x 8 dirs
 PASS whip_venom/walk_backward: 12 frames x 8 dirs
 PASS whip_venom/walk_forward: 11 frames x 8 dirs

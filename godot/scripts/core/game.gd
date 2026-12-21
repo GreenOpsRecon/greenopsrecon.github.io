@@ -12,14 +12,14 @@ var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var prompt: Button; var menu: Control; var arm_prompt: Button; var joy_ui: TouchJoystick; var back: Button
 var craft_prompt: Button; var table_prompt: Button; var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
-var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
+var ult_bar: ProgressBar; var ult_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ui = CanvasLayer.new(); add_child(ui)
-	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar arma · R: 360 (pistolas)"
+	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar arma · R: 360 (pistolas) · G: ULTIMATE (se carga golpeando)"
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
 	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
@@ -37,6 +37,10 @@ func _ready() -> void:
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
 	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
 	hp_bar.visible = false; ui.add_child(hp_bar)
+	ult_bar = ProgressBar.new(); ult_bar.position = Vector2(12, 62); ult_bar.custom_minimum_size = Vector2(260, 10); ult_bar.size = Vector2(260, 10); ult_bar.show_percentage = false; ult_bar.max_value = 100.0
+	var ufg := StyleBoxFlat.new(); ufg.bg_color = Color(1, 0.8, 0.25); ult_bar.add_theme_stylebox_override("fill", ufg); ult_bar.add_theme_stylebox_override("background", bgs)
+	ult_bar.visible = false; ui.add_child(ult_bar)
+	ult_lbl = Label.new(); ult_lbl.position = Vector2(12, 72); ult_lbl.add_theme_font_size_override("font_size", 14); ui.add_child(ult_lbl)
 	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
 	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
@@ -60,9 +64,9 @@ var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 const TBTN := {
 	"": [["SALTO", Vector2(1164, 520), 100, "want_jump", false], ["ESQ", Vector2(1050, 590), 100, "want_dodge", false]],
 	"sword": [["ATQ", Vector2(1140, 556), 124, "want_attack", false], ["PES", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["ESPADA", Vector2(1176, 248), 80, "want_sword", false]],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["ESPADA", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(1066, 392), 80, "want_ult", false]],
 	"pistol": [["DISPARO", Vector2(1140, 556), 124, "want_attack", false], ["MEGA", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["360", Vector2(1066, 392), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 248), 80, "want_sword", false]],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["360", Vector2(1066, 392), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(960, 560), 84, "want_ult", false]],
 }
 func _build_touch() -> void:
 	for tb in tbtns: tb.queue_free()
@@ -160,7 +164,7 @@ func load_ship(first := false) -> void:
 	world = Node2D.new(); add_child(world); world.add_child(map)
 	var sp := Vector2(j["spawn"][0], j["spawn"][1])
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
-	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ''; ext_btn.visible = false
+	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; ult_bar.visible = false; ult_lbl.text = ''; hp_lbl.text = ''; ext_btn.visible = false
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
 	hol.z_index = 1
 
@@ -177,7 +181,7 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	var sw: Vector2 = Zone.px_to_world(Vector2(sp[0], sp[1])) if sp[0] >= 0 else d["spawn_w"]
 	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
 	_spawn(d["grid"], d["map"], sw)
-	player.can_fight = true; hp_bar.visible = true
+	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
 	Enemy.on_death = _free_drop if i == 4 else Callable()
 	var mix := ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion
 	for k in d["enemies"].size():
@@ -274,6 +278,10 @@ func _process(_dt: float) -> void:
 		for b in item_btns: b.visible = false
 	if player and hp_bar.visible:
 		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "Bajas: %d" % player.kills
+		var rdy: bool = player.cmb.ult >= 100.0 and cur_class != ""
+		ult_bar.visible = cur_class != ""; ult_bar.value = player.cmb.ult
+		ult_lbl.text = ("ULTIMATE LISTA [G] · " + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
+		ult_lbl.modulate = Color(1, 0.9, 0.4, 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012)) if rdy else Color(1, 1, 1, 0.6)
 	if mode == "zone" and player and not busy:
 		if extract_w != null:
 			var near: bool = player.world.distance_to(extract_w) < 2.6

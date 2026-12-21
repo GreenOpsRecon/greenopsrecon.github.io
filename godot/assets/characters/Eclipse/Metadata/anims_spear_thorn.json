@@ -1232,5 +1232,78 @@
    }
   ],
   "variant": "spear_thorn"
+ },
+ "spear_thorn_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_ultimate.png",
+  "frames": 47,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 3.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    190.15
+   ],
+   "SE": [
+    112.0,
+    187.15
+   ],
+   "E": [
+    112.0,
+    177.15
+   ],
+   "NE": [
+    112.0,
+    166.15
+   ],
+   "N": [
+    112.0,
+    163.15
+   ],
+   "NW": [
+    112.0,
+    163.15
+   ],
+   "W": [
+    112.0,
+    163.15
+   ],
+   "SW": [
+    112.0,
+    177.15
+   ]
+  },
+  "zoom": 1.672,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
  }
 }

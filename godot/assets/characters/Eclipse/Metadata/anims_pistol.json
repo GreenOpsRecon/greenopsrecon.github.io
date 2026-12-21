@@ -785,5 +785,78 @@
    }
   ],
   "variant": "pistol"
+ },
+ "pistol_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/pistol_ultimate.png",
+  "frames": 43,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 2.867,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    199.73
+   ],
+   "SE": [
+    112.0,
+    193.73
+   ],
+   "E": [
+    112.0,
+    184.73
+   ],
+   "NE": [
+    112.0,
+    184.73
+   ],
+   "N": [
+    112.0,
+    184.73
+   ],
+   "NW": [
+    112.0,
+    184.73
+   ],
+   "W": [
+    112.0,
+    184.73
+   ],
+   "SW": [
+    112.0,
+    187.73
+   ]
+  },
+  "zoom": 1.176,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "pistol"
  }
 }

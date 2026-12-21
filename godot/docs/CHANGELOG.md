@@ -173,6 +173,13 @@
 - **Contratos aleatorios** (`missions/mission_gen.gd`): 3 por perfil, 2-3 etapas combinadas de 15 tipos + extracción, determinista por semilla, recompensa +25 %, se renuevan al completarlos o con «↻ Renovar»; no alteran la campaña; dificultad hasta 1 nivel sobre tu mejor.
 - Pruebas: `tests/crafting.gd` (recetas, consumo, equipo, consumibles, botín, 300 contratos válidos) y `tests/missions.gd` (+8 contratos jugados de principio a fin).
 
+## 0.44 · Combo de espada acrobático y 5 ultimates
+
+- **Espada:** los 5 golpes del combo normal usan animaciones nuevas (referencia: vídeo de combo con espada): giro de barrido bajo, estocada-tajo en carrera, salto con tajo, giro de 360° cargado y tajo cenital con impacto en el suelo. Tiempos propios de la clase (`CombatData.SWORD_OV`); las demás clases no cambian.
+- **Ultimates, una por clase** (tecla **G** o botón **ULT** en táctil; barra dorada bajo la vida; se carga golpeando, 100 %): Espada «Cascada del Eclipse» (carrera con tajo, voltereta completa y picado cenital), Pistolas «Lluvia Orbital» (voltereta atrás y giro aéreo disparando en 360°), Guadaña «Cosecha Eterna» (hélice de guadaña y tajo cenital), Lanza «Rompecielos» (agachado, salto enorme y lanzazo en picado en línea, según el vídeo de referencia), Látigo «Espiral Aurora» (voltereta lateral, espiral con la cuerda y restallido). Invulnerables mientras duran. Datos en `CombatData.ULT`.
+- Clips `<clase>_ultimate` y combo de espada en `tools/charfactory/stages/weapon_clips.py`; render de las 10 variantes + 5 bases con `tools/charfactory/variants.py`. Tests: `tests/ultimate.gd`, capturas `tests/ult_shot.gd`.
+- Límites: sin estelas de energía propias (usa los FX de siempre); poses a mano; balance sin playtest.
+
 ## 0.43 · Combo de lanza estilo anime
 
 - Referencia: vídeo «Anime-Style Spear Combo Animation» (solo como guía visual de las poses; no se copió ninguna animación). Nuevos clips en `tools/charfactory/stages/weapon_clips.py`: 1 estocada larga a una mano con zancada profunda, 2 barrido ascendente desde agachado, 3 voltereta lateral con patada y barrido, 4 pirueta a una pierna con giro de 360° (ataque cargado), 5 tajo cenital con aterrizaje en zancada. La muñeca (`wr`) orienta el asta (antes apuntaba siempre hacia arriba).

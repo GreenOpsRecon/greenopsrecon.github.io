@@ -418,10 +418,10 @@
   "sword_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_heavy_attack.png",
-   "frames": 15,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.0,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -433,14 +433,14 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     181.53
     ],
     "SE": [
-     112.0,
-     197.53
+     104.0,
+     196.53
     ],
     "E": [
-     106.0,
+     95.0,
      197.53
     ],
     "NE": [
@@ -452,16 +452,16 @@
      197.53
     ],
     "NW": [
-     112.0,
+     120.0,
      197.53
     ],
     "W": [
-     118.0,
+     129.0,
      197.53
     ],
     "SW": [
      112.0,
-     197.53
+     184.53
     ]
    },
    "directions": [
@@ -486,7 +486,7 @@
    ],
    "events": [
     {
-     "frame": 6,
+     "frame": 7,
      "name": "hit"
     }
    ],
@@ -533,10 +533,10 @@
   "sword_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_melee_attack_1.png",
-   "frames": 8,
+   "frames": 10,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.667,
    "frame_size": [
     224,
     224
@@ -567,7 +567,7 @@
    ],
    "events": [
     {
-     "frame": 3,
+     "frame": 4,
      "name": "hit"
     }
    ],
@@ -576,49 +576,6 @@
   "sword_melee_attack_2": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_melee_attack_2.png",
-   "frames": 7,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.467,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 2,
-     "name": "hit"
-    }
-   ],
-   "variant": "sword"
-  },
-  "sword_melee_attack_3": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/sword_melee_attack_3.png",
    "frames": 9,
    "fps": 15.0,
    "loop": false,
@@ -631,6 +588,40 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     112.0,
+     188.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     190.53
+    ]
+   },
    "directions": [
     "S",
     "SE",
@@ -654,6 +645,83 @@
    "events": [
     {
      "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "sword"
+  },
+  "sword_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_melee_attack_3.png",
+   "frames": 13,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.867,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.53
+    ],
+    "SE": [
+     112.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     200.53
+    ],
+    "NW": [
+     112.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     192.53
+    ]
+   },
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 5,
      "name": "hit"
     }
    ],
@@ -7970,10 +8038,10 @@
   "sword_solar_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_solar_heavy_attack.png",
-   "frames": 15,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.0,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -7985,14 +8053,14 @@
    "pivots": {
     "S": [
      112.0,
-     196.53
+     181.53
     ],
     "SE": [
-     112.0,
-     197.53
+     101.0,
+     196.53
     ],
     "E": [
-     102.0,
+     93.0,
      197.53
     ],
     "NE": [
@@ -8004,16 +8072,16 @@
      197.53
     ],
     "NW": [
-     112.0,
+     123.0,
      197.53
     ],
     "W": [
-     122.0,
+     131.0,
      197.53
     ],
     "SW": [
      112.0,
-     197.53
+     184.53
     ]
    },
    "directions": [
@@ -8038,7 +8106,7 @@
    ],
    "events": [
     {
-     "frame": 6,
+     "frame": 7,
      "name": "hit"
     }
    ],
@@ -8085,10 +8153,10 @@
   "sword_solar_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_solar_melee_attack_1.png",
-   "frames": 8,
+   "frames": 10,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.667,
    "frame_size": [
     224,
     224
@@ -8119,7 +8187,7 @@
    ],
    "events": [
     {
-     "frame": 3,
+     "frame": 4,
      "name": "hit"
     }
    ],
@@ -8128,49 +8196,6 @@
   "sword_solar_melee_attack_2": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_solar_melee_attack_2.png",
-   "frames": 7,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.467,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 2,
-     "name": "hit"
-    }
-   ],
-   "variant": "sword_solar"
-  },
-  "sword_solar_melee_attack_3": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/sword_solar_melee_attack_3.png",
    "frames": 9,
    "fps": 15.0,
    "loop": false,
@@ -8183,6 +8208,40 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     112.0,
+     188.53
+    ],
+    "SE": [
+     110.0,
+     197.53
+    ],
+    "E": [
+     112.0,
+     197.53
+    ],
+    "NE": [
+     112.0,
+     197.53
+    ],
+    "N": [
+     112.0,
+     197.53
+    ],
+    "NW": [
+     114.0,
+     197.53
+    ],
+    "W": [
+     112.0,
+     197.53
+    ],
+    "SW": [
+     112.0,
+     190.53
+    ]
+   },
    "directions": [
     "S",
     "SE",
@@ -8206,6 +8265,84 @@
    "events": [
     {
      "frame": 3,
+     "name": "hit"
+    }
+   ],
+   "variant": "sword_solar"
+  },
+  "sword_solar_melee_attack_3": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_solar_melee_attack_3.png",
+   "frames": 13,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.867,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     191.22
+    ],
+    "SE": [
+     112.0,
+     193.22
+    ],
+    "E": [
+     112.0,
+     193.22
+    ],
+    "NE": [
+     112.0,
+     193.22
+    ],
+    "N": [
+     112.0,
+     196.22
+    ],
+    "NW": [
+     112.0,
+     193.22
+    ],
+    "W": [
+     112.0,
+     193.22
+    ],
+    "SW": [
+     112.0,
+     193.22
+    ]
+   },
+   "zoom": 1.053,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 5,
      "name": "hit"
     }
    ],
@@ -8930,10 +9067,10 @@
   "sword_umbra_heavy_attack": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_umbra_heavy_attack.png",
-   "frames": 15,
+   "frames": 19,
    "fps": 15.0,
    "loop": false,
-   "duration": 1.0,
+   "duration": 1.267,
    "frame_size": [
     224,
     224
@@ -8945,14 +9082,14 @@
    "pivots": {
     "S": [
      112.0,
-     195.53
+     181.53
     ],
     "SE": [
-     112.0,
-     197.53
+     99.0,
+     196.53
     ],
     "E": [
-     100.0,
+     91.0,
      197.53
     ],
     "NE": [
@@ -8964,16 +9101,16 @@
      197.53
     ],
     "NW": [
-     112.0,
+     125.0,
      197.53
     ],
     "W": [
-     124.0,
+     133.0,
      197.53
     ],
     "SW": [
      112.0,
-     197.53
+     184.53
     ]
    },
    "directions": [
@@ -8998,7 +9135,7 @@
    ],
    "events": [
     {
-     "frame": 6,
+     "frame": 7,
      "name": "hit"
     }
    ],
@@ -9045,10 +9182,53 @@
   "sword_umbra_melee_attack_1": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_1.png",
-   "frames": 8,
+   "frames": 10,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.533,
+   "duration": 0.667,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [
+    {
+     "frame": 4,
+     "name": "hit"
+    }
+   ],
+   "variant": "sword_umbra"
+  },
+  "sword_umbra_melee_attack_2": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_2.png",
+   "frames": 9,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 0.6,
    "frame_size": [
     224,
     224
@@ -9060,14 +9240,14 @@
    "pivots": {
     "S": [
      112.0,
-     197.53
+     188.53
     ],
     "SE": [
-     112.0,
+     110.0,
      197.53
     ],
     "E": [
-     108.0,
+     112.0,
      197.53
     ],
     "NE": [
@@ -9079,16 +9259,16 @@
      197.53
     ],
     "NW": [
-     112.0,
+     114.0,
      197.53
     ],
     "W": [
-     116.0,
+     112.0,
      197.53
     ],
     "SW": [
      112.0,
-     197.53
+     190.53
     ]
    },
    "directions": [
@@ -9119,56 +9299,13 @@
    ],
    "variant": "sword_umbra"
   },
-  "sword_umbra_melee_attack_2": {
-   "group": "Combat",
-   "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_2.png",
-   "frames": 7,
-   "fps": 15.0,
-   "loop": false,
-   "duration": 0.467,
-   "frame_size": [
-    224,
-    224
-   ],
-   "pivot": [
-    112.0,
-    197.53
-   ],
-   "directions": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "row_order": [
-    "S",
-    "SE",
-    "E",
-    "NE",
-    "N",
-    "NW",
-    "W",
-    "SW"
-   ],
-   "events": [
-    {
-     "frame": 2,
-     "name": "hit"
-    }
-   ],
-   "variant": "sword_umbra"
-  },
   "sword_umbra_melee_attack_3": {
    "group": "Combat",
    "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_3.png",
-   "frames": 9,
+   "frames": 13,
    "fps": 15.0,
    "loop": false,
-   "duration": 0.6,
+   "duration": 0.867,
    "frame_size": [
     224,
     224
@@ -9177,6 +9314,41 @@
     112.0,
     197.53
    ],
+   "pivots": {
+    "S": [
+     112.0,
+     192.16
+    ],
+    "SE": [
+     112.0,
+     192.16
+    ],
+    "E": [
+     112.0,
+     192.16
+    ],
+    "NE": [
+     112.0,
+     192.16
+    ],
+    "N": [
+     112.0,
+     196.16
+    ],
+    "NW": [
+     112.0,
+     192.16
+    ],
+    "W": [
+     112.0,
+     192.16
+    ],
+    "SW": [
+     112.0,
+     192.16
+    ]
+   },
+   "zoom": 1.067,
    "directions": [
     "S",
     "SE",
@@ -9199,7 +9371,7 @@
    ],
    "events": [
     {
-     "frame": 3,
+     "frame": 5,
      "name": "hit"
     }
    ],
@@ -19214,6 +19386,1101 @@
      "name": "step"
     }
    ],
+   "variant": "whip_aurora"
+  },
+  "sword_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_ultimate.png",
+   "frames": 32,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     184.17
+    ],
+    "SE": [
+     112.0,
+     184.17
+    ],
+    "E": [
+     108.0,
+     184.17
+    ],
+    "NE": [
+     112.0,
+     191.17
+    ],
+    "N": [
+     112.0,
+     195.17
+    ],
+    "NW": [
+     112.0,
+     188.17
+    ],
+    "W": [
+     116.0,
+     184.17
+    ],
+    "SW": [
+     112.0,
+     184.17
+    ]
+   },
+   "zoom": 1.185,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "sword"
+  },
+  "sword_solar_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_solar_ultimate.png",
+   "frames": 32,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     183.57
+    ],
+    "SE": [
+     112.0,
+     183.57
+    ],
+    "E": [
+     106.0,
+     183.57
+    ],
+    "NE": [
+     112.0,
+     190.57
+    ],
+    "N": [
+     112.0,
+     194.57
+    ],
+    "NW": [
+     112.0,
+     188.57
+    ],
+    "W": [
+     118.0,
+     183.57
+    ],
+    "SW": [
+     112.0,
+     183.57
+    ]
+   },
+   "zoom": 1.195,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "sword_solar"
+  },
+  "sword_umbra_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/sword_umbra_ultimate.png",
+   "frames": 32,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     183.33
+    ],
+    "SE": [
+     112.0,
+     183.33
+    ],
+    "E": [
+     105.0,
+     183.33
+    ],
+    "NE": [
+     112.0,
+     191.33
+    ],
+    "N": [
+     112.0,
+     195.33
+    ],
+    "NW": [
+     112.0,
+     188.33
+    ],
+    "W": [
+     119.0,
+     183.33
+    ],
+    "SW": [
+     112.0,
+     183.33
+    ]
+   },
+   "zoom": 1.199,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "sword_umbra"
+  },
+  "pistol_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/pistol_ultimate.png",
+   "frames": 43,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.867,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     199.73
+    ],
+    "SE": [
+     112.0,
+     193.73
+    ],
+    "E": [
+     112.0,
+     184.73
+    ],
+    "NE": [
+     112.0,
+     184.73
+    ],
+    "N": [
+     112.0,
+     184.73
+    ],
+    "NW": [
+     112.0,
+     184.73
+    ],
+    "W": [
+     112.0,
+     184.73
+    ],
+    "SW": [
+     112.0,
+     187.73
+    ]
+   },
+   "zoom": 1.176,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "pistol"
+  },
+  "scythe_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_ultimate.png",
+   "frames": 41,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.733,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     170.56
+    ],
+    "SE": [
+     112.0,
+     171.56
+    ],
+    "E": [
+     112.0,
+     171.56
+    ],
+    "NE": [
+     112.0,
+     171.56
+    ],
+    "N": [
+     112.0,
+     179.56
+    ],
+    "NW": [
+     112.0,
+     171.56
+    ],
+    "W": [
+     112.0,
+     171.56
+    ],
+    "SW": [
+     112.0,
+     171.56
+    ]
+   },
+   "zoom": 1.436,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe"
+  },
+  "spear_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.31
+    ],
+    "SE": [
+     112.0,
+     187.31
+    ],
+    "E": [
+     112.0,
+     177.31
+    ],
+    "NE": [
+     112.0,
+     166.31
+    ],
+    "N": [
+     112.0,
+     163.31
+    ],
+    "NW": [
+     112.0,
+     163.31
+    ],
+    "W": [
+     112.0,
+     163.31
+    ],
+    "SW": [
+     112.0,
+     177.31
+    ]
+   },
+   "zoom": 1.667,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear"
+  },
+  "whip_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     146.86
+    ],
+    "SE": [
+     79.0,
+     180.86
+    ],
+    "E": [
+     56.0,
+     180.86
+    ],
+    "NE": [
+     112.0,
+     180.86
+    ],
+    "N": [
+     113.0,
+     180.86
+    ],
+    "NW": [
+     142.0,
+     180.86
+    ],
+    "W": [
+     168.0,
+     180.86
+    ],
+    "SW": [
+     112.0,
+     153.86
+    ]
+   },
+   "zoom": 1.242,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip"
+  },
+  "pistol_arc_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/pistol_arc_ultimate.png",
+   "frames": 43,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.867,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     200.74
+    ],
+    "SE": [
+     112.0,
+     192.74
+    ],
+    "E": [
+     112.0,
+     182.74
+    ],
+    "NE": [
+     112.0,
+     182.74
+    ],
+    "N": [
+     112.0,
+     182.74
+    ],
+    "NW": [
+     112.0,
+     182.74
+    ],
+    "W": [
+     112.0,
+     182.74
+    ],
+    "SW": [
+     112.0,
+     189.74
+    ]
+   },
+   "zoom": 1.209,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "pistol_arc"
+  },
+  "pistol_inc_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/pistol_inc_ultimate.png",
+   "frames": 43,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.867,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     200.87
+    ],
+    "SE": [
+     112.0,
+     193.87
+    ],
+    "E": [
+     112.0,
+     183.87
+    ],
+    "NE": [
+     112.0,
+     183.87
+    ],
+    "N": [
+     112.0,
+     183.87
+    ],
+    "NW": [
+     112.0,
+     183.87
+    ],
+    "W": [
+     112.0,
+     183.87
+    ],
+    "SW": [
+     112.0,
+     188.87
+    ]
+   },
+   "zoom": 1.19,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "pistol_inc"
+  },
+  "scythe_blood_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_blood_ultimate.png",
+   "frames": 41,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.733,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     169.98
+    ],
+    "SE": [
+     112.0,
+     170.98
+    ],
+    "E": [
+     112.0,
+     170.98
+    ],
+    "NE": [
+     112.0,
+     170.98
+    ],
+    "N": [
+     112.0,
+     178.98
+    ],
+    "NW": [
+     112.0,
+     171.98
+    ],
+    "W": [
+     112.0,
+     170.98
+    ],
+    "SW": [
+     112.0,
+     170.98
+    ]
+   },
+   "zoom": 1.45,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe_blood"
+  },
+  "scythe_void_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/scythe_void_ultimate.png",
+   "frames": 41,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 2.733,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     166.9
+    ],
+    "SE": [
+     112.0,
+     167.9
+    ],
+    "E": [
+     112.0,
+     167.9
+    ],
+    "NE": [
+     112.0,
+     167.9
+    ],
+    "N": [
+     112.0,
+     175.9
+    ],
+    "NW": [
+     112.0,
+     171.9
+    ],
+    "W": [
+     112.0,
+     167.9
+    ],
+    "SW": [
+     112.0,
+     167.9
+    ]
+   },
+   "zoom": 1.53,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "scythe_void"
+  },
+  "spear_storm_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_storm_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     189.73
+    ],
+    "SE": [
+     112.0,
+     186.73
+    ],
+    "E": [
+     112.0,
+     176.73
+    ],
+    "NE": [
+     112.0,
+     165.73
+    ],
+    "N": [
+     112.0,
+     162.73
+    ],
+    "NW": [
+     112.0,
+     162.73
+    ],
+    "W": [
+     112.0,
+     162.73
+    ],
+    "SW": [
+     112.0,
+     177.73
+    ]
+   },
+   "zoom": 1.686,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear_storm"
+  },
+  "spear_thorn_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/spear_thorn_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     190.15
+    ],
+    "SE": [
+     112.0,
+     187.15
+    ],
+    "E": [
+     112.0,
+     177.15
+    ],
+    "NE": [
+     112.0,
+     166.15
+    ],
+    "N": [
+     112.0,
+     163.15
+    ],
+    "NW": [
+     112.0,
+     163.15
+    ],
+    "W": [
+     112.0,
+     163.15
+    ],
+    "SW": [
+     112.0,
+     177.15
+    ]
+   },
+   "zoom": 1.672,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "spear_thorn"
+  },
+  "whip_venom_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_venom_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     146.86
+    ],
+    "SE": [
+     79.0,
+     180.86
+    ],
+    "E": [
+     56.0,
+     180.86
+    ],
+    "NE": [
+     112.0,
+     180.86
+    ],
+    "N": [
+     113.0,
+     180.86
+    ],
+    "NW": [
+     142.0,
+     180.86
+    ],
+    "W": [
+     168.0,
+     180.86
+    ],
+    "SW": [
+     112.0,
+     153.86
+    ]
+   },
+   "zoom": 1.242,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
+   "variant": "whip_venom"
+  },
+  "whip_aurora_ultimate": {
+   "group": "Combat",
+   "sheet": "Spritesheets/Combat/whip_aurora_ultimate.png",
+   "frames": 47,
+   "fps": 15.0,
+   "loop": false,
+   "duration": 3.133,
+   "frame_size": [
+    224,
+    224
+   ],
+   "pivot": [
+    112.0,
+    197.53
+   ],
+   "pivots": {
+    "S": [
+     112.0,
+     146.86
+    ],
+    "SE": [
+     79.0,
+     180.86
+    ],
+    "E": [
+     56.0,
+     180.86
+    ],
+    "NE": [
+     112.0,
+     180.86
+    ],
+    "N": [
+     113.0,
+     180.86
+    ],
+    "NW": [
+     142.0,
+     180.86
+    ],
+    "W": [
+     168.0,
+     180.86
+    ],
+    "SW": [
+     112.0,
+     153.86
+    ]
+   },
+   "zoom": 1.242,
+   "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "row_order": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+   ],
+   "events": [],
    "variant": "whip_aurora"
   }
  }

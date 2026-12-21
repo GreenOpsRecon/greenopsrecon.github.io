@@ -40,7 +40,7 @@ var kills := 0
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
 var inv := 0.0; var flash := 0.0; var stun := 0.0
 var ovl: ColorRect; var _zt: Tween; var _zb := Vector2.ZERO; var recoil := Vector2.ZERO; var _gcd := 0.0; var _half := 0
-var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
+var want_ult := false; var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
 var heavy_held := false; var block_held := false                                # botones tactiles mantenidos
 var move_mult := 1.0
 var jy := 0.0; var jv := 0.0                                                    # altura y velocidad vertical del salto (m)
@@ -179,6 +179,7 @@ func hitstop(sec: float) -> void:
 
 ## Efectos de la variante de arma al impactar: robo de vida y quemadura/veneno.
 func weapon_hit(e: Node, dealt: float) -> void:
+	if not cmb.cur.begins_with("u_"): cmb.ult = minf(100.0, cmb.ult + dealt * 0.4)   # la ultimate se carga golpeando
 	if wv.is_empty(): return
 	if wv.has("leech") and hp < maxhp: hp = minf(maxhp, hp + dealt * float(wv["leech"]))
 	if wv.has("burn") and e.has_method("burn"): e.burn(float(wv["burn"][0]) * power, float(wv["burn"][1]))

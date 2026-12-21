@@ -24,6 +24,7 @@ func death(dt: float) -> void:
 
 const ATTACK_CLIP := {"l1": "melee_attack_1", "l2": "melee_attack_2", "l3": "melee_attack_3", "l4": "charged_attack", "l5": "heavy_attack", "h_over": "heavy_attack", "h_horiz": "melee_attack_2",
 	"h_thrust": "melee_attack_3", "h_charged": "charged_attack", "dash_atk": "run_attack", "air_slam": "air_attack", "counter": "melee_attack_1",
+	"u_sword": "ultimate", "u_pistol": "ultimate", "u_scythe": "ultimate", "u_spear": "ultimate", "u_whip": "ultimate",
 	"p1": "ranged_fire", "p2": "ranged_fire", "p3": "ranged_fire", "pshort": "ranged_fire", "pmega": "skill_execute", "p360": "skill_execute", "pcounter": "ranged_fire"}
 ## Elige animacion y fotograma segun el estado (la fisica y las colisiones no dependen de la animacion).
 func animate(dt: float, spd: float, run: bool) -> void:
@@ -40,7 +41,7 @@ func animate(dt: float, spd: float, run: bool) -> void:
 		key = "air_dodge" if p.jy > 0.05 else "forward_roll"; n = hero.count(key); fi = int((1.0 - p.dodge_t / p.DODGE_T) * n)
 	elif c.cur != "":
 		var a: Dictionary = c._atk(c.cur)
-		key = pre + ATTACK_CLIP.get(c.cur, "melee_attack_1"); if not hero.has(key): key = ATTACK_CLIP.get(c.cur, "melee_attack_1")
+		key = pre + ATTACK_CLIP.get(c.cur, "melee_attack_1"); if not hero.has(key): key = "skill_execute" if c.cur.begins_with("u_") else ATTACK_CLIP.get(c.cur, "melee_attack_1")
 		fi = int(clampf(c.t / float(a["d"]), 0.0, 0.999) * hero.count(key))
 	elif c.charging:
 		key = pre + "charged_attack"; if not hero.has(key): key = "charged_attack"

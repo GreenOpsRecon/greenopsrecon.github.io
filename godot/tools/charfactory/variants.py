@@ -41,7 +41,10 @@ if 'pixel' in stages:
 for pf,grp in ((PALV,[v for v in ids if v in allv]),(PALB,[v for v in ids if v not in allv])):
     if 'fit' in stages and grp: sh([PY,ST+'/fit.py',WORK,BL,'224',pf,PROF,','.join(grp)],f'{L}/fit_var.log')
 if 'sheets' in stages:
-    for v in ids: sh([PY,ST+'/sheets.py',f'{WORK}/pixel/{v}',OUT,'Eclipse','--variant',v,'--info',f'{WORK}/raw/{v}/render_info.json'],f'{L}/sheets_{v}.log')
+    for v in ids:
+        af=f'{OUT}/Metadata/anims_{v}.json'; old=json.load(open(af)) if os.path.exists(af) else {}
+        sh([PY,ST+'/sheets.py',f'{WORK}/pixel/{v}',OUT,'Eclipse','--variant',v,'--info',f'{WORK}/raw/{v}/render_info.json'],f'{L}/sheets_{v}.log')
+        old.update(json.load(open(af))); json.dump(old,open(af,'w'),indent=1)   # re-renders parciales (--anims) no pierden el resto de clips
 if 'merge' in stages or 'sheets' in stages:   # añade las animaciones de las variantes a Metadata/character.json (el resto queda intacto)
     cj=OUT+'/Metadata/character.json'; m=json.load(open(cj))
     for v in ids: m['animations'].update(json.load(open(f'{OUT}/Metadata/anims_{v}.json')))

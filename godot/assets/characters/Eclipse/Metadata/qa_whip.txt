@@ -18,5 +18,6 @@ PASS whip/skill_recover: 8 frames x 8 dirs
 PASS whip/sprint: 7 frames x 8 dirs
 PASS whip/strafe_left: 10 frames x 8 dirs
 PASS whip/strafe_right: 10 frames x 8 dirs
+PASS whip/ultimate: 47 frames x 8 dirs
 PASS whip/walk_backward: 12 frames x 8 dirs
 PASS whip/walk_forward: 11 frames x 8 dirs

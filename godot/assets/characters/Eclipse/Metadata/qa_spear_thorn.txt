@@ -25,5 +25,7 @@ PASS spear_thorn/skill_recover: 8 frames x 8 dirs
 PASS spear_thorn/sprint: 7 frames x 8 dirs
 PASS spear_thorn/strafe_left: 10 frames x 8 dirs
 PASS spear_thorn/strafe_right: 10 frames x 8 dirs
+PASS spear_thorn/ultimate: 47 frames x 8 dirs
+PASS spear_thorn/ultimate: 13 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS spear_thorn/walk_backward: 12 frames x 8 dirs
 PASS spear_thorn/walk_forward: 11 frames x 8 dirs

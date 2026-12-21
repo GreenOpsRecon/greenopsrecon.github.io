@@ -36,5 +36,7 @@ PASS scythe/skill_recover: 8 frames x 8 dirs
 PASS scythe/sprint: 7 frames x 8 dirs
 PASS scythe/strafe_left: 10 frames x 8 dirs
 PASS scythe/strafe_right: 10 frames x 8 dirs
+PASS scythe/ultimate: 41 frames x 8 dirs
+PASS scythe/ultimate: 10 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS scythe/walk_backward: 12 frames x 8 dirs
 PASS scythe/walk_forward: 11 frames x 8 dirs

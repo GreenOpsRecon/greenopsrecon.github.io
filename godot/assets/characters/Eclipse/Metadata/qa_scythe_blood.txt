@@ -25,5 +25,7 @@ PASS scythe_blood/skill_recover: 8 frames x 8 dirs
 PASS scythe_blood/sprint: 7 frames x 8 dirs
 PASS scythe_blood/strafe_left: 10 frames x 8 dirs
 PASS scythe_blood/strafe_right: 10 frames x 8 dirs
+PASS scythe_blood/ultimate: 41 frames x 8 dirs
+PASS scythe_blood/ultimate: 10 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS scythe_blood/walk_backward: 12 frames x 8 dirs
 PASS scythe_blood/walk_forward: 11 frames x 8 dirs

@@ -1232,5 +1232,78 @@
    }
   ],
   "variant": "spear"
+ },
+ "spear_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_ultimate.png",
+  "frames": 47,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 3.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    189.31
+   ],
+   "SE": [
+    112.0,
+    187.31
+   ],
+   "E": [
+    112.0,
+    177.31
+   ],
+   "NE": [
+    112.0,
+    166.31
+   ],
+   "N": [
+    112.0,
+    163.31
+   ],
+   "NW": [
+    112.0,
+    163.31
+   ],
+   "W": [
+    112.0,
+    163.31
+   ],
+   "SW": [
+    112.0,
+    177.31
+   ]
+  },
+  "zoom": 1.667,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear"
  }
 }

@@ -3,6 +3,13 @@ Marco y convenciones: ver eclipse/tools/rig/clips.py (sh=(adelante,afuera,giro),
 import math
 from clips import *
 from clips import _cs
+import clips as _clips
+def mix(A,B,t):   # como clips.mix, pero admite claves escalares (root_yaw) presentes solo en una de las poses
+    A=dict(A); B=dict(B)
+    for k in set(A)^set(B):
+        o=B.get(k,A.get(k))
+        if not isinstance(o,tuple): (A if k not in A else B)[k]=0.0
+    return _clips.mix(A,B,t)
 def W2(name,loop=False):
     def deco(f): CLIPS[name]=(f,loop); return f
     return deco
@@ -204,3 +211,117 @@ def carry(base,stance_fn):
 for _w,_st in (('scythe',sc_idle),('spear',sp_idle),('whip',wh_idle)):
     for _b,_loop in (('walk_forward',True),('walk_backward',True),('strafe_left',True),('strafe_right',True),('run',True),('sprint',True)):
         CLIPS[f'{_w}_{_b}']=(carry(_b,_st),_loop)
+# =============================================================== ESPADA: combo normal acrobático (ref. vídeo «espada»)
+# 1 giro de barrido bajo, 2 estocada-tajo en carrera, 3 salto con tajo ascendente, 4 giro cargado de 360°, 5 tajo cenital con impacto en el suelo
+SW0=spec(**_cs(0))
+def swa(**kw): return spec(**_cs(0,**kw))
+@W2('sword_melee_attack_1')
+def _():
+    Wd=swa(twist=-70,lean=16,h=(0,-.04,-.3),head=(2,-28,0),armR=dict(sh=(60,76,-40),el=40,**HOLD),pyaw=-34,legL=dict(th=(34,10,0),kn=64),legR=dict(th=(-28,18,0),kn=58))
+    H=swa(twist=70,lean=22,h=(0,.14,-.3),head=(-4,30,0),armR=dict(sh=(70,-20,44),el=10,**HOLD),pyaw=32,legL=dict(th=(52,4,0),kn=70),legR=dict(th=(-34,12,0),kn=14,ft=12))
+    return seq([(0,SW0,'sm'),(.14,Wd,'out'),(.26,H,'snap'),(.38,H,'lin'),(.6,SW0,'sm')])
+@W2('sword_melee_attack_2')
+def _():
+    Wd=swa(twist=-44,lean=12,h=(0,-.1,-.3),head=(0,-18,0),armR=dict(sh=(10,30,-20),el=80,**HOLD),pyaw=-22,legL=dict(th=(20,8,0),kn=50),legR=dict(th=(-34,14,0),kn=60))
+    H=swa(twist=30,lean=34,h=(0,.5,-.36),head=(-6,10,0),armR=dict(sh=(95,10,0),el=6,**HOLD),pyaw=18,legL=dict(th=(80,4,0),kn=88),legR=dict(th=(-62,8,0),kn=4,ft=22))
+    return seq([(0,SW0,'sm'),(.12,Wd,'out'),(.2,H,'snap'),(.32,H,'lin'),(.54,SW0,'sm')])
+@W2('sword_melee_attack_3')
+def _():
+    CR=swa(twist=-30,lean=24,h=(0,0,-.34),head=(-2,-12,0),armR=dict(sh=(30,40,-10),el=70,**HOLD),legL=dict(th=(40,10,0),kn=74),legR=dict(th=(-24,16,0),kn=66))
+    UP=swa(root=(0,.1,.55,0),twist=30,lean=-10,h=(0,0,0),head=(-12,16,0),armR=dict(sh=(150,16,30),el=24,**HOLD),pyaw=12,legL=dict(th=(40,8,0),kn=100,flat=0,ft=10),legR=dict(th=(10,10,0),kn=70,flat=0,ft=14))
+    DN=swa(root=(0,.35,.2,0),twist=-10,lean=38,h=(0,.1,0),head=(-8,0,0),armR=dict(sh=(80,10,-10),el=12,**HOLD),legL=dict(th=(60,6,0),kn=80,flat=0,ft=10),legR=dict(th=(-14,8,0),kn=30,flat=0))
+    LD=swa(twist=-20,lean=34,h=(0,.3,-.36),head=(-6,0,0),armR=dict(sh=(60,16,-10),el=26,**HOLD),legL=dict(th=(70,6,0),kn=80),legR=dict(th=(-46,10,0),kn=8,ft=16))
+    return seq([(0,SW0,'sm'),(.12,CR,'out'),(.26,UP,'snap'),(.38,UP,'lin'),(.48,DN,'in2'),(.56,LD,'snap'),(.8,SW0,'sm')])
+@W2('sword_charged_attack')
+def _():
+    CH=swa(twist=-60,lean=20,h=(0,-.02,-.32),head=(-4,-22,0),armR=dict(sh=(40,80,-30),el=40,**HOLD),pyaw=-28,legL=dict(th=(34,10,0),kn=64),legR=dict(th=(-28,18,0),kn=60))
+    SPN=swa(twist=24,lean=26,h=(0,.02,-.26),armR=dict(sh=(72,100,-20),el=8,**HOLD),armL=dict(sh=(20,80,0),el=20,curl=20),pyaw=6,legL=dict(th=(30,8,0),kn=50),legR=dict(th=(-20,14,0),kn=46))
+    return spin(SW0,CH,SPN,.5,.44,.4)
+@W2('sword_heavy_attack')
+def _():
+    UP=swa(root=(0,0,.35,0),twist=14,lean=-14,h=(0,-.02,.0),head=(-14,6,0),armR=dict(sh=(168,8,0),el=26,**HOLD),armL=dict(sh=(150,-10,0),el=30,curl=30),pyaw=6,legL=dict(th=(30,4,0),kn=60,flat=0,ft=20),legR=dict(th=(-10,6,0),kn=50,flat=0,ft=20))
+    SL=swa(twist=16,lean=46,h=(0,.5,-.5),head=(-8,6,0),armR=dict(sh=(74,10,0),el=14,**HOLD),armL=dict(sh=(60,-6,0),el=30,curl=30),pyaw=12,legL=dict(th=(84,3,0),kn=94),legR=dict(th=(-58,8,0),kn=6,ft=22))
+    CR=swa(twist=-20,lean=26,h=(0,0,-.3),armR=dict(sh=(80,20,-10),el=60,**HOLD),legL=dict(th=(40,8,0),kn=70),legR=dict(th=(-24,14,0),kn=64))
+    return seq([(0,SW0,'sm'),(.22,CR,'out'),(.4,UP,'out'),(.52,UP,'lin'),(.6,SL,'snap'),(.9,SL,'lin'),(1.2,SW0,'sm')])
+# =============================================================== ULTIMATES (1 por clase): acrobáticas y ligadas al arma. Clip `<clase>_ultimate`
+def AIRL(a=30,b=10): return dict(legL=dict(th=(a,6,0),kn=90,flat=0,ft=14),legR=dict(th=(b,8,0),kn=80,flat=0,ft=14))
+@W2('sword_ultimate')
+def _():   # carrera con tajo → salto con voltereta completa → picado y tajo cenital que parte el suelo
+    Wd=swa(twist=-60,lean=18,h=(0,-.06,-.34),head=(2,-24,0),armR=dict(sh=(30,60,-30),el=70,**HOLD),pyaw=-30,legL=dict(th=(30,8,0),kn=70),legR=dict(th=(-30,16,0),kn=64))
+    DS=swa(twist=40,lean=34,h=(0,.5,-.36),head=(-6,10,0),armR=dict(sh=(92,6,0),el=6,**HOLD),pyaw=20,legL=dict(th=(78,4,0),kn=88),legR=dict(th=(-60,8,0),kn=4,ft=22))
+    J1=swa(root=(0,.2,.7,0),pitch=-100,lean=14,h=(0,0,0),armR=dict(sh=(140,20,10),el=30,**HOLD),armL=dict(sh=(120,30,0),el=30,curl=20),**AIRL())
+    J2=swa(root=(0,.3,1.25,0),pitch=-230,lean=14,h=(0,0,0),armR=dict(sh=(150,30,10),el=30,**HOLD),armL=dict(sh=(120,40,0),el=30,curl=20),**AIRL(60,40))
+    J3=swa(root=(0,.3,1.1,0),pitch=-350,lean=0,h=(0,0,0),armR=dict(sh=(170,10,0),el=20,**HOLD),armL=dict(sh=(160,-10,0),el=20,curl=30),**AIRL(20,10))
+    DV=swa(root=(0,.5,.45,0),pitch=-360,lean=46,h=(0,.1,0),armR=dict(sh=(70,10,0),el=10,**HOLD),armL=dict(sh=(60,-6,0),el=20,curl=30),legL=dict(th=(40,6,0),kn=60,flat=0),legR=dict(th=(-20,8,0),kn=20,flat=0))
+    SL=swa(twist=12,lean=50,h=(0,.55,-.55),head=(-8,6,0),armR=dict(sh=(72,10,0),el=12,**HOLD),armL=dict(sh=(60,-6,0),el=30,curl=30),pyaw=12,legL=dict(th=(86,3,0),kn=96),legR=dict(th=(-58,8,0),kn=6,ft=22))
+    return seq([(0,SW0,'sm'),(.22,Wd,'out'),(.4,DS,'snap'),(.6,J1,'out'),(.8,J2,'lin'),(1.0,J3,'lin'),(1.16,DV,'in2'),(1.26,SL,'snap'),(1.7,SL,'lin'),(2.1,SW0,'sm')])
+@W2('pistol_ultimate')
+def _():   # voltereta atrás → giro en el aire disparando en 360° con las dos pistolas → aterrizaje cruzando los brazos
+    P0=spec(**_cs(0,twist=-30,lean=6,head=(-1,26,0),pyaw=-14,armR=dict(sh=(78,18,-10),el=50,**HOLD),armL=dict(sh=(80,-4,10),el=38,curl=55,thumb=25),legL=dict(th=(14,5,0),kn=18),legR=dict(th=(-12,9,0),kn=16)))
+    CR=spec(**_cs(0,twist=0,lean=26,h=(0,-.04,-.34),armR=dict(sh=(50,30,0),el=90,**HOLD),armL=dict(sh=(50,-30,0),el=90,curl=55),legL=dict(th=(40,8,0),kn=80),legR=dict(th=(-20,10,0),kn=70)))
+    B1=spec(**_cs(0,root=(0,-.2,.8,0),pitch=110,lean=0,h=(0,0,0),armR=dict(sh=(70,40,0),el=30,**HOLD),armL=dict(sh=(70,-40,0),el=30,curl=55),**AIRL()))
+    B2=spec(**_cs(0,root=(0,-.4,1.3,0),pitch=250,lean=0,h=(0,0,0),armR=dict(sh=(80,50,0),el=20,**HOLD),armL=dict(sh=(80,-50,0),el=20,curl=55),**AIRL(60,50)))
+    B3=spec(**_cs(0,root=(0,-.4,1.2,0),pitch=345,lean=0,h=(0,0,0),armR=dict(sh=(90,60,0),el=10,**HOLD),armL=dict(sh=(90,-60,0),el=10,curl=55),**AIRL(20,10)))
+    def spin_fire(f,n):
+        t=f/30; u=min(1,t/.9); P=spec(**_cs(0,root=(0,0,1.0+.12*S(u*6.28),-720*sm(u)),lean=4,h=(0,0,0),armR=dict(sh=(90,70,0),el=8,**HOLD),armL=dict(sh=(90,-70,0),el=8,curl=55),**AIRL(30,20)))
+        return P
+    LD=spec(**_cs(0,twist=0,lean=30,h=(0,0,-.38),armR=dict(sh=(60,40,0),el=40,**HOLD),armL=dict(sh=(60,-40,0),el=40,curl=55),legL=dict(th=(44,8,0),kn=84),legR=dict(th=(-20,10,0),kn=74)))
+    X=spec(**_cs(0,twist=0,lean=6,h=(0,0,-.1),armR=dict(sh=(70,-20,20),el=100,**HOLD),armL=dict(sh=(70,20,-20),el=100,curl=55),legL=dict(th=(14,6,0),kn=20),legR=dict(th=(-12,8,0),kn=18)))
+    ks=[(0,P0,'sm'),(.2,CR,'out'),(.4,B1,'out'),(.6,B2,'lin'),(.8,B3,'lin'),(.95,spin_fire(0,1),'sm')]; base=keyed(ks)
+    def fn(f,n):
+        t=f/30
+        if t<1.0: return base(f,n)
+        if t<1.9: return spin_fire(int((t-1.0)*30),n)
+        if t<2.04: return mix(spin_fire(27,1),LD,sm((t-1.9)/.14))
+        if t<2.5: return mix(LD,X,sm(min(1,(t-2.04)/.2)))
+        return mix(X,P0,sm(min(1,(t-2.5)/.3)))
+    return fn,int(2.8*30)
+@W2('scythe_ultimate')
+def _():   # salto con hélice (giro horizontal de la guadaña extendida) → cosecha: tajo cenital descendente que abre el suelo
+    Wd=spec(**_cs(0,twist=-58,lean=12,h=(0,0,-.3),head=(-4,-26,0),armR=dict(sh=(70,70,-40),el=55,**HOLD),pyaw=-22,legL=dict(th=(34,10,0),kn=70),legR=dict(th=(-24,16,0),kn=62)))
+    def heli(f,n):
+        t=f/30; u=min(1,max(0,(t-.0)/1.1)); up=.9*S(min(1,u*1.2)*3.14)+.2
+        return spec(**_cs(0,root=(0,0,up+.4*min(1,u*4),-1080*sm(u)),proll=-22,twist=0,lean=8,h=(0,0,0),armR=dict(sh=(80,90,-20),el=10,**HOLD),armL=dict(sh=(80,-80,0),el=14,curl=40),**AIRL(40,30)))
+    UP=spec(**_cs(0,root=(0,0,.9,0),twist=20,lean=-12,h=(0,0,0),head=(-14,10,0),armR=dict(sh=(150,20,20),el=30,**HOLD),armL=dict(sh=(140,-10,0),el=30,curl=40),**AIRL(40,10)))
+    SL=spec(**_cs(0,twist=14,lean=48,h=(0,.4,-.5),head=(-12,0,0),armR=dict(sh=(28,4,0),el=14,**HOLD),pyaw=10,legL=dict(th=(80,4,0),kn=92),legR=dict(th=(-30,6,0),kn=38,ft=14)))
+    ks=[(0,SC0,'sm'),(.2,Wd,'out')]; b0=keyed(ks)
+    def fn(f,n):
+        t=f/30
+        if t<.2: return b0(f,n)
+        if t<.32: return mix(Wd,heli(0,1),sm((t-.2)/.12))
+        if t<1.42: return heli(int((t-.2)*30),n)
+        if t<1.7: return mix(heli(int(1.2*30),n),UP,sm((t-1.42)/.28))
+        if t<1.82: return mix(UP,SL,EASE['in2']((t-1.7)/.12))
+        if t<2.3: return SL
+        return mix(SL,SC0,sm(min(1,(t-2.3)/.4)))
+    return fn,int(2.7*30)
+@W2('spear_ultimate')
+def _():   # «Rompecielos»: agachado con la lanza baja → salto enorme (sale de pantalla) → lanzazo en picado y aterrizaje con la lanza clavada
+    CR=spec(**_cs(0,twist=-40,lean=30,h=(0,-.04,-.44),head=(4,-18,0),armR=dict(sh=(30,40,-20),el=80,wr=(-90,0,0),**HOLD),armL=dict(sh=(60,10,0),el=50,curl=50),pyaw=-22,legL=dict(th=(50,10,0),kn=100),legR=dict(th=(-34,16,0),kn=90)))
+    J1=spec(**_cs(0,root=(0,.1,.9,0),lean=0,h=(0,0,0),head=(-8,0,0),armR=dict(sh=(130,20,0),el=40,wr=(-60,0,0),**HOLD),armL=dict(sh=(120,10,0),el=40,curl=50),**AIRL()))
+    J2=spec(**_cs(0,root=(0,.2,1.9,0),lean=-6,h=(0,0,0),head=(-14,0,0),armR=dict(sh=(170,10,0),el=20,wr=(-30,0,0),**HOLD),armL=dict(sh=(160,-10,0),el=20,curl=50),**AIRL(60,50)))
+    AP=spec(**_cs(0,root=(0,.3,2.2,0),pitch=-30,lean=-4,h=(0,0,0),head=(-14,0,0),armR=dict(sh=(180,10,0),el=10,wr=(-20,0,0),**HOLD),armL=dict(sh=(170,-10,0),el=10,curl=50),**AIRL(20,10)))
+    DV=spec(**_cs(0,root=(0,.6,1.2,0),pitch=-70,lean=20,h=(0,0,0),head=(-10,0,0),armR=dict(sh=(100,6,0),el=4,wr=(-120,0,0),**HOLD),armL=dict(sh=(95,-6,0),el=10,curl=50),legL=dict(th=(40,6,0),kn=40,flat=0),legR=dict(th=(-24,8,0),kn=14,flat=0)))
+    PL=spec(**_cs(0,twist=18,lean=40,h=(0,.5,-.5),head=(-8,6,0),armR=dict(sh=(70,10,0),el=16,wr=(-150,0,0),**HOLD),armL=dict(sh=(64,-6,0),el=30,curl=50),pyaw=14,legL=dict(th=(84,3,0),kn=94),legR=dict(th=(-58,8,0),kn=6,ft=22)))
+    RI=spec(**_cs(0,twist=10,lean=14,h=(0,.1,-.2),head=(-4,0,0),armR=dict(sh=(60,8,0),el=40,wr=(-150,0,0),**HOLD),armL=dict(sh=(60,-6,0),el=40,curl=50),legL=dict(th=(40,3,0),kn=40),legR=dict(th=(-30,6,0),kn=20)))
+    return seq([(0,SP0,'sm'),(.3,CR,'out'),(.7,CR,'lin'),(.88,J1,'snap'),(1.1,J2,'out'),(1.4,AP,'lin'),(1.55,DV,'in2'),(1.68,PL,'snap'),(2.3,PL,'lin'),(2.8,RI,'sm'),(3.1,SP0,'sm')])
+@W2('whip_ultimate')
+def _():   # voltereta lateral con los brazos abiertos → látigo en espiral (giro de 720° con la cuerda extendida) → restallido final
+    CR=spec(**_cs(0,twist=-30,lean=14,h=(0,0,-.32),armR=dict(sh=(60,60,-20),el=60,**HOLD),armL=dict(sh=(40,50,0),el=50,curl=24),legL=dict(th=(40,10,0),kn=70),legR=dict(th=(-20,16,0),kn=64)))
+    def cart(u):   # u 0..1: volteo lateral completo
+        return spec(**_cs(0,root=(0,0,.9*S(u*3.14),0),proll=-360*u,lean=0,h=(0,0,0),armR=dict(sh=(90,100,0),el=10,**HOLD),armL=dict(sh=(90,-100,0),el=10,curl=24),**AIRL(40,30)))
+    def swirl(u):
+        return spec(**_cs(0,root=(0,0,.25*S(u*3.14),-720*sm(u)),lean=6,h=(0,.0,-.1),armR=dict(sh=(90,96,0),el=8,**HOLD),armL=dict(sh=(60,-70,0),el=30,curl=24),legL=dict(th=(30,6,0),kn=34),legR=dict(th=(-20,10,0),kn=30)))
+    CK=spec(**_cs(0,twist=40,lean=40,h=(0,.3,-.34),head=(-10,12,0),armR=dict(sh=(60,6,0),el=6,**HOLD),armL=dict(sh=(-20,40,0),el=50,curl=24),pyaw=16,legL=dict(th=(72,4,0),kn=84),legR=dict(th=(-30,6,0),kn=34,ft=14)))
+    UPW=spec(**_cs(0,twist=-20,lean=-10,h=(0,-.02,-.08),head=(6,-12,0),armR=dict(sh=(150,40,-24),el=50,**HOLD),armL=dict(sh=(40,48,0),el=60,curl=24),legL=dict(th=(12,5,0),kn=14),legR=dict(th=(-18,10,0),kn=16)))
+    def fn(f,n):
+        t=f/30
+        if t<.25: return mix(WH0,CR,sm(t/.25))
+        if t<1.0: return mix(CR,cart(0),sm(min(1,(t-.25)/.08))) if t<.33 else cart(min(1,(t-.33)/.62))
+        if t<1.15: return mix(cart(1),swirl(0),sm((t-1.0)/.15))
+        if t<2.05: return swirl(min(1,(t-1.15)/.9))
+        if t<2.2: return mix(swirl(1),UPW,sm((t-2.05)/.15))
+        if t<2.3: return mix(UPW,CK,EASE['snap']((t-2.2)/.1))
+        if t<2.7: return CK
+        return mix(CK,WH0,sm(min(1,(t-2.7)/.4)))
+    return fn,int(3.1*30)

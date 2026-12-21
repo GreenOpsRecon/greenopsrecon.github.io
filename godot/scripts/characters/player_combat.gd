@@ -18,6 +18,7 @@ var _touch := DisplayServer.is_touchscreen_available()
 var skin := ""                     # aspecto del arma equipada (id de variante con hojas propias; "" = el de la clase)
 var cls := ""                      # clase equipada: "" (ninguna), "sword", "pistol", "scythe", "spear", "whip"
 var skill_cd := 0.0; var air_cd := 0.0
+var ult := 0.0; var _g := false; var _t0 := 0.0   # carga de la ultimate (0-100) y entrada G
 var armed := false                # espada invocada (por defecto guardada)
 var sm_t := -1.0; var sm_dur := 0.85; var sm_on := true   # animacion de invocar / guardar
 var _q := false; var _r := false; var _pt := 0.0
@@ -43,6 +44,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	var q_now: bool = k.call(KEY_R)
 	var sk_ev := (q_now and not _r) or p.want_skill
 	_r = q_now; p.want_skill = false
+	var g_now: bool = k.call(KEY_G); var ult_ev := (g_now and not _g) or p.want_ult; _g = g_now; p.want_ult = false
 	q_now = k.call(KEY_Q)
 	var s_ev := (q_now and not _q) or p.want_sword
 	_q = q_now; p.want_sword = false
@@ -65,7 +67,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		if sm_t >= sm_dur: sm_t = -1.0; armed = sm_on; idle_t = 0.0
 		return true
 	skill_cd = maxf(0.0, skill_cd - dt); air_cd = maxf(0.0, air_cd - dt)
-	if cls == "": s_ev = false; sk_ev = false
+	if cls == "": s_ev = false; sk_ev = false; ult_ev = false
 	elif not armed and (l_ev or h_down): s_ev = true
 	if not armed or cls == "": l_ev = false; h_down = false; h_now = false; b_now = false; sk_ev = false
 	if armed and idle_t >= 10.0 and cur == "" and not charging and not blocking and p.dodge_t < 0.0 and p.jy <= 0.02 and p.flash <= 0.0: s_ev = true   # 10 s sin combate: guarda el arma
@@ -84,6 +86,8 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		if p.dodge_t >= Player.DODGE_T: p.dodge_t = -1.0; post_dodge = 0.3
 		return true
 	if post_dodge > 0.0 and l_ev and cur == "": start(_aid("dash_atk")); return true
+	if ult_ev and ult >= 100.0 and cur == "" and p.jy <= 0.02 and not charging and p.dodge_t < 0.0:
+		ult = 0.0; armed = true; blocking = false; start("u_" + cls); return true
 	if sk_ev and cls == "pistol" and cur == "" and skill_cd <= 0.0 and p.jy <= 0.02 and not charging and p.dodge_t < 0.0:
 		skill_cd = 3.0; start("p360"); return true
 	# --- en el aire: golpe aereo (pistolas: disparo) ---
@@ -98,8 +102,10 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		var a: Dictionary = _atk(cur)
 		if l_ev: buf = "L"
 		elif h_down: buf = "H"
-		t += dt
-		if inp.length() > 0.3 and hit_i == 0 and t < float(a["hits"][0]) * float(a["d"]) * 0.8:   # se puede reorientar el golpe hacia donde apuntas antes de que impacte
+		_t0 = t; t += dt
+		for q in a.get("push", []):
+			if _t0 < float(q[0]) * float(a["d"]) and t >= float(q[0]) * float(a["d"]): p.vel = p.face * float(q[1])
+		if inp.length() > 0.3 and hit_i == 0 and not a.has("push") and t < float(a["hits"][0]) * float(a["d"]) * 0.8:   # se puede reorientar el golpe hacia donde apuntas antes de que impacte
 			var mv := Iso.screen_to_world(inp.x, inp.y); p.face = mv; p.dir = Iso.dir8(mv.x, mv.y)
 		while hit_i < a["hits"].size() and t >= float(a["hits"][hit_i]) * float(a["d"]): _apply(a, hit_i); hit_i += 1
 		if buf != "" and t >= float(a["d"]) * 0.5:
@@ -109,6 +115,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 			if _tree().has(cur): combo_id = cur; combo_t = 0.7
 			if cur == "h_charged": heavy_cd = 1.2
 			cur = ""; buf = ""
+		if cur.begins_with("u_"): p.move_mult = 0.0; return true   # ultimate: acrobacia sin control (invulnerable)
 		if cls == "pistol": p.move_mult = 0.55   # se puede disparar caminando
 		return cur != "" and cls != "pistol"
 	# --- libre: cargar pesado / ligero / bloqueo ---
@@ -168,6 +175,7 @@ func draw() -> void:
 func start(id: String) -> void:
 	var a: Dictionary = _atk(id)
 	cur = id; t = 0.0; hit_i = 0; hit_set.clear(); buf = ""; blocking = false; block_t = 0.0; idle_t = 0.0; draw()
+	if a.has("iframes"): p.inv = maxf(p.inv, float(a["iframes"])); p.screen_flash(0.5, Color(a["col"]), 0.2); Sfx.play(p.get_parent(), "land", -3.0, 0.6)
 	# magnetismo: gira hacia el enemigo cercano
 	var best: Node2D = null; var bd := 5.0
 	for e in p.get_tree().get_nodes_in_group("enemies"):

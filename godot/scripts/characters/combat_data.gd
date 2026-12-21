@@ -18,6 +18,20 @@ const ATK := {
 	"air_slam": {"name": "Golpe aereo", "d": 0.34, "hits": [], "dmg": [30.0], "shape": "circle", "r": 3.4, "arc": 6.28, "kb": 9.0, "stg": 0.8, "lunge": 0.0, "a0": -160, "a1": 70, "wp": 0.2, "pose": "dive", "shake": 6.0, "stop": 0.10, "col": Color(1, 0.8, 0.4), "ring": true},
 	"counter": {"name": "Contraataque", "d": 0.39, "hits": [0.40], "dmg": [34.0], "shape": "cone", "r": 3.2, "arc": 3.2, "kb": 9.0, "stg": 1.0, "lunge": 6.0, "a0": -140, "a1": 60, "wp": 0.34, "pose": "finisher", "shake": 5.0, "stop": 0.12, "col": Color(1, 0.95, 0.6)},
 }
+## Ultimates (una por clase; se cargan con daño y se lanzan con G / boton ULT). d = duracion del clip `<clase>_ultimate`; push = [fraccion, velocidad]
+## impulsos de desplazamiento; iframes = invulnerabilidad. Los impactos coinciden con el fotograma de la animacion.
+const ULT := {
+	"u_sword": {"name": "Cascada del Eclipse", "d": 2.1, "hits": [0.19, 0.6], "dmg": [45.0, 130.0], "shape": "circle", "r": 4.6, "arc": 6.28, "kb": 11.0, "stg": 1.0, "lunge": 6.0, "a0": -90, "a1": 630, "wp": 0.1, "pose": "spin", "shake": 9.0, "stop": 0.12, "col": Color(1, 0.85, 0.4), "ring": true, "push": [[0.12, 9.0], [0.5, 7.0]], "iframes": 2.0},
+	"u_pistol": {"name": "Lluvia Orbital", "d": 2.8, "hits": [0.39, 0.45, 0.51, 0.57, 0.63, 0.69, 0.74], "dmg": [26.0, 26.0, 26.0, 26.0, 26.0, 26.0, 40.0], "shape": "circle", "r": 7.0, "arc": 6.28, "kb": 5.0, "stg": 0.5, "lunge": 0.0, "a0": 0, "a1": 360, "wp": 0.1, "pose": "spin", "shake": 4.0, "stop": 0.02, "col": Color(0.6, 1, 1), "ring": true, "push": [[0.15, -5.0]], "iframes": 2.4},
+	"u_scythe": {"name": "Cosecha Eterna", "d": 2.7, "hits": [0.19, 0.3, 0.41, 0.52, 0.68], "dmg": [24.0, 24.0, 24.0, 24.0, 150.0], "shape": "circle", "r": 5.0, "arc": 6.28, "kb": 8.0, "stg": 0.9, "lunge": 2.0, "a0": -90, "a1": 630, "wp": 0.1, "pose": "spin", "shake": 9.0, "stop": 0.1, "col": Color(0.7, 0.6, 1), "ring": true, "push": [[0.1, 5.0]], "iframes": 2.4},
+	"u_spear": {"name": "Rompecielos", "d": 3.1, "hits": [0.54], "dmg": [170.0], "shape": "line", "r": 9.5, "arc": 0.0, "width": 3.0, "kb": 12.0, "stg": 1.4, "lunge": 0.0, "a0": 0, "a1": 0, "wp": 0.1, "pose": "thrust", "shake": 11.0, "stop": 0.16, "col": Color(0.7, 1, 1), "ring": true, "push": [[0.28, 13.0]], "iframes": 2.6},
+	"u_whip": {"name": "Espiral Aurora", "d": 3.1, "hits": [0.42, 0.52, 0.61, 0.73], "dmg": [32.0, 32.0, 32.0, 120.0], "shape": "circle", "r": 6.0, "arc": 6.28, "kb": 7.0, "stg": 0.8, "lunge": 0.0, "a0": 0, "a1": 720, "wp": 0.1, "pose": "spin", "shake": 8.0, "stop": 0.08, "col": Color(1, 0.6, 0.9), "ring": true, "push": [[0.1, 4.0]], "iframes": 2.6},
+}
+## Tiempos del combo ligero/pesado de la espada con los clips acrobáticos propios (sobrescriben ATK en la clase espada).
+const SWORD_OV := {
+	"l1": {"d": 0.50, "hits": [0.46], "dmg": [18.0]}, "l2": {"d": 0.46, "hits": [0.42], "dmg": [19.0]}, "l3": {"d": 0.66, "hits": [0.70], "dmg": [22.0]},
+	"l4": {"d": 0.90, "hits": [0.42, 0.62], "dmg": [16.0, 20.0]}, "l5": {"d": 0.90, "hits": [0.50], "dmg": [40.0]},
+}
 ## Arbol de combos: ataque actual -> siguiente segun L (ligero) o H (pesado). Raiz: L -> l1, H -> h_horiz.
 const TREE := {
 	"l1": {"L": "l2", "H": "h_thrust"},
@@ -62,6 +76,11 @@ static var _vc := {}
 ## Ataque `id` de la clase `cls` (espada = datos base; GUN = pistolas).
 static func atk(cls: String, id: String) -> Dictionary:
 	if GUN.has(id): return GUN[id]
+	if ULT.has(id): return ULT[id]
+	if cls == "sword" and SWORD_OV.has(id):
+		var k := "sw" + id
+		if not _vc.has(k): var o: Dictionary = ATK[id].duplicate(true); o.merge(SWORD_OV[id], true); _vc[k] = o
+		return _vc[k]
 	if not WMOD.has(cls): return ATK[id]
 	var key := cls + id
 	if _vc.has(key): return _vc[key]

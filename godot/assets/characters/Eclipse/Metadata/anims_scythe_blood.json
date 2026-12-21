@@ -1165,5 +1165,78 @@
    }
   ],
   "variant": "scythe_blood"
+ },
+ "scythe_blood_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/scythe_blood_ultimate.png",
+  "frames": 41,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 2.733,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    169.98
+   ],
+   "SE": [
+    112.0,
+    170.98
+   ],
+   "E": [
+    112.0,
+    170.98
+   ],
+   "NE": [
+    112.0,
+    170.98
+   ],
+   "N": [
+    112.0,
+    178.98
+   ],
+   "NW": [
+    112.0,
+    171.98
+   ],
+   "W": [
+    112.0,
+    170.98
+   ],
+   "SW": [
+    112.0,
+    170.98
+   ]
+  },
+  "zoom": 1.45,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "scythe_blood"
  }
 }

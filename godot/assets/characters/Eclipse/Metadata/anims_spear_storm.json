@@ -1232,5 +1232,78 @@
    }
   ],
   "variant": "spear_storm"
+ },
+ "spear_storm_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_storm_ultimate.png",
+  "frames": 47,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 3.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    189.73
+   ],
+   "SE": [
+    112.0,
+    186.73
+   ],
+   "E": [
+    112.0,
+    176.73
+   ],
+   "NE": [
+    112.0,
+    165.73
+   ],
+   "N": [
+    112.0,
+    162.73
+   ],
+   "NW": [
+    112.0,
+    162.73
+   ],
+   "W": [
+    112.0,
+    162.73
+   ],
+   "SW": [
+    112.0,
+    177.73
+   ]
+  },
+  "zoom": 1.686,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_storm"
  }
 }

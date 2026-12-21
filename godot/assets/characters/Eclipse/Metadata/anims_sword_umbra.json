@@ -236,10 +236,10 @@
  "sword_umbra_heavy_attack": {
   "group": "Combat",
   "sheet": "Spritesheets/Combat/sword_umbra_heavy_attack.png",
-  "frames": 15,
+  "frames": 19,
   "fps": 15.0,
   "loop": false,
-  "duration": 1.0,
+  "duration": 1.267,
   "frame_size": [
    224,
    224
@@ -251,14 +251,14 @@
   "pivots": {
    "S": [
     112.0,
-    195.53
+    181.53
    ],
    "SE": [
-    112.0,
-    197.53
+    99.0,
+    196.53
    ],
    "E": [
-    100.0,
+    91.0,
     197.53
    ],
    "NE": [
@@ -270,16 +270,16 @@
     197.53
    ],
    "NW": [
-    112.0,
+    125.0,
     197.53
    ],
    "W": [
-    124.0,
+    133.0,
     197.53
    ],
    "SW": [
     112.0,
-    197.53
+    184.53
    ]
   },
   "directions": [
@@ -304,7 +304,7 @@
   ],
   "events": [
    {
-    "frame": 6,
+    "frame": 7,
     "name": "hit"
    }
   ],
@@ -351,10 +351,53 @@
  "sword_umbra_melee_attack_1": {
   "group": "Combat",
   "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_1.png",
-  "frames": 8,
+  "frames": 10,
   "fps": 15.0,
   "loop": false,
-  "duration": 0.533,
+  "duration": 0.667,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 4,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_umbra"
+ },
+ "sword_umbra_melee_attack_2": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_2.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
   "frame_size": [
    224,
    224
@@ -366,14 +409,14 @@
   "pivots": {
    "S": [
     112.0,
-    197.53
+    188.53
    ],
    "SE": [
-    112.0,
+    110.0,
     197.53
    ],
    "E": [
-    108.0,
+    112.0,
     197.53
    ],
    "NE": [
@@ -385,16 +428,16 @@
     197.53
    ],
    "NW": [
-    112.0,
+    114.0,
     197.53
    ],
    "W": [
-    116.0,
+    112.0,
     197.53
    ],
    "SW": [
     112.0,
-    197.53
+    190.53
    ]
   },
   "directions": [
@@ -425,56 +468,13 @@
   ],
   "variant": "sword_umbra"
  },
- "sword_umbra_melee_attack_2": {
-  "group": "Combat",
-  "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_2.png",
-  "frames": 7,
-  "fps": 15.0,
-  "loop": false,
-  "duration": 0.467,
-  "frame_size": [
-   224,
-   224
-  ],
-  "pivot": [
-   112.0,
-   197.53
-  ],
-  "directions": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N",
-   "NW",
-   "W",
-   "SW"
-  ],
-  "row_order": [
-   "S",
-   "SE",
-   "E",
-   "NE",
-   "N",
-   "NW",
-   "W",
-   "SW"
-  ],
-  "events": [
-   {
-    "frame": 2,
-    "name": "hit"
-   }
-  ],
-  "variant": "sword_umbra"
- },
  "sword_umbra_melee_attack_3": {
   "group": "Combat",
   "sheet": "Spritesheets/Combat/sword_umbra_melee_attack_3.png",
-  "frames": 9,
+  "frames": 13,
   "fps": 15.0,
   "loop": false,
-  "duration": 0.6,
+  "duration": 0.867,
   "frame_size": [
    224,
    224
@@ -483,6 +483,41 @@
    112.0,
    197.53
   ],
+  "pivots": {
+   "S": [
+    112.0,
+    192.16
+   ],
+   "SE": [
+    112.0,
+    192.16
+   ],
+   "E": [
+    112.0,
+    192.16
+   ],
+   "NE": [
+    112.0,
+    192.16
+   ],
+   "N": [
+    112.0,
+    196.16
+   ],
+   "NW": [
+    112.0,
+    192.16
+   ],
+   "W": [
+    112.0,
+    192.16
+   ],
+   "SW": [
+    112.0,
+    192.16
+   ]
+  },
+  "zoom": 1.067,
   "directions": [
    "S",
    "SE",
@@ -505,7 +540,7 @@
   ],
   "events": [
    {
-    "frame": 3,
+    "frame": 5,
     "name": "hit"
    }
   ],
@@ -991,6 +1026,79 @@
     "name": "step"
    }
   ],
+  "variant": "sword_umbra"
+ },
+ "sword_umbra_ultimate": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_umbra_ultimate.png",
+  "frames": 32,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 2.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    183.33
+   ],
+   "SE": [
+    112.0,
+    183.33
+   ],
+   "E": [
+    105.0,
+    183.33
+   ],
+   "NE": [
+    112.0,
+    191.33
+   ],
+   "N": [
+    112.0,
+    195.33
+   ],
+   "NW": [
+    112.0,
+    188.33
+   ],
+   "W": [
+    119.0,
+    183.33
+   ],
+   "SW": [
+    112.0,
+    183.33
+   ]
+  },
+  "zoom": 1.199,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
   "variant": "sword_umbra"
  }
 }

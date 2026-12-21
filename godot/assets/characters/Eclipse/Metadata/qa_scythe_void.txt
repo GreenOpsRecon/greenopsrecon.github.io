@@ -25,5 +25,7 @@ PASS scythe_void/skill_recover: 8 frames x 8 dirs
 PASS scythe_void/sprint: 7 frames x 8 dirs
 PASS scythe_void/strafe_left: 10 frames x 8 dirs
 PASS scythe_void/strafe_right: 10 frames x 8 dirs
+PASS scythe_void/ultimate: 41 frames x 8 dirs
+PASS scythe_void/ultimate: 10 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS scythe_void/walk_backward: 12 frames x 8 dirs
 PASS scythe_void/walk_forward: 11 frames x 8 dirs

@@ -19,5 +19,7 @@ PASS pistol_arc/skill_recover: 8 frames x 8 dirs
 PASS pistol_arc/sprint: 7 frames x 8 dirs
 PASS pistol_arc/strafe_left: 10 frames x 8 dirs
 PASS pistol_arc/strafe_right: 10 frames x 8 dirs
+PASS pistol_arc/ultimate: 43 frames x 8 dirs
+PASS pistol_arc/ultimate: 3 frames idénticos consecutivos (pose mantenida, clip no cíclico)
 PASS pistol_arc/walk_backward: 12 frames x 8 dirs
 PASS pistol_arc/walk_forward: 11 frames x 8 dirs
