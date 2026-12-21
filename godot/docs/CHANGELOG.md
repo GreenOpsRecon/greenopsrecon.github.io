@@ -173,6 +173,14 @@
 - **Contratos aleatorios** (`missions/mission_gen.gd`): 3 por perfil, 2-3 etapas combinadas de 15 tipos + extracción, determinista por semilla, recompensa +25 %, se renuevan al completarlos o con «↻ Renovar»; no alteran la campaña; dificultad hasta 1 nivel sobre tu mejor.
 - Pruebas: `tests/crafting.gd` (recetas, consumo, equipo, consumibles, botín, 300 contratos válidos) y `tests/missions.gd` (+8 contratos jugados de principio a fin).
 
+## 0.42 · Arte propio para las variantes de arma
+
+- 10 diseños 3D nuevos (`tools/charfactory/stages/weapons.py`, `DESIGN`): Espada Solar (hoja dorada de llama y disco solar), Filo Umbral (hoja negra dentada, núcleo violeta), Pistolas de Arco (bobinas y púas eléctricas), Incendiarias (depósito y boca de llama), Guadaña Sanguina (hoja carmesí dentada), del Vacío (hoja violeta con orbe), Lanza Tormenta (punta de rayo), de Espinas (punta verde con púas), Látigos Venenoso (cuerda verde, colmillos) y Aurora (cuerda rosa-violeta).
+- `tools/charfactory/variants.py`: render → pixel (paleta global + tonos nuevos `Metadata/palette_var.json`; la del héroe no cambia) → fit → hojas `<variante>_<clip>.png` con los mismos clips/animaciones que su clase (21 + 18 en pistolas); 351 animaciones en `character.json`.
+- Juego: `PlayerCombat.skin` (aspecto de hojas), `HeroSprites.skin_of`; vista previa de armería/mesa con el arma propia; iconos vectoriales con silueta propia (`ItemIcon._variant`).
+- Web: un paquete `w_<variante>.pck` por variante (~5-7 MB; +65 MB de descarga total). `tests/variants_chk.gd`.
+- Límites: las animaciones de cuerpo son las de la clase (solo cambia el arma, su color y la cuerda del látigo); las armas base conservan su arte original.
+
 ## 0.41 · Mesa de fabricación holográfica y 10 variantes de arma
 
 - **Mesa de fabricación** en el panel de consola junto a los tubos de éxtasis (`FABTABLE`, prompt «[E] Mesa de fabricación · Armas»). Menú holográfico cian (scanlines, esquinas, vista previa con shader holograma) con pestañas **ARMAS** y **PLANOS** (contenido de cada plano: encontrado/pendiente, dónde se consigue y qué desbloquea). La forja conserva equipo y consumibles.

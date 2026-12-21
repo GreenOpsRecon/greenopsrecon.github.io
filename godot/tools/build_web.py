@@ -5,7 +5,8 @@ También `z_forest.pck` con las imágenes de la zona 2 (zones/**/*.png|jpg). Los
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (con --pub copia los resultados como *.pck.txt y comprueba el límite de 32 MiB)"""
 import os, sys, glob, re, shutil, subprocess
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-WEAPONS=['scythe','spear','whip']; ENEMIES=['alien','mech','golem']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
+VARIANTS=['sword_solar','sword_umbra','pistol_arc','pistol_inc','scythe_blood','scythe_void','spear_storm','spear_thorn','whip_venom','whip_aurora']   # arte propio de las variantes: un paquete cada una
+WEAPONS=['scythe','spear','whip']+VARIANTS; ENEMIES=['alien','mech','golem']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
 def run(*a):
     r=subprocess.run([G,'--headless','--path','.',*a],capture_output=True,text=True)
     if r.returncode and 'export' in ' '.join(a): sys.exit(r.stdout[-1500:]+r.stderr[-1500:])
@@ -15,7 +16,7 @@ def tune():
             t=open(f).read(); t=re.sub(r'^compress/mode=0','compress/mode=1',t,flags=re.M); t=re.sub(r'^compress/lossy_quality=.*',f'compress/lossy_quality={q}',t,flags=re.M); open(f,'w').write(t)
     sub(glob.glob(f'{SHEETS}/*/*.png.import')+glob.glob('assets/enemies/*/*.png.import'),0.9); sub(glob.glob('assets/*.jpg.import'),0.8); sub(glob.glob('assets/fx/*.import'),0.85)
 run('--import'); tune(); run('--import')
-files={w:sorted(glob.glob(f'{SHEETS}/*/{w}_*.png')) for w in WEAPONS}
+files={w:[f for f in sorted(glob.glob(f'{SHEETS}/*/{w}_*.png')) if w in VARIANTS or not any(os.path.basename(f).startswith(v+'_') for v in VARIANTS)] for w in WEAPONS}
 for e in ENEMIES: files['e_'+e]=sorted(glob.glob(f'assets/enemies/{e}/*.png'))
 files['forest']=sorted(glob.glob('zones/**/*.png',recursive=True)+glob.glob('zones/**/*.jpg',recursive=True))
 PACKS=[(w,f'w_{w}') for w in WEAPONS]+[('forest','z_forest')]+[('e_'+e,'e_'+e) for e in ENEMIES]

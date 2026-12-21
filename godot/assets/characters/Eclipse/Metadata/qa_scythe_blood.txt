@@ -1,0 +1,29 @@
+PASS scythe_blood/air_attack: 9 frames x 8 dirs
+PASS scythe_blood/air_attack: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/block: 14 frames x 8 dirs
+PASS scythe_blood/charged_attack: 20 frames x 8 dirs
+PASS scythe_blood/combat_idle: 15 frames x 8 dirs
+PASS scythe_blood/forward_roll: 14 frames x 8 dirs
+PASS scythe_blood/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/heavy_attack: 18 frames x 8 dirs
+PASS scythe_blood/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/hit_reaction: 8 frames x 8 dirs
+PASS scythe_blood/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/melee_attack_1: 11 frames x 8 dirs
+PASS scythe_blood/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/melee_attack_2: 10 frames x 8 dirs
+PASS scythe_blood/melee_attack_3: 14 frames x 8 dirs
+PASS scythe_blood/melee_attack_3: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/run: 8 frames x 8 dirs
+PASS scythe_blood/run_attack: 9 frames x 8 dirs
+PASS scythe_blood/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/skill_cast: 6 frames x 8 dirs
+PASS scythe_blood/skill_execute: 7 frames x 8 dirs
+PASS scythe_blood/skill_execute: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS scythe_blood/skill_prepare: 7 frames x 8 dirs
+PASS scythe_blood/skill_recover: 8 frames x 8 dirs
+PASS scythe_blood/sprint: 7 frames x 8 dirs
+PASS scythe_blood/strafe_left: 10 frames x 8 dirs
+PASS scythe_blood/strafe_right: 10 frames x 8 dirs
+PASS scythe_blood/walk_backward: 12 frames x 8 dirs
+PASS scythe_blood/walk_forward: 11 frames x 8 dirs

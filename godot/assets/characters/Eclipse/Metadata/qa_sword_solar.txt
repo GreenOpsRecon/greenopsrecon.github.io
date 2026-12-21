@@ -1,0 +1,29 @@
+PASS sword_solar/air_attack: 8 frames x 8 dirs
+PASS sword_solar/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/block: 8 frames x 8 dirs
+PASS sword_solar/charged_attack: 21 frames x 8 dirs
+PASS sword_solar/combat_idle: 15 frames x 8 dirs
+PASS sword_solar/forward_roll: 14 frames x 8 dirs
+PASS sword_solar/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/heavy_attack: 15 frames x 8 dirs
+PASS sword_solar/heavy_attack: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/hit_reaction: 8 frames x 8 dirs
+PASS sword_solar/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/melee_attack_1: 8 frames x 8 dirs
+PASS sword_solar/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/melee_attack_2: 7 frames x 8 dirs
+PASS sword_solar/melee_attack_3: 9 frames x 8 dirs
+PASS sword_solar/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/run: 8 frames x 8 dirs
+PASS sword_solar/run_attack: 8 frames x 8 dirs
+PASS sword_solar/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/skill_cast: 6 frames x 8 dirs
+PASS sword_solar/skill_execute: 5 frames x 8 dirs
+PASS sword_solar/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_solar/skill_prepare: 7 frames x 8 dirs
+PASS sword_solar/skill_recover: 8 frames x 8 dirs
+PASS sword_solar/sprint: 7 frames x 8 dirs
+PASS sword_solar/strafe_left: 10 frames x 8 dirs
+PASS sword_solar/strafe_right: 10 frames x 8 dirs
+PASS sword_solar/walk_backward: 12 frames x 8 dirs
+PASS sword_solar/walk_forward: 11 frames x 8 dirs

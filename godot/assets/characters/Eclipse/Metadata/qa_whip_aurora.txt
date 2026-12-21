@@ -1,0 +1,22 @@
+PASS whip_aurora/air_attack: 9 frames x 8 dirs
+PASS whip_aurora/block: 14 frames x 8 dirs
+PASS whip_aurora/charged_attack: 21 frames x 8 dirs
+PASS whip_aurora/combat_idle: 15 frames x 8 dirs
+PASS whip_aurora/forward_roll: 14 frames x 8 dirs
+PASS whip_aurora/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS whip_aurora/heavy_attack: 17 frames x 8 dirs
+PASS whip_aurora/hit_reaction: 8 frames x 8 dirs
+PASS whip_aurora/melee_attack_1: 9 frames x 8 dirs
+PASS whip_aurora/melee_attack_2: 9 frames x 8 dirs
+PASS whip_aurora/melee_attack_3: 12 frames x 8 dirs
+PASS whip_aurora/run: 8 frames x 8 dirs
+PASS whip_aurora/run_attack: 8 frames x 8 dirs
+PASS whip_aurora/skill_cast: 6 frames x 8 dirs
+PASS whip_aurora/skill_execute: 7 frames x 8 dirs
+PASS whip_aurora/skill_prepare: 7 frames x 8 dirs
+PASS whip_aurora/skill_recover: 8 frames x 8 dirs
+PASS whip_aurora/sprint: 7 frames x 8 dirs
+PASS whip_aurora/strafe_left: 10 frames x 8 dirs
+PASS whip_aurora/strafe_right: 10 frames x 8 dirs
+PASS whip_aurora/walk_backward: 12 frames x 8 dirs
+PASS whip_aurora/walk_forward: 11 frames x 8 dirs

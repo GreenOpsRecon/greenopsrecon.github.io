@@ -1,0 +1,962 @@
+{
+ "sword_solar_air_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_air_attack.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_block": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_block.png",
+  "frames": 8,
+  "fps": 5.0,
+  "loop": true,
+  "duration": 1.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_charged_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_charged_attack.png",
+  "frames": 21,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 11,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_combat_idle": {
+  "group": "Idle",
+  "sheet": "Spritesheets/Idle/sword_solar_combat_idle.png",
+  "frames": 15,
+  "fps": 5.0,
+  "loop": true,
+  "duration": 3.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_forward_roll": {
+  "group": "Dodge",
+  "sheet": "Spritesheets/Dodge/sword_solar_forward_roll.png",
+  "frames": 14,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.933,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    155.53
+   ],
+   "SE": [
+    112.0,
+    155.53
+   ],
+   "E": [
+    112.0,
+    161.53
+   ],
+   "NE": [
+    112.0,
+    155.53
+   ],
+   "N": [
+    112.0,
+    150.53
+   ],
+   "NW": [
+    112.0,
+    162.53
+   ],
+   "W": [
+    112.0,
+    170.53
+   ],
+   "SW": [
+    112.0,
+    161.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_heavy_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_heavy_attack.png",
+  "frames": 15,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    196.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    102.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    122.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 6,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_hit_reaction": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_hit_reaction.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_melee_attack_1": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_melee_attack_1.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_melee_attack_2": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_melee_attack_2.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 2,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_melee_attack_3": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_melee_attack_3.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_run": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/sword_solar_run.png",
+  "frames": 8,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.8,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 4,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_run_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/sword_solar_run_attack.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_skill_cast": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/sword_solar_skill_cast.png",
+  "frames": 6,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_skill_execute": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/sword_solar_skill_execute.png",
+  "frames": 5,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.333,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 1,
+    "name": "hit"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_skill_prepare": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/sword_solar_skill_prepare.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_skill_recover": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/sword_solar_skill_recover.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "sword_solar"
+ },
+ "sword_solar_sprint": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/sword_solar_sprint.png",
+  "frames": 7,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.7,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 3,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_strafe_left": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/sword_solar_strafe_left.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_strafe_right": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/sword_solar_strafe_right.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_walk_backward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/sword_solar_walk_backward.png",
+  "frames": 12,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.2,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 6,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ },
+ "sword_solar_walk_forward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/sword_solar_walk_forward.png",
+  "frames": 11,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.1,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "sword_solar"
+ }
+}

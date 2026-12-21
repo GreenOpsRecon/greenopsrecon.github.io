@@ -32,7 +32,7 @@ func animate(dt: float, spd: float, run: bool) -> void:
 	if p.flash > _pflash: _hit_t = 0.0
 	_pflash = p.flash; _hit_t += dt
 	_air_t = _air_t + dt if p.jy > 0.02 else 0.0
-	var pre: String = (c.cls + "_") if (c.armed and c.cls != "") else ""
+	var pre: String = ((c.skin if c.skin != "" else c.cls) + "_") if (c.armed and c.cls != "") else ""
 	var key := ""; var fi := 0
 	if p.stun > 0.0: key = "stagger"; fi = int(_hit_t * 15.0)
 	elif _hit_t < 0.3: key = "hit_reaction"; fi = int(_hit_t * 15.0)

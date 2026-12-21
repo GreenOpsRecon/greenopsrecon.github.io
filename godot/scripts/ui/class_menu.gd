@@ -140,7 +140,7 @@ func close() -> void:
 func _process(dt: float) -> void:
 	_t += dt; (_prev.material as ShaderMaterial).set_shader_parameter("t", _t)
 	if _hs == null: _hs = HeroSprites.new()
-	var key: String = String(_items[sel]["id"]) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
+	var key: String = HeroSprites.skin_of(String(_items[sel]["id"])) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
 	if _hs.ensure(key):
 		var fi := _hs.frame_at(key, int(_t / 1.1) % 8, int(_t * float(_hs.info(key)["fps"])))
 		_prev.texture = _hs.frames.get_frame_texture(fi[0], fi[1])

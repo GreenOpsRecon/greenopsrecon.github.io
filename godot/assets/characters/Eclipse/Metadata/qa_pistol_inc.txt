@@ -1,0 +1,23 @@
+PASS pistol_inc/air_attack: 8 frames x 8 dirs
+PASS pistol_inc/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol_inc/block: 8 frames x 8 dirs
+PASS pistol_inc/combat_idle: 15 frames x 8 dirs
+PASS pistol_inc/forward_roll: 14 frames x 8 dirs
+PASS pistol_inc/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol_inc/hit_reaction: 8 frames x 8 dirs
+PASS pistol_inc/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol_inc/ranged_aim: 15 frames x 8 dirs
+PASS pistol_inc/ranged_fire: 5 frames x 8 dirs
+PASS pistol_inc/reload: 25 frames x 8 dirs
+PASS pistol_inc/reload: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol_inc/run: 8 frames x 8 dirs
+PASS pistol_inc/skill_cast: 6 frames x 8 dirs
+PASS pistol_inc/skill_execute: 5 frames x 8 dirs
+PASS pistol_inc/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS pistol_inc/skill_prepare: 7 frames x 8 dirs
+PASS pistol_inc/skill_recover: 8 frames x 8 dirs
+PASS pistol_inc/sprint: 7 frames x 8 dirs
+PASS pistol_inc/strafe_left: 10 frames x 8 dirs
+PASS pistol_inc/strafe_right: 10 frames x 8 dirs
+PASS pistol_inc/walk_backward: 12 frames x 8 dirs
+PASS pistol_inc/walk_forward: 11 frames x 8 dirs

@@ -1,0 +1,1544 @@
+{
+ "whip_aurora_air_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_air_attack.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    139.74
+   ],
+   "SE": [
+    94.0,
+    169.74
+   ],
+   "E": [
+    59.0,
+    182.74
+   ],
+   "NE": [
+    112.0,
+    182.74
+   ],
+   "N": [
+    112.0,
+    182.74
+   ],
+   "NW": [
+    131.0,
+    182.74
+   ],
+   "W": [
+    165.0,
+    182.74
+   ],
+   "SW": [
+    112.0,
+    157.74
+   ]
+  },
+  "zoom": 1.209,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 4,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_block": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_block.png",
+  "frames": 14,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    121.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    192.53
+   ],
+   "N": [
+    112.0,
+    190.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    104.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_charged_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_charged_attack.png",
+  "frames": 21,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    171.53
+   ],
+   "SE": [
+    93.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    131.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    178.53
+   ],
+   "SW": [
+    112.0,
+    158.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 11,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_combat_idle": {
+  "group": "Idle",
+  "sheet": "Spritesheets/Idle/whip_aurora_combat_idle.png",
+  "frames": 15,
+  "fps": 5.0,
+  "loop": true,
+  "duration": 3.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    178.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    175.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_forward_roll": {
+  "group": "Dodge",
+  "sheet": "Spritesheets/Dodge/whip_aurora_forward_roll.png",
+  "frames": 14,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.933,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    179.53
+   ],
+   "SE": [
+    112.0,
+    184.53
+   ],
+   "E": [
+    112.0,
+    186.53
+   ],
+   "NE": [
+    112.0,
+    181.53
+   ],
+   "N": [
+    112.0,
+    179.53
+   ],
+   "NW": [
+    112.0,
+    179.53
+   ],
+   "W": [
+    112.0,
+    186.53
+   ],
+   "SW": [
+    112.0,
+    181.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_heavy_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_heavy_attack.png",
+  "frames": 17,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    131.73
+   ],
+   "SE": [
+    112.0,
+    147.73
+   ],
+   "E": [
+    42.0,
+    184.73
+   ],
+   "NE": [
+    72.0,
+    184.73
+   ],
+   "N": [
+    112.0,
+    184.73
+   ],
+   "NW": [
+    112.0,
+    184.73
+   ],
+   "W": [
+    182.0,
+    184.73
+   ],
+   "SW": [
+    152.0,
+    168.73
+   ]
+  },
+  "zoom": 1.176,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 7,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_hit_reaction": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_hit_reaction.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_melee_attack_1": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_melee_attack_1.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    91.0,
+    197.53
+   ],
+   "E": [
+    102.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    130.0,
+    197.53
+   ],
+   "W": [
+    122.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_melee_attack_2": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_melee_attack_2.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    189.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    194.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_melee_attack_3": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_melee_attack_3.png",
+  "frames": 12,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.8,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    147.92
+   ],
+   "SE": [
+    110.0,
+    159.92
+   ],
+   "E": [
+    42.0,
+    185.92
+   ],
+   "NE": [
+    77.0,
+    185.92
+   ],
+   "N": [
+    112.0,
+    185.92
+   ],
+   "NW": [
+    114.0,
+    185.92
+   ],
+   "W": [
+    183.0,
+    185.92
+   ],
+   "SW": [
+    148.0,
+    178.92
+   ]
+  },
+  "zoom": 1.157,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 5,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_run": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/whip_aurora_run.png",
+  "frames": 8,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.8,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    178.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    193.53
+   ],
+   "SW": [
+    112.0,
+    174.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 4,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_run_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/whip_aurora_run_attack.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    191.53
+   ],
+   "SE": [
+    84.0,
+    197.53
+   ],
+   "E": [
+    84.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    140.0,
+    197.53
+   ],
+   "W": [
+    139.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    193.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_skill_cast": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/whip_aurora_skill_cast.png",
+  "frames": 6,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    183.53
+   ],
+   "N": [
+    112.0,
+    173.53
+   ],
+   "NW": [
+    112.0,
+    193.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_skill_execute": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/whip_aurora_skill_execute.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    171.39
+   ],
+   "SE": [
+    112.0,
+    171.39
+   ],
+   "E": [
+    72.0,
+    171.39
+   ],
+   "NE": [
+    95.0,
+    171.39
+   ],
+   "N": [
+    112.0,
+    171.39
+   ],
+   "NW": [
+    112.0,
+    171.39
+   ],
+   "W": [
+    151.0,
+    171.39
+   ],
+   "SW": [
+    129.0,
+    171.39
+   ]
+  },
+  "zoom": 1.44,
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 2,
+    "name": "hit"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_skill_prepare": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/whip_aurora_skill_prepare.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_skill_recover": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/whip_aurora_skill_recover.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    196.53
+   ],
+   "SE": [
+    111.0,
+    197.53
+   ],
+   "E": [
+    64.0,
+    197.53
+   ],
+   "NE": [
+    106.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    200.53
+   ],
+   "NW": [
+    114.0,
+    197.53
+   ],
+   "W": [
+    161.0,
+    197.53
+   ],
+   "SW": [
+    118.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_sprint": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/whip_aurora_sprint.png",
+  "frames": 7,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.7,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    170.53
+   ],
+   "SE": [
+    111.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    174.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 3,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_strafe_left": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/whip_aurora_strafe_left.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    182.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    116.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    175.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_strafe_right": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/whip_aurora_strafe_right.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    186.53
+   ],
+   "SE": [
+    110.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    116.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    187.53
+   ],
+   "SW": [
+    112.0,
+    173.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_walk_backward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/whip_aurora_walk_backward.png",
+  "frames": 12,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.2,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    196.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    189.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 6,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ },
+ "whip_aurora_walk_forward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/whip_aurora_walk_forward.png",
+  "frames": 11,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.1,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    190.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    190.53
+   ],
+   "SW": [
+    112.0,
+    177.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "whip_aurora"
+ }
+}

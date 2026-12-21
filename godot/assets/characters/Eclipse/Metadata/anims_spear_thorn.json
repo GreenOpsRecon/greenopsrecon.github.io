@@ -1,0 +1,1166 @@
+{
+ "spear_thorn_air_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_air_attack.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    99.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    125.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 4,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_block": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_block.png",
+  "frames": 14,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.4,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_charged_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_charged_attack.png",
+  "frames": 20,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.333,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 10,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_combat_idle": {
+  "group": "Idle",
+  "sheet": "Spritesheets/Idle/spear_thorn_combat_idle.png",
+  "frames": 15,
+  "fps": 5.0,
+  "loop": true,
+  "duration": 3.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_forward_roll": {
+  "group": "Dodge",
+  "sheet": "Spritesheets/Dodge/spear_thorn_forward_roll.png",
+  "frames": 14,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.933,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    179.53
+   ],
+   "SE": [
+    112.0,
+    184.53
+   ],
+   "E": [
+    112.0,
+    186.53
+   ],
+   "NE": [
+    112.0,
+    181.53
+   ],
+   "N": [
+    112.0,
+    179.53
+   ],
+   "NW": [
+    112.0,
+    179.53
+   ],
+   "W": [
+    112.0,
+    186.53
+   ],
+   "SW": [
+    112.0,
+    181.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_heavy_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_heavy_attack.png",
+  "frames": 17,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 1.133,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    193.53
+   ],
+   "SE": [
+    81.0,
+    197.53
+   ],
+   "E": [
+    102.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    143.0,
+    197.53
+   ],
+   "W": [
+    123.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    193.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 7,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_hit_reaction": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_hit_reaction.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_melee_attack_1": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_1.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    97.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    127.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_melee_attack_2": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_2.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    197.53
+   ],
+   "SE": [
+    101.0,
+    197.53
+   ],
+   "E": [
+    112.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    123.0,
+    197.53
+   ],
+   "W": [
+    112.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_melee_attack_3": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_melee_attack_3.png",
+  "frames": 10,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.667,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 4,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_run": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/spear_thorn_run.png",
+  "frames": 8,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.8,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 4,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_run_attack": {
+  "group": "Combat",
+  "sheet": "Spritesheets/Combat/spear_thorn_run_attack.png",
+  "frames": 9,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    192.53
+   ],
+   "SE": [
+    86.0,
+    197.53
+   ],
+   "E": [
+    101.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    138.0,
+    197.53
+   ],
+   "W": [
+    123.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 3,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_skill_cast": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/spear_thorn_skill_cast.png",
+  "frames": 6,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.6,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_skill_execute": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/spear_thorn_skill_execute.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    196.53
+   ],
+   "SE": [
+    87.0,
+    197.53
+   ],
+   "E": [
+    107.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    137.0,
+    197.53
+   ],
+   "W": [
+    117.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    196.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 2,
+    "name": "hit"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_skill_prepare": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/spear_thorn_skill_prepare.png",
+  "frames": 7,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.467,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_skill_recover": {
+  "group": "Abilities",
+  "sheet": "Spritesheets/Abilities/spear_thorn_skill_recover.png",
+  "frames": 8,
+  "fps": 15.0,
+  "loop": false,
+  "duration": 0.533,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "pivots": {
+   "S": [
+    112.0,
+    196.53
+   ],
+   "SE": [
+    112.0,
+    197.53
+   ],
+   "E": [
+    94.0,
+    197.53
+   ],
+   "NE": [
+    112.0,
+    197.53
+   ],
+   "N": [
+    112.0,
+    197.53
+   ],
+   "NW": [
+    112.0,
+    197.53
+   ],
+   "W": [
+    130.0,
+    197.53
+   ],
+   "SW": [
+    112.0,
+    197.53
+   ]
+  },
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_sprint": {
+  "group": "Run",
+  "sheet": "Spritesheets/Run/spear_thorn_sprint.png",
+  "frames": 7,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 0.7,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 3,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_strafe_left": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/spear_thorn_strafe_left.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_strafe_right": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/spear_thorn_strafe_right.png",
+  "frames": 10,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.0,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_walk_backward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/spear_thorn_walk_backward.png",
+  "frames": 12,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.2,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 6,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ },
+ "spear_thorn_walk_forward": {
+  "group": "Walk",
+  "sheet": "Spritesheets/Walk/spear_thorn_walk_forward.png",
+  "frames": 11,
+  "fps": 10.0,
+  "loop": true,
+  "duration": 1.1,
+  "frame_size": [
+   224,
+   224
+  ],
+  "pivot": [
+   112.0,
+   197.53
+  ],
+  "directions": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "row_order": [
+   "S",
+   "SE",
+   "E",
+   "NE",
+   "N",
+   "NW",
+   "W",
+   "SW"
+  ],
+  "events": [
+   {
+    "frame": 0,
+    "name": "step"
+   },
+   {
+    "frame": 5,
+    "name": "step"
+   }
+  ],
+  "variant": "spear_thorn"
+ }
+}

@@ -1,0 +1,29 @@
+PASS sword_umbra/air_attack: 8 frames x 8 dirs
+PASS sword_umbra/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/block: 8 frames x 8 dirs
+PASS sword_umbra/charged_attack: 21 frames x 8 dirs
+PASS sword_umbra/combat_idle: 15 frames x 8 dirs
+PASS sword_umbra/forward_roll: 14 frames x 8 dirs
+PASS sword_umbra/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/heavy_attack: 15 frames x 8 dirs
+PASS sword_umbra/heavy_attack: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/hit_reaction: 8 frames x 8 dirs
+PASS sword_umbra/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/melee_attack_1: 8 frames x 8 dirs
+PASS sword_umbra/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/melee_attack_2: 7 frames x 8 dirs
+PASS sword_umbra/melee_attack_3: 9 frames x 8 dirs
+PASS sword_umbra/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/run: 8 frames x 8 dirs
+PASS sword_umbra/run_attack: 8 frames x 8 dirs
+PASS sword_umbra/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/skill_cast: 6 frames x 8 dirs
+PASS sword_umbra/skill_execute: 5 frames x 8 dirs
+PASS sword_umbra/skill_execute: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS sword_umbra/skill_prepare: 7 frames x 8 dirs
+PASS sword_umbra/skill_recover: 8 frames x 8 dirs
+PASS sword_umbra/sprint: 7 frames x 8 dirs
+PASS sword_umbra/strafe_left: 10 frames x 8 dirs
+PASS sword_umbra/strafe_right: 10 frames x 8 dirs
+PASS sword_umbra/walk_backward: 12 frames x 8 dirs
+PASS sword_umbra/walk_forward: 11 frames x 8 dirs

@@ -1,0 +1,30 @@
+PASS spear_thorn/air_attack: 9 frames x 8 dirs
+PASS spear_thorn/air_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/block: 14 frames x 8 dirs
+PASS spear_thorn/charged_attack: 20 frames x 8 dirs
+PASS spear_thorn/combat_idle: 15 frames x 8 dirs
+PASS spear_thorn/forward_roll: 14 frames x 8 dirs
+PASS spear_thorn/forward_roll: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/heavy_attack: 17 frames x 8 dirs
+PASS spear_thorn/heavy_attack: 5 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/hit_reaction: 8 frames x 8 dirs
+PASS spear_thorn/hit_reaction: 2 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/melee_attack_1: 8 frames x 8 dirs
+PASS spear_thorn/melee_attack_1: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/melee_attack_2: 8 frames x 8 dirs
+PASS spear_thorn/melee_attack_2: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/melee_attack_3: 10 frames x 8 dirs
+PASS spear_thorn/melee_attack_3: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/run: 8 frames x 8 dirs
+PASS spear_thorn/run_attack: 9 frames x 8 dirs
+PASS spear_thorn/run_attack: 1 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/skill_cast: 6 frames x 8 dirs
+PASS spear_thorn/skill_execute: 7 frames x 8 dirs
+PASS spear_thorn/skill_execute: 4 frames idénticos consecutivos (pose mantenida, clip no cíclico)
+PASS spear_thorn/skill_prepare: 7 frames x 8 dirs
+PASS spear_thorn/skill_recover: 8 frames x 8 dirs
+PASS spear_thorn/sprint: 7 frames x 8 dirs
+PASS spear_thorn/strafe_left: 10 frames x 8 dirs
+PASS spear_thorn/strafe_right: 10 frames x 8 dirs
+PASS spear_thorn/walk_backward: 12 frames x 8 dirs
+PASS spear_thorn/walk_forward: 11 frames x 8 dirs

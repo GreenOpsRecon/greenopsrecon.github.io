@@ -84,7 +84,7 @@ func _build_touch() -> void:
 func set_class(id: String) -> void:
 	cur_wid = id; cur_class = WeaponDefs.cls_of(id)
 	var cf := ConfigFile.new(); cf.set_value("p", "class", id); cf.save("user://eclipse.cfg")
-	if player: player.cmb.set_class(cur_class); apply_gear()
+	if player: player.cmb.set_class(cur_class); player.cmb.skin = HeroSprites.skin_of(id) if id != cur_class else ""; apply_gear()
 	_build_touch()
 
 var tbtns: Array = []; var tfing := {}   # boton tactil por dedo (se pueden pulsar varios a la vez, tambien con el joystick)
@@ -112,7 +112,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
-	player.cmb.set_class(cur_class)
+	player.cmb.set_class(cur_class); player.cmb.skin = HeroSprites.skin_of(cur_wid) if cur_wid != cur_class else ""
 	player.cam = cam; player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
 	if DisplayServer.is_touchscreen_available():
 		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)

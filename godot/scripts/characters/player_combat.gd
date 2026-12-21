@@ -15,6 +15,7 @@ var draw_k := 0.0; var idle_t := 99.0
 var _l := false; var _h := false; var _d := false; var _j := false
 var shake_t := 0.0; var shake_a := 0.0
 var _touch := DisplayServer.is_touchscreen_available()
+var skin := ""                     # aspecto del arma equipada (id de variante con hojas propias; "" = el de la clase)
 var cls := ""                      # clase equipada: "" (ninguna), "sword", "pistol", "scythe", "spear", "whip"
 var skill_cd := 0.0; var air_cd := 0.0
 var armed := false                # espada invocada (por defecto guardada)

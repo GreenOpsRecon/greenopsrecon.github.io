@@ -21,16 +21,17 @@ sc.view_settings.view_transform='Standard'
 # --- armas (variantes) ---
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import weapons as W   # diseños de las armas en stages/weapons.py
 weapons=[]
-make_sword=W.sword; make_pistol=W.pistol
+BASE=W.DESIGN[VAR][0] if VAR in W.DESIGN else VAR   # variante de arma (p. ej. sword_solar): mismo montaje que su clase base, diseño propio
+make_sword=W.DESIGN[VAR][1] if VAR in W.DESIGN else W.sword; make_pistol=W.DESIGN[VAR][1] if VAR in W.DESIGN else W.pistol
 def parent_bone(o,bone,rot=(0,0,0),off=(0,0,0)):
     """cuelga el objeto del hueso (socket_*): su eje +Y = dirección del hueso (hacia delante al empuñar)"""
     for x in bpy.data.objects: x.select_set(False)
     o.parent=arm; o.parent_type='BONE'; o.parent_bone=bone
     o.matrix_parent_inverse=Euler((0,0,0)).to_matrix().to_4x4()
     o.location=(off[0],off[1]-0.08,off[2]); o.rotation_euler=Euler([math.radians(v) for v in rot])
-if VAR=='sword':
+if BASE=='sword':
     w=make_sword(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot','[0,0,0]')),off=(0,0,0)); weapons.append(w)
-elif VAR=='pistol':
+elif BASE=='pistol':
     for sd in 'RL':
         w=make_pistol(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',0)),0))); parent_bone(w,'socket_hand_'+sd,rot=json.loads(opt('--wrot','[-100,0,0]'))); weapons.append(w)
 ROT={'scythe':[-30,0,0],'spear':[-30,0,0],'whip':[0,0,0]}     # orientación del arma en la mano (grados); --wrot la sustituye
@@ -42,12 +43,12 @@ def two_hand_ik(w,hy):
     """mano izquierda agarra el asta: IK de 2 huesos (antebrazo+brazo) hacia un empty pegado al arma"""
     e=bpy.data.objects.new('haftL',None); bpy.context.collection.objects.link(e); e.parent=w; e.location=(0,hy,0)
     c=arm.pose.bones['forearm_L'].constraints.new('IK'); c.target=e; c.chain_count=2; c.use_tail=True; global IKC; IKC=c
-if VAR in ('scythe','spear'):
-    w=(W.scythe if VAR=='scythe' else W.spear)(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',GRIP[VAR])),0)))   # la mano agarra el asta en y=GRIP (arma de una mano)
-    parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w)
-    if '--twohand' in a: two_hand_ik(w,HAFT[VAR])
-elif VAR=='whip':
-    w=W.whip_handle(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[VAR])))); weapons.append(w); cord=W.WhipCord(arm)
+if BASE in ('scythe','spear'):
+    w=(W.DESIGN[VAR][1] if VAR in W.DESIGN else (W.scythe if BASE=='scythe' else W.spear))(); w.data.transform(Matrix.Translation((0,-float(opt('--grip',GRIP[BASE])),0)))   # la mano agarra el asta en y=GRIP (arma de una mano)
+    parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[BASE])))); weapons.append(w)
+    if '--twohand' in a: two_hand_ik(w,HAFT[BASE])
+elif BASE=='whip':
+    w=(W.DESIGN[VAR][1] if VAR in W.DESIGN else W.whip_handle)(); parent_bone(w,'socket_hand_R',rot=json.loads(opt('--wrot',json.dumps(ROT[BASE])))); weapons.append(w); cord=W.WhipCord(arm,cols=W.CORD.get(VAR,('cyan','white')))
 # --- cámara ---
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam
 cam.data.type='ORTHO'; cam.data.ortho_scale=ORTHO; cam.data.clip_start=0.1; cam.data.clip_end=60
@@ -61,7 +62,7 @@ def project(p,o=None):
 pivot=project((0,0,P['floor']))
 os.makedirs(OUT,exist_ok=True)
 def pick(n):   # clip propio de la variante (p. ej. scythe_melee_attack_1) o el genérico
-    return bpy.data.actions.get(VAR+'_'+n) or bpy.data.actions.get(n)
+    return bpy.data.actions.get(BASE+'_'+n) or bpy.data.actions.get(n)
 if ONLY: acts=[(n,pick(n)) for n in ONLY if pick(n) is not None]
 else: acts=[(x.name,x) for x in sorted(bpy.data.actions,key=lambda x:x.name) if not x.name.startswith(('scythe_','spear_','whip_'))]
 info={}
@@ -76,9 +77,9 @@ for oname,act in acts:
     if not idx: idx=[f0]
     if '--one' in a: idx=idx[:1]
     arm.animation_data.action=act
-    if VAR in ('scythe','spear','whip'):
+    if BASE in ('scythe','spear','whip'):
         st=oname in STOW; w0=weapons[0]   # volteretas: las armas a dos manos se guardan (invisibles) y la cuerda del látigo se oculta; no caben en el encuadre al girar
-        if VAR!='whip':
+        if BASE!='whip':
             w0.hide_render=st
             if '--twohand' in a: IKC.influence=0.0 if st else 1.0
         if cord: cord.o.hide_render=st
