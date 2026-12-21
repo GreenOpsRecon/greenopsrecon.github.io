@@ -3,7 +3,13 @@ extends RefCounted
 ## Recetas de la forja (brazo robotico de la nave) y botin de materiales/planos. DATOS + reglas; el menu esta en ui/craft_menu.gd.
 ## slot: "arma"/"coraza" = exclusivos (se aplica el de mayor tier), "modulo" = acumulables. kind "item" = consumible (cantidad en Profile.d["items"]).
 ## fx: dmg (+% dano), hp (+% vida), dr (-% dano recibido), spd (+% velocidad), regen (PV/s).
+const WEAPONS := {"sword": "Espada de Plasma", "pistol": "Pistolas de Plasma", "scythe": "Guadaña del Eclipse", "spear": "Lanza del Eclipse", "whip": "Látigo de Plasma"}
 const RECIPES := [
+	{"id": "sword", "kind": "weapon", "name": "Espada de Plasma", "desc": "Desbloquea el arma en la Armería: cuerpo a cuerpo, combo de 5 golpes y carga giratoria.", "cost": {"Quitina Abisal": 8, "Componente Tecnológico": 4}, "bp": "Plano: Espada de Plasma"},
+	{"id": "pistol", "kind": "weapon", "name": "Pistolas de Plasma", "desc": "Desbloquea el arma en la Armería: a distancia, disparos dobles, megadisparo y ráfaga 360°.", "cost": {"Componente Tecnológico": 6, "Datos del Nido": 2}, "bp": "Plano: Pistolas de Plasma"},
+	{"id": "scythe", "kind": "weapon", "name": "Guadaña del Eclipse", "desc": "Desbloquea el arma en la Armería: pesada a dos manos, arcos amplios y gran empuje.", "cost": {"Núcleo Biomecánico": 3, "Quitina Abisal": 8, "Cristal de Éter": 3}, "bp": "Plano: Guadaña del Eclipse"},
+	{"id": "spear", "kind": "weapon", "name": "Lanza del Eclipse", "desc": "Desbloquea el arma en la Armería: estocadas de gran alcance y embestida cargada.", "cost": {"Núcleo Biomecánico": 2, "Componente Tecnológico": 5, "Fragmento de Cristal": 3}, "bp": "Plano: Lanza del Eclipse"},
+	{"id": "whip", "kind": "weapon", "name": "Látigo de Plasma", "desc": "Desbloquea el arma en la Armería: chasquidos rápidos de largo alcance y barrido giratorio.", "cost": {"Resina Antigua": 6, "Cristal de Éter": 3, "Datos del Nido": 1}, "bp": "Plano: Látigo de Plasma"},
 	{"id": "inyector", "kind": "item", "name": "Inyector de Reparación", "desc": "Consumible [H] en misión: restaura el 60 % de la vida.", "cost": {"Resina Antigua": 2, "Quitina Abisal": 2}, "bp": ""},
 	{"id": "estim", "kind": "item", "name": "Estimulante de Éter", "desc": "Consumible [K] en misión: +35 % de daño y +15 % de velocidad durante 30 s.", "cost": {"Cristal de Éter": 2, "Fragmento de Cristal": 1}, "bp": "Plano: Estimulante de Éter"},
 	{"id": "hoja", "kind": "gear", "slot": "arma", "tier": 1, "name": "Hoja de Colmena", "desc": "Arma: +10 % de daño.", "cost": {"Quitina Abisal": 6, "Componente Tecnológico": 3}, "bp": "Plano: Hoja de Colmena", "fx": {"dmg": 0.10}},
@@ -14,14 +20,25 @@ const RECIPES := [
 	{"id": "jaula", "kind": "gear", "slot": "modulo", "tier": 1, "name": "Módulo de Contención", "desc": "Módulo: +10 % de velocidad de movimiento.", "cost": {"Espécimen Vivo": 1, "Componente Tecnológico": 3, "Cristal de Éter": 2}, "bp": "Plano: Jaula de Contención", "fx": {"spd": 0.10}},
 ]
 ## Planos que pueden caer (por tipo de enemigo) y donde encontrarlos (se muestra en la forja)
-const POOLS := {"normal": ["Plano: Estimulante de Éter", "Plano: Hoja de Colmena"], "elite": ["Plano: Coraza de Corteza", "Plano: Núcleo Reactivo", "Plano: Jaula de Contención"], "boss": ["Plano: Cañón de Plasma Orgánico", "Plano: Blindaje de Convoy"]}
+const POOLS := {"normal": ["Plano: Estimulante de Éter", "Plano: Hoja de Colmena"], "elite": ["Plano: Coraza de Corteza", "Plano: Núcleo Reactivo", "Plano: Jaula de Contención", "Plano: Pistolas de Plasma", "Plano: Látigo de Plasma", "Plano: Lanza del Eclipse"], "boss": ["Plano: Cañón de Plasma Orgánico", "Plano: Blindaje de Convoy", "Plano: Guadaña del Eclipse", "Plano: Espada de Plasma"]}
 const SOURCES := {"normal": "enemigos normales (raro)", "elite": "unidades de élite", "boss": "jefes y objetivos de caza"}
 
 static func get_r(id: String) -> Dictionary:
 	for r in RECIPES: if r["id"] == id: return r
 	return {}
 static func have_bp(r: Dictionary) -> bool: return r["bp"] == "" or r["bp"] in Profile.d["bps"]
-static func owned(r: Dictionary) -> bool: return r["kind"] == "gear" and bool(Profile.d["gear"].get(r["id"], false))
+static func owned(r: Dictionary) -> bool:
+	if r["kind"] == "weapon": return bool(Profile.d["weapons"].get(r["id"], false))
+	return r["kind"] == "gear" and bool(Profile.d["gear"].get(r["id"], false))
+## Un plano de arma ya no cae si esa arma esta fabricada/elegida.
+static func bp_useful(b: String) -> bool:
+	for r in RECIPES: if r["bp"] == b and r["kind"] == "weapon" and owned(r): return false
+	return true
+## Vista previa: [bonos actuales, bonos con esta receta fabricada] (solo equipo).
+static func preview(r: Dictionary) -> Array:
+	var cur := bonus()
+	if r["kind"] != "gear" or owned(r): return [cur, cur]
+	Profile.d["gear"][r["id"]] = true; var nw := bonus(); Profile.d["gear"].erase(r["id"]); return [cur, nw]
 static func can_afford(r: Dictionary) -> bool:
 	for m in r["cost"]: if int(Profile.d["mats"].get(m, 0)) < int(r["cost"][m]): return false
 	return true
@@ -31,6 +48,7 @@ static func craft(r: Dictionary) -> bool:
 	if not can_craft(r): return false
 	for m in r["cost"]: Profile.d["mats"][m] = int(Profile.d["mats"][m]) - int(r["cost"][m])
 	if r["kind"] == "item": Profile.d["items"][r["id"]] = int(Profile.d["items"].get(r["id"], 0)) + 1
+	elif r["kind"] == "weapon": Profile.d["weapons"][r["id"]] = true
 	else: Profile.d["gear"][r["id"]] = true
 	Profile.save(); return true
 static func source_of(bp: String) -> String:
@@ -59,6 +77,6 @@ static func roll(e: Enemy, tier: int, exclude: Array = [], mult := 1.0) -> Dicti
 	if randf() < ch:
 		var cand: Array = []
 		var pools: Array = ["elite", "normal"] if pool == "elite" else [pool]
-		for k in pools: for b in POOLS[k]: if not (b in Profile.d["bps"]) and not (b in exclude): cand.append(b)
+		for k in pools: for b in POOLS[k]: if not (b in Profile.d["bps"]) and not (b in exclude) and bp_useful(b): cand.append(b)
 		if not cand.is_empty(): r["bps"].append(cand[randi() % cand.size()])
 	return r

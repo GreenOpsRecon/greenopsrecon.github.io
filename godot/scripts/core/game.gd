@@ -45,7 +45,10 @@ func _ready() -> void:
 	if cf.load("user://eclipse.cfg") == OK: cur_class = str(cf.get_value("p", "class", ""))
 	_build_touch()
 	Profile.load_p()
+	if cur_class != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][cur_class] = true; Profile.save()   # partidas anteriores: su arma equipada cuenta como la inicial
+	if cur_class != "" and not bool(Profile.d["weapons"].get(cur_class, false)): cur_class = ""
 	load_ship(true)
+	if Profile.d["weapons"].is_empty(): call_deferred("_need_weapon", true)
 	if "--zona2" in OS.get_cmdline_args(): load_zone(4)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
 
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
@@ -180,8 +183,14 @@ func go_zone(i: int, spawn_px: Array) -> void:
 	tw = create_tween(); tw.tween_property(fade, "color:a", 0.0, 0.35); await tw.finished
 	busy = false
 
+## Hasta elegir el arma inicial en la armeria no se puede desplegar.
+func _need_weapon(show := false) -> bool:
+	if not Profile.d["weapons"].is_empty(): return false
+	note.text = "ELIGE TU ARMA INICIAL EN LA ARMERÍA\n(las demás se fabrican en la forja)"; note.modulate.a = 1.0
+	var tw := create_tween(); tw.tween_interval(4.0); tw.tween_property(note, "modulate:a", 0.0, 0.8); return true
+
 func open_menu() -> void:
-	if menu or mode != "ship": return
+	if menu or mode != "ship" or _need_weapon(): return
 	var dm := DeployMenu.new(); menu = dm; ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
 	dm.deploy.connect(func(z: int): load_zone(z))
 	dm.ops.connect(open_ops)
@@ -190,7 +199,7 @@ func open_menu() -> void:
 var mission: Mission = null; var res_ui: Control = null
 
 func open_ops() -> void:
-	if mode != "ship": return
+	if mode != "ship" or _need_weapon(): return
 	if menu: menu.queue_free(); menu = null
 	var om := OpsMenu.new(); menu = om; ui.add_child(om)
 	om.start.connect(func(id: String, t: int): start_mission(id, t))

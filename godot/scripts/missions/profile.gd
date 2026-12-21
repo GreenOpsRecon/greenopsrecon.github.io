@@ -6,7 +6,7 @@ const PATH := "user://eclipse_profile.json"
 static var d: Dictionary = {}
 
 static func _fresh() -> Dictionary:
-	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "items": {}, "contracts": []}
+	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": []}
 
 static func load_p() -> void:
 	if not d.is_empty(): return

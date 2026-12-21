@@ -18,7 +18,7 @@ const CLASSES := [
 		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."}]
 var cur := ""; var sel := 0
 var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
-var _eq: Button; var _btns: Array = []
+var _eq: Button; var _btns: Array = []; var _confirm := false; var _hint: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_STOP
@@ -28,14 +28,15 @@ func _ready() -> void:
 	sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.shadow_color = Color(0.2, 0.8, 1, 0.35); sb.shadow_size = 18
 	sb.set_content_margin_all(18); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
 	var root := VBoxContainer.new(); root.add_theme_constant_override("separation", 12); panel.add_child(root)
-	var h := Label.new(); h.text = "◈ ARMERÍA · SELECCIÓN DE CLASE"; h.add_theme_color_override("font_color", CY); h.add_theme_font_size_override("font_size", 22); root.add_child(h)
+	var h := Label.new(); h.text = "◈ ARMERÍA · ARMAS"; h.add_theme_color_override("font_color", CY); h.add_theme_font_size_override("font_size", 22); root.add_child(h)
+	_hint = Label.new(); _hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _hint.add_theme_color_override("font_color", Color(1, 0.85, 0.4)); root.add_child(_hint)
 	root.add_child(HSeparator.new())
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 20); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; root.add_child(row)
 	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(230, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
 	for i in 5:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 52)
-		if i < CLASSES.size(): b.text = " %s %s" % [CLASSES[i]["icon"], CLASSES[i]["name"]]; b.pressed.connect(_pick.bind(i))
-		else: b.text = " 🔒 Clase sin desbloquear"; b.disabled = true
+		if i < CLASSES.size(): b.pressed.connect(_pick.bind(i))
+		else: b.text = " ✖ Clase sin desbloquear"; b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
 	_prev = TextureRect.new(); _prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_prev.custom_minimum_size = Vector2(240, 380); _prev.modulate = Color(0.6, 1, 1, 0.95); row.add_child(_prev)
@@ -50,12 +51,14 @@ func _ready() -> void:
 	_bars.add_theme_constant_override("separation", 6); right.add_child(_bars)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(130, 48); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
-	_eq = Button.new(); _eq.custom_minimum_size = Vector2(220, 48); _style(_eq); _eq.pressed.connect(_equip); bot.add_child(_eq)
+	_eq = Button.new(); _eq.custom_minimum_size = Vector2(340, 48); _style(_eq); _eq.pressed.connect(_equip); bot.add_child(_eq)
 	for i in CLASSES.size(): if CLASSES[i]["id"] == cur: sel = i
 	_pick(sel)
 
+func _owned(id: String) -> bool: return bool(Profile.d["weapons"].get(id, false))
+func _first() -> bool: return Profile.d["weapons"].is_empty()
 func _pick(i: int) -> void:
-	sel = i; var c: Dictionary = CLASSES[i]
+	_confirm = false; sel = i; var c: Dictionary = CLASSES[i]
 	_title.text = c["name"]; _tag.text = c["tag"]; _desc.text = c["desc"]
 	for k in _btns.size(): _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == i else Color.WHITE
 	for ch in _bars.get_children(): ch.queue_free()
@@ -63,11 +66,20 @@ func _pick(i: int) -> void:
 	_refresh()
 
 func _equip() -> void:
-	cur = CLASSES[sel]["id"]; equip.emit(cur); _refresh()
+	var id: String = CLASSES[sel]["id"]
+	if _first():   # eleccion del arma inicial: pide confirmacion porque las demas hay que fabricarlas
+		if not _confirm: _confirm = true; _refresh(); return
+		Profile.d["weapons"][id] = true; Profile.save()
+	elif not _owned(id): return
+	cur = id; equip.emit(cur); _refresh()
 
 func _refresh() -> void:
-	var on: bool = CLASSES[sel]["id"] == cur
-	_eq.text = "✔ EQUIPADA" if on else "EQUIPAR"; _eq.disabled = on
+	Profile.load_p(); var id: String = CLASSES[sel]["id"]; var on: bool = id == cur
+	for k in CLASSES.size(): _btns[k].text = " %s %s%s" % [CLASSES[k]["icon"] if (_owned(CLASSES[k]["id"]) or _first()) else "✖", CLASSES[k]["name"], "  ✔" if CLASSES[k]["id"] == cur else ""]; _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == sel else (Color(0.6, 0.6, 0.65) if not (_owned(CLASSES[k]["id"]) or _first()) else Color.WHITE)
+	_hint.text = "ELIGE TU ARMA INICIAL: solo podrás usar una. Las demás se desbloquean fabricándolas en la forja con sus planos y materiales." if _first() else "Armas desbloqueadas: %d / 5. Las bloqueadas se fabrican en la forja (planos: jefes, élites y misiones)." % Profile.d["weapons"].size()
+	if _first(): _eq.text = "¿CONFIRMAR? NO SE PUEDE CAMBIAR" if _confirm else "ELEGIR ARMA INICIAL"; _eq.disabled = false
+	elif not _owned(id): _eq.text = "✖ BLOQUEADA · fabrícala en la forja"; _eq.disabled = true
+	else: _eq.text = "✔ EQUIPADA" if on else "EQUIPAR"; _eq.disabled = on
 
 ## Estadisticas calculadas desde CombatData: [nombre, valor, maximo, texto]
 func _stats(id: String) -> Array:

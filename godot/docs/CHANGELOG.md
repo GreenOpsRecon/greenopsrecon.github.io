@@ -172,3 +172,9 @@
 - **Botín**: `Crafting.roll` por enemigo (materiales según tipo; planos: jefes 100 %, élites 12 %, normales 2 %, sin repetir). También en el bosque fuera de operación (`Game._free_drop`, al 60 %) y en misiones (se guardan aunque fracases).
 - **Contratos aleatorios** (`missions/mission_gen.gd`): 3 por perfil, 2-3 etapas combinadas de 15 tipos + extracción, determinista por semilla, recompensa +25 %, se renuevan al completarlos o con «↻ Renovar»; no alteran la campaña; dificultad hasta 1 nivel sobre tu mejor.
 - Pruebas: `tests/crafting.gd` (recetas, consumo, equipo, consumibles, botín, 300 contratos válidos) y `tests/missions.gd` (+8 contratos jugados de principio a fin).
+
+## 0.40 · Armas bloqueadas, iconos y vista previa en la forja
+- **Un arma al inicio**: hasta elegir el arma inicial en la Armería (con confirmación, irreversible) no se puede abrir la mesa de despliegue ni las operaciones. Las otras 4 quedan bloqueadas (✖) y solo se desbloquean fabricándolas en la forja. Partidas anteriores: su arma equipada cuenta como la inicial (`Profile.d["weapons"]`).
+- **Recetas de arma** (5, kind `weapon`) con plano + materiales de la zona 2; planos de arma en botín (élites: pistolas, látigo, lanza; jefes: guadaña, espada) y como recompensa de operaciones (f6 espada, f7 guadaña, f12 pistolas, f9 látigo, f13 lanza). El plano de un arma ya desbloqueada no vuelve a caer.
+- **Forja**: iconos vectoriales (`ui/item_icon.gd`) en lista y vista grande animada; vista previa del personaje con el arma (armas) y estadísticas antes → después (equipo).
+- Pendiente anunciado: mesa de fabricación específica para armas/contenido de planos.

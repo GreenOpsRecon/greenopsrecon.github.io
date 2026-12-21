@@ -406,7 +406,7 @@ func finish(ok: bool, why: String) -> void:
 		var rnd: bool = op.get("rnd", false); var po := Profile.op(op["id"]) if not rnd else {}; var first: bool = (not rnd) and not bool(po["done"])
 		if first: rr["bps"] = rw.get("bps", []).duplicate()
 		if rnd and randf() < 0.3:   # los contratos pueden dar un plano de élite
-			var cand: Array = []; for b in Crafting.POOLS["elite"]: if not (b in Profile.d["bps"]) and not (b in bp_drops): cand.append(b)
+			var cand: Array = []; for b in Crafting.POOLS["elite"]: if not (b in Profile.d["bps"]) and not (b in bp_drops) and Crafting.bp_useful(b): cand.append(b)
 			if not cand.is_empty(): rr["bps"].append(cand[randi() % cand.size()])
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
 		if not rnd:

@@ -62,7 +62,7 @@ func _pick(i: int) -> void:
 func _refresh() -> void:
 	var xs := Profile.xp_span(); var p: Dictionary = Profile.d
 	_head.text = "◈ SALA DE OPERACIONES · BOSQUE DE LAS RUINAS      Nv %d (%d/%d XP)  ⛁ %d  ▣ %d mat.  ◇ %d planos" % [Profile.level(), xs[0], xs[1], p["cr"], _sum(p["mats"]), p["bps"].size()]
-	var stn := {"done": "✔", "open": "▶", "locked": "🔒", "hidden": "?"}
+	var stn := {"done": "✔", "open": "▶", "locked": "✖", "hidden": "?"}
 	for i in _btns.size():
 		var o: Dictionary = _ops[i]; var st := MissionDefs.status(o); var b: Button = _btns[i]
 		b.text = (" ??? · SEÑAL SIN DESCIFRAR" if st == "hidden" else " %s %s\n    %s%s" % [stn[st], o["name"], o["mode"], ("  · rango " + str(Profile.op(o["id"])["rank"])) if st == "done" else ""])
@@ -77,10 +77,10 @@ func _refresh() -> void:
 	for b in rw.get("bps", []): s += " · ◇ " + b
 	s += "\nEnemigos: vida ×%.2f · daño ×%.2f · cantidad ×%.2f · élites %d %%" % [T["hp"], T["dmg"], T["count"], int(float(T["elite"]) * 100)]
 	if st == "done": s += "\n\nCOMPLETADA · mejor dificultad: %s · mejor tiempo %d:%02d · %d victorias\n%s" % [MissionDefs.TIERS[int(Profile.op(o["id"])["best"])]["name"], int(Profile.op(o["id"])["time"]) / 60, int(Profile.op(o["id"])["time"]) % 60, Profile.op(o["id"])["n"], o["lore"]]
-	if st == "locked": s += "\n\n🔒 Completa antes: " + ", ".join(o["req"].map(func(r): return MissionDefs.get_op(r)["name"]))
+	if st == "locked": s += "\n\n✖ Completa antes: " + ", ".join(o["req"].map(func(r): return MissionDefs.get_op(r)["name"]))
 	_info.text = s
 	for t in _tb.size(): var ok := MissionDefs.tier_ok(o, t); _tb[t].disabled = not ok; _tb[t].modulate = Color(1.4, 1.6, 1.6) if t == tier else Color.WHITE; _tb[t].tooltip_text = "" if ok else "Completa la dificultad anterior"
-	_go.disabled = st in ["locked", "hidden"]; _go.text = "▶ INICIAR OPERACIÓN" if not _go.disabled else "🔒 BLOQUEADA"
+	_go.disabled = st in ["locked", "hidden"]; _go.text = "▶ INICIAR OPERACIÓN" if not _go.disabled else "✖ BLOQUEADA"
 	_map.queue_redraw()
 
 func _sum(d: Dictionary) -> int:

@@ -27,7 +27,7 @@ func _ready() -> void:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 44)
 		if i == 0: b.text = " ZONA 1 · RUINAS DE LA COLMENA"; b.pressed.connect(_pick.bind(0))
 		elif i == 1: b.text = " ZONA 2 · BOSQUE DE LAS RUINAS"; b.pressed.connect(_pick.bind(1))
-		else: b.text = " 🔒 ZONA %d · sin datos" % (i + 1); b.disabled = true
+		else: b.text = " ✖ ZONA %d · sin datos" % (i + 1); b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 8); row.add_child(right)
 	_prev = TextureRect.new(); _prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
