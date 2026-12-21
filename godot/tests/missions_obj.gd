@@ -2,7 +2,7 @@ extends SceneTree
 func _init() -> void:
 	var out := OS.get_cmdline_user_args()[0]
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
-	for spec in [["f2", 0], ["f3", 0], ["f4", 0]]:
+	for spec in [["f8", 0], ["f9", 0], ["f13", 0], ["f16", 0]]:
 		m.start_mission(spec[0], 0); await process_frame
 		var ms: Mission = m.mission
 		for e in get_nodes_in_group("munit"): e.queue_free()

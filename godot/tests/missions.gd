@@ -17,9 +17,22 @@ func play(m: Node, id: String, tier := 0) -> Array:
 		if not k in seen: seen.append(k)
 		match k:
 			"kill": kill_all()
-			"hack", "sabotage":
+			"hack", "sabotage", "gather", "interrupt":
 				for o in ms.objs: if not o.done: p.world = o.world + Vector2(0.5, 0.5); break
-				ms.hold = true
+				ms.hold = true; if k == "gather": kill_all()
+			"rescue":
+				kill_all(); ms.hold = true
+				if ms.S["state"] == "free": for o in ms.objs: if not o.done: p.world = o.world + Vector2(0.5, 0.5); break
+				else: p.world = ms.objs[0].world
+			"terms": kill_all(); if ms.S["t"] > 3.0: ms.S["t"] = float(ms.stage["secs"])
+			"capture":
+				kill_all()
+				if not ms.S["frozen"]: ms.boss.take_damage(ms.boss.max_hp * 0.75, Vector2.ZERO)
+				else: p.world = ms.boss.world + Vector2(0.5, 0.5); ms.hold = true
+			"zone": kill_all(); p.world = ms.S["z"].world
+			"evac": kill_all(); ms.S["conv"].world = ms.S["dest"].world; p.world = ms.S["dest"].world + Vector2(1, 1)
+			"expedition": p.world = ms.objs[mini(int(ms.S["i"]), ms.objs.size() - 1)].world; kill_all()
+			"anomaly": kill_all(); p.world = ms.objs[mini(int(ms.S["i"]), ms.objs.size() - 1)].world; ms.hold = true
 			"defend": kill_all(); p.world = ms.S["core"].world + Vector2(2.5, 0)
 			"survive": if ms.S["t"] > 3.0: ms.S["t"] = float(ms.stage["secs"]); kill_all()
 			"boss":
@@ -64,6 +77,14 @@ func _init() -> void:
 	ok(st("f7") == "open", "f5 + f6 desbloquean la operación de élite f7"); finish_ui(m)
 	var k7 := await play(m, "f7", 0); ok(Profile.done("f7") and k7 == ["hack", "defend", "boss", "extract"], "f7 OPERACIÓN DE ÉLITE completada (%s)" % str(k7)); finish_ui(m)
 	ok(MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1) and not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 2), "ganar en NORMAL desbloquea DIFÍCIL pero no EXPERTO")
+	# --- nuevas modalidades ---
+	var NEW := {"f8": ["gather", "extract"], "f9": ["rescue", "extract"], "f10": ["terms", "extract"], "f11": ["zone", "extract"], "f12": ["capture", "extract"], "f13": ["interrupt", "extract"], "f14": ["evac", "extract"], "f15": ["expedition", "extract"], "f16": ["anomaly", "extract"]}
+	ok(st("f8") == "open" and st("f9") == "open" and st("f11") == "open" and st("f14") == "locked" and st("f15") == "locked", "operaciones nuevas: abiertas por requisitos (f14 y f15 aún bloqueadas)")
+	for id in ["f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16"]:
+		var kk := await play(m, id); ok(Profile.done(id) and kk == NEW[id], "%s %s completada (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+	# --- fracaso por perder el objetivo ---
+	m.start_mission("f10", 0); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
+	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)
 	# --- dificultad alta ---
 	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
 	# --- persistencia ---

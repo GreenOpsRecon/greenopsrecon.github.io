@@ -15,7 +15,8 @@ func _ready() -> void:
 	var root := VBoxContainer.new(); root.add_theme_constant_override("separation", 8); panel.add_child(root)
 	_head = Label.new(); _head.add_theme_color_override("font_color", CY); _head.add_theme_font_size_override("font_size", 20); root.add_child(_head); root.add_child(HSeparator.new())
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; root.add_child(row)
-	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(310, 0); lst.add_theme_constant_override("separation", 5); row.add_child(lst)
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(330, 0); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; row.add_child(sc)
+	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(310, 0); lst.add_theme_constant_override("separation", 5); sc.add_child(lst)
 	for i in MissionDefs.OPS.size():
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 52); b.pressed.connect(_pick.bind(i)); _style(b); lst.add_child(b); _btns.append(b)
 	var mid := VBoxContainer.new(); mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mid.add_theme_constant_override("separation", 8); row.add_child(mid)
@@ -57,7 +58,7 @@ func _refresh() -> void:
 		b.disabled = st == "hidden"; b.modulate = Color(1.3, 1.5, 1.6) if i == sel else (Color(0.7, 0.7, 0.7) if st == "locked" else Color(1, 1, 1))
 	var o: Dictionary = MissionDefs.OPS[sel]; var st := MissionDefs.status(o); var T: Dictionary = MissionDefs.TIERS[tier]
 	var s := "%s\n%s · nivel recomendado %d\n\n%s\n" % [o["name"], o["mode"], o["rec"] + int(T["lvl"]) / 2, o["desc"]]
-	s += "\nFASES: " + " → ".join(o["stages"].map(func(x): return {"kill": "Aniquilar", "hack": "Hackear", "sabotage": "Sabotear", "defend": "Defender", "survive": "Sobrevivir", "boss": "Caza", "extract": "Extraer"}[x["k"]]))
+	s += "\nFASES: " + " → ".join(o["stages"].map(func(x): return {"kill": "Aniquilar", "hack": "Hackear", "sabotage": "Sabotear", "defend": "Defender", "survive": "Sobrevivir", "boss": "Caza", "extract": "Extraer", "gather": "Extraer recursos", "rescue": "Rescatar", "terms": "Defender terminales", "capture": "Capturar", "zone": "Controlar zona", "evac": "Escoltar", "expedition": "Explorar", "anomaly": "Estabilizar", "interrupt": "Interrumpir"}[x["k"]]))
 	s += "\nOPCIONALES (rango): " + " · ".join(o["opt"].map(func(x): return x["text"]))
 	var rw: Dictionary = o["reward"]; var m: float = T["rew"]
 	s += "\n\nRECOMPENSA (%s ×%.1f): %d XP · %d créditos" % [T["name"], m, int(rw["xp"] * m), int(rw["cr"] * m)]
@@ -83,9 +84,11 @@ func _draw_map() -> void:
 	var o: Dictionary = MissionDefs.OPS[sel]; var hid := MissionDefs.status(o) == "hidden"
 	var spots: Array = []
 	for st in o["stages"]:
-		var a: Variant = st.get("at", [])
-		if a is Array: spots.append_array(a)
-		else: spots.append(a)
+		for fld in ["at", "route", "to"]:
+			var a: Variant = st.get(fld, [])
+			if a is Array: spots.append_array(a)
+			else: spots.append(a)
+	spots = spots.map(func(x): return str(x).split(":")[0])
 	for n in MissionDefs.POI:
 		var p: Vector2 = MissionDefs.pos(n) * k; var on: bool = n in spots and not hid
 		_map.draw_circle(p, 7.0 if on else 3.5, Color(1, 0.8, 0.3) if on else Color(0.4, 0.8, 0.9, 0.6))

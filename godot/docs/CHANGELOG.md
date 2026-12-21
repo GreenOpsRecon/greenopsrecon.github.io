@@ -160,3 +160,8 @@
 - `enemy.gd`: `unit`, `hunt` (ataca núcleos), `aggro_k`, `cd_k`, `elite`, `boss`, `apply_diff`, `Enemy.targets/alarm_k/on_death`.
 - Pruebas: `tests/missions.gd` (cadena completa, desbloqueos, secreto, fracaso, persistencia; 0 fallos), `missions_shot.gd`/`missions_obj.gd` (capturas).
 - **Pendiente** (de las 16 modalidades del plan): captura, rescate, defensa de terminales, extracción de recursos, control territorial, interrupción, evacuación, expedición y anomalías. Materiales/planos se guardan pero aún no hay crafteo que los consuma.
+
+## 0.38 · 9 modalidades nuevas (16 en total con las de 0.37 + variantes)
+- Nuevas etapas en `mission.gd`: `gather` (extracción de recursos, con emboscadas), `rescue` (liberar rehenes + resistir; los enemigos atacan a los rescatados), `terms` (defensa de terminales), `capture` (debilitar <30 % + inmovilizar con E), `zone` (control territorial, disputada si hay >2 enemigos dentro), `interrupt` (generadores que engendran enemigos), `evac` (convoy que te sigue hasta el destino), `expedition` (ruta de puntos con emboscadas), `anomaly` (estabilizar anomalías esquivando pulsos).
+- 9 operaciones nuevas (f8-f16) enlazadas a la campaña (p. ej. f1→f8→f15 expedición; f2→f9→f14 convoy; f4→f10; f3→f12/f13; f5→f16). `MissionDefs.pos` admite `"poi:dx,dz"`.
+- Menú con lista desplazable; objetos nuevos (`node`, `spawner`, `captive`, `convoy`, `zone`, `wp`, `anomaly`). `tests/missions.gd` juega las 16 operaciones y el fracaso por perder un terminal (0 fallos).
