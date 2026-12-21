@@ -8,7 +8,7 @@ var g: Node; var player: Player; var map: ShipMap; var grid: ShipGrid
 var op: Dictionary; var tier := 0; var T: Dictionary
 var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
 var t_run := 0.0; var active := false; var k0 := 0
-var loot: Dictionary = {}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
+var loot: Dictionary = {}; var bp_drops: Array = []; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
 var objs: Array = []; var hold := false; var boss: Enemy = null
 var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label
 var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
@@ -66,8 +66,9 @@ func _spawn(kind: String, pos: Vector2, o := {}) -> Enemy:
 func _spawn_elite_chance(prog: float) -> bool: return randf() < float(T["elite"]) * 0.5
 func _on_death(e: Enemy) -> void:
 	if not e.unit: return
-	var d := {"alien": ["Quitina Abisal", 0.35], "mech": ["Componente Tecnológico", 0.4], "golem": ["Núcleo Biomecánico", 0.55]}[e.kind] as Array
-	if randf() < float(d[1]) * (1.0 + 0.15 * tier) * (3.0 if e.boss else 1.0): loot[d[0]] = int(loot.get(d[0], 0)) + 1
+	var dr := Crafting.roll(e, tier, bp_drops)
+	for m in dr["mats"]: loot[m] = int(loot.get(m, 0)) + int(dr["mats"][m])
+	for b in dr["bps"]: bp_drops.append(b); _announce("◇ PLANO ENCONTRADO\n%s" % b, Color(1, 0.85, 0.4))
 	if e.elite or e.boss: elites += 1
 	if e.boss: S["boss_dead"] = true
 func _announce(txt: String, c := Color(0.5, 1, 0.8)) -> void:
@@ -402,13 +403,18 @@ func finish(ok: bool, why: String) -> void:
 		for k in loot:
 			if k == "cr": rr["cr"] += int(loot[k] * float(T["rew"]))
 			else: rr["mats"][k] = int(rr["mats"].get(k, 0)) + int(loot[k])
-		var po := Profile.op(op["id"]); var first := not bool(po["done"])
-		if first: rr["bps"] = rw.get("bps", [])
+		var rnd: bool = op.get("rnd", false); var po := Profile.op(op["id"]) if not rnd else {}; var first: bool = (not rnd) and not bool(po["done"])
+		if first: rr["bps"] = rw.get("bps", []).duplicate()
+		if rnd and randf() < 0.3:   # los contratos pueden dar un plano de élite
+			var cand: Array = []; for b in Crafting.POOLS["elite"]: if not (b in Profile.d["bps"]) and not (b in bp_drops): cand.append(b)
+			if not cand.is_empty(): rr["bps"].append(cand[randi() % cand.size()])
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
-		po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
-		if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
-		if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
-		for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
+		if not rnd:
+			po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
+			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
+			if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
+			for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
+		else: Profile.contract_done(op["id"])
 		for i in MissionDefs.OPS.size():
 			var st := MissionDefs.status(MissionDefs.OPS[i])
 			if before[i] in ["locked", "hidden"] and st == "open": res["unlocked"].append(MissionDefs.OPS[i]["name"] + (" (señal revelada)" if before[i] == "hidden" else ""))
@@ -418,6 +424,7 @@ func finish(ok: bool, why: String) -> void:
 			if k == "cr": rr["cr"] += int(loot[k] * 0.25)
 			else: rr["mats"][k] = int(loot[k] * 0.25)
 		rr["xp"] = int(0.15 * float(op["reward"]["xp"]))
+	for b in bp_drops: if not (b in rr["bps"]): rr["bps"].append(b)   # planos que cayeron durante la operacion (tambien si fracasas)
 	Profile.grant(rr); res["rew"] = rr; res["lvl1"] = Profile.level()
 	g.show_results(res)
 

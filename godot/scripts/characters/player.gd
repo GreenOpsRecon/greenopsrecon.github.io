@@ -32,7 +32,7 @@ var hero: HeroSprites
 signal died
 var hp := 100.0
 var maxhp := 100.0
-var power := 1.0   # multiplicador de dano por nivel (Profile)
+var power := 1.0; var dr := 1.0; var spd_k := 1.0; var regen := 0.0   # equipo fabricado: reduccion de dano, velocidad, regeneracion   # multiplicador de dano por nivel (Profile)
 var dead := false
 var can_fight := false      # solo en zonas (no en la nave)
 var kills := 0
@@ -122,7 +122,7 @@ func _physics_process(dt: float) -> void:
 	if busy: moving = false
 	if moving:
 		var m := Iso.screen_to_world(ix, iy)
-		target = m * (RUN if run else WALK) * mag * move_mult
+		target = m * (RUN if run else WALK) * mag * move_mult * spd_k
 		dc.steer(m)
 	# aceleracion / frenado suaves
 	var rate := ACCEL if moving else DECEL
@@ -167,6 +167,7 @@ var fx_k := 0.0                   # mezcla cuerpo base -> fotograma
 var body_on := false              # se esta mostrando el cuerpo sin brazo
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
+	amount *= dr
 	if cmb.take_damage(amount, kdir, attacker):
 		dead = true; spr.modulate = Color.WHITE; died.emit()
 

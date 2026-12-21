@@ -82,6 +82,17 @@ func _init() -> void:
 	ok(st("f8") == "open" and st("f9") == "open" and st("f11") == "open" and st("f14") == "locked" and st("f15") == "locked", "operaciones nuevas: abiertas por requisitos (f14 y f15 aún bloqueadas)")
 	for id in ["f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16"]:
 		var kk := await play(m, id); ok(Profile.done(id) and kk == NEW[id], "%s %s completada (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+	# --- contratos aleatorios: se juegan con el mismo bot y no tocan la campaña ---
+	var done0 := 0; for q in MissionDefs.OPS: if Profile.done(q["id"]): done0 += 1
+	var xp1 := int(Profile.d["xp"]); var okc := 0
+	for sd in [101, 202, 303, 404, 505, 606, 707, 808]:
+		var o := MissionGen.build(sd); var want: Array = []; for q in o["stages"]: want.append(q["k"])
+		var kk := await play(m, "r%d" % sd); if kk == want and m.res_ui != null: okc += 1
+		else: print("   contrato ", sd, " esperado ", want, " jugado ", kk)
+		finish_ui(m)
+	ok(okc == 8, "8 contratos aleatorios completados con sus etapas combinadas (%d/8)" % okc)
+	var done1 := 0; for q in MissionDefs.OPS: if Profile.done(q["id"]): done1 += 1
+	ok(done1 == done0 and int(Profile.d["xp"]) > xp1 and Profile.d["contracts"].size() == 3, "los contratos dan recompensas sin alterar la campaña")
 	# --- fracaso por perder el objetivo ---
 	m.start_mission("f10", 0); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
 	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)

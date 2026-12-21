@@ -5,9 +5,11 @@ var player: Player
 var map_h := 1449.0; var map_w := 2576.0
 
 const ARMORY := Vector3(-4.217, 15.147, 0.0)   # pedestal holografico de la armeria
+const FORGE := Vector3(1.7, 3.8, 0.0)   # brazo robotico de la fundicion (forja)
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var prompt: Button; var menu: Control; var arm_prompt: Button; var joy_ui: TouchJoystick; var back: Button
+var craft_prompt: Button; var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
 var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
@@ -22,6 +24,10 @@ func _ready() -> void:
 	prompt.pressed.connect(open_menu); ui.add_child(prompt)
 	arm_prompt = Button.new(); arm_prompt.text = "[E] Armería · Clase"; arm_prompt.visible = false; arm_prompt.position = Vector2(500, 600); arm_prompt.custom_minimum_size = Vector2(280, 52)
 	arm_prompt.pressed.connect(open_armory); ui.add_child(arm_prompt)
+	craft_prompt = Button.new(); craft_prompt.text = "[E] Forja · Fabricar"; craft_prompt.visible = false; craft_prompt.position = Vector2(500, 600); craft_prompt.custom_minimum_size = Vector2(280, 52)
+	craft_prompt.pressed.connect(open_craft); ui.add_child(craft_prompt)
+	for k in 2:
+		var ib := Button.new(); ib.visible = false; ib.position = Vector2(12, 262 + 46 * k); ib.custom_minimum_size = Vector2(230, 40); ib.pressed.connect(use_item.bind(["inyector", "estim"][k])); ui.add_child(ib); item_btns.append(ib)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
 	back.pressed.connect(load_ship); ui.add_child(back)
 	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
@@ -95,7 +101,7 @@ func _clear() -> void:
 func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	player = Player.new(); player.map = map; map.sorter.add_child(player)
 	player.setup(grid, _free_spawn(grid, map, sp)); map.player = player
-	player.maxhp = 100.0 * Profile.hp_mul(); player.power = Profile.power(); player.hp = minf(hp_hp(), player.maxhp); player.died.connect(_on_died)
+	apply_gear(); buff_t = 0.0; player.hp = minf(hp_hp(), player.maxhp); player.died.connect(_on_died)
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
@@ -104,6 +110,35 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	if DisplayServer.is_touchscreen_available():
 		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)
 		joy_ui.player = player
+
+## Aplica nivel + equipo fabricado al jugador (vida, dano, reduccion de dano, velocidad, regeneracion).
+func apply_gear() -> void:
+	var gb := Crafting.bonus()
+	player.maxhp = 100.0 * Profile.hp_mul() * (1.0 + gb["hp"]); base_pow = Profile.power() * (1.0 + gb["dmg"]); base_spd = 1.0 + gb["spd"]
+	player.power = base_pow; player.spd_k = base_spd; player.dr = 1.0 - gb["dr"]; player.regen = gb["regen"]
+
+## Consumibles fabricados: inyector (H) y estimulante (K); solo en zonas.
+func use_item(id: String) -> void:
+	if mode != "zone" or player == null or player.dead or int(Profile.d["items"].get(id, 0)) <= 0: return
+	if id == "inyector":
+		if player.hp >= player.maxhp: return
+		player.hp = minf(player.maxhp, player.hp + player.maxhp * 0.6); Fx.pop(player.map.sorter, player.world, "+REPARACIÓN", Color(0.5, 1, 0.6))
+	else:
+		if buff_t > 0.0: return
+		buff_t = 30.0; Fx.pop(player.map.sorter, player.world, "ESTIMULANTE", Color(0.8, 0.5, 1))
+	Profile.d["items"][id] = int(Profile.d["items"][id]) - 1; Profile.save()
+
+func open_craft() -> void:
+	if menu or mode != "ship": return
+	var cm := CraftMenu.new(); menu = cm; ui.add_child(cm); player.set_physics_process(false); craft_prompt.visible = false; prompt.visible = false; arm_prompt.visible = false
+	cm.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+## Botin fuera de operacion (patrullas del bosque): materiales y planos directos al perfil, con aviso flotante.
+func _free_drop(e: Enemy) -> void:
+	var r := Crafting.roll(e, 0, [], 0.6); var t := ""
+	for m in r["mats"]: t += "+%d %s  " % [r["mats"][m], m]
+	for b in r["bps"]: t += "◇ %s" % b
+	if t != "": Profile.grant(r); Fx.pop(player.map.sorter, e.world, t.strip_edges(), Color(1, 0.85, 0.4))
 
 func load_ship(first := false) -> void:
 	_clear(); RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
@@ -120,7 +155,7 @@ var exits: Array = []; var busy := false; var fade: ColorRect
 var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
 func load_zone(i: int, spawn_px: Variant = null) -> void:
-	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false
+	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false; craft_prompt.visible = false
 	var d := Zone.build(i); map_w = d.get("w", 2576.0); map_h = d.get("h", 1449.0); exits = d["exits"]; interact = d.get("interact", [])
 	if not d.has("forest"): RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
@@ -130,6 +165,7 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
 	_spawn(d["grid"], d["map"], sw)
 	player.can_fight = true; hp_bar.visible = true
+	Enemy.on_death = _free_drop if i == 4 else Callable()
 	var mix := ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion
 	for k in d["enemies"].size():
 		var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
@@ -163,7 +199,7 @@ func open_ops() -> void:
 ## Despliega la operacion en la zona 2 (el bosque) y arranca el gestor de misiones.
 func start_mission(id: String, tier: int) -> void:
 	end_mission(); load_zone(4)
-	mission = Mission.new(); add_child(mission); mission.start(self, MissionDefs.get_op(id), tier)
+	mission = Mission.new(); add_child(mission); mission.start(self, MissionGen.build(int(id.substr(1))) if id.begins_with("r") else MissionDefs.get_op(id), tier)
 
 func end_mission() -> void:
 	if mission and is_instance_valid(mission): mission.cleanup()
@@ -208,6 +244,15 @@ func _on_died() -> void:
 	busy = false; load_zone(cur_zone)
 
 func _process(_dt: float) -> void:
+	if player and mode == "zone" and not player.dead:
+		if player.regen > 0.0: player.hp = minf(player.maxhp, player.hp + player.regen * _dt)
+		if buff_t > 0.0: buff_t -= _dt; player.power = base_pow * 1.35; player.spd_k = base_spd + 0.15
+		else: player.power = base_pow; player.spd_k = base_spd
+		for k in 2:
+			var id: String = ["inyector", "estim"][k]; var n := int(Profile.d["items"].get(id, 0)); item_btns[k].visible = n > 0
+			item_btns[k].text = ["✚ Inyector ×%d [H]" % n, "⚡ Estimulante ×%d [K]" % n][k] if buff_t <= 0.0 or k == 0 else "⚡ Activo %d s" % int(buff_t)
+	else:
+		for b in item_btns: b.visible = false
 	if player and hp_bar.visible:
 		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "Bajas: %d" % player.kills
 	if mode == "zone" and player and not busy:
@@ -228,12 +273,18 @@ func _process(_dt: float) -> void:
 	if mode != "ship" or player == null or menu: return
 	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
 	prompt.visible = near
+	var near_f := not near and player.world.distance_to(Vector2(FORGE.x, FORGE.y)) < 2.8 and absf(player.height - FORGE.z) < 1.0
+	craft_prompt.visible = near_f
+	if near_f and Input.is_physical_key_pressed(KEY_E): open_craft()
 	var near_a := not near and player.world.distance_to(Vector2(ARMORY.x, ARMORY.y)) < 2.8 and absf(player.height - ARMORY.z) < 1.0
 	arm_prompt.visible = near_a
 	if near and Input.is_physical_key_pressed(KEY_E): open_menu()
 	elif near_a and Input.is_physical_key_pressed(KEY_E): open_armory()
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_H: use_item("inyector")
+		elif e.keycode == KEY_K: use_item("estim")
 	if e is InputEventMouseButton and e.pressed:
 		var z := cam.zoom.x
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: z *= 1.1

@@ -6,7 +6,7 @@ const PATH := "user://eclipse_profile.json"
 static var d: Dictionary = {}
 
 static func _fresh() -> Dictionary:
-	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": []}
+	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "items": {}, "contracts": []}
 
 static func load_p() -> void:
 	if not d.is_empty(): return
@@ -14,6 +14,9 @@ static func load_p() -> void:
 	if FileAccess.file_exists(PATH):
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if j is Dictionary: for k in j: d[k] = j[k]
+	var fr := _fresh()
+	for k in fr: if not d.has(k): d[k] = fr[k]
+	if d["contracts"].size() < 3: fill_contracts()
 
 static func save() -> void:
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
@@ -41,3 +44,12 @@ static func grant(r: Dictionary) -> void:
 	for m in r.get("mats", {}): d["mats"][m] = int(d["mats"].get(m, 0)) + int(r["mats"][m])
 	for b in r.get("bps", []): if not b in d["bps"]: d["bps"].append(b)
 	save()
+
+## Contratos aleatorios (3 semillas guardadas). Al completar uno se sustituye por otro nuevo.
+static func fill_contracts() -> void:
+	while d["contracts"].size() < 3: d["contracts"].append(randi() % 900000 + 100)
+static func renew_contracts() -> void:
+	d["contracts"] = []; fill_contracts(); save()
+static func contract_done(id: String) -> void:
+	var s := int(id.substr(1)); var i: int = d["contracts"].find(s)
+	if i >= 0: d["contracts"][i] = randi() % 900000 + 100

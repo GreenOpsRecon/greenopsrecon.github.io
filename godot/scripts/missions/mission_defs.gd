@@ -120,7 +120,12 @@ static func pos(name: String) -> Vector2:
 	return v
 ## Estado: "done" | "open" | "locked" | "hidden" (secreta aun sin revelar)
 static func status(o: Dictionary) -> String:
+	if o.get("rnd", false): return "open"
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
 	for r in o["req"]: if not Profile.done(r): return "locked"
 	return "done" if Profile.done(o["id"]) else "open"
-static func tier_ok(o: Dictionary, t: int) -> bool: return t == 0 or int(Profile.op(o["id"])["best"]) >= t - 1
+static func tier_ok(o: Dictionary, t: int) -> bool:
+	if o.get("rnd", false):   # contratos: hasta 1 nivel por encima de tu mejor dificultad en la campaña
+		var mb := 0; for q in OPS: mb = maxi(mb, int(Profile.op(q["id"])["best"]) + 1)
+		return t <= mb
+	return t == 0 or int(Profile.op(o["id"])["best"]) >= t - 1
