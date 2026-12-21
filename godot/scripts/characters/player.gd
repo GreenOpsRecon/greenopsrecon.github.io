@@ -32,6 +32,7 @@ var hero: HeroSprites
 signal died
 var hp := 100.0
 var maxhp := 100.0
+var wv: Dictionary = {}; var wcrit := 0.0; var wcol := Color(0.7, 1, 1)   # variante de arma equipada (WeaponDefs)
 var power := 1.0; var dr := 1.0; var spd_k := 1.0; var regen := 0.0   # equipo fabricado: reduccion de dano, velocidad, regeneracion   # multiplicador de dano por nivel (Profile)
 var dead := false
 var can_fight := false      # solo en zonas (no en la nave)
@@ -175,6 +176,12 @@ func hitstop(sec: float) -> void:
 	if sec <= 0.0: return
 	Engine.time_scale = 0.08
 	get_tree().create_timer(sec * 0.08, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+## Efectos de la variante de arma al impactar: robo de vida y quemadura/veneno.
+func weapon_hit(e: Node, dealt: float) -> void:
+	if wv.is_empty(): return
+	if wv.has("leech") and hp < maxhp: hp = minf(maxhp, hp + dealt * float(wv["leech"]))
+	if wv.has("burn") and e.has_method("burn"): e.burn(float(wv["burn"][0]) * power, float(wv["burn"][1]))
 
 func on_kill(_e: Node) -> void:
 	kills += 1

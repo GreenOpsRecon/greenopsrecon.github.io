@@ -7,7 +7,7 @@ const COLORS := {"sword": Color(0.5, 0.9, 1), "pistol": Color(0.5, 0.9, 1), "scy
 const MATS := {"Quitina Abisal": Color(0.55, 0.4, 0.8), "Componente Tecnológico": Color(0.6, 0.8, 0.9), "Núcleo Biomecánico": Color(1, 0.45, 0.35), "Resina Antigua": Color(1, 0.75, 0.3), "Fragmento de Cristal": Color(0.5, 1, 0.95), "Datos del Nido": Color(0.4, 1, 0.5), "Cristal de Éter": Color(0.85, 0.5, 1), "Espécimen Vivo": Color(1, 0.6, 0.7)}
 
 static func make(i: String, px: float, animated := false) -> ItemIcon:
-	var o := ItemIcon.new(); o.id = i; o.col = COLORS.get(i, Color(1, 0.75, 0.35)); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px); o.anim = animated; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; return o
+	var o := ItemIcon.new(); o.id = i; o.col = WeaponDefs.color(i) if WeaponDefs.is_variant(i) else COLORS.get(i, Color(1, 0.75, 0.35)); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px); o.anim = animated; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; return o
 func _process(dt: float) -> void:
 	if anim: _t += dt; queue_redraw()
 func _pts(a: Array) -> PackedVector2Array:
@@ -21,7 +21,7 @@ func _ln(a: Array, c: Color, w := 0.05) -> void: draw_polyline(_pts(a), c, maxf(
 func _draw() -> void:
 	var s := size.x; var c := col; var g := 0.75 + 0.25 * sin(_t * 3.0)
 	draw_circle(Vector2(s, s) * 0.5, s * 0.48, Color(c, 0.07 + (0.05 * g if anim else 0.0)))
-	match id:
+	match WeaponDefs.cls_of(id):
 		"sword": _poly([0.5, 0.06, 0.58, 0.18, 0.56, 0.62, 0.44, 0.62, 0.42, 0.18], c); _poly([0.3, 0.66, 0.7, 0.66, 0.7, 0.72, 0.3, 0.72], c); _poly([0.46, 0.72, 0.54, 0.72, 0.54, 0.92, 0.46, 0.92], c)
 		"hoja": _poly([0.72, 0.06, 0.8, 0.2, 0.5, 0.66, 0.4, 0.58], c); _ln([0.28, 0.72, 0.42, 0.6], c, 0.07); _ln([0.2, 0.88, 0.32, 0.74], c, 0.05); _ln([0.5, 0.3, 0.7, 0.2], Color(c, 0.5), 0.02)
 		"pistol": _poly([0.12, 0.3, 0.8, 0.3, 0.8, 0.46, 0.5, 0.46, 0.46, 0.8, 0.3, 0.8, 0.32, 0.46, 0.12, 0.46], c); _ln([0.8, 0.38, 0.94, 0.38], c, 0.06)

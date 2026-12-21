@@ -26,6 +26,7 @@ const DEF := {
 }
 static var META := {}; static var TEX := {}
 ## Sistema de operaciones (scripts/missions): objetivos danables (nucleos) a los que atacan los enemigos `hunt`, alarma global y callback de muerte.
+var burn_t := 0.0; var burn_dps := 0.0; var _bt := 0.0   # quemadura/veneno de las variantes de arma
 static var targets: Array = []; static var alarm_k := 1.0; static var on_death := Callable()
 @export var kind := "alien"
 var max_hp := 70.0; var speed := 3.2; var aggro := 9.0; var dmg := 14.0; var hp := 70.0
@@ -117,6 +118,11 @@ func _frac_frame(c: String, k: float) -> int: return clampi(int(k * _n(c)), 0, _
 func _physics_process(dt: float) -> void:
 	t += dt; flash = maxf(0.0, flash - dt); atk_cd = maxf(0.0, atk_cd - dt)
 	for k in cds.keys(): cds[k] = maxf(0.0, cds[k] - dt)
+	if burn_t > 0.0 and st != St.DEAD:
+		burn_t -= dt; _bt -= dt
+		if _bt <= 0.0:
+			_bt = 0.5; hp -= burn_dps * 0.5; flash = 0.06; Fx.pop(map.sorter, world + Vector2(0, -0.3), str(int(burn_dps * 0.5)), Color(1, 0.55, 0.2))
+			if hp <= 0.0: _die(Vector2.ZERO); return
 	if st == St.DEAD:
 		respawn_t -= dt
 		if respawn_t <= 0.0: _respawn()
@@ -267,6 +273,10 @@ func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit 
 	if arm > 0.0 and stagger < 0.8 and (attacking or stagger < arm): return   # super armadura: solo los impactos pesados lo detienen
 	if not (attacking and st != St.WINDUP and stagger < 0.8):   # un golpe ya lanzado solo se interrumpe con impactos pesados
 		tele.on = false; tele.queue_redraw(); jump = 0.0; chain = 0; vel = kdir * kb * (0.4 if arm > 0.0 else 1.0); hit_dur = stagger; _set_state(St.HIT)
+
+func burn(dps: float, secs: float) -> void:
+	if st == St.DEAD: return
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps); burn_t = maxf(burn_t, secs)
 
 ## Parada perfecta del jugador: queda aturdido y expuesto.
 func parried() -> void:

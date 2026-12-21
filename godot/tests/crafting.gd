@@ -54,7 +54,7 @@ func _init() -> void:
 	Profile.d["weapons"] = {}; m.open_menu(); ok(m.menu == null, "sin arma inicial no se puede abrir la mesa de despliegue")
 	m.open_ops(); ok(m.menu == null, "ni las operaciones")
 	m.open_armory(); var cm: ClassMenu = m.menu; await process_frame
-	cm._pick(1); cm._equip(); ok(Profile.d["weapons"].is_empty() and cm._confirm, "elegir arma inicial pide confirmación")
+	cm._pick(_idx(cm, "pistol")); cm._equip(); ok(Profile.d["weapons"].is_empty() and cm._confirm, "elegir arma inicial pide confirmación")
 	cm._equip(); ok(Profile.d["weapons"].size() == 1 and Profile.d["weapons"].has("pistol") and m.cur_class == "pistol", "confirmada: solo las pistolas desbloqueadas y equipadas")
 	cm._pick(0); cm._equip(); ok(not Profile.d["weapons"].has("sword") and m.cur_class == "pistol", "la espada sigue bloqueada (no se puede equipar)")
 	cm.queue_free(); m.menu = null; m.open_menu(); ok(m.menu is DeployMenu, "con arma elegida se abre la mesa de despliegue"); m.menu.queue_free(); m.menu = null
@@ -62,7 +62,30 @@ func _init() -> void:
 	ok(not Crafting.can_craft(sw), "arma bloqueada: sin plano no se fabrica"); Profile.grant({"bps": ["Plano: Espada de Plasma"]})
 	ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful("Plano: Espada de Plasma"), "con plano y materiales se fabrica la espada y su plano deja de caer")
 	m.open_armory(); cm = m.menu; cm._pick(0); cm._equip(); ok(m.cur_class == "sword", "la espada fabricada ya se puede equipar"); cm.queue_free(); m.menu = null
+	# --- variantes de arma ---
+	ok(cm._items.size() == 15, "la armería lista 15 armas (5 base + 10 variantes)")
+	var vs := Crafting.get_r("sword_solar"); Profile.grant({"mats": {"Quitina Abisal": 6, "Componente Tecnológico": 4, "Resina Antigua": 3}, "bps": ["Plano: Espada Solar"]})
+	ok(Crafting.can_craft(vs), "variante con plano, materiales y arma base: se puede fabricar")
+	var vp := Crafting.get_r("pistol_arc"); Profile.grant({"mats": {"Componente Tecnológico": 6, "Cristal de Éter": 3, "Fragmento de Cristal": 2}, "bps": ["Plano: Pistolas de Arco"]}); Profile.d["weapons"].erase("pistol")
+	ok(not Crafting.can_craft(vp), "variante sin su arma base: bloqueada aunque tengas plano y materiales"); Profile.d["weapons"]["pistol"] = true
+	Crafting.craft(vs); m.open_armory(); cm = m.menu; cm._pick(_idx(cm, "sword_solar")); cm._equip()
+	ok(m.cur_wid == "sword_solar" and m.cur_class == "sword" and m.player.wv.has("burn"), "variante equipada: usa la clase base y aplica su efecto"); cm.queue_free(); m.menu = null
+	m.load_zone(4); await process_frame; ok(absf(m.player.power - m.base_pow) < 0.001 and m.base_pow > Profile.power() * 1.12, "el multiplicador de daño de la variante se aplica (×%.2f)" % m.base_pow)
+	var dummy := Enemy.new(); dummy.kind = "alien"; dummy.map = m.player.map; dummy.hp = 1000.0; dummy.max_hp = 1000.0; dummy.world = m.player.world + Vector2(3, 0); m.player.map.sorter.add_child(dummy); dummy.setup(m.player.grid, m.player.map, m.player, dummy.world)
+	m.player.weapon_hit(dummy, 20.0); ok(dummy.burn_t > 0.0 and dummy.burn_dps > 0.0, "la espada solar prende al enemigo")
+	var hp_before := dummy.hp; for i in 70: await process_frame
+	ok(dummy.hp < hp_before, "la quemadura le quita vida con el tiempo (%.0f → %.0f)" % [hp_before, dummy.hp]); dummy.queue_free()
+	m.player.wv = WeaponDefs.def("scythe_blood"); m.player.hp = 10.0; m.player.maxhp = 100.0; m.player.weapon_hit(Enemy.new(), 50.0); ok(absf(m.player.hp - 15.0) < 0.01, "guadaña sanguina: roba el 10 % del daño como vida")
+	m.apply_gear()
+	m.load_ship(); await process_frame; m.open_table(); ok(m.menu is CraftMenu and m.menu.mode == "table" and m.menu._rs.size() == 15, "mesa de fabricación: 15 recetas de arma"); m.menu._view = "planos"; m.menu._pick(0); ok(m.menu._info.text.contains("PLANOS"), "pestaña de planos"); m.menu.queue_free(); m.menu = null
+	var bpv := 0; for r in Crafting.RECIPES: if r.has("variant") and r["bp"] in all: bpv += 1
+	ok(bpv == 10, "los 10 planos de variantes tienen fuente de botín")
 	var wp := 0; for r in Crafting.RECIPES: if r["kind"] == "weapon" and Crafting.get_r(r["id"])["bp"] in all: wp += 1
-	ok(wp == 5, "los 5 planos de arma tienen fuente de botín")
+	ok(wp == 15, "los 15 planos de arma tienen fuente de botín")
 	m.open_craft(); ok(m.menu is CraftMenu, "menú de forja se abre"); m.menu.queue_free(); m.menu = null
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
+
+func _idx(cm, id: String) -> int:
+	for i in cm._items.size():
+		if cm._items[i]["id"] == id: return i
+	return -1

@@ -10,6 +10,16 @@ const RECIPES := [
 	{"id": "scythe", "kind": "weapon", "name": "Guadaña del Eclipse", "desc": "Desbloquea el arma en la Armería: pesada a dos manos, arcos amplios y gran empuje.", "cost": {"Núcleo Biomecánico": 3, "Quitina Abisal": 8, "Cristal de Éter": 3}, "bp": "Plano: Guadaña del Eclipse"},
 	{"id": "spear", "kind": "weapon", "name": "Lanza del Eclipse", "desc": "Desbloquea el arma en la Armería: estocadas de gran alcance y embestida cargada.", "cost": {"Núcleo Biomecánico": 2, "Componente Tecnológico": 5, "Fragmento de Cristal": 3}, "bp": "Plano: Lanza del Eclipse"},
 	{"id": "whip", "kind": "weapon", "name": "Látigo de Plasma", "desc": "Desbloquea el arma en la Armería: chasquidos rápidos de largo alcance y barrido giratorio.", "cost": {"Resina Antigua": 6, "Cristal de Éter": 3, "Datos del Nido": 1}, "bp": "Plano: Látigo de Plasma"},
+	{"id": "sword_solar", "kind": "weapon", "variant": true, "req": "sword", "name": "Espada Solar", "desc": "", "cost": {"Quitina Abisal": 6, "Componente Tecnológico": 4, "Resina Antigua": 3}, "bp": "Plano: Espada Solar"},
+	{"id": "sword_umbra", "kind": "weapon", "variant": true, "req": "sword", "name": "Filo Umbral", "desc": "", "cost": {"Núcleo Biomecánico": 2, "Cristal de Éter": 3, "Datos del Nido": 2}, "bp": "Plano: Filo Umbral"},
+	{"id": "pistol_arc", "kind": "weapon", "variant": true, "req": "pistol", "name": "Pistolas de Arco", "desc": "", "cost": {"Componente Tecnológico": 6, "Cristal de Éter": 3, "Fragmento de Cristal": 2}, "bp": "Plano: Pistolas de Arco"},
+	{"id": "pistol_inc", "kind": "weapon", "variant": true, "req": "pistol", "name": "Pistolas Incendiarias", "desc": "", "cost": {"Componente Tecnológico": 5, "Resina Antigua": 5, "Quitina Abisal": 4}, "bp": "Plano: Pistolas Incendiarias"},
+	{"id": "scythe_blood", "kind": "weapon", "variant": true, "req": "scythe", "name": "Guadaña Sanguina", "desc": "", "cost": {"Núcleo Biomecánico": 3, "Quitina Abisal": 8, "Resina Antigua": 4}, "bp": "Plano: Guadaña Sanguina"},
+	{"id": "scythe_void", "kind": "weapon", "variant": true, "req": "scythe", "name": "Guadaña del Vacío", "desc": "", "cost": {"Núcleo Biomecánico": 4, "Cristal de Éter": 5, "Datos del Nido": 3}, "bp": "Plano: Guadaña del Vacío"},
+	{"id": "spear_storm", "kind": "weapon", "variant": true, "req": "spear", "name": "Lanza Tormenta", "desc": "", "cost": {"Fragmento de Cristal": 5, "Componente Tecnológico": 5, "Cristal de Éter": 3}, "bp": "Plano: Lanza Tormenta"},
+	{"id": "spear_thorn", "kind": "weapon", "variant": true, "req": "spear", "name": "Lanza de Espinas", "desc": "", "cost": {"Resina Antigua": 6, "Quitina Abisal": 6, "Núcleo Biomecánico": 2}, "bp": "Plano: Lanza de Espinas"},
+	{"id": "whip_venom", "kind": "weapon", "variant": true, "req": "whip", "name": "Látigo Venenoso", "desc": "", "cost": {"Resina Antigua": 6, "Quitina Abisal": 5, "Datos del Nido": 2}, "bp": "Plano: Látigo Venenoso"},
+	{"id": "whip_aurora", "kind": "weapon", "variant": true, "req": "whip", "name": "Látigo Aurora", "desc": "", "cost": {"Cristal de Éter": 5, "Fragmento de Cristal": 4, "Datos del Nido": 3}, "bp": "Plano: Látigo Aurora"},
 	{"id": "inyector", "kind": "item", "name": "Inyector de Reparación", "desc": "Consumible [H] en misión: restaura el 60 % de la vida.", "cost": {"Resina Antigua": 2, "Quitina Abisal": 2}, "bp": ""},
 	{"id": "estim", "kind": "item", "name": "Estimulante de Éter", "desc": "Consumible [K] en misión: +35 % de daño y +15 % de velocidad durante 30 s.", "cost": {"Cristal de Éter": 2, "Fragmento de Cristal": 1}, "bp": "Plano: Estimulante de Éter"},
 	{"id": "hoja", "kind": "gear", "slot": "arma", "tier": 1, "name": "Hoja de Colmena", "desc": "Arma: +10 % de daño.", "cost": {"Quitina Abisal": 6, "Componente Tecnológico": 3}, "bp": "Plano: Hoja de Colmena", "fx": {"dmg": 0.10}},
@@ -20,7 +30,7 @@ const RECIPES := [
 	{"id": "jaula", "kind": "gear", "slot": "modulo", "tier": 1, "name": "Módulo de Contención", "desc": "Módulo: +10 % de velocidad de movimiento.", "cost": {"Espécimen Vivo": 1, "Componente Tecnológico": 3, "Cristal de Éter": 2}, "bp": "Plano: Jaula de Contención", "fx": {"spd": 0.10}},
 ]
 ## Planos que pueden caer (por tipo de enemigo) y donde encontrarlos (se muestra en la forja)
-const POOLS := {"normal": ["Plano: Estimulante de Éter", "Plano: Hoja de Colmena"], "elite": ["Plano: Coraza de Corteza", "Plano: Núcleo Reactivo", "Plano: Jaula de Contención", "Plano: Pistolas de Plasma", "Plano: Látigo de Plasma", "Plano: Lanza del Eclipse"], "boss": ["Plano: Cañón de Plasma Orgánico", "Plano: Blindaje de Convoy", "Plano: Guadaña del Eclipse", "Plano: Espada de Plasma"]}
+const POOLS := {"normal": ["Plano: Estimulante de Éter", "Plano: Hoja de Colmena"], "elite": ["Plano: Espada Solar", "Plano: Pistolas Incendiarias", "Plano: Guadaña Sanguina", "Plano: Lanza de Espinas", "Plano: Látigo Venenoso", "Plano: Coraza de Corteza", "Plano: Núcleo Reactivo", "Plano: Jaula de Contención", "Plano: Pistolas de Plasma", "Plano: Látigo de Plasma", "Plano: Lanza del Eclipse"], "boss": ["Plano: Filo Umbral", "Plano: Pistolas de Arco", "Plano: Guadaña del Vacío", "Plano: Lanza Tormenta", "Plano: Látigo Aurora", "Plano: Cañón de Plasma Orgánico", "Plano: Blindaje de Convoy", "Plano: Guadaña del Eclipse", "Plano: Espada de Plasma"]}
 const SOURCES := {"normal": "enemigos normales (raro)", "elite": "unidades de élite", "boss": "jefes y objetivos de caza"}
 
 static func get_r(id: String) -> Dictionary:
@@ -42,7 +52,9 @@ static func preview(r: Dictionary) -> Array:
 static func can_afford(r: Dictionary) -> bool:
 	for m in r["cost"]: if int(Profile.d["mats"].get(m, 0)) < int(r["cost"][m]): return false
 	return true
-static func can_craft(r: Dictionary) -> bool: Profile.load_p(); return have_bp(r) and can_afford(r) and not owned(r)
+## Las variantes exigen tener ya el arma base de su clase.
+static func req_ok(r: Dictionary) -> bool: return not r.has("req") or bool(Profile.d["weapons"].get(r["req"], false))
+static func can_craft(r: Dictionary) -> bool: Profile.load_p(); return have_bp(r) and can_afford(r) and req_ok(r) and not owned(r)
 ## Consume los materiales y entrega el objeto. Devuelve true si se fabrico.
 static func craft(r: Dictionary) -> bool:
 	if not can_craft(r): return false

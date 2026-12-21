@@ -16,11 +16,23 @@ const CLASSES := [
 		"desc": "Cuerpo a cuerpo a dos manos. Estocadas rápidas en línea con gran alcance y avance, barrido bajo y embestida cargada."},
 	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "〰",
 		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."}]
+var _items: Array = []   # clases base + variantes fabricadas (cada base seguida de las suyas)
 var cur := ""; var sel := 0
 var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
 var _eq: Button; var _btns: Array = []; var _confirm := false; var _hint: Label
 
+func _build_items() -> void:
+	_items.clear()
+	for id in WeaponDefs.ordered():
+		if WeaponDefs.is_variant(id):
+			var v := WeaponDefs.def(id); var b: Dictionary = {}
+			for c in CLASSES: if c["id"] == v["cls"]: b = c
+			_items.append({"id": id, "cls": v["cls"], "name": v["name"], "tag": v["tag"], "pose": b["pose"], "icon": "  ◦", "desc": v["desc"] + "\n" + v["perk"], "var": true})
+		else:
+			for c in CLASSES: if c["id"] == id: var d: Dictionary = c.duplicate(); d["cls"] = id; _items.append(d)
+
 func _ready() -> void:
+	_build_items()
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0, 0.04, 0.08, 0.72); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	var panel := PanelContainer.new(); panel.custom_minimum_size = Vector2(1060, 560); panel.position = Vector2(110, 80)
@@ -32,11 +44,10 @@ func _ready() -> void:
 	_hint = Label.new(); _hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _hint.add_theme_color_override("font_color", Color(1, 0.85, 0.4)); root.add_child(_hint)
 	root.add_child(HSeparator.new())
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 20); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; root.add_child(row)
-	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(230, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
-	for i in 5:
-		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 52)
-		if i < CLASSES.size(): b.pressed.connect(_pick.bind(i))
-		else: b.text = " ✖ Clase sin desbloquear"; b.disabled = true
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(250, 0); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; row.add_child(sc)
+	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(236, 0); lst.add_theme_constant_override("separation", 4); sc.add_child(lst)
+	for i in _items.size():
+		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 40 if _items[i].has("var") else 48); b.pressed.connect(_pick.bind(i))
 		_style(b); lst.add_child(b); _btns.append(b)
 	_prev = TextureRect.new(); _prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_prev.custom_minimum_size = Vector2(240, 380); _prev.modulate = Color(0.6, 1, 1, 0.95); row.add_child(_prev)
@@ -52,21 +63,22 @@ func _ready() -> void:
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(130, 48); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
 	_eq = Button.new(); _eq.custom_minimum_size = Vector2(340, 48); _style(_eq); _eq.pressed.connect(_equip); bot.add_child(_eq)
-	for i in CLASSES.size(): if CLASSES[i]["id"] == cur: sel = i
+	for i in _items.size(): if _items[i]["id"] == cur: sel = i
 	_pick(sel)
 
 func _owned(id: String) -> bool: return bool(Profile.d["weapons"].get(id, false))
 func _first() -> bool: return Profile.d["weapons"].is_empty()
 func _pick(i: int) -> void:
-	_confirm = false; sel = i; var c: Dictionary = CLASSES[i]
+	_confirm = false; sel = i; var c: Dictionary = _items[i]
 	_title.text = c["name"]; _tag.text = c["tag"]; _desc.text = c["desc"]
 	for k in _btns.size(): _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == i else Color.WHITE
 	for ch in _bars.get_children(): ch.queue_free()
-	for r in _stats(c["id"]): _row(r)
+	for r in _stats(c["cls"], float(WeaponDefs.def(c["id"]).get("dmg", 1.0))): _row(r, WeaponDefs.color(c["id"]) if c.has("var") else CY)
 	_refresh()
 
 func _equip() -> void:
-	var id: String = CLASSES[sel]["id"]
+	var id: String = _items[sel]["id"]
+	if _first() and _items[sel].has("var"): return
 	if _first():   # eleccion del arma inicial: pide confirmacion porque las demas hay que fabricarlas
 		if not _confirm: _confirm = true; _refresh(); return
 		Profile.d["weapons"][id] = true; Profile.save()
@@ -74,15 +86,16 @@ func _equip() -> void:
 	cur = id; equip.emit(cur); _refresh()
 
 func _refresh() -> void:
-	Profile.load_p(); var id: String = CLASSES[sel]["id"]; var on: bool = id == cur
-	for k in CLASSES.size(): _btns[k].text = " %s %s%s" % [CLASSES[k]["icon"] if (_owned(CLASSES[k]["id"]) or _first()) else "✖", CLASSES[k]["name"], "  ✔" if CLASSES[k]["id"] == cur else ""]; _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == sel else (Color(0.6, 0.6, 0.65) if not (_owned(CLASSES[k]["id"]) or _first()) else Color.WHITE)
-	_hint.text = "ELIGE TU ARMA INICIAL: solo podrás usar una. Las demás se desbloquean fabricándolas en la forja con sus planos y materiales." if _first() else "Armas desbloqueadas: %d / 5. Las bloqueadas se fabrican en la forja (planos: jefes, élites y misiones)." % Profile.d["weapons"].size()
-	if _first(): _eq.text = "¿CONFIRMAR? NO SE PUEDE CAMBIAR" if _confirm else "ELEGIR ARMA INICIAL"; _eq.disabled = false
-	elif not _owned(id): _eq.text = "✖ BLOQUEADA · fabrícala en la forja"; _eq.disabled = true
+	Profile.load_p(); var id: String = _items[sel]["id"]; var on: bool = id == cur
+	for k in _items.size(): _btns[k].text = " %s %s%s" % [_items[k]["icon"] if (_owned(_items[k]["id"]) or (_first() and not _items[k].has("var"))) else "✖", _items[k]["name"], "  ✔" if _items[k]["id"] == cur else ""]; _btns[k].modulate = Color(1.3, 1.5, 1.6) if k == sel else (Color(0.6, 0.6, 0.65) if not (_owned(_items[k]["id"]) or (_first() and not _items[k].has("var"))) else Color.WHITE)
+	_hint.text = "ELIGE TU ARMA INICIAL: solo podrás usar una. Las demás se desbloquean fabricándolas en la forja con sus planos y materiales." if _first() else "Armas desbloqueadas: %d / 15. Las bloqueadas se fabrican en la mesa de fabricación (planos: jefes, élites y misiones)." % Profile.d["weapons"].size()
+	if _first() and _items[sel].has("var"): _eq.text = "✖ BLOQUEADA · se fabrica en la mesa"; _eq.disabled = true
+	elif _first(): _eq.text = "¿CONFIRMAR? NO SE PUEDE CAMBIAR" if _confirm else "ELEGIR ARMA INICIAL"; _eq.disabled = false
+	elif not _owned(id): _eq.text = "✖ BLOQUEADA · fabrícala en la mesa de fabricación"; _eq.disabled = true
 	else: _eq.text = "✔ EQUIPADA" if on else "EQUIPAR"; _eq.disabled = on
 
 ## Estadisticas calculadas desde CombatData: [nombre, valor, maximo, texto]
-func _stats(id: String) -> Array:
+func _stats(id: String, dm := 1.0) -> Array:
 	var A := {}
 	for k in CombatData.ATK: A[k] = CombatData.atk(id, k)
 	if id != "pistol":
@@ -90,22 +103,22 @@ func _stats(id: String) -> Array:
 		for k in ["l1", "l2", "l3", "l4", "l5"]:
 			for d in A[k]["dmg"]: dmg += float(d)
 			dur += float(A[k]["d"])
-		return [["Daño (combo ×5)", dmg, 200.0, "%d" % dmg], ["Cadencia", 5.0 / dur, 4.0, "%.1f golpes/s" % (5.0 / dur)], ["Alcance", float(A["l5"]["r"]), 14.0, "%.1f m" % float(A["l5"]["r"])],
+		dmg *= dm; return [["Daño (combo ×5)", dmg, 200.0, "%d" % dmg], ["Cadencia", 5.0 / dur, 4.0, "%.1f golpes/s" % (5.0 / dur)], ["Alcance", float(A["l5"]["r"]), 14.0, "%.1f m" % float(A["l5"]["r"])],
 			["Remate cargado", float(A["h_charged"]["dmg"][0]), 100.0, "%d · 360°" % int(A["h_charged"]["dmg"][0])], ["Aturdimiento", float(A["h_charged"]["stg"]), 2.0, "%.1f s" % float(A["h_charged"]["stg"])], ["Guardia", 0.85, 1.0, "−85 % daño"]]
 	var G := CombatData.GUN; var dmg2 := 0.0; var dur2 := 0.0; var shots := 0
 	for k in ["p1", "p2", "p3"]:
 		for d in G[k]["dmg"]: dmg2 += float(d) * int(G[k]["gun"].get("n", 1)); shots += int(G[k]["gun"].get("n", 1))
 		dur2 += float(G[k]["d"])
-	var r360 := 0.0
+	dmg2 *= dm; var r360 := 0.0
 	for d in G["p360"]["dmg"]: r360 += float(d) * 12.0
 	return [["Daño (combo ×3)", dmg2, 200.0, "%d" % dmg2], ["Cadencia", float(shots) / dur2, 12.0, "%.1f disparos/s" % (float(shots) / dur2)], ["Alcance", 14.0, 14.0, "14 m"],
 		["Megadisparo", float(G["pmega"]["dmg"][0]), 100.0, "%d · rayo" % int(G["pmega"]["dmg"][0])], ["Ráfaga 360°", r360, 400.0, "%d · 12 balas ×2" % int(r360)], ["Escudo", 0.85, 1.0, "−85 % daño"]]
 
-func _row(r: Array) -> void:
+func _row(r: Array, col := CY) -> void:
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
 	var n := Label.new(); n.text = r[0]; n.custom_minimum_size = Vector2(140, 0); hb.add_child(n)
 	var pb := ProgressBar.new(); pb.max_value = r[2]; pb.value = minf(r[1], r[2]); pb.show_percentage = false; pb.custom_minimum_size = Vector2(160, 16); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var f := StyleBoxFlat.new(); f.bg_color = CY; pb.add_theme_stylebox_override("fill", f)
+	var f := StyleBoxFlat.new(); f.bg_color = col; pb.add_theme_stylebox_override("fill", f)
 	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0, 0.1, 0.14, 0.8); bg.set_border_width_all(1); bg.border_color = CY * 0.6; pb.add_theme_stylebox_override("background", bg); hb.add_child(pb)
 	var v := Label.new(); v.text = r[3]; v.add_theme_color_override("font_color", Color(0.8, 1, 1)); hb.add_child(v)
 	_bars.add_child(hb)
@@ -127,7 +140,7 @@ func close() -> void:
 func _process(dt: float) -> void:
 	_t += dt; (_prev.material as ShaderMaterial).set_shader_parameter("t", _t)
 	if _hs == null: _hs = HeroSprites.new()
-	var key: String = String(CLASSES[sel]["id"]) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
+	var key: String = String(_items[sel]["id"]) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
 	if _hs.ensure(key):
 		var fi := _hs.frame_at(key, int(_t / 1.1) % 8, int(_t * float(_hs.info(key)["fps"])))
 		_prev.texture = _hs.frames.get_frame_texture(fi[0], fi[1])

@@ -6,10 +6,11 @@ var map_h := 1449.0; var map_w := 2576.0
 
 const ARMORY := Vector3(-4.217, 15.147, 0.0)   # pedestal holografico de la armeria
 const FORGE := Vector3(1.7, 3.8, 0.0)   # brazo robotico de la fundicion (forja)
+const FABTABLE := Vector3(-14.25, 14.5, 1.4)   # panel holografico junto a las camaras de estasis (mesa de fabricacion de armas)
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var prompt: Button; var menu: Control; var arm_prompt: Button; var joy_ui: TouchJoystick; var back: Button
-var craft_prompt: Button; var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
+var craft_prompt: Button; var table_prompt: Button; var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
 var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
@@ -26,6 +27,8 @@ func _ready() -> void:
 	arm_prompt.pressed.connect(open_armory); ui.add_child(arm_prompt)
 	craft_prompt = Button.new(); craft_prompt.text = "[E] Forja · Fabricar"; craft_prompt.visible = false; craft_prompt.position = Vector2(500, 600); craft_prompt.custom_minimum_size = Vector2(280, 52)
 	craft_prompt.pressed.connect(open_craft); ui.add_child(craft_prompt)
+	table_prompt = Button.new(); table_prompt.text = "[E] Mesa de fabricación · Armas"; table_prompt.visible = false; table_prompt.position = Vector2(500, 600); table_prompt.custom_minimum_size = Vector2(320, 52)
+	table_prompt.pressed.connect(open_table); ui.add_child(table_prompt)
 	for k in 2:
 		var ib := Button.new(); ib.visible = false; ib.position = Vector2(12, 262 + 46 * k); ib.custom_minimum_size = Vector2(230, 40); ib.pressed.connect(use_item.bind(["inyector", "estim"][k])); ui.add_child(ib); item_btns.append(ib)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
@@ -42,15 +45,16 @@ func _ready() -> void:
 	note = Label.new(); note.position = Vector2(290, 120); note.size = Vector2(700, 100); note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note)
 	var cf := ConfigFile.new()
-	if cf.load("user://eclipse.cfg") == OK: cur_class = str(cf.get_value("p", "class", ""))
+	if cf.load("user://eclipse.cfg") == OK: cur_wid = str(cf.get_value("p", "class", "")); cur_class = WeaponDefs.cls_of(cur_wid)
 	_build_touch()
 	Profile.load_p()
-	if cur_class != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][cur_class] = true; Profile.save()   # partidas anteriores: su arma equipada cuenta como la inicial
-	if cur_class != "" and not bool(Profile.d["weapons"].get(cur_class, false)): cur_class = ""
+	if cur_wid != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][cur_wid] = true; Profile.save()   # partidas anteriores: su arma equipada cuenta como la inicial
+	if cur_wid != "" and not bool(Profile.d["weapons"].get(cur_wid, false)): cur_wid = ""; cur_class = ""
 	load_ship(true)
 	if Profile.d["weapons"].is_empty(): call_deferred("_need_weapon", true)
 	if "--zona2" in OS.get_cmdline_args(): load_zone(4)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
 
+var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 ## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
 const TBTN := {
@@ -77,10 +81,10 @@ func _build_touch() -> void:
 		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.set_meta("prop", b[3]); tb.set_meta("hold", b[4]); tbtns.append(tb)
 		ui.add_child(tb)
 
-func set_class(c: String) -> void:
-	cur_class = c
-	var cf := ConfigFile.new(); cf.set_value("p", "class", c); cf.save("user://eclipse.cfg")
-	if player: player.cmb.set_class(c)
+func set_class(id: String) -> void:
+	cur_wid = id; cur_class = WeaponDefs.cls_of(id)
+	var cf := ConfigFile.new(); cf.set_value("p", "class", id); cf.save("user://eclipse.cfg")
+	if player: player.cmb.set_class(cur_class); apply_gear()
 	_build_touch()
 
 var tbtns: Array = []; var tfing := {}   # boton tactil por dedo (se pueden pulsar varios a la vez, tambien con el joystick)
@@ -118,6 +122,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 func apply_gear() -> void:
 	var gb := Crafting.bonus()
 	player.maxhp = 100.0 * Profile.hp_mul() * (1.0 + gb["hp"]); base_pow = Profile.power() * (1.0 + gb["dmg"]); base_spd = 1.0 + gb["spd"]
+	var wv := WeaponDefs.def(cur_wid); player.wv = wv; player.wcrit = float(wv.get("crit", 0.0)); player.wcol = wv.get("col", Color(0.7, 1, 1)); base_pow *= float(wv.get("dmg", 1.0))
 	player.power = base_pow; player.spd_k = base_spd; player.dr = 1.0 - gb["dr"]; player.regen = gb["regen"]
 
 ## Consumibles fabricados: inyector (H) y estimulante (K); solo en zonas.
@@ -130,6 +135,11 @@ func use_item(id: String) -> void:
 		if buff_t > 0.0: return
 		buff_t = 30.0; Fx.pop(player.map.sorter, player.world, "ESTIMULANTE", Color(0.8, 0.5, 1))
 	Profile.d["items"][id] = int(Profile.d["items"][id]) - 1; Profile.save()
+
+func open_table() -> void:
+	if menu or mode != "ship": return
+	var cm := CraftMenu.new(); cm.mode = "table"; menu = cm; ui.add_child(cm); player.set_physics_process(false); table_prompt.visible = false; craft_prompt.visible = false; prompt.visible = false; arm_prompt.visible = false
+	cm.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 func open_craft() -> void:
 	if menu or mode != "ship": return
@@ -158,7 +168,7 @@ var exits: Array = []; var busy := false; var fade: ColorRect
 var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
 func load_zone(i: int, spawn_px: Variant = null) -> void:
-	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false; craft_prompt.visible = false
+	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false; craft_prompt.visible = false; table_prompt.visible = false
 	var d := Zone.build(i); map_w = d.get("w", 2576.0); map_h = d.get("h", 1449.0); exits = d["exits"]; interact = d.get("interact", [])
 	if not d.has("forest"): RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 	world = Node2D.new(); add_child(world); world.add_child(d["map"])
@@ -221,7 +231,7 @@ func show_results(r: Dictionary) -> void:
 
 func open_armory() -> void:
 	if menu or mode != "ship": return
-	var cm := ClassMenu.new(); cm.cur = cur_class; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
+	var cm := ClassMenu.new(); cm.cur = cur_wid; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
 	cm.equip.connect(set_class)
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
@@ -285,6 +295,9 @@ func _process(_dt: float) -> void:
 	var near_f := not near and player.world.distance_to(Vector2(FORGE.x, FORGE.y)) < 2.8 and absf(player.height - FORGE.z) < 1.0
 	craft_prompt.visible = near_f
 	if near_f and Input.is_physical_key_pressed(KEY_E): open_craft()
+	var near_t := player.world.distance_to(Vector2(FABTABLE.x, FABTABLE.y)) < 2.6 and absf(player.height - FABTABLE.z) < 1.0
+	table_prompt.visible = near_t
+	if near_t and Input.is_physical_key_pressed(KEY_E): open_table()
 	var near_a := not near and player.world.distance_to(Vector2(ARMORY.x, ARMORY.y)) < 2.8 and absf(player.height - ARMORY.z) < 1.0
 	arm_prompt.visible = near_a
 	if near and Input.is_physical_key_pressed(KEY_E): open_menu()

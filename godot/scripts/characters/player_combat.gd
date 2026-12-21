@@ -229,9 +229,9 @@ func _area_hit(a: Dictionary, dmg: float, c: Vector2) -> int:
 				var along := v.dot(p.face); var side := absf(v.dot(p.face.orthogonal()))
 				ok = along > -0.3 and along <= float(a["r"]) + 0.4 and side <= float(a.get("width", 1.5)) / 2.0 + 0.5
 		if not ok: continue
-		var crit := randf() < CombatData.CRIT_CHANCE
-		e.take_damage(dmg * (CombatData.CRIT_MULT if crit else 1.0), v.normalized(), float(a["kb"]), float(a["stg"]), crit)
-		Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else Color(0.7, 1, 1), 14 if crit else 8); Pix.hit(p.map.sorter, e.world, v.normalized(), crit or dmg >= 26.0); Fx.vfx(p.map.sorter, e.world, "hit", 1.5 if crit else 1.0, randf() * TAU, 0.9, 20.0, 5)
+		var crit := randf() < CombatData.CRIT_CHANCE + p.wcrit; var dealt := dmg * (CombatData.CRIT_MULT if crit else 1.0)
+		e.take_damage(dealt, v.normalized(), float(a["kb"]), float(a["stg"]), crit); p.weapon_hit(e, dealt)
+		Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else p.wcol, 14 if crit else 8); Pix.hit(p.map.sorter, e.world, v.normalized(), crit or dmg >= 26.0); Fx.vfx(p.map.sorter, e.world, "hit", 1.5 if crit else 1.0, randf() * TAU, 0.9, 20.0, 5)
 		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if dmg >= 26.0 else "hit"), -6.0)
 		crit_any = crit or crit_any; n += 1
 	if n > 0:
