@@ -517,7 +517,7 @@ static func _arrow(v: Vector2) -> String:
 	return ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][i]
 
 func _hud(dt: float) -> void:
-	l_title.text = "%s · %s · %s   ⏱ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)]
+	l_title.text = "%s · %s · %s   ◷ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)]
 	var obj := ""; var x := ""; var pv := 0.0; var tgt: Variant = null; var k: String = stage["k"]
 	match k:
 		"kill":
@@ -563,9 +563,9 @@ func _hud(dt: float) -> void:
 		"extract":
 			var pad: MObj = S["pad"]; tgt = pad.world; pv = pad.prog; obj = "Llega a la extracción"
 			x = "Mantente en la zona (%d %%)" % int(pad.prog * 100.0) if player.world.distance_to(pad.world) < pad.rad else "Ve al punto de extracción"
-			if S["limit"] > 0.0: x += " · ⏱ %d s" % int(S["limit"])
+			if S["limit"] > 0.0: x += " · ◷ %d s" % int(S["limit"])
 	l_obj.text = obj; l_x.text = x; l_bar.value = pv * 100.0
-	var ol := ""; for o in op["opt"]: ol += "%s %s\n" % [("⏱" if _opt_done(o) else "✘") if o["t"] == "time" else ("✔" if _opt_done(o) else "◇"), o["text"]]
+	var ol := ""; for o in op["opt"]: ol += "%s %s\n" % [("◷" if _opt_done(o) else "✘") if o["t"] == "time" else ("✔" if _opt_done(o) else "◇"), o["text"]]
 	l_opt.text = "Opcionales:\n" + ol.strip_edges()
 	if tgt != null:
 		var v: Vector2 = tgt - player.world; l_guide.text = "%s %d m" % [_arrow(v), int(v.length())]

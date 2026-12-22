@@ -14,7 +14,7 @@ const CLASSES := [
 		"desc": "Cuerpo a cuerpo pesado, a dos manos. Arcos amplios, gran daño y empuje, cargado giratorio de 360° y golpe cenital. Lenta pero devastadora."},
 	{"id": "spear", "name": "Lanza del Eclipse", "tag": "ALCANCE", "pose": "sequip", "icon": "➶",
 		"desc": "Cuerpo a cuerpo a dos manos. Estocadas rápidas en línea con gran alcance y avance, barrido bajo y embestida cargada."},
-	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "〰",
+	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "≈",
 		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."},
 	{"id": "dagger", "name": "Dagas Gemelas", "tag": "TORBELLINO", "pose": "sequip", "icon": "✂",
 		"desc": "Dos hojas veloces. Combo acrobático de 5 golpes (medias lunas, tajo bajo, V ascendente), estocada doble, torbellino cargado y ultimate de turbina plana."}]

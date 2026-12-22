@@ -19,6 +19,7 @@ var ult_bar: ProgressBar; var ult_lbl: Label; var hp_bar: ProgressBar; var hp_lb
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
+	ThemeDB.fallback_font.fallbacks = [load("res://assets/fonts/simbolos.ttf")]   # en web no hay fuentes del sistema para ▶ ◈ ✔…
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ui = CanvasLayer.new(); add_child(ui)

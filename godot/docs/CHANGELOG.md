@@ -262,3 +262,4 @@
 - **Menús**: despliegue, operaciones (mapa real con objetivos numerados), resultados, forja, planos y armería muestran el arte real de cada arma, objeto y material (`tools/objfactory/icons.py`, `item_icon.gd`). Minimapa en las zonas.
 - Corregido: error de polígono en los golpes de 360°. Paquetes web nuevos `e_queen` y `e_root`. Pruebas: `tests/maps.gd` (sustituye a `forest.gd` y `cave.gd`), `missions.gd` por partes, `crafting.gd` ampliada, `menu_shots.gd`, `zone_shot.gd`.
 - El jugador rodea solo los obstáculos pequeños al chocar de frente (`_corner` en `player.gd`) y los enemigos ya no se quedan pegados a ellos (`_move` en `enemy.gd`).
+- Símbolos de la interfaz (▶ ◈ ✔ flechas…) visibles en la web: fuente de respaldo `assets/fonts/simbolos.ttf`.
