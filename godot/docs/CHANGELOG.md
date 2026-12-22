@@ -249,3 +249,4 @@
 ## 0.53
 - Nave: los muros originales casi alineados con un eje (<4°) se enderezan (`orig_walls` en `layout.py`): todas las puertas quedan rectas. La puerta oeste del salón baja a la altura de la pasarela (z 14,65) y el pasillo que llega a ella es un único tramo recto (`LINKS`); se borra el rellano de la antigua puerta (`CLEAR`).
 - Pasarela salón-bodega recta (x 18,5, sustituye a la diagonal original vía `CLEAR`+`LINKS`) y borde norte de la bodega recto; los muebles no se colocan en la boca de las pasarelas añadidas.
+- Resto de pasillos rectos (`LINKS`/`CLEAR`): pasarela armería-forja-salón de punta a punta, ramal recto a la puerta norte de la sala del trono, cruce central -> puerta oeste de la sala del trono, armería -> biolaboratorio en x −4,6 (puerta `roja_d0` alineada) y sala del trono -> bodega en z 26,5 (puerta `lw0` alineada); se quitan salientes de la rejilla original.

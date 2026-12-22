@@ -11,20 +11,29 @@ LEVELS=[0.0,1.4,2.8]; WALL_H=3.0; WALL_T=.3
 ROOMS=[('bridge',2,(-17,3,-8,12.6)),('cryo',1,(-19.5,12.8,-11,20.2)),('lab',0,(-19.5,22.4,-12.4,29.6)),('armory',0,(-8.2,11.2,-1.2,18.5)),
        ('forge',0,(-0.2,-0.5,10.5,13.3)),('reactor',0,(2.5,21.9,10.6,30)),('lounge',0,(14.4,10,21,17.8)),('cargo',0,(14.4,21.4,21.5,32.5)),('biolab',0,(-8.5,33.1,2.6,41))]
 # huecos de puerta de los muros originales: [desplazamiento, ancho] (mismo dato que DOORFIX del ship_map.gd antiguo)
-DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.1,2.3],"lw1":[1.96,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
-         "pared_frontal0":[0.35,2.0],"roja_d0":[0.2,1.9],"sala_der_O0":[0.95,1.75]}
+DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.65,2.3],"lw1":[1.96,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
+         "pared_frontal0":[0.35,2.0],"roja_d0":[-0.95,1.9],"sala_der_O0":[0.95,1.75]}
 DROP={'ct_i0','ct_d0'}                 # puertas de la armería retiradas: muro continuo
 def style_at(x,z):
     for n,_,(a,b,c,d) in ROOMS:
         if a<=x<=c and b<=z<=d: return n
     return 'hall'
 # pasarelas que unen puertas que daban al vacío: polilínea (x,z) en metros, ancho, altura. Se suman a la rejilla (idempotente).
-LINKS=[([(9.6,14.65),(15.6,14.65)],1.75,0.0),                               # pasarela armería-forja recta -> puerta oeste del salón (lw1)
-       ([(4.85,17.6),(4.85,18.6),(7.5,20.9),(7.5,21.6)],1.6,0.0),            # ramal de la pasarela -> puerta norte de la sala del trono (oct_d0)
+LINKS=[([(-1.6,14.65),(15.6,14.65)],1.75,0.0),                              # pasarela armería-forja-salón, recta de punta a punta (lw1)
+       ([(7.49,15.0),(7.49,21.7)],1.6,0.0),                                    # ramal recto de la pasarela -> puerta norte de la sala del trono (oct_d0)
+       ([(-4.2,26.58),(2.7,26.58)],1.7,0.0),                                   # cruce central -> puerta oeste de la sala del trono (oct_i0)
+       ([(-4.6,17.8),(-4.6,33.4)],1.5,0.0),                                    # armería -> biolaboratorio (roja_d0), recto
+       ([(9.6,26.5),(14.7,26.5)],1.6,0.0),                                     # sala del trono -> bodega (lw0), recto
        ([(18.5,17.2),(18.5,22.4)],1.5,0.0),                                    # salón -> bodega, recta (sustituye a la diagonal original)
        ([(15.0,22.3),(21.0,22.3)],.6,0.0)]                                     # borde norte de la bodega recto (antes en zigzag)
 CLEAR=[(13.0,15.6,14.4,17.9),                       # x0,z0,x1,z1: rellano de la antigua puerta del salón (fuera del muro)
-       (17.0,17.6,20.6,21.9)]                        # pasarela diagonal original salón-bodega
+       (17.0,17.6,20.6,21.9),                        # pasarela diagonal original salón-bodega
+       (3.8,15.6,6.0,19.6),                          # entrante de la pasarela (sustituido por el ramal recto a la sala del trono)
+       (-3.84,22.0,2.35,26.3),                       # diagonal cruce central -> sala del trono
+       (-3.84,28.9,-2.4,33.5),                       # quiebro antes de la puerta del biolaboratorio
+       (10.5,25.3,14.35,28.7),                       # tramo desplazado sala del trono -> bodega
+       (0.0,12.9,3.7,13.74),(0.0,15.56,9.8,16.4),     # salientes de la pasarela armería-forja
+       (-6.3,25.85,-5.36,28.0)]                      # resto del ensanche del cruce central
 def add_links(g,X0,Z0,C):
     jj,ii=np.mgrid[0:g.shape[0],0:g.shape[1]]; xx=X0+(ii+.5)*C; zz=Z0+(jj+.5)*C
     for x0,z0,x1,z1 in CLEAR: g[(xx>=x0)&(xx<=x1)&(zz>=z0)&(zz<=z1)]=0
