@@ -43,7 +43,7 @@ func _init() -> void:
 		for st in o["stages"]:
 			kinds[st["k"]] = true
 			for f in ["at", "route", "to"]:
-				if st.has(f): for n in (st[f] if st[f] is Array else [st[f]]): if not MissionDefs.POI.has(str(n).split(":")[0]): bad += 1
+				if st.has(f): for n in (st[f] if st[f] is Array else [st[f]]): if not MissionDefs.POIS[int(o.get("zone", 4))].has(str(n).split(":")[0]): bad += 1
 		if o["stages"][-1]["k"] != "extract" or o["stages"].size() < 3 or o["reward"]["xp"] <= 0: bad += 1
 	ok(bad == 0, "300 contratos generados válidos (POI existentes, termina en extracción)")
 	ok(kinds.size() >= 14, "el generador usa %d tipos de etapa distintos" % kinds.size())

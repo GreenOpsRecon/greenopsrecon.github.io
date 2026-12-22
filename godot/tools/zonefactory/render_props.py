@@ -92,6 +92,8 @@ def prim(kind,**kw):
 def proc(j):
     """modelos propios (sin terceros): cristales, juncos, nenúfares, boca de cueva"""
     rnd=random.Random(j.get('seed',1)); k=j['proc']; out=[]
+    import alien_models
+    if k in ('spire','pods','tendril','node','mound','fungus','crashpod','barricade','antenna','hivegate'): return alien_models.build(k,j,rnd)
     if k=='crystal':
         base=j.get('rgb',(.25,.8,.95))
         for n in range(j.get('n',5)):

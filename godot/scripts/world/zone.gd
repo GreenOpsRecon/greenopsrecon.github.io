@@ -1,16 +1,11 @@
 class_name Zone
-## Zonas desplegables: imagen a pantalla completa + suelo caminable definido por un poligono en pixeles.
+## Zonas desplegables. 0 = zona 1 (mapa de baldosas con corrupción alienígena), 4 = zona 2 (bosque), 5 = cueva: las tres se construyen con Forest.
+## 1-3: mapas antiguos de imagen a pantalla completa + suelo caminable definido por un poligono en pixeles (sin acceso desde el juego).
 const ARCH := {"outer":[[1698,1015],[1700,972],[1800,844],[1820,848],[1842,834],[1865,836],[1900,850],[1930,870],[1956,892],[1956,965],[1945,1020],[1928,1068],[1910,1068],[1770,1195],[1740,1198],[1705,1150],[1700,1120]],"hole":[[1781,1202],[1788,1150],[1781,1100],[1768,1070],[1766,1000],[1775,950],[1798,908],[1830,885],[1865,880],[1890,898],[1896,935],[1896,1070],[1918,1078]],"a":[1782,1195],"b":[1910,1068]}
 const ZONES := [{
-	"name": "ZONA 1 · MAPA 1 · PLAZA DEL ECLIPSE", "img": "res://assets/zona1.jpg",
-	"desc": "Ruinas flotantes sobre el abismo. Punto de contacto con la Colmena.",
-	"iso": {"S": 44.0, "OX": 1280.0, "OY": 850.0},
-	"poly": [[470,248],[810,248],[930,300],[1030,370],[1065,420],[990,480],[900,545],[830,600],[600,605],[430,550],[330,520],[240,450],[250,410],[340,330],[430,270]],
-	"poly_px": [[[700,1000],[850,1090],[810,1190],[560,1300],[480,1320],[400,1350],[260,1440],[0,1449],[0,1380],[150,1330],[300,1262],[255,1235],[600,1110],[650,1060]]],
-	"obst": [[865, 575, 0.7], [961, 525, 0.7]], "arches": [ARCH],
-	"spawn_px": [1280, 850],
-	"enemies": [[960, 700], [1560, 690], [700, 920], [2000, 920], [980, 1090]],
-	"exits": [{"px": [60, 1420], "r": 2.4, "to": 1, "spawn_px": [2146, 405]}],
+	"name": "ZONA 1 · PLAZA DEL ECLIPSE", "img": "res://zones/Zone_01_Corruption/Terrain/preview.jpg", "forest": true, "dir": "res://zones/Zone_01_Corruption/",
+	"desc": "Ruinas invadidas por la corrupción alienígena: biomasa viva, agujas de la Colmena, río de icor tóxico, un puesto avanzado humano y la boca del nido.",
+	"iso": {"S": 44.0, "OX": 5400.0, "OY": 1100.0},
 }, {
 	"name": "ZONA 1 · MAPA 2 · SENDEROS DEL ABISMO", "img": "res://assets/zona2.jpg", "mask": "res://assets/zona2_mask.png",
 	"desc": "Caminos sobre barrancos y cascadas violetas. Puentes de raíces antiguas.",

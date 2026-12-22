@@ -50,6 +50,7 @@ func _alive() -> int:
 func _kind(prog: float, elite := false) -> String:
 	if elite: return "golem" if (float(T["elite"]) > 0.1 or prog > 0.6) else "mech"
 	var w := {"alien": 55.0 - 10.0 * tier, "mech": 30.0 + 4.0 * tier, "golem": 4.0 + 6.0 * tier + prog * 8.0}; var tot := 0.0
+	if MissionDefs.zone == 0: w["alien"] += 30.0; w["mech"] *= 0.6   # zona 1: territorio de la Colmena
 	for k in w: tot += w[k]
 	var r := randf() * tot
 	for k in w:
@@ -127,7 +128,9 @@ func _enter(i: int) -> void:
 			var p := _pos(stage["at"]); boss = _spawn("golem", p, {"aggro": 2.6})
 			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(1.3); S["ph"] = 1; S["boss_dead"] = false
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
-			boss_bar.visible = true; boss_lbl.visible = true; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 1"
+			S["bn"] = str(stage.get("name", "GUARDIÁN BIOMECÁNICO"))
+			if stage.has("name"): boss.modulate = Color(1.25, 0.75, 1.35)   # jefes de la Colmena: biomasa violeta
+			boss_bar.visible = true; boss_lbl.visible = true; boss_lbl.text = S["bn"] + " · FASE 1"
 		"extract":
 			var p := _pos(stage["at"]); var pad := MObj.make(map, "pad", p, 3.0, Color(0.4, 1, 0.7)); objs.append(pad); S["pad"] = pad
 			S["limit"] = float(stage.get("limit", 0.0))
@@ -362,10 +365,10 @@ func _u_boss(dt: float) -> void:
 		return
 	var f := boss.hp / boss.max_hp; boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
 	if S["ph"] == 1 and f < 0.66:
-		S["ph"] = 2; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 2"; boss.speed *= 1.15; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
+		S["ph"] = 2; boss_lbl.text = S["bn"] + " · FASE 2"; boss.speed *= 1.15; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
 		for j in 2: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
 	elif S["ph"] == 2 and f < 0.33:
-		S["ph"] = 3; boss_lbl.text = "GUARDIÁN BIOMECÁNICO · FASE 3 · FURIA"; boss.cd_k *= 0.6; boss.dmg *= 1.25; boss.modulate = Color(1.4, 0.8, 0.8); _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
+		S["ph"] = 3; boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; boss.cd_k *= 0.6; boss.dmg *= 1.25; boss.modulate = Color(1.4, 0.8, 0.8); _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
 		for j in 2: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
 
 func _u_extract(dt: float) -> void:
@@ -491,7 +494,7 @@ func _hud(dt: float) -> void:
 			var secs := float(stage["secs"]); obj = "Sobrevive"; x = "Quedan %s · enemigos %d" % [_fmt(maxf(secs - float(S["t"]), 0.0)), _alive()]; pv = float(S["t"]) / secs
 			for o in objs: if o.kind == "supply": tgt = o.world; break
 		"boss":
-			obj = "Derrota al Guardián Biomecánico"; x = "Fase %d / 3" % S["ph"]; pv = boss.hp / boss.max_hp if is_instance_valid(boss) else 0.0; if is_instance_valid(boss): tgt = boss.world
+			obj = "Derrota: " + str(S.get("bn", "GUARDIÁN BIOMECÁNICO")); x = "Fase %d / 3" % S["ph"]; pv = boss.hp / boss.max_hp if is_instance_valid(boss) else 0.0; if is_instance_valid(boss): tgt = boss.world
 		"extract":
 			var pad: MObj = S["pad"]; tgt = pad.world; pv = pad.prog; obj = "Llega a la extracción"
 			x = "Mantente en la zona (%d %%)" % int(pad.prog * 100.0) if player.world.distance_to(pad.world) < pad.rad else "Ve al punto de extracción"

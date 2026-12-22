@@ -186,8 +186,8 @@ func load_zone(i: int, spawn_px: Variant = null) -> void:
 	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
 	_spawn(d["grid"], d["map"], sw)
 	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
-	Enemy.on_death = _free_drop if i == 4 else Callable()
-	var mix := ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion
+	Enemy.on_death = _free_drop if Zone.ZONES[i].has("dir") or i == 4 else Callable()
+	var mix := ["alien", "alien", "mech", "alien", "golem"] if i == 0 else ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion (zona 1: Colmena)
 	for k in d["enemies"].size():
 		var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
 
@@ -211,7 +211,7 @@ func open_menu() -> void:
 	if menu or mode != "ship" or _need_weapon(): return
 	var dm := DeployMenu.new(); menu = dm; ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
 	dm.deploy.connect(func(z: int): load_zone(z))
-	dm.ops.connect(open_ops)
+	dm.ops.connect(func(z: int): MissionDefs.zone = z; open_ops())
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 var mission: Mission = null; var res_ui: Control = null
@@ -223,10 +223,11 @@ func open_ops() -> void:
 	om.start.connect(func(id: String, t: int): start_mission(id, t))
 	om.closed.connect(func(): menu = null; player.set_physics_process(true))
 
-## Despliega la operacion en la zona 2 (el bosque) y arranca el gestor de misiones.
+## Despliega la operacion en su zona (campo "zone": 0 = zona 1, 4 = zona 2) y arranca el gestor de misiones.
 func start_mission(id: String, tier: int) -> void:
-	end_mission(); load_zone(4)
-	mission = Mission.new(); add_child(mission); mission.start(self, MissionGen.build(int(id.substr(1))) if id.begins_with("r") else MissionDefs.get_op(id), tier)
+	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id)
+	MissionDefs.zone = int(od.get("zone", 4)); end_mission(); load_zone(MissionDefs.zone)
+	mission = Mission.new(); add_child(mission); mission.start(self, od, tier)
 
 func end_mission() -> void:
 	if mission and is_instance_valid(mission): mission.cleanup()

@@ -35,7 +35,7 @@ static func stage(k: String, r: RandomNumberGenerator) -> Dictionary:
 		"boss": return {"k": k, "at": "secret_east", "escort": 3, "hp": 5.0}
 	return {}
 
-static func build(seed: int) -> Dictionary:
+static func build(seed: int, zone := 4) -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = seed
 	var kinds: Array = [FIRST[r.randi() % FIRST.size()]]
 	var n := 2 + (1 if r.randf() < 0.5 else 0)
@@ -54,4 +54,4 @@ static func build(seed: int) -> Dictionary:
 	for i in range(1, ph.size()): tail += (", después " if i == 1 else " y por último ") + ph[i]
 	return {"id": "r%d" % seed, "rnd": true, "name": "OPERACIÓN %s-%02d" % [WORDS[r.randi() % WORDS.size()], seed % 97], "mode": " + ".join(nm).to_upper(), "rec": rec, "par": par, "req": [], "spots": [],
 		"desc": "Contrato aleatorio: " + lead + tail + ", y extrae. Bonificación de contrato +25 % XP y créditos.", "lore": "Contrato completado. No afecta a la campaña, pero los materiales y planos que consigas son reales.",
-		"stages": st, "opt": opt, "reward": {"xp": int(xp * 1.25), "cr": int(cr * 1.25), "mats": mats}}
+		"zone": zone, "stages": st, "opt": opt, "reward": {"xp": int(xp * 1.25), "cr": int(cr * 1.25), "mats": mats}}

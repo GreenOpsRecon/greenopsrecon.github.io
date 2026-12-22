@@ -3,7 +3,7 @@ extends Control
 ## Menu holografico de despliegue (mesa de mando): lista de zonas + vista previa + boton DESPLEGAR.
 signal deploy(zone: int)
 signal closed
-signal ops
+signal ops(zone: int)
 const CY := Color(0.35, 0.9, 1.0)
 var sel := 0
 var _btns: Array = []
@@ -25,7 +25,7 @@ func _ready() -> void:
 	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(300, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
 	for i in 7:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 44)
-		if i == 0: b.text = " ZONA 1 · RUINAS DE LA COLMENA"; b.pressed.connect(_pick.bind(0))
+		if i == 0: b.text = " ZONA 1 · PLAZA DEL ECLIPSE"; b.pressed.connect(_pick.bind(0))
 		elif i == 1: b.text = " ZONA 2 · BOSQUE DE LAS RUINAS"; b.pressed.connect(_pick.bind(1))
 		else: b.text = " ✖ ZONA %d · sin datos" % (i + 1); b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_desc = Label.new(); _desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; right.add_child(_desc)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(120, 46); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
-	_ops = Button.new(); _ops.text = "◈ OPERACIONES (campaña)"; _ops.custom_minimum_size = Vector2(260, 46); _style(_ops); _ops.pressed.connect(func(): ops.emit()); bot.add_child(_ops)
+	_ops = Button.new(); _ops.text = "◈ OPERACIONES (campaña)"; _ops.custom_minimum_size = Vector2(260, 46); _style(_ops); _ops.pressed.connect(func(): ops.emit(0 if sel == 0 else 4)); bot.add_child(_ops)
 	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(0 if sel == 0 else 4)); bot.add_child(_go)
 	_pick(0)
 
@@ -56,9 +56,7 @@ func _style(b: Button) -> void:
 
 func _pick(i: int) -> void:
 	sel = i; var z: Dictionary = Zone.ZONES[0 if i == 0 else 4]
-	_prev.texture = load(z["img"]); _title.text = z["name"] if i > 0 else "ZONA 1 · RUINAS DE LA COLMENA"
-	_desc.text = z["desc"] if i > 0 else "4 mapas conectados: Plaza del Eclipse → Senderos del Abismo → Árbol Ancestral → Plataforma de extracción. Cruza los portales para avanzar."
-	_ops.visible = i == 1
+	_prev.texture = load(z["img"]); _title.text = z["name"]; _desc.text = z["desc"]
 	for k in _btns.size(): _btns[k].modulate = Color(1, 1, 1) if k != i else Color(1.3, 1.5, 1.6)
 
 func close() -> void:

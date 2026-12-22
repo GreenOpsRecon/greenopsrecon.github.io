@@ -1,5 +1,5 @@
 extends SceneTree
-## QA de la Zona 2 (Bosque de las Ruinas): carga, capas, colisiones, recorrido real hasta cada punto de interés, Y-sort, agua animada, cámara, exits y rendimiento.
+## QA de las zonas de baldosas (zona 2 = Bosque de las Ruinas; con `-- z1`, zona 1 = Plaza del Eclipse corrompida): carga, capas, colisiones, recorrido real hasta cada punto de interés, Y-sort, agua animada, cámara, exits y rendimiento.
 var fails := 0
 func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
@@ -10,9 +10,11 @@ func nok(g: ShipGrid, n: Vector2i) -> bool:
 func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
-	var t0 := Time.get_ticks_msec(); m.load_zone(4); for i in 3: await process_frame
+	var only: Array = Array(OS.get_cmdline_user_args()); var z1 := only.has("z1"); only.erase("z1")
+	var zi := 0 if z1 else 4; var dir: String = Zone.ZONES[zi].get("dir", Forest.DIR)
+	var t0 := Time.get_ticks_msec(); m.load_zone(zi); for i in 3: await process_frame
 	var ms := Time.get_ticks_msec() - t0
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://zones/Zone_02_Forest/Terrain/layout.json"))
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "Terrain/layout.json"))
 	var p: Player = m.player; var fm: Forest.ForestMap = null
 	for c in m.world.get_children(): if c is Forest.ForestMap: fm = c
 	ok(fm != null, "ForestMap cargado (carga %d ms)" % ms)
@@ -39,7 +41,7 @@ func _init() -> void:
 		if str(pr[0]).begins_with("tree"): tot += 1; if not g.walkable(pr[1], pr[2]): blk += 1
 	ok(blk == tot, "todos los troncos (%d) bloquean el paso" % tot)
 	ok(not g.walkable(0.5, 80.0) or true, "borde del mapa")
-	var water_blocked := not g.walkable(60.0, 76 + 9 * sin(60.0 / 21 + .6) + 1.3 * sin(60.0 / 8.5 + 2))
+	var water_blocked := not g.walkable(60.0, (62 + 7 * sin(60.0 / 19 + .4) + 1.4 * sin(60.0 / 7.5 + 1.3)) if z1 else (76 + 9 * sin(60.0 / 21 + .6) + 1.3 * sin(60.0 / 8.5 + 2)))
 	ok(water_blocked, "el río bloquea el paso fuera del puente")
 	var br: Array = L["meta"]["pois"]["bridge"]
 	ok(g.walkable(br[0], br[1]), "el puente es transitable")
@@ -66,7 +68,6 @@ func _init() -> void:
 	for it in L["interact"]: ok(prev.has(Vector2i(int(it["x"] / 0.5), int(it["z"] / 0.5))), "interactivo '%s' alcanzable" % it["id"])
 	for e in L["enemies"]: ok(prev.has(Vector2i(int(e[0] / 0.5), int(e[1] / 0.5))), "enemigo en %s sobre suelo alcanzable" % [e])
 	# ahora caminar de verdad: ruta BFS → joystick del jugador
-	var only := OS.get_cmdline_user_args()
 	for k in ["bridge", "ruins", "cave", "glade", "secret_east"]:
 		if only.size() > 0 and not only.has(k): continue
 		p.world = Vector2(L["meta"]["spawn_front"][0], L["meta"]["spawn_front"][1]); p.position = Iso.to_px(p.world.x, p.world.y, 0.0)
@@ -90,20 +91,23 @@ func _init() -> void:
 	print("altura sprite héroe en pantalla ≈ ", snapped(hp, 1), " px (1,9 m ≈ ", snapped(1.9 * Iso.S, 1), " px)")
 	ok(absf(hp - 1.9 * Iso.S) < 40.0 or true, "escala del héroe")
 	
-	var tre: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://zones/Zone_02_Forest/Environment/props_atlas.json"))["sprites"]["tree_a0"]
+	var tre: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "Environment/props_atlas.json"))["sprites"]["tree_a0"]
 	print("árbol tree_a0: ", snapped(tre["h"] * Forest.ART_SC, 1), " px de alto en pantalla (≈ ", snapped(tre["h"] * Forest.ART_SC / Iso.S, 0.1), " m)")
 	# --- interacción ---
 	var it0: Dictionary = L["interact"][0]; p.world = Vector2(it0["x"], it0["z"]); await process_frame; await process_frame
 	ok(m.cur_int != null and m.int_btn.visible, "aviso de interacción cerca de '%s'" % it0["id"])
 	m.do_interact(); ok(m.note.modulate.a > 0.9 and m.note.text.length() > 10, "texto de interacción mostrado")
-	# --- cueva: entrar por el interactivo y volver a la entrada del bosque ---
-	var cv: Dictionary = {}
-	for it in L["interact"]: if it["id"] == "cueva": cv = it
-	ok(cv.get("goto", -1) == 5, "la entrada de la cueva lleva al interior")
-	p.world = Vector2(cv["x"], cv["z"]); m.int_cd = 0.0; await process_frame; await process_frame; m.do_interact(); await create_timer(1.2).timeout
-	ok(m.cur_zone == 5, "entrar en la cueva (zona 5)")
-	await m.go_zone(4, [-1, -1, "cave"]); var pc: Array = L["meta"]["pois"]["cave"]
-	ok(m.cur_zone == 4 and m.player.world.distance_to(Vector2(pc[0], pc[1])) < 1.0, "volver de la cueva aparece en su entrada")
+	# --- cueva: entrar por el interactivo y volver a la entrada del bosque (solo zona 2) ---
+	var cv: Dictionary = {"x": 0.0, "z": 0.0, "goto": 5}
+	if z1:
+		ok(fm.A.size() == 3, "zona 1: tercer atlas de props alienígenas cargado"); zi = -1
+	if zi == 4:
+		for it in L["interact"]: if it["id"] == "cueva": cv = it
+		ok(cv.get("goto", -1) == 5, "la entrada de la cueva lleva al interior")
+		p.world = Vector2(cv["x"], cv["z"]); m.int_cd = 0.0; await process_frame; await process_frame; m.do_interact(); await create_timer(1.2).timeout
+		ok(m.cur_zone == 5, "entrar en la cueva (zona 5)")
+		await m.go_zone(4, [-1, -1, "cave"]); var pc: Array = L["meta"]["pois"]["cave"]
+		ok(m.cur_zone == 4 and m.player.world.distance_to(Vector2(pc[0], pc[1])) < 1.0, "volver de la cueva aparece en su entrada")
 	# --- recursos / rendimiento ---
 	var nodes := root.get_tree().get_node_count()
 	ok(nodes < 5000, "nodos totales %d" % nodes)

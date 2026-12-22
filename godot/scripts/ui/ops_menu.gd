@@ -33,11 +33,11 @@ func _ready() -> void:
 ## Campana fija + 3 contratos aleatorios (semillas guardadas en el perfil) + boton para renovarlos.
 func _build_list() -> void:
 	for c in _lst.get_children(): c.queue_free()
-	_btns.clear(); _ops = MissionDefs.OPS.duplicate()
-	var hd := Label.new(); hd.text = "CAMPAÑA"; hd.add_theme_color_override("font_color", CY); _lst.add_child(hd)
+	_btns.clear(); _ops = MissionDefs.zone_ops(MissionDefs.zone)
+	var hd := Label.new(); hd.text = "CAMPAÑA · " + str(MissionDefs.ZONE_OF[MissionDefs.zone]); hd.add_theme_color_override("font_color", CY); _lst.add_child(hd)
 	for i in _ops.size(): _add_btn(i)
 	var h2 := Label.new(); h2.text = "CONTRATOS ALEATORIOS"; h2.add_theme_color_override("font_color", Color(1, 0.8, 0.4)); _lst.add_child(h2)
-	for sd in Profile.d["contracts"]: _ops.append(MissionGen.build(int(sd))); _add_btn(_ops.size() - 1)
+	for sd in Profile.d["contracts"]: _ops.append(MissionGen.build(int(sd), MissionDefs.zone)); _add_btn(_ops.size() - 1)
 	var rn := Button.new(); rn.text = "↻ Renovar contratos"; rn.custom_minimum_size = Vector2(0, 40); _style(rn); rn.pressed.connect(func(): Profile.renew_contracts(); _build_list(); _pick(_ops.size() - 3)); _lst.add_child(rn)
 func _add_btn(i: int) -> void:
 	var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 52); b.pressed.connect(_pick.bind(i)); _style(b); _lst.add_child(b); _btns.append(b)
@@ -100,7 +100,7 @@ func _draw_map() -> void:
 			if a is Array: spots.append_array(a)
 			else: spots.append(a)
 	spots = spots.map(func(x): return str(x).split(":")[0])
-	for n in MissionDefs.POI:
+	for n in MissionDefs.POIS[MissionDefs.zone]:
 		var p: Vector2 = MissionDefs.pos(n) * k; var on: bool = n in spots and not hid
 		_map.draw_circle(p, 7.0 if on else 3.5, Color(1, 0.8, 0.3) if on else Color(0.4, 0.8, 0.9, 0.6))
 		if on: _map.draw_arc(p, 11.0 + 2.0 * sin(_t * 4.0), 0, TAU, 24, Color(1, 0.8, 0.3, 0.8), 1.5)

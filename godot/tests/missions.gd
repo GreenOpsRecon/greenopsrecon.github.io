@@ -98,6 +98,18 @@ func _init() -> void:
 	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)
 	# --- dificultad alta ---
 	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
+	# --- campaña de la ZONA 1 (corrupción alienígena) ---
+	ok(st("c1") == "open" and st("c2") == "locked" and st("c9") == "hidden" and st("c12") == "locked", "zona 1: c1 abierta, resto bloqueado, c9 oculta")
+	var Z1 := {"c1": ["kill", "extract"], "c2": ["hack", "extract"], "c3": ["gather", "extract"], "c4": ["sabotage", "extract"], "c5": ["rescue", "extract"], "c6": ["zone", "extract"],
+		"c7": ["defend", "extract"], "c8": ["interrupt", "extract"], "c9": ["boss", "extract"], "c10": ["survive", "extract"], "c11": ["capture", "extract"], "c13": ["expedition", "extract"],
+		"c14": ["anomaly", "extract"], "c12": ["terms", "boss", "evac", "extract"]}
+	var allk := {}
+	for id in Z1:
+		ok(st(id) == "open", "%s disponible a su turno" % id)
+		var kk := await play(m, id); ok(Profile.done(id) and kk == Z1[id] and m.cur_zone == 0, "%s %s completada en la zona 1 (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+		for k in kk: allk[k] = true
+	ok(allk.size() == 16, "la zona 1 cubre los 16 tipos de etapa (%d)" % allk.size())
+	MissionDefs.zone = 0; var kz := await play(m, "r4242"); ok(m.cur_zone == 0 and kz.size() >= 3, "contrato aleatorio en la zona 1 (%s)" % str(kz)); finish_ui(m)
 	# --- persistencia ---
 	var lv := Profile.level(); var cr := int(Profile.d["cr"]); Profile.d = {}; Profile.load_p()
 	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])

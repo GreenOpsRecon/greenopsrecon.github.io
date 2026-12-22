@@ -21,10 +21,11 @@ static func zone_def() -> Dictionary:
 
 static func build(z: Dictionary) -> Dictionary:
 	Iso.S = z["iso"]["S"]; Iso.OX = z["iso"]["OX"]; Iso.OY = z["iso"]["OY"]
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(z.get("layout", DIR + "Terrain/layout.json")))
+	var dir: String = z.get("dir", DIR)
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(z.get("layout", dir + "Terrain/layout.json")))
 	var meta: Dictionary = L["meta"]
-	var grid := ShipGrid.new(); grid.load_file(z.get("collision", DIR + "Terrain/collision.bin"))
-	var m := ForestMap.new(); m.build_flat(null)
+	var grid := ShipGrid.new(); grid.load_file(z.get("collision", dir + "Terrain/collision.bin"))
+	var m := ForestMap.new(); m.dir = dir; m.build_flat(null)
 	m.setup(L)
 	var en: Array = []
 	for e in L["enemies"]: en.append(Vector2(e[0], e[1]))
@@ -54,6 +55,7 @@ static func tileset(tex_path: String, water: bool) -> TileSet:
 	return ts
 
 class ForestMap extends ShipMap:
+	var dir := Forest.DIR        # carpeta de arte de la zona (Zone_01_Corruption, Zone_02_Forest)
 	var A: Array = []            # texturas de atlas de props
 	var P: Dictionary = {}       # info de sprites
 	var mats: Dictionary = {}
@@ -70,7 +72,7 @@ class ForestMap extends ShipMap:
 	func _mat(sway: float, fade: float, hs := 300.0) -> ShaderMaterial:
 		var key := "%s_%s_%s" % [sway, fade, hs]
 		if mats.has(key): return mats[key]
-		var sm := ShaderMaterial.new(); sm.shader = load(Forest.DIR + "Materials/forest_sprite.gdshader")
+		var sm := ShaderMaterial.new(); sm.shader = load(dir + "Materials/forest_sprite.gdshader")
 		sm.set_shader_parameter("sway", sway); sm.set_shader_parameter("fade", fade); sm.set_shader_parameter("hscale", hs)
 		mats[key] = sm; return sm
 
@@ -90,8 +92,9 @@ class ForestMap extends ShipMap:
 		var mood: Dictionary = L["meta"].get("mood", {})
 		var cc: Array = mood.get("clear", [0.035, 0.05, 0.07]); RenderingServer.set_default_clear_color(Color(cc[0], cc[1], cc[2]))
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Forest.DIR + "Environment/props_atlas.json"))
-		P = info["sprites"]; A = [load(Forest.DIR + "Environment/props_atlas.png"), load(Forest.DIR + "Environment/props_atlas2.png")]
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "Environment/props_atlas.json"))
+		P = info["sprites"]; A = [load(dir + "Environment/props_atlas.png"), load(dir + "Environment/props_atlas2.png")]
+		if (info["atlas"] as Array).size() > 2: A.append(load(dir + "Environment/props_atlas3.png"))   # props propios de la zona
 		var N := int(L["meta"]["N"])
 		# --- capas (orden de dibujado) ---
 		ground = Node2D.new(); ground.name = "Ground"; ground.z_index = -3; add_child(ground)
@@ -102,8 +105,8 @@ class ForestMap extends ShipMap:
 		fore = Node2D.new(); fore.name = "Foreground"; fore.z_index = 25; add_child(fore)
 		sorter.name = "Objects"
 		cmod = CanvasModulate.new(); var md: Array = mood.get("mod", [0.9, 0.94, 1.0]); cmod.color = Color(md[0], md[1], md[2]); add_child(cmod)
-		var tsT := Forest.tileset(Forest.DIR + "Tilesets/terrain_atlas.png", false)
-		var tsW := Forest.tileset(Forest.DIR + "Tilesets/water_atlas.png", true)
+		var tsT := Forest.tileset(dir + "Tilesets/terrain_atlas.png", false)
+		var tsW := Forest.tileset(dir + "Tilesets/water_atlas.png", true)
 		var base := _layer(ground, tsT); base.name = "Base"
 		var lay := {}
 		var order: Array = L["meta"].get("order", Forest.GROUND_ORDER)
@@ -122,7 +125,7 @@ class ForestMap extends ShipMap:
 					wl.set_cell(Vector2i(i, j), 0, Vector2i((k % 2) * 8, (k / 2) * 15 + (wm - 1)))
 		# --- decals de suelo (runas) ---
 		for d in L["deco"]:
-			var tx: Texture2D = load(Forest.DIR + "VFX/%s.png" % d[0]); var s := Sprite2D.new(); s.texture = tx; s.scale = Vector2(ART_SC, ART_SC)
+			var tx: Texture2D = load(dir + "VFX/%s.png" % d[0]); var s := Sprite2D.new(); s.texture = tx; s.scale = Vector2(ART_SC, ART_SC)
 			s.position = Iso.to_px(d[1], d[2], 0.0); s.material = add_mat; s.modulate = Color(0.5, 0.9, 1.0, 0.8); deco.add_child(s); runes.append(s)
 		# --- props ---
 		var sh_a := 0.4
@@ -147,7 +150,7 @@ class ForestMap extends ShipMap:
 			_sprite(id, p[1], p[2], deco if flat else sorter, mat)
 		# --- luces falsas (sprites aditivos) ---
 		for lt in L["lights"]:
-			var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/%s.png" % lt["k"]); s.material = add_mat
+			var s := Sprite2D.new(); s.texture = load(dir + "VFX/%s.png" % lt["k"]); s.material = add_mat
 			var sc: float = float(lt["s"]) * 44.0 / 128.0 * 2.0
 			s.scale = Vector2(sc, sc * 0.62); s.position = Iso.to_px(lt["x"], lt["z"], lt["h"]); s.modulate = Color(1, 1, 1, lt["a"])
 			fx_n.add_child(s); glows.append([s, float(lt["a"]), randf() * 6.28])
@@ -164,7 +167,7 @@ class ForestMap extends ShipMap:
 		_ambient(mood.get("leaves", true))
 		var cl := CanvasLayer.new(); cl.layer = 4; add_child(cl)
 		var fog := ColorRect.new(); fog.set_anchors_preset(Control.PRESET_FULL_RECT); fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var fm := ShaderMaterial.new(); fm.shader = load(Forest.DIR + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(Forest.DIR + "VFX/fog.png"))
+		var fm := ShaderMaterial.new(); fm.shader = load(dir + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(dir + "VFX/fog.png"))
 		if mood.has("fog"):
 			var fg: Array = mood["fog"]; fm.set_shader_parameter("tint", Color(fg[0], fg[1], fg[2])); fm.set_shader_parameter("density", fg[3])
 		fog.material = fm; cl.add_child(fog)
@@ -172,15 +175,15 @@ class ForestMap extends ShipMap:
 
 	func _flame(f: Dictionary) -> void:
 		var s := Sprite2D.new(); s.material = add_mat; s.position = Iso.to_px(f["x"], f["z"], f["h"]) + Vector2(0, -14); var sc: float = float(f.get("s", 1.0)) * 1.5
-		s.scale = Vector2(sc, sc); s.texture = load(Forest.DIR + "VFX/flame0.png"); fx_n.add_child(s); flames.append([s, randf() * 6.0])
+		s.scale = Vector2(sc, sc); s.texture = load(dir + "VFX/flame0.png"); fx_n.add_child(s); flames.append([s, randf() * 6.0])
 	func _shaft(f: Dictionary) -> void:
-		var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/shaft.png"); s.material = add_mat; s.centered = false; s.offset = Vector2(-55, -440)
+		var s := Sprite2D.new(); s.texture = load(dir + "VFX/shaft.png"); s.material = add_mat; s.centered = false; s.offset = Vector2(-55, -440)
 		s.position = Iso.to_px(f["x"], f["z"], 0.0); s.rotation = 0.22; s.modulate = Color(1.0, 0.95, 0.7, 0.0); s.scale = Vector2(1.3, 1.3); fore.add_child(s); shafts.append([s, randf() * 6.28])
 	func _mist(f: Dictionary) -> void:
-		var s := Sprite2D.new(); s.texture = load(Forest.DIR + "VFX/fog.png"); s.position = Iso.to_px(f["x"], f["z"], 0.3); s.scale = Vector2(2.6, 0.8)
+		var s := Sprite2D.new(); s.texture = load(dir + "VFX/fog.png"); s.position = Iso.to_px(f["x"], f["z"], 0.3); s.scale = Vector2(2.6, 0.8)
 		s.modulate = Color(0.75, 0.9, 0.95, 0.16); fx_n.add_child(s); follow.append([s, randf() * 6.28, s.position])
 	func _fireflies(f: Dictionary) -> void:
-		var pt := CPUParticles2D.new(); pt.texture = load(Forest.DIR + "VFX/firefly.png"); pt.material = add_mat; pt.amount = 12; pt.lifetime = 4.5
+		var pt := CPUParticles2D.new(); pt.texture = load(dir + "VFX/firefly.png"); pt.material = add_mat; pt.amount = 12; pt.lifetime = 4.5
 		pt.position = Iso.to_px(f["x"], f["z"], 1.0); pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; pt.emission_sphere_radius = float(f["r"]) * 30.0
 		pt.gravity = Vector2.ZERO; pt.initial_velocity_min = 4; pt.initial_velocity_max = 12; pt.direction = Vector2(0, -1); pt.spread = 180.0
 		var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0]); g.colors = PackedColorArray([Color(1, 1, 0.5, 0), Color(0.8, 1, 0.45, 1), Color(0.8, 1, 0.45, 1), Color(1, 1, 0.5, 0)])
@@ -188,12 +191,12 @@ class ForestMap extends ShipMap:
 	var amb: Node2D
 	func _ambient(leaves: bool) -> void:
 		amb = Node2D.new(); fore.add_child(amb)
-		var lf := CPUParticles2D.new(); lf.emitting = leaves; lf.texture = load(Forest.DIR + "VFX/leaf0.png"); lf.amount = 34; lf.lifetime = 8.0; lf.preprocess = 8.0
+		var lf := CPUParticles2D.new(); lf.emitting = leaves; lf.texture = load(dir + "VFX/leaf0.png"); lf.amount = 34; lf.lifetime = 8.0; lf.preprocess = 8.0
 		lf.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; lf.emission_rect_extents = Vector2(780, 460); lf.local_coords = false
 		lf.gravity = Vector2(22, 16); lf.initial_velocity_min = 8; lf.initial_velocity_max = 22; lf.direction = Vector2(1, 0.5); lf.spread = 40
 		lf.angular_velocity_min = -90; lf.angular_velocity_max = 90; lf.scale_amount_min = 1.6; lf.scale_amount_max = 3.0
 		lf.color = Color(0.75, 0.95, 0.45, 0.85); amb.add_child(lf)
-		var du := CPUParticles2D.new(); du.texture = load(Forest.DIR + "VFX/dust.png"); du.amount = 40; du.lifetime = 6.0; du.preprocess = 6.0; du.local_coords = false
+		var du := CPUParticles2D.new(); du.texture = load(dir + "VFX/dust.png"); du.amount = 40; du.lifetime = 6.0; du.preprocess = 6.0; du.local_coords = false
 		du.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; du.emission_rect_extents = Vector2(780, 460); du.gravity = Vector2(4, -3)
 		du.initial_velocity_min = 2; du.initial_velocity_max = 8; du.direction = Vector2(1, -0.3); du.spread = 90; du.scale_amount_min = 1.0; du.scale_amount_max = 2.2
 		du.color = Color(1, 0.95, 0.8, 0.45); du.material = add_mat; amb.add_child(du)
@@ -217,7 +220,7 @@ class ForestMap extends ShipMap:
 	var _ft: Array = []
 	func _flame_tex(i: int) -> Texture2D:
 		if _ft.is_empty():
-			for k in 6: _ft.append(load(Forest.DIR + "VFX/flame%d.png" % k))
+			for k in 6: _ft.append(load(dir + "VFX/flame%d.png" % k))
 		return _ft[i]
 
 class Marker extends Node2D:
