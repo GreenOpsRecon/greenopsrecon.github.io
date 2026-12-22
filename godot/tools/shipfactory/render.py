@@ -313,7 +313,13 @@ for i,m in enumerate(mods):
     for o in m.get('parts',[m['ob']]): o.color=(*[(v/255)**2.2 for v in c_],1)
 sc.render.resolution_x=WR//SS; sc.render.resolution_y=HR//SS
 render(f'{OUT}/ids.png')
-json.dump(dict(box=BOX,pix=PIX,ss=SS,time=TIME,doors=[dict(D['doors'][i],**doors_meta[i]) for i in range(len(panels))],
+# máscara de animación: solo los materiales animables de los muebles (tipo*40 en rojo); el resto tapa en negro
+PROPS={o for m in mods if m['kind']=='prop' for o in m['parts']}
+for o in sc.objects:
+    if o.type=='MESH':
+        t_=furniture.FXT.get(o.active_material.name,0) if o in PROPS and o.active_material else 0; o.color=(((t_*40)/255)**2.2,0,0,1)
+render(f'{OUT}/fx.png')
+json.dump(dict(box=BOX,pix=PIX,ss=SS,time=TIME,holos=furniture.HOLOS,doors=[dict(D['doors'][i],**doors_meta[i]) for i in range(len(panels))],
                mods=[dict(kind=m['kind'],a=[float(v) for v in m['a']],b=[float(v) for v in m['b']],h=m['h'],n=[float(v) for v in m['n']],door=m.get('door',-1)) for m in mods]),
           open(f'{OUT}/scene.json','w'),indent=0)
 print('OK',TIME)

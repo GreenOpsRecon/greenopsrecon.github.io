@@ -5,6 +5,8 @@ import bpy, bmesh, math
 from mathutils import Vector, Matrix
 W3=lambda X,Z,Y=0.0:(X,-Z,Y)
 _M={}
+FXT={'f_screen':1,'f_screen2':1,'f_holo':2,'f_glow':3,'f_crystal':3,'f_fleshl':3,'f_redl':4,'f_amber':4,'f_water':5}   # máscara de animación (pack.py/ship_map.gd)
+HOLOS=[]                                     # proyecciones holográficas animadas: {k,x,z,y} (las dibuja HoloTable en el juego)
 def mat(name,col,em=None,es=0.0,alpha=1.0,rough=.6,metal=0.0):
     if name in _M: return _M[name]
     m=bpy.data.materials.new('f_'+name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
@@ -39,6 +41,7 @@ class P:
         s.W=abs(s.r.x)*s.wx+abs(s.r.y)*s.wz; s.D=abs(s.f.x)*s.wx+abs(s.f.y)*s.wz
         s.rot=math.atan2(-s.f.y,s.f.x)                          # en Blender (y = -Z)
     def at(s,u,v): p=s.c+s.r*u+s.f*v; return p
+    def holo(s,k,u,v,y): p=s.at(u,v); HOLOS.append(dict(k=k,x=round(p.x,3),z=round(p.y,3),y=round(s.y0+y,3)))
     def _add(s,bm,m,loc,rot=0.0):
         me=bpy.data.meshes.new(s.name); bm.to_mesh(me); bm.free(); me.materials.append(m)
         o=bpy.data.objects.new(f'{s.name}_{len(s.obs)}',me); bpy.context.scene.collection.objects.link(o)
@@ -107,7 +110,7 @@ def labbench(p,m):
     W,D=p.W,p.D
     p.box(0,0,0,W*.95,D*.85,.85,m['white']); p.box(0,0,.85,W,D*.9,.05,m['dark']); p.box(0,D*.43,.1,W*.85,.02,.6,m['panel'])
     p.cyl(-W*.3,0,.9,.1,.22,m['glass']); p.cyl(-W*.3,0,.9,.08,.12,m['fleshl']); p.cyl(-W*.12,.1,.9,.07,.18,m['glass']); p.cyl(-W*.12,.1,.9,.055,.08,m['screen2'])
-    p.box(W*.2,-.05,.9,.4,.35,.12,m['steel']); p.cyl(W*.2,-.05,1.02,.12,.03,m['holo']); p.cyl(W*.2,-.05,1.05,.1,.35,m['holo'],r2=.02)
+    p.box(W*.2,-.05,.9,.4,.35,.12,m['steel']); p.cyl(W*.2,-.05,1.02,.12,.03,m['holo']); p.cyl(W*.2,-.05,1.05,.1,.35,m['holo'],r2=.02); p.holo('mini',W*.2,-.05,1.05)
 def weaponrack(p,m):
     W,D=p.W,p.D
     p.box(0,-D*.1,0,W,D*.5,2.1,m['dark']); p.box(0,D*.15,.1,W*.9,.03,1.9,m['steel'])
@@ -129,6 +132,7 @@ def pedestal(p,m):
     p.cyl(0,0,.34,.75,.12,m['steel'],seg=8)
     for i in range(4): a=i*math.pi/2+math.pi/4; p.box(math.cos(a)*.98,math.sin(a)*.98,.15,.35,.12,.06,m['screen'],rz=a)
     p.cyl(0,0,.46,.65,1.1,m['holo'],seg=8,r2=.75)
+    p.holo('ped',0,0,.46)
 def arcade(p,m):
     p.box(0,-.05,0,.7,.6,1.6,m['dark']); p.box(0,-.05,1.6,.72,.62,.1,m['orange']); p.slant(0,.2,.95,.55,.05,.5,m['screen'],.25)
     p.box(0,.28,.85,.6,.2,.08,m['panel']); p.box(-.1,.32,.93,.05,.05,.06,m['red']); p.box(.12,.33,.93,.06,.05,.03,m['yellow'])

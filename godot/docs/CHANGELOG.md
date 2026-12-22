@@ -241,3 +241,7 @@
 ## 0.51
 - Nave: pasarelas nuevas (`LINKS` en `tools/shipfactory/layout.py`, guardadas en `ship25.bin` con `layout.py --bin`): la pasarela armería-forja llega a la puerta oeste del salón y su ramal a la puerta norte de la sala del trono (antes daban al vacío); se quitan los trozos de suelo sueltos.
 - Muebles recolocados dentro de su sala (`layout.py --fit`: menor desplazamiento que los deja enteros en el suelo, con holgura de muro, sin solaparse ni tapar puertas); armería, laboratorio y sillas del puente colocados a mano (`FIX`): armeros en el muro oeste y vitrinas en el norte, ya no se salen del mapa.
+
+## 0.52
+- Nave: pantallas y hologramas de los muebles animados. `render.py` renderiza una máscara por material (`furniture.FXT`) → `assets/ship/atlas_fx.png` (misma disposición que el atlas); shader `SCREENS` en `ship_map.gd` (material compartido de los muebles): pantallas con barrido, filas de datos y parpadeo, hologramas y cristales con bandas, luces y cristales de energía con pulso, pilotos que se encienden/apagan, reflejos en el acuario; fase distinta por mueble.
+- Proyecciones holográficas (`HoloTable` con `style`): arma girando sobre el pedestal de la armería y hélice de ADN en las mesas del laboratorio (posiciones exportadas por `furniture.py` en `ship.json.holos`).

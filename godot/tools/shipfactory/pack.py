@@ -1,6 +1,7 @@
 # Convierte los renders de render.py en arte pixel del juego (assets/ship/):
 #   floor.png  capa de suelo (px de arte; el juego la dibuja x3 con filtro nearest)
 #   atlas.png  sprites de muros/parapetos/barandillas/marcos y hojas de puerta (8 fotogramas por puerta)
+#   atlas_fx.png  máscara de animación de los muebles con la misma disposición (tipo*40: 1 pantalla, 2 holograma, 3 luz, 4 piloto, 5 agua)
 #   ship.json  encuadre, sprites (rect en atlas, esquina en pantalla, punto de orden Y, geometría) y puertas
 # Uso: python3 pack.py <renders> [destino=../../assets/ship]
 import sys, os, json, math
@@ -39,6 +40,7 @@ ids=np.asarray(Image.open(f'{R}/ids.png').convert('RGBA')).astype(int)
 idm=np.where(ids[...,3]>128,(ids[...,0]//16)+(ids[...,1]//16)*16+(ids[...,2]//16)*256,0)
 idm=np.where((ids[...,0]<6)&(ids[...,1]<6)&(ids[...,2]<6),0,idm)
 has=walls[...,3]>0
+fx=np.rint(np.asarray(Image.open(f'{R}/fx.png').convert('RGBA'))[...,0]/40.).astype(np.uint8)*40
 _,ix=ndi.distance_transform_edt(idm==0,return_indices=True); idf=np.where(idm>0,idm,idm[ix[0],ix[1]]); idf[~has]=0
 # ---- recorte por módulo + atlas (estantes)
 items=[]
@@ -47,10 +49,12 @@ for k,m in enumerate(J['mods']):
     if not mk.any(): continue
     ys,xs=np.nonzero(mk); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     im=np.zeros((y1-y0,x1-x0,4),np.uint8); sub=mk[y0:y1,x0:x1]; im[sub]=walls[y0:y1,x0:x1][sub]
+    fm=np.zeros(sub.shape,np.uint8)
+    if m['kind']=='prop': fm[sub]=fx[y0:y1,x0:x1][sub]; fm[im[...,3]==0]=0
     a=np.array(m['a']); b=np.array(m['b']); c=(a+b)/2
     sx,sy=to_px(c[0],c[1],m['h'])
     if m['kind']=='rail' or m['kind']=='low': sx,sy=to_px(*(c+np.array(m['n'])*.15),m['h'])   # delante del borde: el que camina por encima queda detrás
-    items.append(dict(img=im,kind=m['kind'],tl=[BOX[0]+x0*PIX,BOX[1]+y0*PIX],pos=[round(sx,1),round(sy,1)],a=m['a'],b=m['b'],h=m['h'],n=m['n'],door=m['door']))
+    items.append(dict(img=im,fx=fm,kind=m['kind'],tl=[BOX[0]+x0*PIX,BOX[1]+y0*PIX],pos=[round(sx,1),round(sy,1)],a=m['a'],b=m['b'],h=m['h'],n=m['n'],door=m['door']))
 dmeta=[]
 for i,d in enumerate(J['doors']):
     bx0,by0,bx1,by1=d['box']; c=d['c']; sx,sy=to_px(c[0],c[1],d['h']); fr=[]
@@ -64,7 +68,11 @@ for i in order:
     if x+w>AW: x=0; y+=sh+1; sh=0
     rects[i]=(x,y,w,h); x+=w+1; sh=max(sh,h)
 AH=y+sh; atlas=np.zeros((AH,AW,4),np.uint8)
-for i,(x,y,w,h) in rects.items(): atlas[y:y+h,x:x+w]=items[i]['img']
+fxa=np.zeros((AH,AW),np.uint8)
+for i,(x,y,w,h) in rects.items():
+    atlas[y:y+h,x:x+w]=items[i]['img']
+    if 'fx' in items[i]: fxa[y:y+h,x:x+w]=items[i]['fx']
+Image.fromarray(fxa,'L').save(f'{DST}/atlas_fx.png',optimize=True)
 Image.fromarray(atlas,'RGBA').save(f'{DST}/atlas.png',optimize=True)
 Image.fromarray(floor,'RGBA').save(f'{DST}/floor.png',optimize=True)
 spr=[]
@@ -72,5 +80,5 @@ for i,it in enumerate(items):
     d=dict(r=[int(v) for v in rects[i]],tl=[int(v) for v in it['tl']],p=it['pos'],k=it['kind'])
     if it['kind']!='panel': d.update(a=it['a'],b=it['b'],h=it['h'],n=it['n'])
     spr.append(d)
-json.dump(dict(box=BOX,pix=PIX,sprites=spr,doors=dmeta),open(f'{DST}/ship.json','w'),separators=(',',':'))
+json.dump(dict(box=BOX,pix=PIX,sprites=spr,doors=dmeta,holos=J.get('holos',[])),open(f'{DST}/ship.json','w'),separators=(',',':'))
 print('atlas',AW,AH,'sprites',len(spr),'puertas',len(dmeta),'suelo',floor.shape)

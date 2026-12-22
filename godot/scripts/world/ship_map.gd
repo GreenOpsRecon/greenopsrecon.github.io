@@ -24,10 +24,13 @@ func build() -> void:
 	fl.position = Vector2(box[0], box[1]); fl.z_index = -1; add_child(fl)
 	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
 	var atlas: Texture2D = load(DIR + "atlas.png"); var spr: Array = sj["sprites"]
+	var fxm := ShaderMaterial.new(); fxm.shader = Shader.new(); fxm.shader.code = SCREENS
+	fxm.set_shader_parameter("fx", load(DIR + "atlas_fx.png"))
 	var by_door := {}
 	for s in spr:
 		if s["k"] == "panel": continue
 		var sp := _piece(atlas, s, px); sorter.add_child(sp)
+		if s["k"] == "prop": sp.material = fxm
 		if s["k"] == "wall":
 			var a := Vector2(s["a"][0], s["a"][1]); var b := Vector2(s["b"][0], s["b"][1]); var n := Vector2(s["n"][0], s["n"][1])
 			if n.x + n.y < 0.0: n = -n
@@ -43,6 +46,9 @@ func build() -> void:
 		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "h": float(d["h"]), "f": 0.0})
 	_add_pieces()
 	_add_anim()
+	for h in sj.get("holos", []):   # proyecciones holograficas de los muebles (pedestal de la armeria, mesas del laboratorio)
+		var hol := HoloTable.new(); hol.style = h["k"]; hol.lift = Iso.to_px(h["x"], h["z"], 0.0).y - Iso.to_px(h["x"], h["z"], h["y"]).y
+		hol.position = Iso.to_px(h["x"], h["z"], 0.0) + Vector2(0, 2); sorter.add_child(hol)
 
 ## Sprite de un módulo del atlas: origen = punto de orden (base del módulo), la textura se desplaza a su esquina en pantalla.
 func _piece(atlas: Texture2D, s: Dictionary, px: float) -> Sprite2D:
@@ -98,6 +104,40 @@ func _process(dt: float) -> void:
 		var v: Vector2 = p - w[1]; var dep := -v.dot(w[2]); var lat := absf(v.dot(w[3]))
 		var behind := not in_door and dep > 0.15 and dep < 4.0 and lat < float(w[4]) + 1.6 and absf(ph - float(w[5])) < 1.5
 		var spw: Sprite2D = w[0]; spw.modulate.a = move_toward(spw.modulate.a, 0.3 if behind else 1.0, dt * 4.0)
+
+# ------------------------------------------------------------------ pantallas y hologramas de los muebles
+## atlas_fx.png marca por pixel que parte de cada mueble se anima: 1 pantalla (barrido, filas de datos, parpadeo), 2 holograma
+## (bandas que suben, parpadeo), 3 luz (pulso), 4 piloto (encendido/apagado), 5 agua (reflejos). Fase distinta por mueble.
+const SCREENS := """
+shader_type canvas_item;
+uniform sampler2D fx : filter_nearest;
+varying flat float ph;
+float hs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { ph = hs(floor(MODEL_MATRIX[3].xy / 8.0)); }
+void fragment() {
+	float t = floor(texture(fx, UV).r * 255.0 / 40.0 + 0.5);
+	if (t > 0.5 && COLOR.a > 0.0) {
+		vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
+		float T = TIME + ph * 40.0;
+		if (t < 1.5) {
+			float scan = step(fract(px.y / 13.0 - T * 0.45), 0.12);
+			float rows = hs(vec2(floor(px.y / 2.0) + floor(px.x / 5.0) * 7.0, floor(T * 2.5)));
+			float glitch = step(0.975, hs(vec2(floor(T * 7.0), ph)));
+			COLOR.rgb *= (0.72 + 0.42 * step(0.45, rows) + 0.5 * scan) * (1.0 - 0.4 * glitch);
+		} else if (t < 2.5) {
+			float band = 0.5 + 0.5 * sin(px.y * 1.1 + T * 7.0);
+			float fl = 1.0 - 0.3 * step(0.8, hs(vec2(floor(T * 9.0), ph)));
+			COLOR.rgb = (COLOR.rgb * (0.8 + 0.45 * band) + vec3(0.0, 0.06, 0.1) * band) * fl;
+		} else if (t < 3.5) {
+			COLOR.rgb *= 0.82 + 0.34 * (0.5 + 0.5 * sin(T * 2.4));
+		} else if (t < 4.5) {
+			COLOR.rgb *= mix(0.4, 1.3, step(0.4, hs(vec2(floor(T * 1.7), floor(px.x / 3.0) + floor(px.y / 3.0) * 5.0))));
+		} else {
+			COLOR.rgb *= 0.9 + 0.25 * step(0.8, 0.5 + 0.5 * sin(px.x * 0.6 + px.y * 0.9 - T * 2.2));
+		}
+	}
+}
+"""
 
 # ------------------------------------------------------------------ fondo espacial
 ## Capas con paralaje (se mueven menos que la nave): nebulosa, estrellas lejanas, planetas, estrellas cercanas; mas estrellas fugaces.
