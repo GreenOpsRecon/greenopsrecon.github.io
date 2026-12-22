@@ -1,13 +1,16 @@
 class_name MissionDefs
 extends RefCounted
-## DATOS de las operaciones (la logica esta en mission.gd). Campañas: zona 1 (c1-c12, "zone": 0) y zona 2 (f1-f16, sin "zone" = 1).
+## DATOS de las operaciones (la logica esta en mission.gd). Campañas: zona 1 (c1-c14, "zone": 0) y zona 2 (f1-f17, sin "zone" = 1).
 ## Una operacion es una lista de ETAPAS: kill | hack | sabotage | defend | survive | boss | extract. Cada modalidad es una combinacion de etapas,
-## asi que se pueden crear operaciones nuevas (o modalidades nuevas) solo con datos. Posiciones = puntos de interes del mapa (layout.json meta.pois) + desplazamiento.
+## asi que se pueden crear operaciones nuevas (o modalidades nuevas) solo con datos. Posiciones = puntos de interes del mapa de la operación (zones/ops/<id>.json meta.pois) + desplazamiento.
 ## req = operaciones que deben estar completadas · secret = solo aparece cuando otra la "revela" (reveals) · par = tiempo de rango (s)
-## Puntos de interés por zona (índice de Zone.ZONES): 0 = zona 1 (corrupción alienígena, mapgen_z1.py), 1 = zona 2 (bosque, mapgen.py). Mismos nombres en ambas.
-const POIS := {
-	0: {"entry": [136, 140], "rest1": [114, 116], "arena": [90, 94], "bridge": [70, 55], "ruins": [44, 34], "cave": [113.5, 28.5], "glade": [26, 104], "rest2": [56, 120], "secret_east": [146, 84], "nw_ruin": [22, 22]},
-	1: {"entry": [138, 142], "rest1": [120, 114], "arena": [98, 100], "bridge": [88, 67], "ruins": [48, 38], "cave": [124, 11], "glade": [26, 110], "rest2": [62, 104], "secret_east": [146, 88], "nw_ruin": [24, 24]}}
+## Mapas: cada operación tiene el suyo (zones/ops/index.json, tools/zonefactory/opgen.py); "z1"/"z2" son las zonas abiertas (también para los contratos).
+static var _idx: Dictionary = {}
+static var cur_map := "z1"      # mapa cargado: sus puntos de interés resuelven las posiciones de las etapas
+static func maps() -> Dictionary:
+	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://zones/ops/index.json"))
+	return _idx
+static func map_of(o: Dictionary) -> String: return o["id"] if maps().has(o["id"]) else "z%d" % (int(o.get("zone", 1)) + 1)
 const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 1: "ZONA 2 · BOSQUE DE LAS RUINAS"}
 static var test_all := false     # modo pruebas (game.gd TEST_UNLOCK_ALL): todo abierto
 static var zone := 1                 # zona de la operación en curso / del menú de operaciones
@@ -36,7 +39,7 @@ const OPS := [
 		"lore": "El icor está vivo: responde a una frecuencia que emiten las AGUJAS de la Colmena.",
 		"stages": [{"k": "gather", "at": ["glade:4,-4", "secret_east:-4,0", "nw_ruin:-3,4"], "t": 7.0, "guards": 1}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 6:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
-		"reward": {"xp": 200, "cr": 380, "mats": {"Cristal de Éter": 3, "Resina Antigua": 1}}},
+		"reward": {"xp": 200, "cr": 380, "mats": {"Cristal de Éter": 3, "Icor Cristalizado": 1}}},
 	{"id": "c4", "zone": 0, "name": "AGUJAS RESONANTES", "mode": "SABOTAJE", "rec": 2, "par": 520, "req": ["c2"], "spots": ["nw_ruin", "ruins", "bridge"],
 		"desc": "Tres agujas de la Colmena amplifican la corrupción. Coloca cargas en cada una; al caer la última, la onda de choque te da poco tiempo para llegar a la extracción.",
 		"lore": "Al callar las agujas se revela un CRÁTER al este: algo enorme se alimenta allí.",
@@ -48,19 +51,19 @@ const OPS := [
 		"lore": "Los científicos juran que el icor del río forma un CINTURÓN TÓXICO que protege el nido.",
 		"stages": [{"k": "rescue", "at": ["rest2:-4,-3", "rest2:4,2"], "t": 5.0, "guards": 2, "secs": 25, "hp": 260}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "core", "text": "Ningún rehén baja del 50 % de vida"}, {"t": "time", "text": "Completa en menos de 5:40"}],
-		"reward": {"xp": 260, "cr": 500, "mats": {"Datos del Nido": 1, "Resina Antigua": 2}, "bps": ["Plano: Látigo Venenoso"]}},
+		"reward": {"xp": 260, "cr": 500, "mats": {"Datos del Nido": 1, "Icor Cristalizado": 2}, "bps": ["Plano: Látigo Venenoso"]}},
 	{"id": "c6", "zone": 0, "name": "CABEZA DE PUENTE", "mode": "CONTROL TERRITORIAL", "rec": 3, "par": 300, "req": ["c3"], "spots": ["bridge"],
 		"desc": "Toma el único puente sobre el río de icor y mantenlo 50 s. Solo avanzas si no hay más de dos enemigos dentro contigo.",
 		"lore": "Con el puente en tus manos, el templo hundido del norte queda al alcance.",
 		"stages": [{"k": "zone", "at": "bridge:0,-9", "r": 9.0, "secs": 50}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 5:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
-		"reward": {"xp": 280, "cr": 500, "mats": {"Quitina Abisal": 4, "Fragmento de Cristal": 1}}},
+		"reward": {"xp": 280, "cr": 500, "mats": {"Quitina Abisal": 4, "Icor Cristalizado": 1}}},
 	{"id": "c7", "zone": 0, "name": "LA BALIZA DEL MONOLITO", "mode": "DEFENSA DE NÚCLEO", "rec": 3, "par": 420, "req": ["c4"], "spots": ["arena"],
 		"desc": "Instala una baliza purificadora junto al Monolito del Eclipse. La Colmena atacará el núcleo antes que a ti: resiste cuatro oleadas.",
 		"lore": "La baliza ilumina la red de túneles: todos los caminos de la Colmena llevan al TEMPLO HUNDIDO.",
 		"stages": [{"k": "defend", "at": "arena:0,6", "waves": 4, "hp": 700}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "core", "text": "El núcleo nunca baja del 50 %"}, {"t": "time", "text": "Completa en menos de 7:00"}],
-		"reward": {"xp": 320, "cr": 650, "mats": {"Componente Tecnológico": 2, "Resina Antigua": 2}}},
+		"reward": {"xp": 320, "cr": 650, "mats": {"Componente Tecnológico": 2, "Icor Cristalizado": 2}}},
 	{"id": "c8", "zone": 0, "name": "INCUBADORAS", "mode": "INTERRUPCIÓN", "rec": 3, "par": 420, "req": ["c4"], "spots": ["ruins", "glade", "cave"],
 		"desc": "Tres incubadoras de la Colmena engendran enemigos sin cesar. Neutralízalas antes de que te desborden.",
 		"lore": "Sin incubadoras, el templo hundido queda sin defensores… salvo lo que duerme dentro.",
@@ -78,7 +81,7 @@ const OPS := [
 		"lore": "Con el templo purgado se abre el camino a la BOCA DEL NIDO.",
 		"stages": [{"k": "survive", "at": "ruins", "secs": 150}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "supply", "n": 2, "text": "Recoge 2 cápsulas de suministro"}],
-		"reward": {"xp": 400, "cr": 820, "mats": {"Resina Antigua": 3, "Quitina Abisal": 6}}},
+		"reward": {"xp": 400, "cr": 820, "mats": {"Icor Cristalizado": 3, "Quitina Abisal": 6}}},
 	{"id": "c11", "zone": 0, "name": "ESPÉCIMEN ALFA", "mode": "CAPTURA", "rec": 4, "par": 360, "req": ["c8"], "spots": ["cave"],
 		"desc": "Un golem alfa patrulla la boca del nido. Debilítalo por debajo del 30 % y mantén E para inmovilizarlo: lo necesitamos vivo.",
 		"lore": "El espécimen lleva una marca: la REINA DE LA COLMENA despierta bajo la plaza.",
@@ -88,7 +91,7 @@ const OPS := [
 	{"id": "c12", "zone": 0, "name": "LA REINA DE LA COLMENA", "mode": "OPERACIÓN DE ÉLITE", "rec": 5, "par": 900, "req": ["c9", "c10", "c11"], "spots": ["rest1", "arena", "cave", "entry"],
 		"desc": "Operación final de la zona 1: defiende los terminales que abren la boca del nido → caza a la Reina de la Colmena → escolta el convoy científico hasta la extracción.",
 		"lore": "La Reina cae y la corrupción retrocede. Sus feromonas señalan otro sector: el BOSQUE DE LAS RUINAS.",
-		"stages": [{"k": "terms", "at": ["cave:-6,2", "cave:6,2", "cave:0,8"], "secs": 60, "hp": 380}, {"k": "boss", "at": "cave:0,6", "escort": 4, "hp": 6.5, "name": "REINA DE LA COLMENA"},
+		"stages": [{"k": "terms", "at": ["cave:-6,2", "cave:6,2", "cave:0,8"], "secs": 60, "hp": 380}, {"k": "boss", "at": "cave:0,6", "escort": 4, "hp": 5.5, "kind": "queen", "name": "REINA DE LA COLMENA"},
 			{"k": "evac", "at": "rest1", "to": "entry", "hp": 520, "guards": 2}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "core", "text": "Ningún objetivo baja del 50 %"}, {"t": "time", "text": "Completa en menos de 15:00"}],
 		"reward": {"xp": 820, "cr": 2000, "mats": {"Núcleo Biomecánico": 3, "Datos del Nido": 2, "Cristal de Éter": 3}, "bps": ["Plano: Cañón de Plasma Orgánico", "Plano: Dagas Gemelas"]}},
@@ -97,19 +100,19 @@ const OPS := [
 		"lore": "El mapa de la plaga muestra pulsos que nacen del cráter y de la boca del nido.",
 		"stages": [{"k": "expedition", "route": ["rest2", "glade", "nw_ruin", "ruins", "secret_east"], "r": 4.0}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 10:00"}, {"t": "stealth", "text": "Sin activar la alarma"}],
-		"reward": {"xp": 440, "cr": 850, "mats": {"Fragmento de Cristal": 3, "Cristal de Éter": 2}}},
+		"reward": {"xp": 440, "cr": 850, "mats": {"Icor Cristalizado": 3, "Cristal de Éter": 2}}},
 	{"id": "c14", "zone": 0, "name": "GRIETAS DE CORRUPCIÓN", "mode": "ANOMALÍAS", "rec": 4, "par": 480, "req": ["c7"], "spots": ["arena", "bridge", "glade"],
 		"desc": "La biomasa abre grietas de energía alienígena. Permanece dentro de cada una hasta sellarla mientras emite pulsos: ¡esquiva el aviso rojo!",
 		"lore": "Las grietas laten al ritmo de algo enorme bajo la plaza.",
 		"stages": [{"k": "anomaly", "at": ["arena:8,-6", "bridge:4,10", "glade:5,-8"], "t": 14.0}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 8:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
-		"reward": {"xp": 500, "cr": 900, "mats": {"Cristal de Éter": 3, "Fragmento de Cristal": 2}, "bps": ["Plano: Estimulante de Éter"]}},
+		"reward": {"xp": 500, "cr": 900, "mats": {"Cristal de Éter": 3, "Icor Cristalizado": 2}, "bps": ["Plano: Estimulante de Éter"]}},
 	{"id": "f1", "name": "PERÍMETRO", "mode": "ANIQUILACIÓN", "rec": 1, "par": 240, "req": [], "spots": ["rest1"],
 		"desc": "La Colmena ha desplegado patrullas junto al campamento de entrada. Limpia el perímetro antes de adentrarte en el bosque.",
 		"lore": "Un cadáver porta un cifrado de la Colmena: apunta a un PUESTO AVANZADO en las ruinas del bosque.",
 		"stages": [{"k": "kill", "n": 14, "at": "rest1", "r": 22, "cap": 6}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "elites", "n": 2, "text": "Derrota 2 unidades de élite"}, {"t": "time", "text": "Completa en menos de 4:00"}],
-		"reward": {"xp": 120, "cr": 300, "mats": {"Quitina Abisal": 4}}},
+		"reward": {"xp": 120, "cr": 300, "mats": {"Resina Antigua": 4}}},
 	{"id": "f2", "name": "ESTACIÓN DE CAMPO", "mode": "INFILTRACIÓN", "rec": 2, "par": 420, "req": ["f1"], "spots": ["arena", "rest2", "glade"],
 		"desc": "Hackea tres terminales del puesto avanzado. Los guardias patrullan: si te detectan saltará la alarma y llegarán refuerzos. Puedes visitar los terminales en cualquier orden.",
 		"lore": "Los datos revelan dos objetivos: un REACTOR de transmisión que la Colmena quiere activar y una red de EMISORES que alimenta su nido.",
@@ -133,7 +136,7 @@ const OPS := [
 		"lore": "Entre las esporas aparece un patrón: todas convergen sobre el CORAZÓN DE LA COLMENA. La operación final es posible.",
 		"stages": [{"k": "survive", "at": "rest1", "secs": 150}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "supply", "n": 2, "text": "Recoge 2 cápsulas de suministro"}],
-		"reward": {"xp": 380, "cr": 800, "mats": {"Resina Antigua": 4, "Quitina Abisal": 6}}},
+		"reward": {"xp": 380, "cr": 800, "mats": {"Resina Antigua": 10}}},
 	{"id": "f6", "name": "EL GUARDIÁN DEL CLARO", "mode": "CAZA DE OBJETIVO", "rec": 5, "par": 420, "req": ["f3"], "secret": true, "spots": ["secret_east"],
 		"desc": "Señal detectada tras el sabotaje: un Golem Biomecánico de gran tamaño custodia el claro del este. Tres fases, escoltas y ataques propios.",
 		"lore": "Del núcleo del Guardián extraes un Núcleo Biomecánico: la tecnología que alimenta a la Colmena.",
@@ -170,7 +173,7 @@ const OPS := [
 		"lore": "Con el vado controlado, tus equipos pueden cruzar el río hacia las ruinas del norte.",
 		"stages": [{"k": "zone", "at": "bridge", "r": 9.0, "secs": 50}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 5:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
-		"reward": {"xp": 280, "cr": 500, "mats": {"Quitina Abisal": 4, "Resina Antigua": 1}}},
+		"reward": {"xp": 280, "cr": 500, "mats": {"Resina Antigua": 5}}},
 	{"id": "f12", "name": "CAPTURA VIVA", "mode": "CAPTURA", "rec": 4, "par": 360, "req": ["f3"], "spots": ["ruins"],
 		"desc": "Un Golem Biomecánico rondando las ruinas debe ser capturado, no destruido. Debilítalo por debajo del 30 % de vida y mantén E junto a él para inmovilizarlo.",
 		"lore": "El espécimen vivo muestra implantes de éter: alguien en la Colmena lo está diseñando.",
@@ -182,7 +185,7 @@ const OPS := [
 		"lore": "Sin generadores, el bosque occidental queda sin refuerzos.",
 		"stages": [{"k": "interrupt", "at": ["glade", "nw_ruin", "ruins:6,4"], "t": 6.0, "guards": 1}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 7:00"}, {"t": "elites", "n": 2, "text": "Derrota 2 unidades de élite"}],
-		"reward": {"xp": 430, "cr": 800, "mats": {"Componente Tecnológico": 3, "Quitina Abisal": 5}, "bps": ["Plano: Lanza del Eclipse"]}},
+		"reward": {"xp": 430, "cr": 800, "mats": {"Componente Tecnológico": 3, "Resina Antigua": 5}, "bps": ["Plano: Lanza del Eclipse"]}},
 	{"id": "f14", "name": "CONVOY CIENTÍFICO", "mode": "EVACUACIÓN", "rec": 4, "par": 420, "req": ["f9"], "spots": ["rest2", "entry"],
 		"desc": "Escolta un vehículo científico desde el campamento oeste hasta la nave. El convoy te sigue; los enemigos lo atacan a él.",
 		"lore": "Los científicos entregan un mapa de las cuevas: el nido tiene un acceso subterráneo.",
@@ -201,14 +204,46 @@ const OPS := [
 		"stages": [{"k": "anomaly", "at": ["arena:-9,3", "bridge:5,0", "ruins:-5,5"], "t": 14.0}, {"k": "extract", "at": "entry"}],
 		"opt": [{"t": "time", "text": "Completa en menos de 8:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
 		"reward": {"xp": 560, "cr": 1000, "mats": {"Cristal de Éter": 3, "Fragmento de Cristal": 3}, "bps": ["Plano: Estabilizador de Éter"]}},
+	{"id": "f17", "name": "EL CORAZÓN DE RAÍZ", "mode": "JEFE FINAL", "rec": 7, "par": 900, "req": ["f7", "f12", "f16"], "spots": ["rest1", "arena", "glade", "cave"],
+		"desc": "Operación final de la zona 2: neutraliza los tres nudos que alimentan al coloso y derrota al Coloso de Raíz en su santuario.",
+		"lore": "El Coloso se deshace en semillas. El bosque respira de nuevo… y el mapa del Eclipse señala el siguiente sector.",
+		"stages": [{"k": "interrupt", "at": ["rest1", "arena", "glade"], "t": 6.0, "guards": 3}, {"k": "boss", "at": "cave", "escort": 3, "hp": 5.0, "kind": "root", "name": "COLOSO DE RAÍZ"}, {"k": "extract", "at": "entry"}],
+		"opt": [{"t": "time", "text": "Completa en menos de 15:00"}, {"t": "elites", "n": 3, "text": "Derrota 3 unidades de élite"}],
+		"reward": {"xp": 1100, "cr": 2600, "mats": {"Núcleo Biomecánico": 3, "Cristal de Éter": 4, "Datos del Nido": 3}, "bps": ["Plano: Lanza de Espinas", "Plano: Látigo Aurora"]}},
 ]
+## MAZMORRAS: cámaras amplias, vetas del mineral propio, cofres y un guardián. Cada expedición sortea vetas, cofres y una anomalía (DUN_MODS).
+const DUNGEONS := [
+	{"id": "d1", "zone": 0, "name": "NIDO PROFUNDO", "req": ["c3"], "rec": 3, "boss": "MADRE DE CRÍA", "tint": [1.35, 0.95, 0.6], "mix": {"alien": 78, "mech": 6, "golem": 8}, "desc": "Panales de ámbar bajo la boca del nido. Territorio de acechadores: rápidos y numerosos."},
+	{"id": "d2", "zone": 0, "name": "CRIPTA DEL ECLIPSE", "req": ["c6"], "rec": 4, "boss": "CUSTODIO UMBRAL", "tint": [0.8, 0.7, 1.5], "mix": {"alien": 30, "mech": 45, "golem": 14}, "desc": "Sarcófagos y columnas de obsidiana. Los centinelas siguen de guardia siglos después."},
+	{"id": "d4", "zone": 0, "name": "FORJA MAGMÁTICA", "req": ["c9"], "rec": 5, "boss": "FUNDIDOR ÍGNEO", "tint": [1.6, 0.75, 0.5], "mix": {"alien": 25, "mech": 40, "golem": 22}, "desc": "Fundición de la Colmena sobre ríos de lava. Gólems recién forjados y centinelas."},
+	{"id": "d3", "zone": 1, "name": "CAVERNA RESONANTE", "req": ["f3"], "rec": 3, "boss": "GÓLEM DE CUARZO", "tint": [0.65, 1.05, 1.45], "mix": {"alien": 45, "mech": 35, "golem": 10}, "desc": "Cuarzo que canta y lagos subterráneos. Combate mixto a corta y larga distancia."},
+	{"id": "d5", "zone": 1, "name": "GLACIAR ENTERRADO", "req": ["f5"], "rec": 5, "boss": "COLOSO DE ESCARCHA", "tint": [0.95, 1.2, 1.5], "mix": {"alien": 50, "mech": 28, "golem": 18}, "desc": "Cámaras de hielo eterno. Los especímenes congelados despiertan a tu paso."},
+	{"id": "d6", "zone": 1, "name": "RAÍCES ANCESTRALES", "req": ["f10"], "rec": 6, "boss": "ENT PROFANADO", "tint": [0.8, 1.3, 0.75], "mix": {"alien": 45, "mech": 15, "golem": 28}, "desc": "Las raíces del bosque filtran savia estelar. Gólems corrompidos por la madera viva."}]
+const DUN_MODS := [
+	{"id": "rica", "name": "VETA RICA", "text": "más vetas activas", "vein": 0.95, "count": 1.0, "chest": 0.6, "elite": 0.08},
+	{"id": "enjambre", "name": "ENJAMBRE", "text": "más enemigos, más botín", "vein": 0.55, "count": 1.45, "chest": 0.75, "elite": 0.05},
+	{"id": "elite", "name": "GUARDIA DE ÉLITE", "text": "abundan las unidades de élite", "vein": 0.55, "count": 0.85, "chest": 0.75, "elite": 0.32},
+	{"id": "tesoro", "name": "CÁMARA DEL TESORO", "text": "todos los cofres presentes", "vein": 0.5, "count": 1.1, "chest": 1.0, "elite": 0.10}]
+static func dungeon(id: String) -> Dictionary:
+	for d in DUNGEONS: if d["id"] == id: return d
+	return {}
+## Operación equivalente a una mazmorra (la ejecuta Mission): limpiar las cámaras, derrotar al guardián y salir.
+static func dungeon_op(id: String) -> Dictionary:
+	var d := dungeon(id)
+	if d.is_empty(): return {}
+	var o: Dictionary = d.duplicate(true); var src: Dictionary = Mats.SRC[id]
+	o.merge({"mode": "MAZMORRA", "dun": true, "par": 660, "spots": ["s1", "s2", "s3", "s4", "heart"], "lore": "La mazmorra vuelve a llenarse con el tiempo: sus vetas de %s nunca se agotan del todo." % src["ore"],
+		"stages": [{"k": "delve", "rooms": ["s1", "s2", "s3", "s4"], "n": 7}, {"k": "boss", "at": "heart", "escort": 3, "hp": 4.5, "name": d["boss"], "tint": d["tint"]}, {"k": "extract", "at": "heart:0,9", "defend": false}],
+		"opt": [{"t": "time", "text": "Completa en menos de 11:00"}, {"t": "veins", "n": 6, "text": "Extrae 6 vetas"}, {"t": "chests", "n": 3, "text": "Abre 3 cofres"}],
+		"reward": {"xp": 260 + 60 * int(d["rec"]), "cr": 500 + 90 * int(d["rec"]), "mats": {src["ore"]: 3, "Cristal de Éter": 1}}})
+	return o
 static func zone_ops(z: int) -> Array: return OPS.filter(func(o): return int(o.get("zone", 1)) == z)
 static func get_op(id: String) -> Dictionary:
 	for o in OPS: if o["id"] == id: return o
-	return {}
+	return dungeon_op(id)
 ## "poi" o "poi:dx,dz" (desplazamiento en metros respecto al punto de interes)
 static func pos(name: String) -> Vector2:
-	var q := name.split(":"); var p: Array = POIS[zone][q[0]]; var v := Vector2(p[0], p[1])
+	var q := name.split(":"); var p: Array = maps()[cur_map]["pois"][q[0]]; var v := Vector2(p[0], p[1])
 	if q.size() > 1: var d := q[1].split(","); v += Vector2(float(d[0]), float(d[1]))
 	return v
 ## Estado: "done" | "open" | "locked" | "hidden" (secreta aun sin revelar)

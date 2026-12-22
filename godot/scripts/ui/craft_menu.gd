@@ -16,7 +16,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0, 0.04, 0.08, 0.78) if mode == "table" else Color(0.06, 0.03, 0, 0.8); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	var panel := PanelContainer.new(); panel.position = Vector2(110, 40); panel.custom_minimum_size = Vector2(1060, 640)
-	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.15, 0.21, 0.84) if mode == "table" else Color(0.1, 0.07, 0.04, 0.94); sb.border_color = C; sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.shadow_color = Color(C, 0.32); sb.shadow_size = 16; sb.set_content_margin_all(14); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.15, 0.21, 0.93) if mode == "table" else Color(0.1, 0.07, 0.04, 0.94); sb.border_color = C; sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.shadow_color = Color(C, 0.32); sb.shadow_size = 16; sb.set_content_margin_all(14); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
 	var root := VBoxContainer.new(); root.add_theme_constant_override("separation", 8); panel.add_child(root)
 	var t := Label.new(); t.text = "◈ MESA DE FABRICACIÓN · HOLOGRAMA DE PLANOS" if mode == "table" else "⚒ FORJA · BRAZO ROBÓTICO"; t.add_theme_color_override("font_color", C); t.add_theme_font_size_override("font_size", 22); root.add_child(t)
 	if mode == "table":   # pestañas: recetas de armas / contenido de los planos
@@ -32,7 +32,7 @@ func _ready() -> void:
 		var ic := ItemIcon.make(_rs[i]["id"], 34.0 if _rs[i].has("variant") else 40.0); ic.position = Vector2(8, 6); b.add_child(ic)
 	var rt := VBoxContainer.new(); rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rt.add_theme_constant_override("separation", 6); row.add_child(rt)
 	_pbox = Control.new(); _pbox.custom_minimum_size = Vector2(0, 150); rt.add_child(_pbox)   # vista previa: personaje con el arma / icono grande del objeto
-	_pv = TextureRect.new(); _pv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _pv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _pv.set_anchors_preset(Control.PRESET_FULL_RECT); _pv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _pv.visible = false; _pbox.add_child(_pv)
+	_pv = TextureRect.new(); _pv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _pv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _pv.position = Vector2(190, 0); _pv.size = Vector2(300, 150); _pv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _pv.visible = false; _pbox.add_child(_pv)
 	if mode == "table":
 		var hm := ShaderMaterial.new(); hm.shader = Shader.new(); hm.shader.code = HOLO; _pv.material = hm
 	_info = RichTextLabel.new(); _info.bbcode_enabled = true; _info.size_flags_vertical = Control.SIZE_EXPAND_FILL; rt.add_child(_info)
@@ -50,55 +50,47 @@ func _draw_ov() -> void:
 	for c in [[r.position, Vector2(1, 1)], [Vector2(r.end.x, 0), Vector2(-1, 1)], [Vector2(0, r.end.y), Vector2(1, -1)], [r.end, Vector2(-1, -1)]]:
 		_ov.draw_line(c[0], c[0] + Vector2(l * c[1].x, 0), col, 3.0); _ov.draw_line(c[0], c[0] + Vector2(0, l * c[1].y), col, 3.0)
 
-func _style(b: Button, lm := 8) -> void:
-	var tbl := mode == "table"
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var s := StyleBoxFlat.new(); s.set_border_width_all(1); s.set_corner_radius_all(3); s.set_content_margin_all(8); s.content_margin_left = lm
-		match st:
-			"normal": s.bg_color = Color(0.03, 0.22, 0.3, 0.7) if tbl else Color(0.22, 0.14, 0.07, 0.8); s.border_color = C * 0.7
-			"hover": s.bg_color = Color(0.06, 0.36, 0.46, 0.85) if tbl else Color(0.38, 0.24, 0.1, 0.9); s.border_color = C
-			"pressed": s.bg_color = Color(0.2, 0.6, 0.7, 0.9) if tbl else Color(0.7, 0.45, 0.2, 0.9); s.border_color = Color.WHITE
-			_: s.bg_color = Color(0.02, 0.08, 0.1, 0.5) if tbl else Color(0.1, 0.08, 0.06, 0.6); s.border_color = Color(0.2, 0.35, 0.4) if tbl else Color(0.4, 0.3, 0.2)
-		b.add_theme_stylebox_override(st, s)
-	b.add_theme_color_override("font_color", Color(0.8, 1, 1) if tbl else Color(1, 0.93, 0.8)); b.add_theme_color_override("font_disabled_color", Color(0.5, 0.45, 0.4))
+func _style(b: Button, lm := 8) -> void: UiKit.style(b, C, lm)
 
 func _pick(i: int) -> void:
 	sel = i; _refresh()
 	if _pic: _pic.queue_free(); _pic = null
 	var wp: bool = _rs[i]["kind"] == "weapon"; _pv.visible = wp and _view == "recetas"; _pbox.visible = _view == "recetas"
 	if _pv.visible: (_pv.material as ShaderMaterial).set_shader_parameter("tint", Vector3(WeaponDefs.color(_rs[i]["id"]).r, WeaponDefs.color(_rs[i]["id"]).g, WeaponDefs.color(_rs[i]["id"]).b) if WeaponDefs.is_variant(_rs[i]["id"]) else Vector3(0.25, 0.9, 1.0))
-	if not wp and _view == "recetas": var big := ItemIcon.make(_rs[i]["id"], 140.0, true); big.position = Vector2(8, 4); _pbox.add_child(big); _pic = big
+	if _view == "recetas": var big := ItemIcon.make(_rs[i]["id"], 144.0, true); big.position = Vector2(8, 3); _pbox.add_child(big); _pic = big   # el objeto real, no un dibujo genérico
 func _make() -> void:
 	var r: Dictionary = _rs[sel]
 	if Crafting.craft(r): _note.text = "Fabricado: %s" % r["name"];
 	_refresh()
 
 func _refresh() -> void:
-	var d: Dictionary = Profile.d; var mt := "[color=#ffd9a0]MATERIALES:[/color] "
-	var any := false
-	for m in d["mats"]: if int(d["mats"][m]) > 0: mt += "%s ×%d   " % [m, d["mats"][m]]; any = true
-	if not any: mt += "ninguno todavía (se consiguen en las operaciones y matando enemigos del bosque)"
-	var it := "   [color=#ffd9a0]CONSUMIBLES:[/color] Inyector ×%d · Estimulante ×%d   [color=#ffd9a0]CRÉDITOS:[/color] %d" % [int(d["items"].get("inyector", 0)), int(d["items"].get("estim", 0)), d["cr"]]
-	_head.text = mt + "\n" + it
+	var d: Dictionary = Profile.d; var any := false
+	for m in d["mats"]: if int(d["mats"][m]) > 0: any = true
+	var it := "   [color=#ffd9a0]CONSUMIBLES:[/color] Inyector ×%d · Estimulante ×%d · Catalizador ×%d   [color=#ffd9a0]CRÉDITOS:[/color] %d" % [int(d["items"].get("inyector", 0)), int(d["items"].get("estim", 0)), int(d["items"].get("catalizador", 0)), d["cr"]]
+	_head.clear(); _head.append_text("[color=#ffd9a0]MATERIALES:[/color] ")
+	for m in Mats.COL: if int(d["mats"].get(m, 0)) > 0: _head.add_image(ItemIcon.item_tex(m), 24, 24, Color.WHITE, INLINE_ALIGNMENT_CENTER, Rect2(), null, false, m); _head.append_text("[color=#%s]%d[/color]  " % [Mats.color(m).lightened(0.3).to_html(false), d["mats"][m]])
+	if not any: _head.append_text("ninguno todavía (vetas, cofres, enemigos y operaciones)")
+	_head.append_text("\n" + it.strip_edges())
 	for i in _btns.size():
 		var r: Dictionary = _rs[i]; var tag := "✔ " if Crafting.owned(r) else ("▶ " if Crafting.can_craft(r) else ("· " if Crafting.have_bp(r) else "✖ "))
 		var sub: String = ("consumible ×%d" % int(d["items"].get(r["id"], 0))) if r["kind"] == "item" else (("VARIANTE · " + WeaponDefs.cls_of(r["id"]).to_upper() if r.has("variant") else "ARMA BASE") if r["kind"] == "weapon" else r["slot"].to_upper())
 		_btns[i].text = " %s%s\n    %s" % [tag, r["name"], sub]
 		_btns[i].modulate = Color(1.4, 1.3, 1.1) if i == sel else Color.WHITE
-	if _view == "planos": _info.text = _planos_text(); _go.visible = false; return
+	_info.clear()
+	if _view == "planos": _planos(); _go.visible = false; return
 	_go.visible = true
 	var r: Dictionary = _rs[sel]; var s := "[font_size=22][color=#%s]%s[/color][/font_size]\n%s\n" % [(WeaponDefs.color(r["id"]) if r.has("variant") else C).to_html(false), r["name"], _desc(r)]
 	if r.has("req"): s += "  Requiere tener: [color=%s]%s%s[/color]\n" % ["#7dff9b" if Crafting.req_ok(r) else "#ff7070", Crafting.WEAPONS[r["req"]], " ✔" if Crafting.req_ok(r) else " ✖"]
-	s += "\n[color=#ffd9a0]COSTE[/color]\n"
+	_info.append_text(s + "\n[color=#ffd9a0]COSTE[/color]\n"); s = ""
 	for m in r["cost"]:
-		var have := int(d["mats"].get(m, 0)); var need := int(r["cost"][m])
-		s += "  [color=#%s]◆[/color] [color=%s]%s %d / %d[/color]\n" % [ItemIcon.MATS.get(m, Color.WHITE).to_html(false), "#7dff9b" if have >= need else "#ff7070", m, have, need]
+		var have := int(d["mats"].get(m, 0)); var need := int(r["cost"][m]); _info.append_text("  "); _info.add_image(ItemIcon.item_tex(m), 24, 24)
+		_info.append_text(" [color=%s]%s %d / %d[/color]%s\n" % ["#7dff9b" if have >= need else "#ff7070", m, have, need, "" if have >= need else "  [color=#8fb3c0][i]%s[/i][/color]" % Mats.where(m)])
 	s += "\n[color=#ffd9a0]PLANO[/color]\n"
 	if r["bp"] == "": s += "  No requiere plano.\n"
 	elif Crafting.have_bp(r): s += "  [color=#7dff9b]✔ %s[/color]\n" % r["bp"]
 	else: s += "  [color=#ff7070]✖ %s — no descubierto[/color]\n  Se consigue en: %s\n" % [r["bp"], Crafting.source_of(r["bp"])]
 	s += _prev_text(r)
-	_info.text = s
+	_info.append_text(s)
 	_go.disabled = not Crafting.can_craft(r); _go.text = ("✔ YA DESBLOQUEADA" if r["kind"] == "weapon" else "✔ YA FABRICADO") if Crafting.owned(r) else ("⚒ FABRICAR" if not _go.disabled else ("✖ PLANO NECESARIO" if not Crafting.have_bp(r) else ("✖ FALTA EL ARMA BASE" if not Crafting.req_ok(r) else "Faltan materiales")))
 
 ## Vista previa de lo que cambia al fabricar: equipo = estadisticas antes → despues; arma = se desbloquea en la armeria.
@@ -107,15 +99,16 @@ func _desc(r: Dictionary) -> String:
 	return r["desc"]
 
 ## Pestaña PLANOS: todos los planos del juego, si los tienes, que desbloquean y dónde conseguirlos.
-func _planos_text() -> String:
-	var t := "[font_size=20][color=#%s]CONTENIDO DE LOS PLANOS[/color][/font_size]\n" % C.to_html(false); var got := 0; var all := 0
+func _planos() -> void:
+	var t := "[font_size=20][color=#%s]CONTENIDO DE LOS PLANOS[/color][/font_size]\n" % C.to_html(false); var got := 0; var all := 0; _info.append_text(t)
 	for grp in [["ARMAS BASE", func(r): return r["kind"] == "weapon" and not r.has("variant")], ["VARIANTES DE ARMA", func(r): return r.has("variant")], ["EQUIPO", func(r): return r["kind"] == "gear"], ["CONSUMIBLES", func(r): return r["kind"] == "item" and r["bp"] != ""]]:
-		t += "\n[color=#ffd9a0]%s[/color]\n" % grp[0]
+		_info.append_text("\n[color=#ffd9a0]%s[/color]\n" % grp[0])
 		for r in Crafting.RECIPES:
 			if r["bp"] == "" or not grp[1].call(r): continue
 			all += 1; var have := Crafting.have_bp(r); if have: got += 1
-			t += "  [color=%s]%s %s[/color]  →  %s%s\n" % ["#7dff9b" if have else "#ff7070", "✔" if have else "✖", r["bp"], r["name"], "" if have else "   (se consigue en: %s)" % Crafting.source_of(r["bp"])]
-	return t + "\nPlanos descubiertos: %d / %d" % [got, all]
+			_info.append_text("  "); _info.add_image(ItemIcon.item_tex(r["id"]), 40, 40, Color.WHITE if have else Color(0.35, 0.5, 0.7))
+			_info.append_text("  [color=%s]%s %s[/color]%s\n" % ["#7dff9b" if have else "#ff7070", "✔" if have else "✖", r["bp"], "" if have else "   [color=#8fb3c0]%s[/color]" % Crafting.source_of(r["bp"])])
+	_info.append_text("\nPlanos descubiertos: %d / %d" % [got, all])
 
 func _prev_text(r: Dictionary) -> String:
 	var t := "\n[color=#ffd9a0]VISTA PREVIA[/color]\n"

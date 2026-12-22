@@ -1,6 +1,6 @@
 extends SceneTree
-## QA del sistema de operaciones (zona 2): cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, fracaso, perfil persistente.
-## Ejecutar con: godot --headless --fixed-fps 60 --path . -s tests/missions.gd
+## QA de las operaciones: cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, mapa propio, fracaso, contratos, mazmorras, jefes finales y perfil.
+## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | dun | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
 var fails := 0
 func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
@@ -12,7 +12,7 @@ func kill_all() -> void:
 func play(m: Node, id: String, tier := 0) -> Array:
 	m.start_mission(id, tier); await process_frame
 	var ms: Mission = m.mission; var seen: Array = []; var p: Player = m.player; var n := 0
-	while ms.active and n < 30000:
+	while ms.active and n < 40000:
 		n += 1; p.hp = p.maxhp; var k: String = ms.stage["k"]
 		if not k in seen: seen.append(k)
 		match k:
@@ -30,7 +30,8 @@ func play(m: Node, id: String, tier := 0) -> Array:
 				if not ms.S["frozen"]: ms.boss.take_damage(ms.boss.max_hp * 0.75, Vector2.ZERO)
 				else: p.world = ms.boss.world + Vector2(0.5, 0.5); ms.hold = true
 			"zone": kill_all(); p.world = ms.S["z"].world
-			"evac": kill_all(); ms.S["conv"].world = ms.S["dest"].world; p.world = ms.S["dest"].world + Vector2(1, 1)
+			"evac": kill_all(); p.world = ms.S["conv"].world + Vector2(1.5, 1.5)   # lo acompaña por su ruta real
+			"delve": kill_all(); for q in ms.S["rooms"]: if q["st"] != 2: p.world = q["w"]; break
 			"expedition": p.world = ms.objs[mini(int(ms.S["i"]), ms.objs.size() - 1)].world; kill_all()
 			"anomaly": kill_all(); p.world = ms.objs[mini(int(ms.S["i"]), ms.objs.size() - 1)].world; ms.hold = true
 			"defend": kill_all(); p.world = ms.S["core"].world + Vector2(2.5, 0)
@@ -46,15 +47,23 @@ func finish_ui(m: Node) -> void:
 	if m.res_ui: m.res_ui.queue_free(); m.res_ui = null
 	m.busy = false
 func _init() -> void:
+	var a := OS.get_cmdline_user_args(); var part := a[0] if a.size() > 0 else "todo"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
 	MissionDefs.test_all = false   # la progresión real (el juego arranca en modo pruebas con todo abierto)
+	if part in ["z2", "todo"]: await zona2(m)
+	if part in ["z1", "todo"]: await zona1(m)
+	if part in ["dun", "todo"]: await mazmorras(m)
+	if part in ["rnd", "todo"]: await contratos(m)
+	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
+
+func zona2(m: Node) -> void:
 	ok(st("f1") == "open" and st("f2") == "locked" and st("f6") == "hidden" and st("f7") == "locked", "estado inicial: f1 abierta, resto bloqueado, f6 oculta")
 	ok(not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1), "dificultad DIFÍCIL bloqueada hasta ganar en NORMAL")
 	# --- fracaso: morir ---
 	m.start_mission("f1", 0); await process_frame
-	ok(m.mode == "zone" and m.mission != null and m.mission.active, "operación f1 iniciada en la zona 2")
+	ok(m.mode == "zone" and m.mission != null and m.mission.active and m.cur_map == "f1", "operación f1 iniciada en su mapa")
 	ok(get_nodes_in_group("enemies").size() == 0, "sin patrullas del despliegue libre al empezar")
 	for i in 120: await process_frame
 	ok(get_nodes_in_group("munit").size() > 0 and get_nodes_in_group("munit").size() <= 12, "horda controlada (%d unidades, tope 12)" % get_nodes_in_group("munit").size())
@@ -79,10 +88,38 @@ func _init() -> void:
 	var k7 := await play(m, "f7", 0); ok(Profile.done("f7") and k7 == ["hack", "defend", "boss", "extract"], "f7 OPERACIÓN DE ÉLITE completada (%s)" % str(k7)); finish_ui(m)
 	ok(MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1) and not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 2), "ganar en NORMAL desbloquea DIFÍCIL pero no EXPERTO")
 	# --- nuevas modalidades ---
-	var NEW := {"f8": ["gather", "extract"], "f9": ["rescue", "extract"], "f10": ["terms", "extract"], "f11": ["zone", "extract"], "f12": ["capture", "extract"], "f13": ["interrupt", "extract"], "f14": ["evac", "extract"], "f15": ["expedition", "extract"], "f16": ["anomaly", "extract"]}
+	var NEW := {"f8": ["gather", "extract"], "f9": ["rescue", "extract"], "f10": ["terms", "extract"], "f11": ["zone", "extract"], "f12": ["capture", "extract"], "f13": ["interrupt", "extract"], "f14": ["evac", "extract"], "f15": ["expedition", "extract"], "f16": ["anomaly", "extract"], "f17": ["interrupt", "boss", "extract"]}
 	ok(st("f8") == "open" and st("f9") == "open" and st("f11") == "open" and st("f14") == "locked" and st("f15") == "locked", "operaciones nuevas: abiertas por requisitos (f14 y f15 aún bloqueadas)")
-	for id in ["f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16"]:
-		var kk := await play(m, id); ok(Profile.done(id) and kk == NEW[id], "%s %s completada (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+	for id in ["f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16", "f17"]:
+		var kk := await play(m, id); ok(Profile.done(id) and kk == NEW[id] and m.cur_map == id, "%s %s completada (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+	# --- fracaso por perder el objetivo ---
+	m.start_mission("f10", 0); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
+	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)
+	# --- dificultad alta ---
+	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
+	# --- persistencia ---
+	var lv := Profile.level(); var cr := int(Profile.d["cr"]); Profile.d = {}; Profile.load_p()
+	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])
+	# --- interfaz ---
+	m.load_ship(); await process_frame
+	m.open_ops(); await process_frame; ok(m.menu is OpsMenu, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
+
+func zona1(m: Node) -> void:
+	# --- campaña de la ZONA 1 (corrupción alienígena) ---
+	ok(st("c1") == "open" and st("c2") == "locked" and st("c9") == "hidden" and st("c12") == "locked", "zona 1: c1 abierta, resto bloqueado, c9 oculta")
+	var Z1 := {"c1": ["kill", "extract"], "c2": ["hack", "extract"], "c3": ["gather", "extract"], "c4": ["sabotage", "extract"], "c5": ["rescue", "extract"], "c6": ["zone", "extract"],
+		"c7": ["defend", "extract"], "c8": ["interrupt", "extract"], "c9": ["boss", "extract"], "c10": ["survive", "extract"], "c11": ["capture", "extract"], "c13": ["expedition", "extract"],
+		"c14": ["anomaly", "extract"], "c12": ["terms", "boss", "evac", "extract"]}
+	var allk := {}
+	for id in Z1:
+		ok(st(id) == "open", "%s disponible a su turno" % id)
+		var kk := await play(m, id); ok(Profile.done(id) and kk == Z1[id] and m.cur_map == id, "%s %s completada en su propio mapa (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
+		for k in kk: allk[k] = true
+	ok(allk.size() == 16, "la zona 1 cubre los 16 tipos de etapa (%d)" % allk.size())
+	MissionDefs.test_all = true
+	ok(MissionDefs.status({"id": "zz", "req": ["nunca"], "secret": true}) == "open" and MissionDefs.tier_ok(MissionDefs.get_op("c1"), 4), "modo pruebas: todas las operaciones y dificultades abiertas")
+	MissionDefs.test_all = false
+func contratos(m: Node) -> void:
 	# --- contratos aleatorios: se juegan con el mismo bot y no tocan la campaña ---
 	var done0 := 0; for q in MissionDefs.OPS: if Profile.done(q["id"]): done0 += 1
 	var xp1 := int(Profile.d["xp"]); var okc := 0
@@ -94,30 +131,32 @@ func _init() -> void:
 	ok(okc == 8, "8 contratos aleatorios completados con sus etapas combinadas (%d/8)" % okc)
 	var done1 := 0; for q in MissionDefs.OPS: if Profile.done(q["id"]): done1 += 1
 	ok(done1 == done0 and int(Profile.d["xp"]) > xp1 and Profile.d["contracts"].size() == 3, "los contratos dan recompensas sin alterar la campaña")
-	# --- fracaso por perder el objetivo ---
-	m.start_mission("f10", 0); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
-	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)
-	# --- dificultad alta ---
-	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
-	# --- campaña de la ZONA 1 (corrupción alienígena) ---
-	ok(st("c1") == "open" and st("c2") == "locked" and st("c9") == "hidden" and st("c12") == "locked", "zona 1: c1 abierta, resto bloqueado, c9 oculta")
-	var Z1 := {"c1": ["kill", "extract"], "c2": ["hack", "extract"], "c3": ["gather", "extract"], "c4": ["sabotage", "extract"], "c5": ["rescue", "extract"], "c6": ["zone", "extract"],
-		"c7": ["defend", "extract"], "c8": ["interrupt", "extract"], "c9": ["boss", "extract"], "c10": ["survive", "extract"], "c11": ["capture", "extract"], "c13": ["expedition", "extract"],
-		"c14": ["anomaly", "extract"], "c12": ["terms", "boss", "evac", "extract"]}
-	var allk := {}
-	for id in Z1:
-		ok(st(id) == "open", "%s disponible a su turno" % id)
-		var kk := await play(m, id); ok(Profile.done(id) and kk == Z1[id] and m.cur_zone == 0, "%s %s completada en la zona 1 (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
-		for k in kk: allk[k] = true
-	ok(allk.size() == 16, "la zona 1 cubre los 16 tipos de etapa (%d)" % allk.size())
 	MissionDefs.zone = 0; var kz := await play(m, "r4242"); ok(m.cur_zone == 0 and kz.size() >= 3, "contrato aleatorio en la zona 1 (%s)" % str(kz)); finish_ui(m)
-	MissionDefs.test_all = true
-	ok(MissionDefs.status({"id": "zz", "req": ["nunca"], "secret": true}) == "open" and MissionDefs.tier_ok(MissionDefs.get_op("c1"), 4), "modo pruebas: todas las operaciones y dificultades abiertas")
-	MissionDefs.test_all = false
-	# --- persistencia ---
-	var lv := Profile.level(); var cr := int(Profile.d["cr"]); Profile.d = {}; Profile.load_p()
-	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])
-	# --- interfaz ---
-	m.load_ship(); await process_frame
-	m.open_ops(); await process_frame; ok(m.menu is OpsMenu, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
-	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
+
+## Mazmorras completas (cámaras, vetas, cofres, guardián) y jefe final de cada zona abierta (sellos → altar → jefe).
+func mazmorras(m: Node) -> void:
+	ok(MissionDefs.status(MissionDefs.get_op("d1")) == "locked", "mazmorra d1 bloqueada hasta su operación"); MissionDefs.test_all = true
+	for d in MissionDefs.DUNGEONS:
+		var kk := await play(m, d["id"]); ok(Profile.done(d["id"]) and kk == ["delve", "boss", "extract"] and m.cur_map == d["id"], "%s %s completada (%s)" % [d["id"], d["name"], str(kk)])
+		ok(int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0)) > 0, "   da su mineral propio: %s ×%d" % [Mats.SRC[d["id"]]["ore"], int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0))]); finish_ui(m)
+	for z in 2:
+		m.load_zone(z); await process_frame; var ev: ZoneEvents = m.events; var p: Player = m.player; p.inv = 1.0e9
+		var por := ev.objs.filter(func(o): return o.kind == "portal").size(); ok(por == 3 and ev.seals_left() == 3 and not ev.altar.act, "zona %d: 3 portales, 3 sellos y altar cerrado" % (z + 1))
+		var v: MObj = ev.objs.filter(func(o): return o.kind == "vein")[0]; var ore := Mats.ore(); var had := int(Profile.d["mats"].get(ore, 0)); p.world = v.world; ev.hold = true
+		for i in 100: ev.hold = true; await process_frame
+		ok(v.done, "zona %d: veta extraída manteniendo E" % (z + 1)); Pickup.collect_all(self); ok(int(Profile.d["mats"].get(ore, 0)) > had, "   la veta da %s" % ore)
+		for o in ev.objs:
+			if o.kind != "seal": continue
+			p.world = o.world
+			for i in 330: ev.hold = true; await process_frame; if o.done: break
+			ok(o.done, "zona %d: sello roto" % (z + 1))
+		ok(ev.altar.act, "zona %d: altar activo tras los 3 sellos" % (z + 1)); p.world = ev.altar.world
+		for i in 10: ev.hold = true; await process_frame
+		ok(is_instance_valid(ev.boss) and ev.boss.kind == ZoneEvents.BOSS["z%d" % (z + 1)][0], "zona %d: aparece el jefe final" % (z + 1)); var ph := 1
+		for i in 60:
+			if not is_instance_valid(ev.boss) or ev.boss.st == Enemy.St.DEAD: break
+			ev.boss.take_damage(ev.boss.max_hp * 0.05, Vector2.ZERO); for k in 6: await process_frame
+			ph = maxi(ph, ev.phase)
+		ok(ph == 3, "zona %d: el jefe pasa por sus 3 fases" % (z + 1)); await process_frame; var pk := get_nodes_in_group("pickups").size(); ok(pk >= 3, "zona %d: el jefe suelta botín (%d objetos)" % [z + 1, pk])
+	m.load_zone(0); await process_frame; m.open_dungeon("d1"); await process_frame; ok(paused and m.menu is OpsMenu, "el portal abre el menú de la mazmorra con el juego en pausa")
+	m.menu.start.emit("d1", 0); await process_frame; ok(not paused and m.cur_map == "d1" and m.mission.active, "y entra en la mazmorra"); m.load_ship(); await process_frame

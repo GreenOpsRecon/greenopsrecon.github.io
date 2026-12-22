@@ -17,7 +17,7 @@ class Slash extends Node2D:
 		for i in 15:
 			var an := lerpf(sw, a0 - arc / 2.0, i / 14.0)
 			pts.append(_s(Vector2.from_angle(an) * rad * 0.62))
-		draw_colored_polygon(pts, Color(col, 0.75 * (1.0 - k)))
+		for i in 14: draw_colored_polygon(PackedVector2Array([pts[i], pts[i + 1], pts[28 - i], pts[29 - i]]), Color(col, 0.75 * (1.0 - k)))   # por tramos: un giro de 360° no es un polígono simple
 	func _s(w: Vector2) -> Vector2:   # metros (X,Z) -> pantalla relativa
 		return Vector2((w.x - w.y) * Iso.C * Iso.S, (w.x + w.y) * Iso.C * Iso.T * Iso.S)
 
@@ -55,6 +55,19 @@ static func sparks(parent: Node, world: Vector2, col: Color, n := 9) -> void:
 	if s == null:
 		s = Spark.new(); s.z_index = 25; parent.add_child(s); _sparks.append(s)
 	s.go(world, col, n)
+
+## Rayo en zigzag entre dos puntos (mod Arco Voltaico, ataques de jefe).
+class Zap extends Node2D:
+	var to := Vector2.ZERO; var t := 0.0; var col := Color.WHITE; var w := 3.0
+	func _process(dt: float) -> void:
+		t += dt; queue_redraw()
+		if t > 0.22: queue_free()
+	func _draw() -> void:
+		var pts := PackedVector2Array(); var n := Vector2(-to.y, to.x).normalized()
+		for i in 9: pts.append(to * i / 8.0 + (n * randf_range(-12.0, 12.0) if i > 0 and i < 8 else Vector2.ZERO))
+		draw_polyline(pts, Color(col, 1.0 - t / 0.22), w); draw_polyline(pts, Color(1, 1, 1, 0.8 - t / 0.22 * 0.8), w * 0.4)
+static func bolt(parent: Node, a: Vector2, b: Vector2, col: Color, w := 3.0) -> void:
+	var z := Zap.new(); z.position = Iso.to_px(a.x, a.y, 1.0); z.to = Iso.to_px(b.x, b.y, 1.0) - z.position; z.col = col; z.w = w; z.z_index = 7; parent.add_child(z)
 
 ## Onda expansiva en el suelo (impactos de area).
 class Ring extends Node2D:

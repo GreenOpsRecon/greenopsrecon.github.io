@@ -6,13 +6,16 @@ var map_h := 1449.0; var map_w := 2576.0
 
 const ARMORY := Vector3(-4.217, 15.147, 0.0)   # pedestal holografico de la armeria
 const FORGE := Vector3(1.7, 3.8, 0.0)   # brazo robotico de la fundicion (forja)
-const FABTABLE := Vector3(-14.25, 14.5, 1.4)   # panel holografico junto a las camaras de estasis (mesa de fabricacion de armas)
+const FABTABLE := Vector3(-14.8, 14.45, 1.4)   # panel holografico junto a las camaras de estasis (mesa de fabricacion de armas)
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
+const MODTABLE := Vector3(-14.95, 16.85, 1.4)   # mesa de mods (sala de fabricación)
+## Estaciones de la nave (todo objeto que abre un menú): posición, radio, texto del botón, función, color, icono y altura del marcador (px).
+var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
-var prompt: Button; var menu: Control; var arm_prompt: Button; var joy_ui: TouchJoystick; var back: Button
-var craft_prompt: Button; var table_prompt: Button; var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
-var cur_zone := 0; var hp_keep := 100.0; var extract_w: Variant = null
-var ult_bar: ProgressBar; var ult_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; var ext_btn: Button
+var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
+var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
+var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
+var ult_bar: ProgressBar; var ult_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
@@ -21,14 +24,14 @@ func _ready() -> void:
 	ui = CanvasLayer.new(); add_child(ui)
 	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar arma · R: 360 (pistolas) · G: ULTIMATE (se carga golpeando)"
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
-	prompt = Button.new(); prompt.text = "[E] Mesa de despliegue"; prompt.visible = false; prompt.position = Vector2(500, 600); prompt.custom_minimum_size = Vector2(280, 52)
-	prompt.pressed.connect(open_menu); ui.add_child(prompt)
-	arm_prompt = Button.new(); arm_prompt.text = "[E] Armería · Clase"; arm_prompt.visible = false; arm_prompt.position = Vector2(500, 600); arm_prompt.custom_minimum_size = Vector2(280, 52)
-	arm_prompt.pressed.connect(open_armory); ui.add_child(arm_prompt)
-	craft_prompt = Button.new(); craft_prompt.text = "[E] Forja · Fabricar"; craft_prompt.visible = false; craft_prompt.position = Vector2(500, 600); craft_prompt.custom_minimum_size = Vector2(280, 52)
-	craft_prompt.pressed.connect(open_craft); ui.add_child(craft_prompt)
-	table_prompt = Button.new(); table_prompt.text = "[E] Mesa de fabricación · Armas"; table_prompt.visible = false; table_prompt.position = Vector2(500, 600); table_prompt.custom_minimum_size = Vector2(320, 52)
-	table_prompt.pressed.connect(open_table); ui.add_child(table_prompt)
+	prompt = Button.new(); prompt.visible = false; prompt.position = Vector2(480, 600); prompt.custom_minimum_size = Vector2(320, 52); prompt.pressed.connect(func(): if near_st >= 0: stations[near_st]["fn"].call()); ui.add_child(prompt)
+	var can := func(kind: Array) -> bool: return Crafting.RECIPES.any(func(r): return r["kind"] in kind and Crafting.can_craft(r))
+	stations = [
+		{"at": TABLE, "r": 3.2, "t": "Mesa de despliegue", "fn": open_menu, "c": Color(0.35, 0.9, 1), "ic": "datos", "up": 190.0},
+		{"at": ARMORY, "r": 2.8, "t": "Armería · equipar arma", "fn": open_armory, "c": Color(0.5, 0.95, 1), "ic": "sword", "up": 190.0},
+		{"at": FORGE, "r": 2.8, "t": "Forja · equipo y consumibles", "fn": open_craft, "c": Color(1, 0.7, 0.3), "ic": "blindaje", "up": 170.0, "new": can.bind(["gear"])},
+		{"at": FABTABLE, "r": 2.6, "t": "Mesa de fabricación · armas", "fn": open_table, "c": Color(0.45, 0.8, 1), "ic": "plano", "up": 150.0, "new": can.bind(["weapon"])},
+		{"at": MODTABLE, "r": 2.4, "t": "Mesa de mods", "fn": open_mods, "c": Color(0.85, 0.6, 1), "ic": "mod", "up": 130.0, "new": func(): return Mods.any_up()}]
 	for k in 2:
 		var ib := Button.new(); ib.visible = false; ib.position = Vector2(12, 262 + 46 * k); ib.custom_minimum_size = Vector2(230, 40); ib.pressed.connect(use_item.bind(["inyector", "estim"][k])); ui.add_child(ib); item_btns.append(ib)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44)
@@ -44,7 +47,7 @@ func _ready() -> void:
 	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
 	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
-	ext_btn = Button.new(); ext_btn.text = "[E] Extraer"; ext_btn.visible = false; ext_btn.position = Vector2(500, 540); ext_btn.custom_minimum_size = Vector2(280, 52); ext_btn.pressed.connect(extract); ui.add_child(ext_btn)
+	feed = LootFeed.new(); ui.add_child(feed); Pickup.feed = feed.push
 	int_btn = Button.new(); int_btn.visible = false; int_btn.position = Vector2(500, 540); int_btn.custom_minimum_size = Vector2(280, 52); int_btn.pressed.connect(do_interact); ui.add_child(int_btn)
 	note = Label.new(); note.position = Vector2(290, 120); note.size = Vector2(700, 100); note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note)
@@ -55,7 +58,7 @@ func _ready() -> void:
 	if TEST_UNLOCK_ALL:   # modo pruebas: todas las armas y variantes desbloqueadas (poner a false para la progresión normal)
 		for w in WeaponDefs.ordered(): Profile.d["weapons"][w] = true
 		Profile.save()
-	MissionDefs.test_all = TEST_UNLOCK_ALL   # y todas las operaciones, dificultades y zonas (incluida la cueva) accesibles
+	MissionDefs.test_all = TEST_UNLOCK_ALL   # y todas las operaciones, dificultades y zonas accesibles
 	if cur_wid != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][cur_wid] = true; Profile.save()   # partidas anteriores: su arma equipada cuenta como la inicial
 	if cur_wid != "" and not bool(Profile.d["weapons"].get(cur_wid, false)): cur_wid = ""; cur_class = ""
 	load_ship(true)
@@ -110,7 +113,10 @@ func _input(e: InputEvent) -> void:
 			if tb.get_meta("hold"): player.set(tb.get_meta("prop"), false)
 
 func _clear() -> void:
+	Pickup.collect_all(get_tree())   # lo que quede en el suelo nunca se pierde
 	if mission and is_instance_valid(mission) and mode == "zone": end_mission()
+	if events: events.queue_free(); events = null
+	if mini_map: mini_map.queue_free(); mini_map = null
 	if world: remove_child(world); world.queue_free()
 	if menu: menu.queue_free(); menu = null
 
@@ -129,9 +135,11 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 
 ## Aplica nivel + equipo fabricado al jugador (vida, dano, reduccion de dano, velocidad, regeneracion).
 func apply_gear() -> void:
-	var gb := Crafting.bonus()
+	var gb := Crafting.bonus(); var ms := Mods.stats(cur_wid); ms["ultc"] = float(ms.get("ultc", 0.0)) + gb["ultc"]; player.ms = ms
+	for k in ["hp", "dmg", "spd", "regen"]: gb[k] += float(ms.get(k, 0.0))
+	gb["dr"] = minf(0.6, 1.0 - (1.0 - gb["dr"]) * (1.0 - float(ms.get("dr", 0.0))))   # tope del 60 % de reducción
 	player.maxhp = 100.0 * Profile.hp_mul() * (1.0 + gb["hp"]); base_pow = Profile.power() * (1.0 + gb["dmg"]); base_spd = 1.0 + gb["spd"]
-	var wv := WeaponDefs.def(cur_wid); player.wv = wv; player.wcrit = float(wv.get("crit", 0.0)); player.wcol = wv.get("col", Color(0.7, 1, 1)); base_pow *= float(wv.get("dmg", 1.0))
+	var wv := WeaponDefs.def(cur_wid); player.wv = wv; player.wcrit = float(wv.get("crit", 0.0)) + float(ms.get("crit", 0.0)); player.wcol = wv.get("col", Color(0.7, 1, 1)); base_pow *= float(wv.get("dmg", 1.0))
 	player.power = base_pow; player.spd_k = base_spd; player.dr = 1.0 - gb["dr"]; player.regen = gb["regen"]
 
 ## Consumibles fabricados: inyector (H) y estimulante (K); solo en zonas.
@@ -147,60 +155,64 @@ func use_item(id: String) -> void:
 
 func open_table() -> void:
 	if menu or mode != "ship": return
-	var cm := CraftMenu.new(); cm.mode = "table"; menu = cm; ui.add_child(cm); player.set_physics_process(false); table_prompt.visible = false; craft_prompt.visible = false; prompt.visible = false; arm_prompt.visible = false
+	var cm := CraftMenu.new(); cm.mode = "table"; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false
 	cm.closed.connect(func(): menu = null; player.set_physics_process(true))
+
+func open_mods() -> void:
+	if menu or mode != "ship": return
+	var mm := ModMenu.new(); mm.wid = cur_wid; menu = mm; ui.add_child(mm); player.set_physics_process(false); prompt.visible = false
+	mm.changed.connect(apply_gear); mm.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 func open_craft() -> void:
 	if menu or mode != "ship": return
-	var cm := CraftMenu.new(); menu = cm; ui.add_child(cm); player.set_physics_process(false); craft_prompt.visible = false; prompt.visible = false; arm_prompt.visible = false
+	var cm := CraftMenu.new(); menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false
 	cm.closed.connect(func(): menu = null; player.set_physics_process(true))
 
-## Botin fuera de operacion (patrullas del bosque): materiales y planos directos al perfil, con aviso flotante.
-func _free_drop(e: Enemy) -> void:
-	var r := Crafting.roll(e, 0, [], 0.6); var t := ""
-	for m in r["mats"]: t += "+%d %s  " % [r["mats"][m], m]
-	for b in r["bps"]: t += "◇ %s" % b
-	if t != "": Profile.grant(r); Fx.pop(player.map.sorter, e.world, t.strip_edges(), Color(1, 0.85, 0.4))
+## Botín en despliegue libre (patrullas y jefe final): cae al suelo y al recogerlo va directo al perfil.
+func _free_drop(e: Enemy) -> void: Pickup.burst(player, e.world, Crafting.roll(e, 0, [], 0.6 if not e.boss else 1.0))
+## Dificultad y planos ya encontrados en la operación en curso (los usan los cofres).
+func tier() -> int: return mission.tier if mission and is_instance_valid(mission) else 0
+func found_bps() -> Array: return mission.bp_drops if mission and is_instance_valid(mission) else []
+## Aviso grande en el centro.
+var _btw: Tween
+func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
+	banner.text = txt; banner.add_theme_color_override("font_color", c); banner.add_theme_font_size_override("font_size", 30)
+	if _btw: _btw.kill()
+	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func load_ship(first := false) -> void:
-	_clear(); RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
+	_clear(); cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
 	var map := ShipMap.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
 	var sp := Vector2(j["spawn"][0], j["spawn"][1])
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
-	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; ult_bar.visible = false; ult_lbl.text = ''; hp_lbl.text = ''; ext_btn.visible = false
+	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; ult_bar.visible = false; ult_lbl.text = ''; hp_lbl.text = '';
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
-	hol.z_index = 1
+	hol.z_index = 1; marks = []
+	for s in stations: var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s.get("new", Callable()); marks.append(mk)
 
-var exits: Array = []; var busy := false; var fade: ColorRect
+var busy := false
 var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
-func load_zone(i: int, spawn_px: Variant = null) -> void:
-	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; arm_prompt.visible = false; craft_prompt.visible = false; table_prompt.visible = false
-	var d := Zone.build(i); map_w = d.get("w", 2576.0); map_h = d.get("h", 1449.0); exits = d["exits"]; interact = d.get("interact", [])
-	if not d.has("forest"): RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
-	world = Node2D.new(); add_child(world); world.add_child(d["map"])
-	var sp: Array = spawn_px if spawn_px != null else Zone.ZONES[i].get("spawn_px", [-1, -1])
-	cur_zone = i; extract_w = d["extract"]; ext_btn.visible = false; int_btn.visible = false
-	var sw: Vector2 = Zone.px_to_world(Vector2(sp[0], sp[1])) if sp[0] >= 0 else d["spawn_w"]
-	if sp[0] < 0 and sp.size() > 2: sw = d["spawn_alt"][sp[2]]   # punto de aparición alternativo (p. ej. al salir de la cueva)
-	_spawn(d["grid"], d["map"], sw)
-	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
-	Enemy.on_death = _free_drop
-	var mix := ["alien", "alien", "mech", "alien", "golem"] if i == 0 else ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion (zona 1: Colmena)
-	for k in d["enemies"].size():
-		var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
+## Zona abierta (0 = zona 1, 1 = zona 2) en despliegue libre.
+func load_zone(i: int) -> void: load_map("z%d" % (i + 1), true)
 
-## Cambio de zona con fundido a negro.
-func go_zone(i: int, spawn_px: Array) -> void:
-	busy = true; hp_keep = player.hp; player.set_physics_process(false)
-	if fade == null:
-		fade = ColorRect.new(); fade.color = Color(0, 0, 0, 0); fade.set_anchors_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(fade)
-	var tw := create_tween(); tw.tween_property(fade, "color:a", 1.0, 0.35); await tw.finished
-	load_zone(i, spawn_px)
-	tw = create_tween(); tw.tween_property(fade, "color:a", 0.0, 0.35); await tw.finished
-	busy = false
+## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
+func load_map(id: String, free := false) -> void:
+	_clear(); mode = "zone"; back.visible = true; prompt.visible = false
+	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
+	var d := Zone.build(id); map_w = d["w"]; map_h = d["h"]; interact = d["interact"]
+	world = Node2D.new(); add_child(world); world.add_child(d["map"]); int_btn.visible = false
+	_spawn(d["grid"], d["map"], d["spawn_w"])
+	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
+	Enemy.on_death = _free_drop; Pickup.sink = Profile.grant
+	if free:
+		dmod = {}; var mix := ["alien", "alien", "mech", "alien", "golem"] if cur_zone == 0 else ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion (zona 1: Colmena)
+		for k in d["enemies"].size():
+			var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
+	events = ZoneEvents.new(); add_child(events); events.setup(self, d["nodes"], free, dmod)
+	mini_map = MiniMap.new(); ui.add_child(mini_map); ui.move_child(mini_map, 0); mini_map.setup(player, events)
 
 ## Hasta elegir el arma inicial en la armeria no se puede desplegar.
 func _need_weapon(show := false) -> bool:
@@ -213,22 +225,33 @@ func open_menu() -> void:
 	var dm := DeployMenu.new(); menu = dm; ui.add_child(menu); player.set_physics_process(false); prompt.visible = false
 	dm.deploy.connect(func(z: int): load_zone(z))
 	dm.ops.connect(func(z: int): MissionDefs.zone = z; open_ops())
+	dm.dungeon.connect(func(id: String): open_ops(id))
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 var mission: Mission = null; var res_ui: Control = null
 
-func open_ops() -> void:
+func open_ops(dun := "") -> void:
 	if mode != "ship" or _need_weapon(): return
 	if menu: menu.queue_free(); menu = null
-	var om := OpsMenu.new(); menu = om; ui.add_child(om)
+	var om := OpsMenu.new(); om.only = dun; menu = om; ui.add_child(om)
 	om.start.connect(func(id: String, t: int): start_mission(id, t))
 	om.closed.connect(func(): menu = null; player.set_physics_process(true))
 
-## Despliega la operacion en su zona (campo "zone": 0 = zona 1, 1 = zona 2) y arranca el gestor de misiones.
-func start_mission(id: String, tier: int) -> void:
-	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id)
-	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); load_zone(MissionDefs.zone)
-	mission = Mission.new(); add_child(mission); mission.start(self, od, tier)
+## Despliega la operacion en su mapa (propio, mazmorra o zona abierta para los contratos) y arranca el gestor de misiones.
+func start_mission(id: String, tier_i: int) -> void:
+	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id).duplicate(true)
+	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
+	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
+	load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
+	mission = Mission.new(); add_child(mission); mini_map.mission = mission; mission.start(self, od, tier_i)
+
+## Portal de una zona abierta: el mapa se detiene mientras eliges dificultad.
+func open_dungeon(id: String) -> void:
+	if menu or busy: return
+	MissionDefs.zone = cur_zone; get_tree().paused = true
+	var om := OpsMenu.new(); om.only = id; om.single = true; om.process_mode = Node.PROCESS_MODE_ALWAYS; menu = om; ui.add_child(om)
+	om.start.connect(func(op: String, t: int): start_mission(op, t))
+	om.closed.connect(func(): menu = null; get_tree().paused = false)
 
 func end_mission() -> void:
 	if mission and is_instance_valid(mission): mission.cleanup()
@@ -241,27 +264,15 @@ func show_results(r: Dictionary) -> void:
 
 func open_armory() -> void:
 	if menu or mode != "ship": return
-	var cm := ClassMenu.new(); cm.cur = cur_wid; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false; arm_prompt.visible = false
+	var cm := ClassMenu.new(); cm.cur = cur_wid; menu = cm; ui.add_child(cm); player.set_physics_process(false); prompt.visible = false
 	cm.equip.connect(set_class)
 	menu.closed.connect(func(): menu = null; player.set_physics_process(true))
 
 ## Objetos interactivos de la zona (ver Forest.interact): muestra el texto unos segundos.
 func do_interact() -> void:
 	if cur_int == null or int_cd > 0.0 or busy: return
-	if cur_int.has("goto"):
-		var a: Array = [-1, -1]; if cur_int.has("alt"): a.append(cur_int["alt"])
-		go_zone(int(cur_int["goto"]), a); return
 	int_cd = 2.5; note.text = Forest.interact(self, cur_int); note.modulate.a = 1.0
 	var tw := create_tween(); tw.tween_interval(3.2); tw.tween_property(note, "modulate:a", 0.0, 0.8)
-
-func extract() -> void:
-	if mode != "zone" or busy: return
-	busy = true; player.set_physics_process(false); ext_btn.visible = false
-	var kills := player.kills
-	var tw := create_tween(); tw.tween_property(banner, "modulate:a", 1.0, 0.3); banner.text = "EXTRACCIÓN COMPLETADA · %d bajas" % kills
-	await get_tree().create_timer(2.0).timeout
-	load_ship(); busy = false
-	tw = create_tween(); tw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func hp_hp() -> float: return hp_keep * Profile.hp_mul() if hp_keep <= 100.0 else hp_keep
 
@@ -270,7 +281,7 @@ func _on_died() -> void:
 	busy = true; banner.text = "HAS CAÍDO"; banner.add_theme_color_override("font_color", Color(1, 0.4, 0.4)); banner.modulate.a = 1.0
 	await get_tree().create_timer(2.4).timeout
 	banner.modulate.a = 0.0; banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); hp_keep = 100.0
-	busy = false; load_zone(cur_zone)
+	busy = false; load_map(cur_map, true)
 
 func _process(_dt: float) -> void:
 	if player and mode == "zone" and not player.dead:
@@ -289,33 +300,24 @@ func _process(_dt: float) -> void:
 		ult_lbl.text = ("ULTIMATE LISTA [G] · " + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
 		ult_lbl.modulate = Color(1, 0.9, 0.4, 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012)) if rdy else Color(1, 1, 1, 0.6)
 	if mode == "zone" and player and not busy:
-		if extract_w != null:
-			var near: bool = player.world.distance_to(extract_w) < 2.6
-			ext_btn.visible = near
-			if near and Input.is_physical_key_pressed(KEY_E): extract(); return
-		for e in exits:
-			if player.world.distance_to(e["w"]) < float(e["r"]): go_zone(int(e["to"]), e["spawn_px"]); return
 		cur_int = null
 		for it in interact:
 			if player.world.distance_to(Vector2(it["x"], it["z"])) < float(it["r"]): cur_int = it; break
-		int_btn.visible = cur_int != null and extract_w == null
+		int_btn.visible = cur_int != null
 		if cur_int != null: int_btn.text = "[E] " + str(cur_int["label"])
 		int_cd = maxf(0.0, int_cd - _dt)
 		if cur_int != null and Input.is_physical_key_pressed(KEY_E): do_interact()
 		return
 	if mode != "ship" or player == null or menu: return
-	var near := player.world.distance_to(Vector2(TABLE.x, TABLE.y)) < 3.2 and absf(player.height - TABLE.z) < 1.0
-	prompt.visible = near
-	var near_f := not near and player.world.distance_to(Vector2(FORGE.x, FORGE.y)) < 2.8 and absf(player.height - FORGE.z) < 1.0
-	craft_prompt.visible = near_f
-	if near_f and Input.is_physical_key_pressed(KEY_E): open_craft()
-	var near_t := player.world.distance_to(Vector2(FABTABLE.x, FABTABLE.y)) < 2.6 and absf(player.height - FABTABLE.z) < 1.0
-	table_prompt.visible = near_t
-	if near_t and Input.is_physical_key_pressed(KEY_E): open_table()
-	var near_a := not near and player.world.distance_to(Vector2(ARMORY.x, ARMORY.y)) < 2.8 and absf(player.height - ARMORY.z) < 1.0
-	arm_prompt.visible = near_a
-	if near and Input.is_physical_key_pressed(KEY_E): open_menu()
-	elif near_a and Input.is_physical_key_pressed(KEY_E): open_armory()
+	near_st = -1; var bd := 1.0e9
+	for i in stations.size():
+		var s: Dictionary = stations[i]; var w: Vector3 = s["at"]; var d := player.world.distance_to(Vector2(w.x, w.y))
+		if d < float(s["r"]) and d < bd and absf(player.height - w.z) < 1.0: bd = d; near_st = i
+	for i in marks.size(): marks[i].update(player, i == near_st, _dt)
+	prompt.visible = near_st >= 0
+	if near_st >= 0:
+		prompt.text = "[E] " + String(stations[near_st]["t"])
+		if Input.is_physical_key_pressed(KEY_E): stations[near_st]["fn"].call()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:

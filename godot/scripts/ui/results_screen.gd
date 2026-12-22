@@ -1,26 +1,22 @@
 class_name ResultsScreen
 extends Control
-## Pantalla de resultados de una operacion.
+## Pantalla de resultados de una operación o mazmorra.
 signal back
 func _init(r: Dictionary) -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new(); dim.color = Color(0, 0.03, 0.06, 0.85); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
-	var ok: bool = r["ok"]; var c := Color(0.4, 1, 0.7) if ok else Color(1, 0.4, 0.35)
-	var panel := PanelContainer.new(); panel.position = Vector2(330, 60); panel.custom_minimum_size = Vector2(620, 560)
-	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.12, 0.18, 0.95); sb.border_color = c; sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.set_content_margin_all(20); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); panel.add_child(v)
-	var t := Label.new(); t.text = ("OPERACIÓN COMPLETADA" if ok else "OPERACIÓN FALLIDA"); t.add_theme_font_size_override("font_size", 30); t.add_theme_color_override("font_color", c); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
+	var ok: bool = r["ok"]; var c := Color(0.4, 1, 0.7) if ok else Color(1, 0.4, 0.35); var dun: bool = r["op"].get("dun", false)
+	var v := UiKit.window(self, ("MAZMORRA " if dun else "OPERACIÓN ") + ("COMPLETADA" if ok else "FALLIDA"), Rect2(290, 40, 700, 600), c); (v.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; (v.get_child(0) as Label).add_theme_font_size_override("font_size", 28)
 	var s := "%s · %s · %s\n" % [r["op"]["name"], r["op"]["mode"], MissionDefs.TIERS[r["tier"]]["name"]]
-	if not ok: s += "Motivo: %s\n" % r["why"]
-	else: s += "RANGO %s\n" % r["rank"]
-	s += "Tiempo %d:%02d · Bajas %d\n" % [int(r["time"]) / 60, int(r["time"]) % 60, r["kills"]]
-	for o in r["opts"]: s += "%s %s\n" % ["✔" if o["done"] else "✘", o["text"]]
-	var rw: Dictionary = r["rew"]; s += "\nRECOMPENSAS%s\n+%d XP · +%d créditos\n" % ["" if ok else " (parcial 25 %)", rw["xp"], rw["cr"]]
-	for k in rw["mats"]: s += "+%d %s\n" % [rw["mats"][k], k]
-	for b in rw["bps"]: s += "◇ Plano obtenido: %s\n" % b
-	if r["lvl1"] > r["lvl0"]: s += "\n▲ ¡NIVEL %d! (+6 %% vida, +4 %% daño por nivel)\n" % r["lvl1"]
+	s += "RANGO %s\n" % r["rank"] if ok else "Motivo: %s\n" % r["why"]
+	s += "Tiempo %d:%02d · Bajas %d" % [int(r["time"]) / 60, int(r["time"]) % 60, r["kills"]]
+	for o in r["opts"]: s += "\n%s %s" % ["✔" if o["done"] else "✘", o["text"]]
+	UiKit.label(v, s, 16); var rw: Dictionary = r["rew"]
+	UiKit.label(v, "RECOMPENSAS%s · +%d XP" % ["" if ok else " (conservas una cuarta parte de los materiales; planos y mods, todos)", rw["xp"]], 16, Color(1, 0.85, 0.5))
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(0, 150); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc)
+	var fl := HFlowContainer.new(); fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(fl); UiKit.rewards(fl, rw, 44.0)
+	var got: Array = rw["bps"].map(func(b): return "◇ " + b) + rw["mods"].map(func(m): return "Mod " + String(Mods.DEF[m]["name"]))
+	if not got.is_empty(): UiKit.label(v, " · ".join(got), 14, Color(0.7, 0.9, 1))
+	if r["lvl1"] > r["lvl0"]: UiKit.label(v, "▲ ¡NIVEL %d! (+6 %% vida, +4 %% daño y +2 de capacidad de mods por nivel)" % r["lvl1"], 16, Color(1, 0.9, 0.4))
 	if ok:
-		for u in r["unlocked"]: s += "\n🔓 NUEVA OPERACIÓN: %s" % u
-		s += "\n\n«%s»" % r["lore"]
-	var l := Label.new(); l.text = s; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.add_theme_font_size_override("font_size", 16); v.add_child(l)
-	var b := Button.new(); b.text = "↩ VOLVER A LA NAVE"; b.custom_minimum_size = Vector2(0, 48); b.pressed.connect(func(): back.emit(); queue_free()); v.add_child(b)
+		for u in r["unlocked"]: UiKit.label(v, "NUEVA OPERACIÓN: %s" % u, 15, Color(0.5, 1, 0.8))
+		UiKit.label(v, "«%s»" % r["lore"], 14, Color(0.7, 0.85, 0.9))
+	UiKit.button(v, "↩ VOLVER A LA NAVE", Vector2(0, 48), func(): back.emit(); queue_free(), c)

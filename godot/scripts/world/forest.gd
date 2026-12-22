@@ -1,41 +1,30 @@
 class_name Forest
 extends RefCounted
-## ZONA 2 · BOSQUE DE LAS RUINAS. Construye el mapa a partir de zones/Zone_02_Forest (generado por tools/zonefactory):
+## Constructor de mapas de zona, operación y mazmorra a partir de zones/ops/<id>.json (tools/zonefactory) y el arte de zones/Zone_0X:
 ## capas de baldosas isométricas (TileMapLayer), props en atlas (Sprite2D con Y-sort), colisión horneada en ShipGrid,
 ## iluminación/efectos ligeros y objetos interactivos. Mismo Iso/cámara que el resto de zonas.
 const DIR := "res://zones/Zone_02_Forest/"
-const SIZE := 160.0
 const CELL := 2.0
 const ART_SC := 0.72936        # = escala del sprite del héroe: 60.33 px de arte por metro * 0.729 = 44 px/m en pantalla
 const TW := 172; const TH := 88
-const OX := 5400.0; const OY := 1100.0
-const MAP_W := 10800.0; const MAP_H := 6900.0
 const GROUND_ORDER := ["forest", "moss", "rockg", "sand", "dirt", "stone"]
 const TERRAIN_LAYERS := ["dirt", "sand", "forest", "stone", "moss", "rockg"]   # orden de filas en terrain_atlas.png
 const FLAT_IDS := ["pebble", "debris", "stairs", "bridge"]                    # van al suelo (no se ordenan en Y)
 static var debug_collision := false
 
-static func zone_def() -> Dictionary:
-	return {"name": "ZONA 2 · BOSQUE DE LAS RUINAS", "img": DIR + "Terrain/preview.jpg", "forest": true, "iso": {"S": 44.0, "OX": OX, "OY": OY},
-		"desc": "Bosque antiguo de ruinas olvidadas: sendero de entrada, río con puente, monolito del Eclipse, claro secreto y la entrada sellada de una cueva."}
-
 static func build(z: Dictionary) -> Dictionary:
-	Iso.S = z["iso"]["S"]; Iso.OX = z["iso"]["OX"]; Iso.OY = z["iso"]["OY"]
-	var dir: String = z.get("dir", DIR)
-	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(z.get("layout", dir + "Terrain/layout.json")))
-	var meta: Dictionary = L["meta"]
-	var grid := ShipGrid.new(); grid.load_file(z.get("collision", dir + "Terrain/collision.bin"))
+	var dir: String = z["dir"]
+	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(z["layout"]))
+	var meta: Dictionary = L["meta"]; Iso.S = meta["iso"]["S"]; Iso.OX = meta["iso"]["OX"]; Iso.OY = meta["iso"]["OY"]
+	var grid := ShipGrid.new(); grid.load_file(z["collision"])
 	var m := ForestMap.new(); m.dir = dir; m.build_flat(null)
 	m.setup(L)
 	var en: Array = []
 	for e in L["enemies"]: en.append(Vector2(e[0], e[1]))
 	var its: Array = []
 	for it in L["interact"]: its.append(it)
-	var alt := {}
-	if meta["pois"].has("cave") and not z.has("layout"): alt["cave"] = Vector2(meta["pois"]["cave"][0], meta["pois"]["cave"][1])   # al volver de la cueva
-	# sin salidas entre zonas: se entra desde la mesa de despliegue y se saldrá con la misión de extracción (pendiente)
-	return {"grid": grid, "map": m, "exits": [], "enemies": en, "extract": null, "interact": its, "w": z.get("w", MAP_W), "h": z.get("h", MAP_H),
-		"spawn_w": Vector2(meta["spawn_front"][0], meta["spawn_front"][1]), "spawn_alt": alt, "forest": true}
+	return {"grid": grid, "map": m, "enemies": en, "interact": its, "nodes": L.get("nodes", []), "meta": meta, "w": float(meta["w"]), "h": float(meta["h"]),
+		"spawn_w": Vector2(meta["spawn_front"][0], meta["spawn_front"][1]), "forest": true}
 
 static func tileset(tex_path: String, water: bool) -> TileSet:
 	var ts := TileSet.new(); ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC; ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN; ts.tile_size = Vector2i(TW, TH)
@@ -62,17 +51,21 @@ class ForestMap extends ShipMap:
 	var ground: Node2D; var deco: Node2D; var water_n: Node2D; var inter_n: Node2D; var fx_n: Node2D; var fore: Node2D
 	var cmod: CanvasModulate
 	var glows: Array = []; var flames: Array = []; var shafts: Array = []; var runes: Array = []; var marks: Array = []
-	var follow: Array = []
+	var follow: Array = []; var anims: Array = []   # props animados del atlas común: [sprite, id, fotogramas, fase]
 	var t := 0.0
 	var dbg: Node2D
 	var add_mat := CanvasItemMaterial.new()
 
 	func blocked(_x: float, _z: float, _h: float, _r: float) -> bool: return false   # la colisión está horneada en la rejilla
 
-	func _mat(sway: float, fade: float, hs := 300.0) -> ShaderMaterial:
-		var key := "%s_%s_%s" % [sway, fade, hs]
+	var theme: Dictionary = {}   # meta.theme: duotonos [sombra rgb, luz rgb, fuerza] por grupo (ground, moss, veg, rock, ruin, water)
+	func _mat(sway: float, fade: float, hs := 300.0, grp := "") -> ShaderMaterial:
+		if not theme.has(grp): grp = ""
+		var key := "%s_%s_%s_%s" % [sway, fade, hs, grp]
 		if mats.has(key): return mats[key]
-		var sm := ShaderMaterial.new(); sm.shader = load(dir + "Materials/forest_sprite.gdshader")
+		var sm := ShaderMaterial.new(); sm.shader = preload("res://scripts/world/world_sprite.gdshader")
+		if grp != "":
+			var q: Array = theme[grp]; sm.set_shader_parameter("duo_lo", Color(q[0], q[1], q[2])); sm.set_shader_parameter("duo_hi", Color(q[3], q[4], q[5])); sm.set_shader_parameter("duo", q[6])
 		sm.set_shader_parameter("sway", sway); sm.set_shader_parameter("fade", fade); sm.set_shader_parameter("hscale", hs)
 		mats[key] = sm; return sm
 
@@ -95,6 +88,10 @@ class ForestMap extends ShipMap:
 		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "Environment/props_atlas.json"))
 		P = info["sprites"]; A = [load(dir + "Environment/props_atlas.png"), load(dir + "Environment/props_atlas2.png")]
 		if (info["atlas"] as Array).size() > 2: A.append(load(dir + "Environment/props_atlas3.png"))   # props propios de la zona
+		var ob := ObjAtlas.data(); var na := A.size(); A.append(ObjAtlas.tex())   # atlas común: objetos de misión, estructuras y props de mazmorra
+		for id in ob:
+			if not P.has(id): var od: Dictionary = (ob[id] as Dictionary).duplicate(); od["a"] = na; P[id] = od
+		theme = L["meta"].get("theme", {})
 		var N := int(L["meta"]["N"])
 		# --- capas (orden de dibujado) ---
 		ground = Node2D.new(); ground.name = "Ground"; ground.z_index = -3; add_child(ground)
@@ -108,11 +105,15 @@ class ForestMap extends ShipMap:
 		var tsT := Forest.tileset(dir + "Tilesets/terrain_atlas.png", false)
 		var tsW := Forest.tileset(dir + "Tilesets/water_atlas.png", true)
 		var base := _layer(ground, tsT); base.name = "Base"
+		if theme.has("ground"): base.material = _mat(0.0, 0.0, 300.0, "ground")
 		var lay := {}
 		var order: Array = L["meta"].get("order", Forest.GROUND_ORDER)
 		for n in order:
 			var l := _layer(ground, tsT); l.name = n.capitalize(); lay[n] = l
+			var tg: String = n if theme.has(n) else "ground"
+			if theme.has(tg): l.material = _mat(0.0, 0.0, 300.0, tg)
 		var wl := _layer(water_n, tsW); wl.name = "River"
+		if theme.has("water"): wl.material = _mat(0.0, 0.0, 300.0, "water")
 		for j in N:
 			for i in N:
 				var k := (i % 2) + 2 * (j % 2)
@@ -139,15 +140,18 @@ class ForestMap extends ShipMap:
 				var sd: Dictionary = P[id + "_sh"]; _sprite(id + "_sh", p[1], p[2], deco, null, float(sd.get("alpha", sh_a)))
 			var mat: Material = null
 			match cat:
-				"tree": mat = _mat(9.0, 1.0, 320.0)
-				"bush": mat = _mat(3.5, 0.0, 90.0)
-				"small": mat = _mat(2.5, 0.0, 70.0) if not flat or id.begins_with("tuft") or id.begins_with("fern") or id.begins_with("flower") or id.begins_with("dry") else null
-				"ruin": mat = _mat(0.0, 1.0, 300.0)
+				"tree": mat = _mat(9.0, 1.0, 320.0, "veg")
+				"bush": mat = _mat(3.5, 0.0, 90.0, "veg")
+				"small": mat = _mat(2.5, 0.0, 70.0, "veg") if not flat or id.begins_with("tuft") or id.begins_with("fern") or id.begins_with("flower") or id.begins_with("dry") else null
+				"ruin": mat = _mat(0.0, 1.0, 300.0, "ruin" if not ob.has(id) else "")
+				"rock", "cliff":
+					if theme.has("rock") and not ob.has(id): mat = _mat(0.0, 0.0, 300.0, "rock")
 				"crystal", "prop": mat = null
 				"cave": mat = null
 			if id.begins_with("reeds") or id.begins_with("lily"): mat = _mat(3.0, 0.0, 90.0)
 			if id.begins_with("bridge"): flat = true
-			_sprite(id, p[1], p[2], deco if flat else sorter, mat)
+			var sp := _sprite(id, p[1], p[2], deco if flat else sorter, mat)
+			if int(d.get("fr", 1)) > 1: anims.append([sp, id, int(d["fr"]), randi() % 8])
 		# --- luces falsas (sprites aditivos) ---
 		for lt in L["lights"]:
 			var s := Sprite2D.new(); s.texture = load(dir + "VFX/%s.png" % lt["k"]); s.material = add_mat
@@ -214,9 +218,14 @@ class ForestMap extends ShipMap:
 			var fi := int(t * 10.0 + f[1]) % 6
 			(f[0] as Sprite2D).texture = _flame_tex(fi)
 		for s in shafts: (s[0] as Sprite2D).modulate.a = 0.11 * (0.55 + 0.45 * sin(t * 0.5 + s[1]))
+		var af := int(t * 8.0)
+		if af != _af:
+			_af = af
+			for q in anims: var fd: Dictionary = P["%s_%d" % [q[1], (af + int(q[3])) % int(q[2])]]; (q[0] as Sprite2D).region_rect = Rect2(fd["x"], fd["y"], fd["w"], fd["h"]); (q[0] as Sprite2D).offset = -Vector2(fd["ax"], fd["ay"])
 		for r in runes: (r as Sprite2D).modulate.a = 0.55 + 0.35 * sin(t * 1.6 + r.position.x * 0.01)
 		for f in follow: (f[0] as Sprite2D).position = f[2] + Vector2(sin(t * 0.25 + f[1]) * 40.0, 0)
 		if dbg.visible: dbg.queue_redraw()
+	var _af := -1
 	var _ft: Array = []
 	func _flame_tex(i: int) -> Texture2D:
 		if _ft.is_empty():

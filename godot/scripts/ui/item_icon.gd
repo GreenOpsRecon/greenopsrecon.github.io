@@ -1,76 +1,34 @@
 class_name ItemIcon
 extends Control
-## Icono vectorial de recetas/armas/materiales (sin texturas): se dibuja con poligonos en una caja unidad escalada a `size`.
-var id := ""; var col := Color(1, 0.75, 0.35); var anim := false; var _t := 0.0
-const COLORS := {"sword": Color(0.5, 0.9, 1), "pistol": Color(0.5, 0.9, 1), "scythe": Color(0.7, 0.6, 1), "spear": Color(0.5, 1, 0.8), "whip": Color(1, 0.6, 0.9), "dagger": Color(0.6, 1, 1),
-	"inyector": Color(0.5, 1, 0.6), "estim": Color(0.8, 0.5, 1), "hoja": Color(0.6, 1, 0.5), "canon": Color(1, 0.6, 0.3), "coraza": Color(0.8, 0.75, 0.6), "blindaje": Color(0.6, 0.8, 1), "nucleo": Color(1, 0.4, 0.4), "jaula": Color(1, 0.9, 0.4)}
-const MATS := {"Quitina Abisal": Color(0.55, 0.4, 0.8), "Componente Tecnológico": Color(0.6, 0.8, 0.9), "Núcleo Biomecánico": Color(1, 0.45, 0.35), "Resina Antigua": Color(1, 0.75, 0.3), "Fragmento de Cristal": Color(0.5, 1, 0.95), "Datos del Nido": Color(0.4, 1, 0.5), "Cristal de Éter": Color(0.85, 0.5, 1), "Espécimen Vivo": Color(1, 0.6, 0.7)}
+## Iconos pixel art de armas, materiales, equipo, planos y mods (assets/icons, tools/objfactory/icons.py).
+## Las armas son renders del MISMO modelo que lleva el héroe, así que menús, planos y recetas enseñan el arma real.
+var id := ""; var col := Color(1, 0.75, 0.35); var anim := false; var _t := 0.0; var tex: Texture2D; var bp := false
+const COLORS := {"inyector": Color(0.5, 1, 0.6), "estim": Color(0.8, 0.5, 1), "hoja": Color(0.6, 1, 0.5), "canon": Color(1, 0.6, 0.3), "coraza": Color(0.8, 0.75, 0.6), "blindaje": Color(0.6, 0.8, 1), "nucleo": Color(1, 0.45, 0.4), "jaula": Color(0.4, 0.95, 1), "estabil": Color(0.8, 0.55, 1), "catalizador": Color(1, 0.85, 0.4)}
+static var _idx: Dictionary = {}; static var _c: Dictionary = {}
+
+## Textura de un icono: id de arma, de equipo/consumible, clave de material, nombre de material o "m_<glifo>" de mod.
+static func item_tex(k: String) -> Texture2D:
+	if _c.has(k): return _c[k]
+	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons/icons.json"))
+	var q: String = Mats.ICON.get(k, k)
+	for a in ["weapons", "items"]:
+		var i: int = (_idx[a]["ids"] as Array).find(q)
+		if i < 0: continue
+		var n := int(_idx[a]["n"]); var cols := int(_idx[a]["cols"]); var t := AtlasTexture.new()
+		t.atlas = load("res://assets/icons/%s.png" % a); t.region = Rect2((i % cols) * n, (i / cols) * n, n, n); _c[k] = t; return t
+	push_warning("icono sin arte: " + k); return null
 
 static func make(i: String, px: float, animated := false) -> ItemIcon:
-	var o := ItemIcon.new(); o.id = i; o.col = WeaponDefs.color(i) if WeaponDefs.is_variant(i) else COLORS.get(i, Color(1, 0.75, 0.35)); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px); o.anim = animated; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; return o
+	var o := ItemIcon.new(); o.bp = i.begins_with("bp:"); i = i.trim_prefix("bp:"); o.id = i; o.col = Mats.COL[i] if Mats.COL.has(i) else (COLORS[i] if COLORS.has(i) else WeaponDefs.color(i)); o.tex = item_tex(i); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px)
+	o.anim = animated; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; return o
 func _process(dt: float) -> void:
 	if anim: _t += dt; queue_redraw()
-func _pts(a: Array) -> PackedVector2Array:
-	var o := PackedVector2Array(); var s := size.x
-	for i in range(0, a.size(), 2): o.append(Vector2(a[i], a[i + 1]) * s)
-	return o
-func _poly(a: Array, c: Color, ol := true) -> void:
-	var p := _pts(a); draw_colored_polygon(p, Color(c, 0.35))
-	if ol: draw_polyline(p + PackedVector2Array([p[0]]), c, maxf(1.5, size.x * 0.035))
-func _ln(a: Array, c: Color, w := 0.05) -> void: draw_polyline(_pts(a), c, maxf(1.5, size.x * w))
 func _draw() -> void:
-	var s := size.x; var c := col; var g := 0.75 + 0.25 * sin(_t * 3.0)
-	draw_circle(Vector2(s, s) * 0.5, s * 0.48, Color(c, 0.07 + (0.05 * g if anim else 0.0)))
-	if _variant(c, g): return
-	match WeaponDefs.cls_of(id):
-		"sword": _poly([0.5, 0.06, 0.58, 0.18, 0.56, 0.62, 0.44, 0.62, 0.42, 0.18], c); _poly([0.3, 0.66, 0.7, 0.66, 0.7, 0.72, 0.3, 0.72], c); _poly([0.46, 0.72, 0.54, 0.72, 0.54, 0.92, 0.46, 0.92], c)
-		"hoja": _poly([0.72, 0.06, 0.8, 0.2, 0.5, 0.66, 0.4, 0.58], c); _ln([0.28, 0.72, 0.42, 0.6], c, 0.07); _ln([0.2, 0.88, 0.32, 0.74], c, 0.05); _ln([0.5, 0.3, 0.7, 0.2], Color(c, 0.5), 0.02)
-		"pistol": _poly([0.12, 0.3, 0.8, 0.3, 0.8, 0.46, 0.5, 0.46, 0.46, 0.8, 0.3, 0.8, 0.32, 0.46, 0.12, 0.46], c); _ln([0.8, 0.38, 0.94, 0.38], c, 0.06)
-		"scythe": _ln([0.3, 0.95, 0.62, 0.12], c, 0.06); _poly([0.62, 0.12, 0.92, 0.2, 0.96, 0.46, 0.74, 0.3, 0.6, 0.28], c)
-		"spear": _ln([0.2, 0.92, 0.74, 0.2], c, 0.05); _poly([0.74, 0.2, 0.92, 0.04, 0.88, 0.3, 0.7, 0.28], c)
-		"dagger": _poly([0.3, 0.1, 0.4, 0.5, 0.34, 0.62, 0.26, 0.62, 0.24, 0.44], c); _poly([0.7, 0.1, 0.76, 0.44, 0.74, 0.62, 0.66, 0.62, 0.6, 0.5], c); _ln([0.2, 0.66, 0.42, 0.66], c, 0.05); _ln([0.58, 0.66, 0.8, 0.66], c, 0.05); _ln([0.3, 0.68, 0.3, 0.92], c, 0.05); _ln([0.7, 0.68, 0.7, 0.92], c, 0.05)
-		"whip": _ln([0.12, 0.85, 0.3, 0.55, 0.45, 0.8, 0.62, 0.4, 0.78, 0.6, 0.92, 0.2], c, 0.05); draw_circle(Vector2(0.92, 0.2) * s, s * 0.05, c)
-		"inyector": _poly([0.3, 0.38, 0.7, 0.38, 0.7, 0.78, 0.3, 0.78], c); _poly([0.38, 0.22, 0.62, 0.22, 0.62, 0.38, 0.38, 0.38], c); _ln([0.5, 0.78, 0.5, 0.95], c, 0.04); _ln([0.5, 0.45, 0.5, 0.7], Color.WHITE, 0.05); _ln([0.4, 0.575, 0.6, 0.575], Color.WHITE, 0.05)
-		"estim": _poly([0.4, 0.14, 0.6, 0.14, 0.6, 0.32, 0.78, 0.7, 0.7, 0.9, 0.3, 0.9, 0.22, 0.7, 0.4, 0.32], c); _poly([0.54, 0.4, 0.38, 0.64, 0.5, 0.64, 0.44, 0.84, 0.64, 0.56, 0.52, 0.56], Color(1, 1, 0.5))
-		"canon": _poly([0.1, 0.4, 0.62, 0.4, 0.62, 0.3, 0.9, 0.3, 0.9, 0.7, 0.62, 0.7, 0.62, 0.6, 0.1, 0.6], c); draw_circle(Vector2(0.9, 0.5) * s, s * 0.06, Color(1, 0.8, 0.4, g)); _ln([0.2, 0.5, 0.55, 0.5], Color(c, 0.6), 0.03)
-		"coraza": _poly([0.3, 0.14, 0.7, 0.14, 0.9, 0.3, 0.8, 0.5, 0.74, 0.9, 0.26, 0.9, 0.2, 0.5, 0.1, 0.3], c); _ln([0.5, 0.2, 0.5, 0.85], Color(c, 0.6), 0.03)
-		"blindaje": _poly([0.12, 0.16, 0.5, 0.06, 0.88, 0.16, 0.84, 0.6, 0.5, 0.94, 0.16, 0.6], c); _poly([0.5, 0.2, 0.74, 0.26, 0.7, 0.56, 0.5, 0.78, 0.3, 0.56, 0.26, 0.26], Color(c, 0.8))
-		"nucleo": _poly([0.5, 0.08, 0.84, 0.28, 0.84, 0.68, 0.5, 0.88, 0.16, 0.68, 0.16, 0.28], c); draw_circle(Vector2(0.5, 0.48) * s, s * (0.12 + 0.03 * g), Color(1, 0.5, 0.4, 0.9))
-		"jaula": _poly([0.2, 0.2, 0.8, 0.2, 0.8, 0.8, 0.2, 0.8], c); for i in 3: _ln([0.35 + 0.15 * i, 0.2, 0.35 + 0.15 * i, 0.8], c, 0.03)
-		_:
-			var mc: Color = MATS.get(id, c); _poly([0.5, 0.1, 0.8, 0.5, 0.5, 0.9, 0.2, 0.5], mc)
-
-## Siluetas propias de las 10 variantes de arma (coinciden con los modelos de tools/charfactory/stages/weapons.py).
-func _variant(c: Color, g: float) -> bool:
-	var s := size.x
-	match id:
-		"sword_solar":
-			_poly([0.5, 0.04, 0.56, 0.22, 0.6, 0.34, 0.57, 0.48, 0.55, 0.62, 0.45, 0.62, 0.43, 0.48, 0.4, 0.34, 0.44, 0.22], c); draw_circle(Vector2(0.5, 0.68) * s, s * 0.11, Color(c, 0.5)); draw_arc(Vector2(0.5, 0.68) * s, s * 0.15, 0, TAU, 16, c, 2.0); _ln([0.5, 0.8, 0.5, 0.95], c, 0.06)
-		"sword_umbra":
-			_poly([0.5, 0.03, 0.55, 0.28, 0.62, 0.34, 0.56, 0.46, 0.58, 0.62, 0.44, 0.62, 0.43, 0.4, 0.45, 0.22], c); _poly([0.2, 0.62, 0.36, 0.7, 0.5, 0.66, 0.64, 0.7, 0.8, 0.62, 0.64, 0.78, 0.36, 0.78], c); _poly([0.5, 0.78, 0.55, 0.88, 0.5, 0.97, 0.45, 0.88], Color.WHITE)
-		"pistol_arc":
-			_poly([0.1, 0.34, 0.62, 0.34, 0.62, 0.46, 0.46, 0.46, 0.42, 0.8, 0.28, 0.8, 0.3, 0.46, 0.1, 0.46], c)
-			for i in 3: _ln([0.28 + 0.1 * i, 0.3, 0.28 + 0.1 * i, 0.5], Color(1, 0.95, 0.3), 0.04)
-			_ln([0.62, 0.36, 0.8, 0.26, 0.9, 0.34], Color(0.8, 0.97, 1), 0.04); _ln([0.62, 0.44, 0.8, 0.54, 0.9, 0.46], Color(0.8, 0.97, 1), 0.04)
-		"pistol_inc":
-			_poly([0.1, 0.3, 0.7, 0.3, 0.7, 0.5, 0.46, 0.5, 0.42, 0.82, 0.26, 0.82, 0.3, 0.5, 0.1, 0.5], c); _poly([0.7, 0.24, 0.92, 0.2, 0.92, 0.6, 0.7, 0.56], Color(1, 0.5, 0.15)); draw_circle(Vector2(0.4, 0.2) * s, s * 0.09, Color(1, 0.7, 0.2, g))
-		"scythe_blood":
-			_ln([0.3, 0.95, 0.62, 0.12], c, 0.06); _poly([0.6, 0.12, 0.84, 0.1, 0.96, 0.4, 0.9, 0.46, 0.86, 0.34, 0.78, 0.4, 0.72, 0.24, 0.62, 0.3], c)
-		"scythe_void":
-			_ln([0.3, 0.95, 0.62, 0.12], c, 0.05); draw_arc(Vector2(0.62, 0.14) * s, s * 0.07, 0, TAU, 12, Color.WHITE, 2.0); _poly([0.6, 0.1, 0.84, 0.04, 0.98, 0.3, 0.97, 0.54, 0.88, 0.32, 0.74, 0.2, 0.6, 0.2], c)
-		"spear_storm":
-			_ln([0.2, 0.95, 0.66, 0.3], c, 0.05); _poly([0.66, 0.3, 0.78, 0.26, 0.74, 0.16, 0.9, 0.04, 0.84, 0.18, 0.88, 0.2, 0.82, 0.34], Color(1, 0.95, 0.3)); _ln([0.6, 0.34, 0.5, 0.2], c, 0.03); _ln([0.7, 0.4, 0.84, 0.46], c, 0.03)
-		"spear_thorn":
-			_ln([0.2, 0.95, 0.74, 0.22], c, 0.05); _poly([0.74, 0.22, 0.92, 0.04, 0.88, 0.3, 0.72, 0.3], c); _ln([0.62, 0.36, 0.52, 0.26], c, 0.03); _ln([0.44, 0.5, 0.34, 0.42], c, 0.03); _ln([0.34, 0.66, 0.24, 0.58], c, 0.03); _ln([0.8, 0.3, 0.9, 0.4], c, 0.03)
-		"dagger_umbra":
-			_poly([0.3, 0.08, 0.4, 0.3, 0.46, 0.34, 0.38, 0.5, 0.34, 0.64, 0.26, 0.64, 0.26, 0.4, 0.28, 0.24], c); _poly([0.7, 0.08, 0.74, 0.24, 0.76, 0.4, 0.74, 0.64, 0.66, 0.64, 0.6, 0.5, 0.54, 0.34, 0.62, 0.3], c); _ln([0.18, 0.68, 0.42, 0.68], Color(0.6, 0.3, 0.9), 0.05); _ln([0.58, 0.68, 0.82, 0.68], Color(0.6, 0.3, 0.9), 0.05); _ln([0.3, 0.7, 0.3, 0.92], c, 0.05); _ln([0.7, 0.7, 0.7, 0.92], c, 0.05)
-		"dagger_ember":
-			_poly([0.3, 0.1, 0.42, 0.34, 0.4, 0.62, 0.24, 0.62, 0.22, 0.34], c); _poly([0.7, 0.1, 0.78, 0.34, 0.76, 0.62, 0.6, 0.62, 0.58, 0.34], c); draw_circle(Vector2(0.32, 0.38) * s, s * 0.05, Color(1, 0.85, 0.2)); draw_circle(Vector2(0.68, 0.38) * s, s * 0.05, Color(1, 0.85, 0.2)); _ln([0.18, 0.66, 0.44, 0.66], Color(1, 0.75, 0.2), 0.05); _ln([0.56, 0.66, 0.82, 0.66], Color(1, 0.75, 0.2), 0.05); _ln([0.3, 0.68, 0.3, 0.92], c, 0.05); _ln([0.7, 0.68, 0.7, 0.92], c, 0.05)
-		"dagger_frost":
-			_poly([0.3, 0.02, 0.38, 0.3, 0.36, 0.62, 0.26, 0.62, 0.24, 0.3], c); _poly([0.7, 0.02, 0.78, 0.3, 0.76, 0.62, 0.66, 0.62, 0.64, 0.3], c); _ln([0.3, 0.1, 0.3, 0.56], Color.WHITE, 0.02); _ln([0.7, 0.1, 0.7, 0.56], Color.WHITE, 0.02); _ln([0.2, 0.66, 0.4, 0.66], Color(0.8, 0.85, 0.95), 0.05); _ln([0.6, 0.66, 0.8, 0.66], Color(0.8, 0.85, 0.95), 0.05); _ln([0.3, 0.68, 0.3, 0.92], c, 0.04); _ln([0.7, 0.68, 0.7, 0.92], c, 0.04)
-		"whip_venom":
-			_ln([0.1, 0.9, 0.24, 0.7], Color(0.6, 0.45, 0.3), 0.06); _ln([0.24, 0.7, 0.42, 0.4, 0.56, 0.62, 0.7, 0.24, 0.82, 0.46, 0.94, 0.16], c, 0.05); _poly([0.9, 0.16, 0.98, 0.02, 0.96, 0.2], Color(0.95, 0.95, 0.8))
-		"whip_aurora":
-			_ln([0.1, 0.9, 0.24, 0.7], Color(0.95, 0.95, 1), 0.06); _ln([0.24, 0.7, 0.36, 0.3, 0.52, 0.7, 0.66, 0.2, 0.8, 0.6, 0.94, 0.1], c, 0.05); _ln([0.24, 0.7, 0.36, 0.34, 0.52, 0.74, 0.66, 0.26, 0.8, 0.64, 0.94, 0.16], Color(0.8, 0.5, 1, 0.6), 0.025); draw_circle(Vector2(0.24, 0.7) * s, s * 0.05, Color(1, 0.5, 0.8))
-		_: return false
-	return true
+	var s := minf(size.x, size.y); var g := 0.5 + 0.5 * sin(_t * 2.6)
+	draw_circle(size * 0.5, s * 0.48, Color(col, 0.10 + (0.06 * g if anim else 0.0)))
+	if anim: draw_arc(size * 0.5, s * 0.47, _t * 0.8, _t * 0.8 + TAU * 0.7, 40, Color(col, 0.55), 2.0)
+	if bp:   # plano: papel técnico azul con cuadrícula y el objeto real encima
+		var r := Rect2((size - Vector2(s, s)) * 0.5 + Vector2(s, s) * 0.05, Vector2(s, s) * 0.9); draw_rect(r, Color(0.05, 0.2, 0.42))
+		for k in range(1, 6): var q := r.position + r.size * k / 6.0; draw_line(Vector2(q.x, r.position.y), Vector2(q.x, r.end.y), Color(0.5, 0.8, 1, 0.22)); draw_line(Vector2(r.position.x, q.y), Vector2(r.end.x, q.y), Color(0.5, 0.8, 1, 0.22))
+		draw_rect(r, Color(0.6, 0.88, 1), false, 2.0)
+	if tex: var y := -3.0 * g if anim else 0.0; draw_texture_rect(tex, Rect2((size.x - s) * 0.5, (size.y - s) * 0.5 + y, s, s), false)

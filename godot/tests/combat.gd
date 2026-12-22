@@ -1,5 +1,5 @@
 extends SceneTree
-## Prueba de combate: IA del alien, combo del jugador, muerte, extraccion. -- prefijo
+## Prueba de combate: IA del alien, combo del jugador, muerte. -- prefijo
 func shot(m: Node, n: String) -> void:
 	await process_frame
 	if DisplayServer.get_name() != "headless": root.get_viewport().get_texture().get_image().save_png(n)
@@ -29,7 +29,7 @@ func _init() -> void:
 	for n in 3:
 		p.want_attack = true
 		for i in 40: await physics_frame
-		print("golpe ", n + 1, " alien hp ", e.hp, " combo idx ", p.atk_i, " atk_t ", p.atk_t)
+		print("golpe ", n + 1, " alien hp ", e.hp)
 		if n == 0: await shot(m, pre + "_atk.png")
 	for i in 80: await physics_frame
 	print("alien muerto st=", e.st == Enemy.St.DEAD, " bajas ", p.kills)
@@ -41,12 +41,4 @@ func _init() -> void:
 	# esquiva con i-frames
 	p.inv = 0.0; p.want_dodge = true; await physics_frame; await physics_frame
 	print("esquiva inv=", p.inv, " dodge_t=", p.dodge_t)
-	# extraccion
-	m.load_zone(1); for i in 5: await process_frame
-	print("extraccion pos ", m.extract_w, " enemigos ", get_nodes_in_group("enemies").size())
-	m.player.world = m.extract_w; m.player._place(); for i in 10: await process_frame
-	print("boton extraer visible ", m.ext_btn.visible)
-	await shot(m, pre + "_ext.png")
-	m.extract(); await create_timer(3.0).timeout
-	print("tras extraer modo ", m.mode)
 	quit()

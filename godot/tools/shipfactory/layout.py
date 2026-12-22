@@ -186,6 +186,7 @@ FIX={'armero2':(-7.6,15.25,.45,1.15),'armero1':(-7.6,16.45,.45,1.15),           
      'consola_izq':(-14.73,9.3),'silla_izq':(-13.75,9.3),'silla_der':(-9.8,5.67),'consola_der':(-9.8,4.69),                       # puente: silla frente a su consola
      'rack1':(-18.23,23.67),'rack2':(-17.15,23.67),'rack3':(-16.07,23.67),                               # laboratorio
      'mesa_b':(-18.33,25.3),'silla_b':(-17.35,25.3),'mesa_a':(-18.33,27.45),'silla_a':(-17.35,27.45),
+     'mesa_mods':(-14.95,16.85),                                                                         # mesa de mods, en el centro de la sala de fabricación
      'quiosco1':(9.5,12.0)}                                                                              # estaba en mitad de la pasarela
 KEEP={'holograma','pedestal'}                       # muebles fijos (puntos de interacción del juego: TABLE, ARMORY)
 def fit_pieces(D,fix={}):

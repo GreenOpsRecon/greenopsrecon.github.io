@@ -27,8 +27,7 @@ func _process(dt: float) -> void:
 	if life <= 0.0 or not p.grid.walkable(world.x, world.y): _end(false); return
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.world.distance_to(world) < (1.0 if big else 0.8):
-			var crit := randf() < CombatData.CRIT_CHANCE + p.wcrit; var dealt := dmg * (CombatData.CRIT_MULT if crit else 1.0)
-			e.take_damage(dealt, dir, kb, stg, crit); p.weapon_hit(e, dealt)
+			var crit: bool = p.strike(e, dmg, dir, kb, stg)[1]
 			Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else p.wcol, 10 if crit else 6)
 			Fx.vfx(p.map.sorter, e.world, "pbolt", 1.4 if big else 0.9, randf() * TAU, 0.9, 24.0, 5); Pix.hit(p.map.sorter, e.world, dir, big or crit)
 			if big or crit: p.punch(0.02); p.screen_flash(0.25, Color(1, 1, 1), 0.06)

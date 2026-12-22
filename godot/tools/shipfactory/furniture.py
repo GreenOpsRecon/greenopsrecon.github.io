@@ -5,7 +5,7 @@ import bpy, bmesh, math
 from mathutils import Vector, Matrix
 W3=lambda X,Z,Y=0.0:(X,-Z,Y)
 _M={}
-FXT={'f_screen':1,'f_screen2':1,'f_holo':2,'f_glow':3,'f_crystal':3,'f_fleshl':3,'f_redl':4,'f_amber':4,'f_water':5}   # máscara de animación (pack.py/ship_map.gd)
+FXT={'f_violet':3,'f_screen':1,'f_screen2':1,'f_holo':2,'f_glow':3,'f_crystal':3,'f_fleshl':3,'f_redl':4,'f_amber':4,'f_water':5}   # máscara de animación (pack.py/ship_map.gd)
 HOLOS=[]                                     # proyecciones holográficas animadas: {k,x,z,y} (las dibuja HoloTable en el juego)
 def mat(name,col,em=None,es=0.0,alpha=1.0,rough=.6,metal=0.0):
     if name in _M: return _M[name]
@@ -19,7 +19,7 @@ def M(): return dict(
     steel=mat('steel',(.36,.39,.45)), dark=mat('dark',(.1,.11,.14)), panel=mat('panel',(.6,.63,.69)), white=mat('white',(.82,.84,.87)),
     orange=mat('orange',(.85,.4,.1)), yellow=mat('yellow',(.85,.66,.1)), red=mat('red',(.7,.12,.12)),
     screen=mat('screen',(.1,.5,.6),(.3,.85,1),2.2), screen2=mat('screen2',(.1,.5,.2),(.3,1,.5),2), redl=mat('redl',(.6,.1,.1),(1,.2,.25),2.5),
-    amber=mat('amber',(.6,.4,.1),(1,.65,.2),2.5), glow=mat('glow',(.3,.8,1),(.35,.85,1),3),
+    amber=mat('amber',(.6,.4,.1),(1,.65,.2),2.5), glow=mat('glow',(.3,.8,1),(.35,.85,1),3), violet=mat('violet',(.6,.3,.9),(.75,.4,1),3),
     holo=mat('holo',(.2,.7,.9),(.35,.9,1),1.2,alpha=.22), glass=mat('glass',(.6,.85,1),(.2,.5,.7),.3,alpha=.3,rough=.1),
     water=mat('water',(.1,.45,.8),(.1,.35,.6),1.2,alpha=.55,rough=.1),
     wood=mat('wood',(.42,.26,.13)), wood2=mat('wood2',(.55,.36,.18)), fabric=mat('fabric',(.3,.36,.5),rough=.9), cushion=mat('cushion',(.55,.6,.72),rough=.9),
@@ -30,7 +30,7 @@ FRONT={'consola_izq':(1,0),'silla_izq':(-1,0),'silla_mando':(0,1),'consola_der':
        'terminal_inc':(0,1),'rack1':(0,1),'rack2':(0,1),'rack3':(0,1),'mesa_a':(1,0),'mesa_b':(1,0),'silla_a':(-1,0),'silla_b':(-1,0),
        'mesa_c':(0,1),'mesa_d':(0,1),'armero1':(1,0),'armero2':(1,0),'cabina1':(0,1),'cabina2':(0,1),'cabina3':(0,1),'arcade':(1,0),
        'armario_f':(1,0),'motor':(0,1),'bandeja':(0,1),'quiosco1':(0,1),'quiosco2':(0,1),'trono':(1,1),'maquina':(0,-1),
-       'acuario':(0,1),'sofa1':(0,1),'sofa2':(-1,0),'aparador':(0,-1),'terminal_s':(0,1),'silla_helm':(1,0)}
+       'acuario':(0,1),'sofa1':(0,1),'sofa2':(-1,0),'aparador':(0,-1),'terminal_s':(0,1),'mesa_mods':(0,1),'silla_helm':(1,0)}
 class P:
     """constructor de una pieza: coordenadas locales u (derecha), v (frente), y (altura) sobre el centro de la huella"""
     def __init__(s,d,name):
@@ -86,6 +86,15 @@ def capsule(p,m):
     p.box(0,0,.5,.32,.18,1.0,m['teal']); p.ball(0,0,1.55,.13,m['teal'])                 # silueta dormida dentro
     for a in (.8,2.4,4.0,5.6): p.box(math.cos(a)*.58,math.sin(a)*.58,.25,.08,.08,1.7,m['dark'],rz=a)
     p.box(0,.66,.4,.3,.06,.25,m['screen'])
+def modbench(p,m):
+    """mesa de mods: banco angular con ranuras luminosas para 8 cartas, núcleo de éter y pantalla lateral"""
+    W,D=p.W*.96,p.D*.94
+    p.box(0,0,0,W,D,.1,m['dark']); p.box(0,0,.1,W*.84,D*.7,.5,m['steel']); p.box(0,0,.6,W,D,.09,m['panel']); p.box(0,0,.69,W*.94,D*.86,.03,m['dark'])
+    for s in (-1,1): p.box(s*W*.45,0,.08,.1,D*.9,.52,m['orange']); p.box(s*W*.25,D*.36,.18,.3,.03,.24,m['violet'])
+    for i in range(8): p.box((i%4-1.5)*.26,(i//4-.5)*.34,.72,.19,.27,.025,m['violet'] if i in(0,2,5,7) else m['screen'])
+    p.cyl(W*.4,-.18,.72,.15,.1,m['steel'],seg=8); p.cyl(W*.4,-.18,.82,.11,.3,m['violet'],seg=6,r2=.03)
+    p.box(-W*.42,-.2,.72,.07,.3,.34,m['dark']); p.slant(-W*.4,-.2,.8,.32,.05,.3,m['screen'],.3)
+    p.holo('mods',0,0,.75)
 def terminal(p,m,h=1.15):
     p.box(0,-.05,0,.5,.4,.12,m['dark']); p.box(0,-.05,.12,.16,.12,h-.4,m['steel'])
     p.slant(0,0,h-.3,.6,.08,.42,m['panel'],.35); p.slant(0,.03,h-.27,.5,.04,.34,m['screen'],.35)
@@ -248,6 +257,7 @@ def build(d):
     elif n in('mesa_c','mesa_d'): labbench(p,m)
     elif n.startswith('armero'): weaponrack(p,m)
     elif n.startswith('cabina'): armorcab(p,m,{'cabina1':m['gold'],'cabina2':m['orange'],'cabina3':m['panel']}[n])
+    elif n=='mesa_mods': modbench(p,m)
     elif n=='pedestal': pedestal(p,m)
     elif n=='arcade': arcade(p,m)
     elif n=='armario_f': locker(p,m)

@@ -1,14 +1,14 @@
 class_name Mission
 extends Node
-## Gestor de operaciones: ejecuta la lista de ETAPAS de una operacion (datos en MissionDefs) sobre la zona abierta.
-## Etapas: kill | hack | sabotage | defend | survive | boss | extract. Genera enemigos con tope (movil 8 / PC 12) y dificultad por nivel,
+## Gestor de operaciones: ejecuta la lista de ETAPAS de una operacion (datos en MissionDefs) sobre su mapa.
+## Etapas: kill | hack | sabotage | gather | interrupt | rescue | terms | capture | zone | evac | expedition | anomaly | defend | survive | delve | boss | extract. Genera enemigos con tope (movil 8 / PC 12) y dificultad por nivel,
 ## gestiona objetivos opcionales, fracaso (caida, nucleo destruido, cuenta atras), rango, recompensas y desbloqueos (Profile).
 const CY := Color(0.35, 0.9, 1.0)
 var g: Node; var player: Player; var map: ShipMap; var grid: ShipGrid
 var op: Dictionary; var tier := 0; var T: Dictionary
 var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
 var t_run := 0.0; var active := false; var k0 := 0
-var loot: Dictionary = {}; var bp_drops: Array = []; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
+var loot: Dictionary = {}; var bp_drops: Array = []; var extra := {"mods": [], "items": {}, "dust": 0}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
 var objs: Array = []; var hold := false; var boss: Enemy = null
 var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label
 var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
@@ -17,12 +17,13 @@ func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
 	g = game; player = g.player; map = player.map; grid = player.grid; op = op_def; tier = tier_i; T = MissionDefs.TIERS[tier]
 	Profile.load_p(); k0 = player.kills
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
-	Enemy.on_death = _on_death; Enemy.targets.clear(); Enemy.alarm_k = 1.0
+	Enemy.on_death = _on_death; Pickup.sink = _collect; Enemy.targets.clear(); Enemy.alarm_k = 1.0
 	_build_hud(); active = true; _enter(0)
-	_announce("OPERACIÓN: %s\n%s · %s" % [op["name"], op["mode"], T["name"]])
+	var dm: Dictionary = op.get("dmod", {}); _announce("%s: %s\n%s" % ["MAZMORRA" if op.get("dun", false) else "OPERACIÓN", op["name"], "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
 
 func cleanup() -> void:
-	Enemy.targets.clear(); Enemy.alarm_k = 1.0; Enemy.on_death = Callable()
+	set_process(false)
+	Enemy.targets.clear(); Enemy.alarm_k = 1.0; Enemy.on_death = Callable(); Pickup.sink = Profile.grant
 	for o in objs: if is_instance_valid(o): o.queue_free()
 	if hud: hud.queue_free()
 	for n in [boss_bar, boss_lbl, act_btn, alarm_lbl, l_guide]: if n: n.queue_free()
@@ -51,6 +52,7 @@ func _kind(prog: float, elite := false) -> String:
 	if elite: return "golem" if (float(T["elite"]) > 0.1 or prog > 0.6) else "mech"
 	var w := {"alien": 55.0 - 10.0 * tier, "mech": 30.0 + 4.0 * tier, "golem": 4.0 + 6.0 * tier + prog * 8.0}; var tot := 0.0
 	if MissionDefs.zone == 0: w["alien"] += 30.0; w["mech"] *= 0.6   # zona 1: territorio de la Colmena
+	if op.has("mix"): for k in w: w[k] = float(op["mix"][k]) + (3.0 * tier if k != "alien" else 0.0)   # cada mazmorra tiene sus habitantes
 	for k in w: tot += w[k]
 	var r := randf() * tot
 	for k in w:
@@ -67,14 +69,17 @@ func _spawn(kind: String, pos: Vector2, o := {}) -> Enemy:
 func _spawn_elite_chance(prog: float) -> bool: return randf() < float(T["elite"]) * 0.5
 func _on_death(e: Enemy) -> void:
 	if not e.unit: return
-	var dr := Crafting.roll(e, tier, bp_drops)
-	for m in dr["mats"]: loot[m] = int(loot.get(m, 0)) + int(dr["mats"][m])
-	for b in dr["bps"]: bp_drops.append(b); _announce("◇ PLANO ENCONTRADO\n%s" % b, Color(1, 0.85, 0.4))
+	Pickup.burst(player, e.world, Crafting.roll(e, tier, bp_drops))
 	if e.elite or e.boss: elites += 1
 	if e.boss: S["boss_dead"] = true
-func _announce(txt: String, c := Color(0.5, 1, 0.8)) -> void:
-	g.banner.text = txt; g.banner.add_theme_color_override("font_color", c); g.banner.add_theme_font_size_override("font_size", 30)
-	var tw := create_tween(); tw.tween_property(g.banner, "modulate:a", 1.0, 0.25); tw.tween_interval(2.4); tw.tween_property(g.banner, "modulate:a", 0.0, 0.8)
+## Botín recogido: se guarda aquí y se entrega al terminar.
+func _collect(r: Dictionary) -> void:
+	for m in r.get("mats", {}): loot[m] = int(loot.get(m, 0)) + int(r["mats"][m])
+	if int(r.get("cr", 0)) > 0: loot["cr"] = int(loot.get("cr", 0)) + int(r["cr"])
+	for b in r.get("bps", []): if not b in bp_drops: bp_drops.append(b); _announce("◇ PLANO ENCONTRADO\n%s" % b, Color(1, 0.85, 0.4))
+	extra["mods"].append_array(r.get("mods", [])); extra["dust"] += int(r.get("dust", 0))
+	for i in r.get("items", {}): extra["items"][i] = int(extra["items"].get(i, 0)) + int(r["items"][i])
+func _announce(txt: String, c := Color(0.5, 1, 0.8)) -> void: g.say(txt, c)
 func _channel(o: MObj, dt: float, secs: float) -> void:   # mantener E (o el boton ACTIVAR) dentro del radio
 	var near := player.world.distance_to(o.world) < o.rad + 0.8
 	if near and (hold or Input.is_physical_key_pressed(KEY_E)): o.prog = minf(1.0, o.prog + dt / secs)
@@ -100,6 +105,12 @@ func _enter(i: int) -> void:
 				var p := _pos(n); var o := MObj.make(map, kd, p, 2.0, kc); o.warn = randf() * 3.0; objs.append(o)
 				for j in int(stage.get("guards", 2)): _spawn(_kind(0.2 + 0.2 * j), _ring(p, 3.0, 7.0), {"aggro": 0.6 if kd in ["terminal", "node", "captive"] else 0.8})
 			S["total"] = objs.size()
+		"delve":
+			S["rooms"] = []; var dm: Dictionary = op.get("dmod", {})
+			for n in stage["rooms"]:
+				var w := _pos(n); var o := MObj.make(map, "wp", w, 2.0, Color(1, 0.6, 0.35)); objs.append(o)
+				S["rooms"].append({"w": w, "st": 0, "n": int(ceil(int(stage["n"]) * float(T["count"]) * float(dm.get("count", 1.0)))), "cd": 0.0, "el": 1, "units": [], "o": o})
+			S["left"] = S["rooms"].size()
 		"terms":
 			for n in stage["at"]:
 				var o := MObj.make(map, "terminal", _pos(n), 2.0, CY); o.hp = float(stage["hp"]); o.max_hp = o.hp; objs.append(o); Enemy.targets.append(o)
@@ -107,12 +118,12 @@ func _enter(i: int) -> void:
 		"capture":
 			var p := _pos(stage["at"]); boss = _spawn("golem", p, {"aggro": 2.0}); boss.max_hp *= 2.2; boss.hp = boss.max_hp; boss.elite = true; boss.modulate = Color(1.3, 1.1, 0.6)
 			for j in 2: _spawn(_kind(0.3), _ring(p, 4.0, 8.0), {"aggro": 1.2})
-			S["frozen"] = false; S["captured"] = false; S["ring"] = null
+			S["bn"] = "ESPÉCIMEN"; S["frozen"] = false; S["captured"] = false; S["ring"] = null
 		"zone":
 			var z := MObj.make(map, "zone", _pos(stage["at"]), float(stage.get("r", 9.0)), Color(1, 0.8, 0.3)); objs.append(z); S["z"] = z; S["acc"] = 0.0; S["sp"] = 3.0; S["cont"] = false
 		"evac":
-			var c := MObj.make(map, "convoy", _pos(stage["at"]), 2.2, Color(0.5, 0.95, 1)); c.hp = float(stage.get("hp", 500)); c.max_hp = c.hp; objs.append(c); Enemy.targets.append(c); S["conv"] = c
-			var d := MObj.make(map, "pad", _pos(stage["to"]), 4.0, Color(0.5, 1, 0.5)); objs.append(d); S["dest"] = d; S["sp"] = 6.0
+			var c := MObj.make(map, "convoy", _pos(stage["at"]), 2.2, Color(0.5, 0.95, 1)); c.hp = float(stage.get("hp", 500)); c.max_hp = c.hp; objs.append(c); Enemy.targets.append(c); S["conv"] = c; S["route"] = _route(stage); S["ri"] = 1; S["len"] = _rlen(c.world, 1); S["amb"] = 0; c.rad = 8.0; c.move_to(_snap(S["route"][0]))
+			var d := MObj.make(map, "pad", S["route"][-1], 4.0, Color(0.5, 1, 0.5)); objs.append(d); S["dest"] = d; S["sp"] = 6.0
 			for j in int(stage.get("guards", 2)): _spawn(_kind(0.3), _ring(c.world, 5.0, 9.0), {"aggro": 1.0})
 		"expedition":
 			for n in stage["route"]: objs.append(MObj.make(map, "wp", _pos(n), float(stage.get("r", 4.0)), Color(0.5, 1, 0.9)))
@@ -125,11 +136,11 @@ func _enter(i: int) -> void:
 			objs.append(c); Enemy.targets.append(c); S["core"] = c; S["wave"] = 0; S["rest"] = 9.0; S["queue"] = 0; S["state"] = "rest"; S["sp"] = 0.0
 		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
 		"boss":
-			var p := _pos(stage["at"]); boss = _spawn("golem", p, {"aggro": 2.6})
-			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(1.3); S["ph"] = 1; S["boss_dead"] = false
+			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
+			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(1.3 if bk == "golem" else 1.0); boss.final_boss = bk != "golem" or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
 			S["bn"] = str(stage.get("name", "GUARDIÁN BIOMECÁNICO"))
-			if stage.has("name"): boss.modulate = Color(1.25, 0.75, 1.35)   # jefes de la Colmena: biomasa violeta
+			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if stage.has("name") and bk == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
 			boss_bar.visible = true; boss_lbl.visible = true; boss_lbl.text = S["bn"] + " · FASE 1"
 		"extract":
 			var p := _pos(stage["at"]); var pad := MObj.make(map, "pad", p, 3.0, Color(0.4, 1, 0.7)); objs.append(pad); S["pad"] = pad
@@ -154,6 +165,7 @@ func _process(dt: float) -> void:
 		"capture": _u_capture(dt)
 		"zone": _u_zone(dt)
 		"evac": _u_evac(dt)
+		"delve": _u_delve(dt)
 		"expedition": _u_exp(dt)
 		"anomaly": _u_anom(dt)
 		"defend": _u_defend(dt)
@@ -260,21 +272,67 @@ func _u_zone(dt: float) -> void:
 		S["sp"] = lerpf(3.0, 1.6, z.prog) / sqrt(float(T["count"])); var el := randf() < float(T["elite"]) * 0.4; _spawn(_kind(z.prog, el), _ring(z.world, 14.0, 20.0), {"chase": true, "elite": el, "aggro": 1.8})
 	if S["acc"] >= secs: _next()
 
-## Evacuación: el convoy te sigue; llévalo al destino mientras los enemigos lo atacan.
+## Ruta del cargamento: la del mapa (meta.route) o, en los contratos, un camino calculado sobre la rejilla.
+func _route(st: Dictionary) -> Array:
+	var a := _pos(st["at"]); var b := _pos(st["to"]); var ix: Dictionary = MissionDefs.maps()[MissionDefs.cur_map]
+	if ix.has("route"): return (ix["route"] as Array).map(func(q): return Vector2(q[0], q[1]))
+	var n := int(grid.nx * grid.cell); var as2 := AStarGrid2D.new(); as2.region = Rect2i(0, 0, n, n); as2.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; as2.update()
+	for j in n:
+		for i in n:
+			var free := 0
+			for d in [Vector2(0, 0), Vector2(1.2, 0), Vector2(-1.2, 0), Vector2(0, 1.2), Vector2(0, -1.2)]: if grid.walkable(i + 0.5 + d.x, j + 0.5 + d.y): free += 1
+			if free == 0 or not grid.walkable(i + 0.5, j + 0.5): as2.set_point_solid(Vector2i(i, j))
+			else: as2.set_point_weight_scale(Vector2i(i, j), 1.0 + (5 - free) * 1.5)   # evita rozar paredes
+	var pts := as2.get_id_path(Vector2i(a), Vector2i(b), true); var o: Array = []
+	for k in pts.size(): if k % 3 == 0 or k == pts.size() - 1: o.append(Vector2(pts[k]) + Vector2(0.5, 0.5))
+	return o if o.size() > 1 else [a, b]
+func _rlen(from: Vector2, i: int) -> float:   # metros que faltan de ruta
+	var r: Array = S["route"]; var l := 0.0; var p := from
+	for k in range(i, r.size()): l += p.distance_to(r[k]); p = r[k]
+	return l
+
+## Cargamento móvil: avanza por su ruta mientras lo acompañas (8 m); se detiene si te alejas o si lo rodean. Al 30 % y al 65 % hay emboscadas.
 func _u_evac(dt: float) -> void:
-	var c: MObj = S["conv"]; var d: MObj = S["dest"]; core_min = minf(core_min, c.hp / c.max_hp)
-	if not c.alive: finish(false, "El convoy fue destruido"); return
-	var to := player.world - c.world
-	if to.length() > 4.0:
-		var st := to.normalized() * 3.3 * dt
-		if grid.walkable(c.world.x + st.x, c.world.y + st.y): c.world += st
-		elif grid.walkable(c.world.x + st.x, c.world.y): c.world.x += st.x
-		elif grid.walkable(c.world.x, c.world.y + st.y): c.world.y += st.y
-		c.position = Iso.to_px(c.world.x, c.world.y, 0.0)
+	var c: MObj = S["conv"]; var d: MObj = S["dest"]; core_min = minf(core_min, c.hp / c.max_hp); var r: Array = S["route"]; var i := int(S["ri"])
+	if not c.alive: finish(false, "El cargamento fue destruido"); return
+	var foes := 0
+	for e in get_tree().get_nodes_in_group("munit"): if e.st != Enemy.St.DEAD and e.world.distance_to(c.world) < 3.6: foes += 1
+	S["block"] = foes >= 3; c.act = player.world.distance_to(c.world) < c.rad and not S["block"]
+	if c.act and i < r.size():
+		var q: Vector2 = c.world.move_toward(r[i], 2.6 * dt); c.move_to(q)
+		if q.distance_to(r[i]) < 0.05: S["ri"] = i + 1
+	S["left"] = _rlen(c.world, int(S["ri"])); var k := 1.0 - float(S["left"]) / maxf(float(S["len"]), 1.0)
+	if int(S["amb"]) < 2 and k > [0.3, 0.65][int(S["amb"])]:
+		S["amb"] = int(S["amb"]) + 1; _announce("¡EMBOSCADA AL CARGAMENTO!", Color(1, 0.5, 0.3))
+		for j in 3 + tier / 2: _spawn(_kind(k, j == 0 and tier > 0), _ring(c.world, 10.0, 14.0), {"hunt": true})
 	S["sp"] = float(S["sp"]) - dt
 	if S["sp"] <= 0.0 and _alive() < mini(_cap(), int(6.0 * sqrt(float(T["count"])))):
 		S["sp"] = 4.5 / sqrt(float(T["count"])); _spawn(_kind(0.5), _ring(c.world, 14.0, 19.0), {"hunt": true})
-	if c.world.distance_to(d.world) < d.rad and player.world.distance_to(d.world) < 9.0: _announce("CONVOY A SALVO", Color(0.6, 1, 0.7)); _next()
+	if int(S["ri"]) >= r.size(): _announce("CARGAMENTO A SALVO", Color(0.6, 1, 0.7)); _next()
+
+## Mazmorra: cada cámara despierta al acercarte; límpialas todas (en el orden que quieras) para abrir el paso al guardián.
+func _u_delve(dt: float) -> void:
+	var left := 0
+	for q in S["rooms"]:
+		if q["st"] == 2: continue
+		left += 1
+		if q["st"] == 0:
+			if player.world.distance_to(q["w"]) < 13.0:
+				q["st"] = 1; var el := int(float(T["elite"]) * 4.0 + 0.5)
+				_announce("CÁMARA HOSTIL · %d enemigos" % int(q["n"]), Color(1, 0.65, 0.4)); q["el"] = 1 + el
+			continue
+		q["cd"] = float(q["cd"]) - dt
+		var here := 0
+		for e in q["units"]: if is_instance_valid(e) and e.st != Enemy.St.DEAD: here += 1
+		if int(q["n"]) > 0 and q["cd"] <= 0.0 and _alive() < _cap():
+			q["cd"] = 0.35 if here < 5 else 1.6; q["n"] = int(q["n"]) - 1
+			var elite: bool = int(q["n"]) < int(q["el"]) and (int(q["n"]) == 0 or randf() < 0.6) or randf() < float(op.get("dmod", {}).get("elite", 0.0))
+			(q["units"] as Array).append(_spawn(_kind(0.4, elite), _ring(q["w"], 4.0, 11.0), {"chase": true, "elite": elite, "aggro": 2.0}))
+		elif int(q["n"]) <= 0 and here == 0:
+			q["st"] = 2; left -= 1; (q["o"] as MObj).done = true; player.hp = minf(player.maxhp, player.hp + player.maxhp * 0.25)
+			loot["cr"] = int(loot.get("cr", 0)) + 60; _announce("CÁMARA DESPEJADA %d / %d" % [S["rooms"].size() - left, S["rooms"].size()])
+	S["left"] = left
+	if left == 0: _next()
 
 ## Expedición: visita todos los puntos de la ruta; cada uno atrae una emboscada.
 func _u_exp(dt: float) -> void:
@@ -349,7 +407,7 @@ func _u_survive(dt: float) -> void:
 	for o in objs.duplicate():
 		if not is_instance_valid(o): objs.erase(o); continue
 		if o.kind == "supply" and player.world.distance_to(o.world) < o.rad + 0.6:
-			player.hp = minf(player.maxhp, player.hp + player.maxhp * 0.35); supplies += 1; loot["Resina Antigua"] = int(loot.get("Resina Antigua", 0)) + 1
+			player.hp = minf(player.maxhp, player.hp + player.maxhp * 0.35); supplies += 1; _collect({"mats": {Mats.here()["alien"]: 1}})
 			Fx.pop(map.sorter, player.world, "+SUMINISTRO", Color(1, 0.9, 0.4)); objs.erase(o); o.queue_free()
 		elif o.kind == "spore":
 			o.warn -= dt
@@ -363,12 +421,13 @@ func _u_boss(dt: float) -> void:
 	if not is_instance_valid(boss) or boss.st == Enemy.St.DEAD:
 		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
 		return
-	var f := boss.hp / boss.max_hp; boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
-	if S["ph"] == 1 and f < 0.66:
-		S["ph"] = 2; boss_lbl.text = S["bn"] + " · FASE 2"; boss.speed *= 1.15; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
+	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
+	var np := ZoneEvents.boss_phase(boss, S["ph"])
+	if np == 2:
+		S["ph"] = 2; boss_lbl.text = S["bn"] + " · FASE 2"; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
 		for j in 2: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
-	elif S["ph"] == 2 and f < 0.33:
-		S["ph"] = 3; boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; boss.cd_k *= 0.6; boss.dmg *= 1.25; boss.modulate = Color(1.4, 0.8, 0.8); _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
+	elif np == 3:
+		S["ph"] = 3; boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
 		for j in 2: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
 
 func _u_extract(dt: float) -> void:
@@ -389,16 +448,18 @@ func _opt_done(o: Dictionary) -> bool:
 		"elites": return elites >= int(o.get("n", 1))
 		"core": return core_min >= 0.5
 		"supply": return supplies >= int(o.get("n", 1))
+		"veins": return g.events != null and g.events.veins >= int(o.get("n", 1))
+		"chests": return g.events != null and g.events.chests >= int(o.get("n", 1))
 	return false
 
 func finish(ok: bool, why: String) -> void:
 	if not active: return
-	active = false; player.set_physics_process(false)
+	Pickup.collect_all(get_tree()); active = false; player.set_physics_process(false)
 	for e in get_tree().get_nodes_in_group("munit"): e.set_physics_process(false)
 	var res := {"ok": ok, "why": why, "op": op, "tier": tier, "time": t_run, "kills": player.kills - k0, "opts": [], "rank": "", "rew": {}, "unlocked": [], "lore": "", "lvl0": Profile.level(), "lvl1": Profile.level(), "loot": loot}
 	var pts := 0
 	for o in op["opt"]: var dn := ok and _opt_done(o); res["opts"].append({"text": o["text"], "done": dn}); if dn: pts += 1
-	var rr := {"xp": 0, "cr": 0, "mats": {}, "bps": []}
+	var rr := {"xp": 0, "cr": 0, "mats": {}, "bps": [], "mods": extra["mods"], "items": extra["items"], "dust": int(extra["dust"] * (float(T["rew"]) if ok else 0.5))}
 	if ok:
 		res["rank"] = ["C", "B", "A", "S"][mini(3, pts)]; var rk: float = [1.0, 1.1, 1.25, 1.5][mini(3, pts)]; var m: float = float(T["rew"]) * rk
 		var rw: Dictionary = op["reward"]; rr["xp"] = int(rw["xp"] * m); rr["cr"] = int(rw["cr"] * m)
@@ -409,7 +470,7 @@ func finish(ok: bool, why: String) -> void:
 		var rnd: bool = op.get("rnd", false); var po := Profile.op(op["id"]) if not rnd else {}; var first: bool = (not rnd) and not bool(po["done"])
 		if first: rr["bps"] = rw.get("bps", []).duplicate()
 		if rnd and randf() < 0.3:   # los contratos pueden dar un plano de élite
-			var cand: Array = []; for b in Crafting.POOLS["elite"]: if not (b in Profile.d["bps"]) and not (b in bp_drops) and Crafting.bp_useful(b): cand.append(b)
+			var cand: Array = []; for b in Crafting.POOLS["elite"] + Crafting.POOLS["boss"]: if not (b in Profile.d["bps"]) and not (b in bp_drops) and Crafting.bp_useful(b): cand.append(b)
 			if not cand.is_empty(): rr["bps"].append(cand[randi() % cand.size()])
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
 		if not rnd:
@@ -451,7 +512,7 @@ func _build_hud() -> void:
 	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn)
 
 func _fmt(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
-func _arrow(v: Vector2) -> String:
+static func _arrow(v: Vector2) -> String:
 	var sv := Vector2((v.x - v.y) * Iso.C, (v.x + v.y) * Iso.C * Iso.T); var i := posmod(roundi(sv.angle() / (PI / 4.0)), 8)
 	return ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][i]
 
@@ -482,7 +543,11 @@ func _hud(dt: float) -> void:
 		"zone":
 			var z: MObj = S["z"]; tgt = z.world; obj = "Controla la zona"; pv = z.prog; x = ("¡DISPUTADA! Elimina enemigos en la zona" if S["cont"] else "Permanece dentro (%d %%)" % int(z.prog * 100.0))
 		"evac":
-			var cv: MObj = S["conv"]; tgt = (S["dest"] as MObj).world if cv.world.distance_to(player.world) < 6.0 else cv.world; obj = "Escolta el convoy"; pv = cv.hp / cv.max_hp; x = "Convoy %d %% · a %d m del destino" % [int(pv * 100.0), int(cv.world.distance_to((S["dest"] as MObj).world))]
+			var cv: MObj = S["conv"]; tgt = cv.world; obj = "Escolta el cargamento"; pv = cv.hp / cv.max_hp
+			x = "Integridad %d %% · faltan %d m · %s" % [int(pv * 100.0), int(S.get("left", S["len"])), "en marcha" if cv.act else ("¡BLOQUEADO! Despeja a los enemigos" if S.get("block", false) else "acércate para que avance")]
+		"delve":
+			var tot: int = S["rooms"].size(); obj = "Despeja las cámaras"; pv = 1.0 - float(S["left"]) / tot; x = "Cámaras %d / %d · enemigos %d · vetas %d" % [tot - int(S["left"]), tot, _alive(), g.events.veins]; var bd2 := 1.0e9
+			for q in S["rooms"]: if q["st"] != 2 and (q["w"] as Vector2).distance_to(player.world) - (50.0 if q["st"] == 1 else 0.0) < bd2: bd2 = (q["w"] as Vector2).distance_to(player.world) - (50.0 if q["st"] == 1 else 0.0); tgt = q["w"]
 		"expedition":
 			var ei := mini(int(S["i"]), objs.size() - 1); tgt = objs[ei].world; obj = "Recorre la ruta de reconocimiento"; pv = float(ei) / objs.size(); x = "Punto %d / %d" % [ei + 1, objs.size()]
 		"anomaly":

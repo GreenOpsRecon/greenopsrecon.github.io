@@ -6,7 +6,7 @@ const PATH := "user://eclipse_profile.json"
 static var d: Dictionary = {}
 
 static func _fresh() -> Dictionary:
-	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": []}
+	return {"xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0}
 
 static func load_p() -> void:
 	if not d.is_empty(): return
@@ -16,6 +16,8 @@ static func load_p() -> void:
 		if j is Dictionary: for k in j: d[k] = j[k]
 	var fr := _fresh()
 	for k in fr: if not d.has(k): d[k] = fr[k]
+	if d["mods"].is_empty():   # mods de iniciación: la mesa de mods tiene sentido desde el primer momento
+		for m in ["vitalidad", "filo"]: Mods.add(m)
 	if d["contracts"].size() < 3: fill_contracts()
 
 static func save() -> void:
@@ -38,11 +40,14 @@ static func op(id: String) -> Dictionary:
 static func done(id: String) -> bool: return bool(op(id)["done"])
 static func revealed(id: String) -> bool: load_p(); return id in d["revealed"]
 
-## Suma recompensas {xp, cr, mats:{nombre:n}, bps:[...]} al perfil y guarda.
+## Suma recompensas {xp, cr, mats:{nombre:n}, bps:[...], mods:[...], items:{id:n}, dust} al perfil y guarda.
 static func grant(r: Dictionary) -> void:
 	load_p(); d["xp"] = int(d["xp"]) + int(r.get("xp", 0)); d["cr"] = int(d["cr"]) + int(r.get("cr", 0))
 	for m in r.get("mats", {}): d["mats"][m] = int(d["mats"].get(m, 0)) + int(r["mats"][m])
 	for b in r.get("bps", []): if not b in d["bps"]: d["bps"].append(b)
+	for m in r.get("mods", []): Mods.add(m)
+	for i in r.get("items", {}): d["items"][i] = int(d["items"].get(i, 0)) + int(r["items"][i])
+	d["dust"] = int(d["dust"]) + int(r.get("dust", 0))
 	save()
 
 ## Contratos aleatorios (3 semillas guardadas). Al completar uno se sustituye por otro nuevo.

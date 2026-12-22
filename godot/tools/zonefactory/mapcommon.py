@@ -56,6 +56,7 @@ class Props:
             yaw=s.MAN[pid].get('yaw',0); hw=s.MAN[pid]['w']/2-.55
             if (yaw//90)%2==0: B.append(('circ',x-hw,z,.55)); B.append(('circ',x+hw,z,.55))
             else: B.append(('circ',x,z-hw,.55)); B.append(('circ',x,z+hw,.55))
+        elif c[0]=='box': B.append(('box',x,z,c[1],c[2]))
         elif c[0] in ('stairs','bridge','cave'): pass
         elif len(c)==1: B.append(('circ',x,z,c[0]))
         else: B.append(('ell',x,z,c[0],c[1]))

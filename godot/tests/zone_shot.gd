@@ -1,0 +1,19 @@
+extends SceneTree
+## Capturas de mapas (necesita pantalla: xvfb-run ...): -- PREFIJO mapa[:poi | :x,z] ...   Ej.: -- /tmp/a z1 z1:guarida d3:s2
+func _init() -> void:
+	var a := OS.get_cmdline_user_args(); var pre := a[0]
+	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
+	Profile.load_p(); Profile.d["weapons"]["sword"] = true
+	await process_frame; await process_frame
+	for i in range(1, a.size()):
+		var b := a[i].split(":"); var id := b[0]; var t0 := Time.get_ticks_msec()
+		if m.cur_map != id: m.load_map(id, true); await process_frame; print(id, " ", Time.get_ticks_msec() - t0, " ms nodos ", get_node_count(), " enem ", get_nodes_in_group("enemies").size())
+		var p: Player = m.player; p.inv = 1.0e9
+		if b.size() > 1:
+			var q := b[1].split(",")
+			if q.size() == 1: var po: Dictionary = MissionDefs.maps()[id]["pois"]; var w = po.get(q[0]); p.world = Vector2(w[0], w[1])
+			else: p.world = Vector2(float(q[0]), float(q[1]))
+			p._place(); m.cam.reset_smoothing()
+		for k in 30: await process_frame
+		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [pre, id, i])
+	quit()

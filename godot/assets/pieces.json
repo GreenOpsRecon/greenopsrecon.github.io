@@ -838,5 +838,19 @@
   "wz": 1.1,
   "h": 0.0,
   "solid": true
+ },
+ {
+  "n": "mesa_mods",
+  "f": "props/terminal_inc.png",
+  "x": 886,
+  "y": 318,
+  "cx": 937.7,
+  "cy": 405.7,
+  "X": -14.95,
+  "Z": 16.85,
+  "wx": 1.7,
+  "wz": 0.95,
+  "h": 1.4,
+  "solid": true
  }
 ]

@@ -23,6 +23,17 @@ const DEF := {
 		"smash": {"clip": "smash", "ev": [{"t": 0.58, "k": "land", "reach": 1.6, "r": 3.4, "m": 1.5}], "adv": [0.45, 0.6, 3.0], "cd": 2.0, "track": 0.5},
 		"cannon": {"clip": "cannon", "ev": [{"t": 0.5, "k": "shot", "m": 1.3}], "cd": 3.2, "track": 0.48, "col": Color(0.3, 1, 0.75), "bsize": 2.3, "bspd": 12.0},
 		"combo": {"clip": "combo", "ev": [{"t": 0.28, "k": "melee", "reach": 1.7, "r": 2.5, "m": 0.9}, {"t": 0.7, "k": "shot", "m": 1.1}], "adv": [0.2, 0.34, 4.0], "cd": 2.5, "track": 0.26, "col": Color(0.3, 1, 0.75), "bsize": 2.3, "bspd": 12.0}}},
+	# Jefes finales (modelo y clips propios, tools/objfactory/bosses.py). Eventos extra: nova = anillo de proyectiles, rain = zonas de impacto con aviso (line = en hilera hacia el jugador).
+	"queen": {"name": "Reina de la Colmena", "hp": 420.0, "speed": 3.0, "aggro": 16.0, "dmg": 20.0, "h": 1.55, "walk": 3.0, "run": 3.0, "armor": 0.7, "fam": "alien", "hpk": 1.75, "atk": {
+		"swipe": {"clip": "swipe", "ev": [{"t": 0.47, "k": "melee", "reach": 2.1, "r": 3.0, "m": 1.0}], "adv": [0.3, 0.55, 6.0], "cd": 0.9, "track": 0.4},
+		"leap": {"clip": "smash", "ev": [{"t": 0.6, "k": "land", "r": 3.9, "m": 1.6}], "jump": [0.26, 0.59], "cd": 5.0, "track": 0.26},
+		"nova": {"clip": "cast", "ev": [{"t": 0.5, "k": "nova", "n": 14, "m": 0.7}], "cd": 7.0, "track": 0.4, "col": Color(1, 0.35, 0.85), "bsize": 1.9, "bspd": 8.0},
+		"rain": {"clip": "cast", "ev": [{"t": 0.45, "k": "rain", "n": 6, "r": 2.3, "m": 1.0}], "cd": 6.0, "track": 0.4, "col": Color(0.65, 1, 0.3)}}},
+	"root": {"name": "Coloso de Raíz", "hp": 480.0, "speed": 2.4, "aggro": 16.0, "dmg": 23.0, "h": 1.6, "walk": 3.0, "run": 3.0, "armor": 0.8, "fam": "golem", "hpk": 1.75, "atk": {
+		"swipe": {"clip": "swipe", "ev": [{"t": 0.48, "k": "melee", "reach": 2.0, "r": 3.1, "m": 1.0}], "adv": [0.34, 0.54, 4.5], "cd": 1.0, "track": 0.42},
+		"smash": {"clip": "smash", "ev": [{"t": 0.6, "k": "land", "reach": 1.8, "r": 4.3, "m": 1.6}], "adv": [0.45, 0.6, 3.0], "cd": 2.0, "track": 0.5},
+		"nova": {"clip": "cast", "ev": [{"t": 0.5, "k": "nova", "n": 12, "m": 0.8}], "cd": 8.0, "track": 0.4, "col": Color(0.6, 1, 0.4), "bsize": 2.2, "bspd": 7.0},
+		"rain": {"clip": "cast", "ev": [{"t": 0.45, "k": "rain", "n": 7, "r": 2.1, "m": 1.1, "line": true}], "cd": 5.0, "track": 0.4, "col": Color(0.75, 1, 0.35)}}},
 }
 static var META := {}; static var TEX := {}
 ## Sistema de operaciones (scripts/missions): objetivos danables (nucleos) a los que atacan los enemigos `hunt`, alarma global y callback de muerte.
@@ -37,7 +48,8 @@ var st := St.IDLE; var t := 0.0; var vel := Vector2.ZERO; var face := Vector2(0,
 var spr: Sprite2D; var base: Node2D; var shadow: Polygon2D; var tele: Telegraph; var hpbar: HpBar
 var stride := 0.0; var flash := 0.0; var wander := Vector2.ZERO; var wt := 0.0; var respawn_t := 0.0; var idle_off := 0.0
 var atk_cd := 0.0; var cds := {}; var cur: Dictionary = {}; var cname := ""; var ct := 0.0; var cdur := 1.0; var ei := 0; var jump := 0.0; var pounce_to := Vector2.ZERO; var jump_from := Vector2.ZERO
-var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var tp := Vector2.ZERO; var boss := false; var elite := false
+var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var phase := 1; var tint := Color.WHITE; var tp := Vector2.ZERO; var boss := false; var elite := false; var final_boss := false
+var slow_t := 0.0; var slow_k := 0.0; var vuln_t := 0.0; var vuln_k := 0.0   # mods Criogenia y Corrosión
 var chain := 0; var hit_dur := 0.35; var strafe := 1.0; var sc := 1.0; var hpy := -120.0
 
 class Telegraph extends Node2D:
@@ -59,6 +71,24 @@ class Telegraph extends Node2D:
 			for q in pts: c.append(cen + (q - cen) * k)
 			draw_colored_polygon(c, Color(1, 0.15, 0.1, 0.35))
 		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1, 0.3, 0.2, 0.9), 2.0)
+
+## Zona de impacto con aviso (ataques "rain" de los jefes finales): se llena durante `warn` y golpea al jugador y a los objetivos que sigan dentro.
+class Hazard extends Node2D:
+	var e: Enemy; var w := Vector2.ZERO; var r := 2.2; var warn := 1.1; var tot := 1.1; var dmg := 10.0; var col := Color.RED; var tl: Telegraph; var after := 0.35
+	static func spawn(from: Enemy, at: Vector2, rad: float, delay: float, damage: float, c: Color) -> void:
+		var h := Hazard.new(); h.e = from; h.w = at; h.r = rad; h.warn = delay; h.tot = delay; h.dmg = damage; h.col = c; h.z_index = -1; h.position = Iso.to_px(at.x, at.y, 0.0)
+		h.tl = Telegraph.new(); h.tl.on = true; h.tl.r = rad; h.add_child(h.tl); from.map.sorter.add_child(h)
+	func _process(dt: float) -> void:
+		warn -= dt; tl.k = clampf(1.0 - warn / tot, 0.0, 1.0); tl.queue_redraw()
+		if warn > 0.0: return
+		if tl.on:
+			tl.on = false
+			if not is_instance_valid(e): queue_free(); return
+			Fx.slash(e.map.sorter, w, Vector2.RIGHT, r * 1.8, minf(TAU, r * 1.8), col, 0.3); Fx.sparks(e.map.sorter, w, col, 12)
+			if not e.player.dead and e.player.world.distance_to(w) < r: e.player.take_damage(dmg, (e.player.world - w).normalized(), e)
+			for tg in Enemy.targets: if tg.alive and tg.world.distance_to(w) < r + tg.rad: tg.hurt(dmg)
+		after -= dt
+		if after <= 0.0: queue_free()
 
 class HpBar extends Node2D:
 	var f := 1.0
@@ -96,7 +126,7 @@ func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 	var ppm: float = float(M.get("px_per_m", 65.88))
 	sc = Player.RADIUS_SPR * sz * Iso.CP * Iso.S / (ppm * 0.866 * 2.0); spr.scale = Vector2(sc, sc); spr.offset = Vector2(fw / 2.0 - pivot.x, fh / 2.0 - pivot.y)
 	base.add_child(spr)
-	hpy = -ppm * 0.866 * 2.0 * 1.05 * sc - 14.0
+	hpy = -ppm * 0.866 * 2.0 * 1.05 * sc * float(D.get("hpk", 1.0)) - 14.0
 	hpbar = HpBar.new(); hpbar.position = Vector2(0, hpy); hpbar.visible = false; add_child(hpbar)
 	add_to_group("enemies"); _show("idle", 0); _place()
 
@@ -116,8 +146,10 @@ func _show(c: String, f: int) -> void:
 func _frac_frame(c: String, k: float) -> int: return clampi(int(k * _n(c)), 0, _n(c) - 1)
 
 func _physics_process(dt: float) -> void:
+	if not unit and st == St.IDLE and burn_t <= 0.0 and player.world.distance_squared_to(world) > 1600.0: return   # patrullas lejanas en reposo
 	t += dt; flash = maxf(0.0, flash - dt); atk_cd = maxf(0.0, atk_cd - dt)
 	for k in cds.keys(): cds[k] = maxf(0.0, cds[k] - dt)
+	slow_t = maxf(0.0, slow_t - dt); vuln_t = maxf(0.0, vuln_t - dt)
 	if burn_t > 0.0 and st != St.DEAD:
 		burn_t -= dt; _bt -= dt
 		if _bt <= 0.0:
@@ -158,6 +190,7 @@ func _physics_process(dt: float) -> void:
 
 func _move(v: Vector2, dt: float, force := false) -> void:
 	if v.length() < 0.05: vel = Vector2.ZERO if not force else vel; return
+	if slow_t > 0.0 and not force: v *= 1.0 - slow_k
 	var nx := world.x + v.x * dt; var nz := world.y + v.y * dt
 	if _free(nx, nz): world = Vector2(nx, nz)
 	elif _free(nx, world.y): world.x = nx
@@ -188,6 +221,18 @@ func _chase(dt: float, to_p: Vector2, d: float) -> void:
 				var r := randf(); _begin("swipe" if r < 0.4 else ("smash" if r < 0.7 else "combo")); return
 			if atk_cd <= 0.0 and d > 3.6 and d < 13.0 and _ready_atk("cannon") and randf() < dt * 1.5: _begin("cannon"); return
 			_move(face * speed, dt)
+		_: _chase_boss(dt, d)
+
+## Jefes finales: cuerpo a cuerpo de cerca y ataques de zona a distancia; en fase 2 encadenan más y en fase 3 las zonas y anillos son mayores.
+func _chase_boss(dt: float, d: float) -> void:
+	if atk_cd <= 0.0:
+		if d < 3.6:
+			if randf() < 0.35 and _ready_atk("nova") and phase >= 2: _begin("nova"); return
+			_begin("swipe" if randf() < 0.6 or not D["atk"].has("smash") else "smash"); return
+		var opts: Array = []
+		for n in ["leap", "nova", "rain"]: if D["atk"].has(n) and _ready_atk(n) and d < (11.0 if n == "leap" else 16.0): opts.append(n)
+		if not opts.is_empty() and randf() < dt * (1.4 + 0.6 * phase): _begin(opts[randi() % opts.size()]); return
+	if d > 2.4: _move(face * speed, dt)
 
 func _begin(n: String) -> void:
 	cname = n; cur = D["atk"][n]; ct = 0.0; ei = 0; cdur = _dur(cur["clip"]); vel = Vector2.ZERO; jump = 0.0; hit_dur = 0.35
@@ -201,7 +246,7 @@ func _ev_pos(ev: Dictionary) -> Vector2:   # centro del evento en el mundo
 	return world
 
 func _attack(dt: float, to_p: Vector2, seen: bool) -> void:
-	ct += dt; var fr := ct / cdur; var evs: Array = cur["ev"]
+	ct += dt * (1.0 - (slow_k * 0.6 if slow_t > 0.0 else 0.0)); var fr := ct / cdur; var evs: Array = cur["ev"]
 	if fr < float(cur["track"]) and to_p.length() > 0.1:   # sigue al jugador hasta el momento de fijar el golpe
 		face = face.lerp(to_p.normalized(), minf(1.0, dt * 6.0)).normalized()
 	if cur.has("jump"):
@@ -223,6 +268,7 @@ func _attack(dt: float, to_p: Vector2, seen: bool) -> void:
 		match nxt["k"]:
 			"melee": tele.r = float(nxt["r"]); tele.position = _tc(face * float(nxt["reach"]))
 			"land": tele.r = float(nxt["r"]); tele.position = _tc(pounce_to - world if cur.has("jump") else face * float(nxt.get("reach", 0.0)))
+			"nova", "rain": tele.r = 1.2 + 1.6 * tele.k; tele.position = Vector2.ZERO
 			"shot": tele.shape = "line"; tele.len = 11.0; tele.wid = 1.1; tele.ang = face; tele.position = Vector2.ZERO
 		tele.queue_redraw()
 		if rem <= 0.0: _fire(nxt); ei += 1; tele.on = false; tele.queue_redraw()
@@ -241,8 +287,8 @@ func _fire(ev: Dictionary) -> void:
 			_hit_targets(c, float(ev["r"]), m)
 		"land":
 			var c := _ev_pos(ev); jump = 0.0
-			Fx.slash(map.sorter, c, face, float(ev["r"]) * 1.9, float(ev["r"]) * 1.9, Color(1, 0.45, 0.2), 0.3); Fx.sparks(map.sorter, c, Color(1, 0.6, 0.3), 14)
-			if cname == "smash": player.cmb.shake(3.0, 0.25)
+			Fx.slash(map.sorter, c, face, float(ev["r"]) * 1.9, minf(TAU, float(ev["r"]) * 1.9), Color(1, 0.45, 0.2), 0.3); Fx.sparks(map.sorter, c, Color(1, 0.6, 0.3), 14)
+			if cname in ["smash", "leap"]: player.cmb.shake(3.0, 0.25)
 			if player.world.distance_to(c) < float(ev["r"]): player.take_damage(dmg * m, (player.world - c).normalized(), self); hit_ok = true
 			_hit_targets(c, float(ev["r"]), m)
 		"shot":
@@ -250,20 +296,34 @@ func _fire(ev: Dictionary) -> void:
 			EBolt.spawn(player, o, d, dmg * m, cur["col"], float(cur["bsize"]), float(cur["bspd"]), self)
 			Fx.sparks(map.sorter, o, cur["col"], 6)
 			if cname in ["cannon", "combo"]: player.cmb.shake(2.0, 0.15)
+		"nova":
+			var n := int(ev["n"]) + 4 * (phase - 1); var a0 := randf() * TAU; player.cmb.shake(2.5, 0.25)
+			for k in n: var dd := Vector2.from_angle(a0 + TAU * k / n); EBolt.spawn(player, world + dd * 1.2, dd, dmg * m, cur["col"], float(cur["bsize"]), float(cur["bspd"]), self)
+		"rain":
+			var n := int(ev["n"]) + 2 * (phase - 1); var rr := float(ev["r"]); var to := tp - world; player.cmb.shake(2.0, 0.3)
+			for k in n:
+				var q := tp if k == 0 else tp + Vector2.from_angle(randf() * TAU) * randf_range(2.0, 6.5)
+				if ev.get("line", false): q = world + to.normalized() * (2.4 + 2.3 * k) + Vector2(-to.y, to.x).normalized() * randf_range(-0.8, 0.8)
+				if grid.walkable(q.x, q.y): Hazard.spawn(self, q, rr, 1.0 + (0.12 * k if ev.get("line", false) else 0.07 * k), dmg * m, cur["col"])
 
 func _finish(seen: bool) -> void:
 	tele.on = false; tele.queue_redraw(); jump = 0.0
-	cds[cname] = float(cur["cd"]) * cd_k if cname in ["pounce", "shoot", "cannon"] else 0.0
-	atk_cd = (float(cur["cd"]) if cname not in ["pounce", "shoot", "cannon"] else 0.6) * cd_k
+	cds[cname] = float(cur["cd"]) * cd_k if _ranged() else 0.0
+	atk_cd = (float(cur["cd"]) if not _ranged() else 0.6) * cd_k
 	if kind == "alien" and cname == "claw" and chain == 0 and player.hp > 0.0 and player.world.distance_to(world) < 3.2:   # encadena un segundo zarpazo
 		chain = 1; _begin("claw2"); return
 	chain = 0; _set_state(St.CHASE if seen else St.IDLE)
+
+func _ranged() -> bool: return cname in ["pounce", "shoot", "cannon", "leap", "nova", "rain"]
+## Familia para bonos de daño y botín: alien | mech | golem
+func fam() -> String: return str(D.get("fam", kind))
 
 func _tc(o: Vector2) -> Vector2:
 	return Vector2((o.x - o.y) * Iso.C * Iso.S, (o.x + o.y) * Iso.C * Iso.T * Iso.S)
 
 func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false) -> void:
 	if st == St.DEAD: return
+	if vuln_t > 0.0: amount *= 1.0 + vuln_k
 	hp -= amount; flash = 0.12
 	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d" % int(amount), Color(1, 0.75, 0.2))
 	else: Fx.pop(map.sorter, world, str(int(amount)), Color(1, 0.95, 0.7))
@@ -278,6 +338,10 @@ func burn(dps: float, secs: float) -> void:
 	if st == St.DEAD: return
 	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps); burn_t = maxf(burn_t, secs)
 
+## Ralentiza (los jefes solo la mitad) y aumenta el daño recibido.
+func chill(k: float, secs: float) -> void: slow_k = k * (0.5 if boss else 1.0); slow_t = secs
+func corrode(k: float, secs: float) -> void: vuln_k = k; vuln_t = secs
+
 ## Parada perfecta del jugador: queda aturdido y expuesto.
 func parried() -> void:
 	if st == St.DEAD: return
@@ -290,7 +354,7 @@ func _die(kdir: Vector2) -> void:
 	if on_death.is_valid(): on_death.call(self)
 
 func _respawn() -> void:
-	world = home; hp = max_hp; vel = Vector2.ZERO; modulate = Color.WHITE; visible = true; chain = 0
+	world = home; hp = max_hp; vel = Vector2.ZERO; modulate = tint; visible = true; chain = 0
 	shadow.visible = true; add_to_group("enemies"); _set_state(St.IDLE)
 
 ## Fotograma segun el estado: clips en bucle por zancada/tiempo; ataque, golpe, alerta y muerte recorren su clip.
@@ -300,7 +364,7 @@ func _anim(dt: float) -> void:
 		St.IDLE, St.CHASE:
 			var moving := vel.length() > 0.25
 			if moving:
-				c = "run" if (st == St.CHASE and kind != "golem") else "walk"
+				c = "run" if st == St.CHASE else "walk"
 				if not TEX[kind].has(c): c = "walk"
 				f = int(fposmod(stride, 1.0) * _n(c))
 			else: c = "idle"; f = int(Time.get_ticks_msec() * 0.001 * float(M["clips"]["idle"]["fps"]) + idle_off) % _n("idle")
@@ -315,7 +379,7 @@ func _anim(dt: float) -> void:
 				if unit: queue_free()
 	_show(c, f)
 	base.position = Vector2(0, -jump * 70.0); shadow.scale = Vector2.ONE * (1.0 - 0.35 * jump)
-	spr.modulate = Color(3, 3, 3, 1) if flash > 0.0 else Color.WHITE
+	spr.modulate = Color(3, 3, 3, 1) if flash > 0.0 else (Color(0.6, 0.85, 1.35) if slow_t > 0.0 else (Color(0.8, 1.2, 0.6) if vuln_t > 0.0 else Color.WHITE))
 
 func _place() -> void:
 	position = Iso.to_px(world.x, world.y, 0.0)

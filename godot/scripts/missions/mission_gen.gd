@@ -45,7 +45,10 @@ static func build(seed: int, zone := 1) -> Dictionary:
 	var st: Array = []; var xp := 0; var cr := 0; var par := 120; var mats := {}; var ph: Array = []; var nm: Array = []
 	for k in kinds:
 		st.append(stage(k, r)); xp += int(RW[k][0]); cr += int(RW[k][1]); par += int(PAR[k]); ph.append(PHRASE[k]); nm.append(NAMES[k])
-		mats[MAT[k]] = int(mats.get(MAT[k], 0)) + r.randi_range(2, 3 if k != "boss" else 2)
+		var mt: String = MAT[k]
+		if mt in ["Quitina Abisal", "Resina Antigua"]: mt = Mats.SRC["z%d" % (zone + 1)]["alien"]   # material propio de la zona
+		elif mt == "Fragmento de Cristal": mt = Mats.SRC["z%d" % (zone + 1)]["ore"]
+		mats[mt] = int(mats.get(mt, 0)) + r.randi_range(2, 3 if k != "boss" else 2)
 	st.append({"k": "extract", "at": "entry"})
 	var opt: Array = [{"t": "time", "text": "Completa en menos de %d:%02d" % [par / 60, par % 60]}]
 	opt.append({"t": "stealth", "text": "Sin activar la alarma"} if "hack" in kinds else {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"})

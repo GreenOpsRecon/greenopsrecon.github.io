@@ -10,6 +10,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if style == "ped": _ped(); return
 	if style == "mini": _mini(); return
+	if style == "mods": _mods(); return
 	var c := Color(0.4, 0.95, 1.0)
 	for k in 3:
 		var ph := fposmod(t * 0.6 + k / 3.0, 1.0)
@@ -43,3 +44,12 @@ func _mini() -> void:
 		draw_rect(Rect2(Vector2(x - 1.5, y - 1.5), Vector2(3, 3)), Color(c, 0.55 + 0.4 * z))
 		draw_rect(Rect2(Vector2(-x - 1.5, y - 1.5), Vector2(3, 3)), Color(c, 0.55 - 0.4 * z))
 		if i % 2 == 0: draw_line(Vector2(x, y), Vector2(-x, y), Color(c, 0.3), 1.0)
+
+## Mesa de mods: cartas holográficas que orbitan sobre el banco.
+func _mods() -> void:
+	var o := Vector2(0, -lift)
+	for i in 4:
+		var a := t * 0.9 + TAU * i / 4.0; var z := sin(a); var p := o + Vector2(cos(a) * 34.0, z * 12.0 - 34.0 + 3.0 * sin(t * 2.0 + i)); var w := 3.0 + 7.0 * absf(z * 0.5 + 0.5)
+		var c: Color = Mods.RCOL[i]; var al := 0.45 + 0.4 * (z * 0.5 + 0.5); var r := Rect2(p - Vector2(w, 13), Vector2(w * 2.0, 26))
+		draw_rect(r, Color(c, 0.22 * al)); draw_rect(r, Color(c, al), false, 2.0); draw_rect(Rect2(p - Vector2(w * 0.5, 7), Vector2(w, 8)), Color(c, al * 0.7))
+	draw_line(o, o + Vector2(0, -20), Color(0.8, 0.5, 1, 0.4), 2.0)
