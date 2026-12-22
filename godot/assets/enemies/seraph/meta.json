@@ -1,0 +1,56 @@
+{
+ "frame_w": 324,
+ "frame_h": 362,
+ "pivot": [
+  162.0,
+  309
+ ],
+ "px_per_m": 54.0,
+ "clips": {
+  "idle": {
+   "frames": 8,
+   "fps": 7,
+   "loop": true
+  },
+  "walk": {
+   "frames": 10,
+   "fps": 10,
+   "loop": true
+  },
+  "alert": {
+   "frames": 10,
+   "fps": 10,
+   "loop": false
+  },
+  "swipe": {
+   "frames": 12,
+   "fps": 13,
+   "loop": false,
+   "hit": 0.5
+  },
+  "smash": {
+   "frames": 14,
+   "fps": 13,
+   "loop": false,
+   "hit": 0.6
+  },
+  "cast": {
+   "frames": 12,
+   "fps": 11,
+   "loop": false,
+   "fire": [
+    0.5
+   ]
+  },
+  "hit": {
+   "frames": 3,
+   "fps": 10,
+   "loop": false
+  },
+  "death": {
+   "frames": 12,
+   "fps": 9,
+   "loop": false
+  }
+ }
+}

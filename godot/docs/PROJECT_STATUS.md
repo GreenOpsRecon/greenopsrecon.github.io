@@ -1,15 +1,13 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado
-## Hecho (Fase 1: base + movimiento)
-- Proyecto Godot 4.3 (GL Compatibility, apto PC y Android), escena principal `scenes/main.tscn`.
-- Mapa isométrico de la nave (imagen) con fondo espacial incluido, proyección exacta (`Iso`).
-- Colisión y alturas (suelo, escaleras, rampas) horneadas en `assets/ship25.bin` (rejilla 0,1 m).
-- Oclusión: cada pared se redibuja sobre el personaje cuando está detrás, con huecos de puerta en arco.
-- Protagonista de 8 direcciones (idle + 2 pasos), dirección según el movimiento en pantalla.
-- Teclado (WASD/flechas, Shift correr, rueda zoom) y joystick táctil flotante (Android).
-## No hecho
-- Combate, animación híbrida (rig 2D), salas modulares/TileMap, enemigos, UI, exportación Android (requiere SDK).
-- Muebles: 63 piezas sueltas con huella rectangular (ajustada a ojo sobre la imagen; las formas redondas usan su caja). Cables, tentáculos y paneles de pared quedan en el fondo sin colisión.
-- Huecos en algunos sprites de espalda (recorte automático).
-- Pasillos de las puertas laterales son aproximados.
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.58)
+Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
+## Contenido
+- **Nave** con diez terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
+- 79 mapas hechos con `tools/zonefactory/opgen.py`: 6 zonas abiertas, 63 operaciones (una por mapa) y 10 mazmorras. Los contratos generan el suyo (`scripts/world/map_gen.gd`).
+- 6 clases de arma con variantes, 3 tipos de enemigo con rasgo por planeta y 6 jefes finales.
+## Añadir contenido
+- Operación: datos en `mission_defs.gd` / `planet_ops.gd`, mapa en `opspecs.py` / `planet_specs.py`, `python3 opgen.py <id>` y `map_check.py` (parecido entre mapas).
+- Lugares o decorados de contratos: `planet_kits.py` → `zones/ops/kits.json`.
+## Pendiente
+- Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar la economía con partidas reales.
 ## Probar
-`godot --path godot` (4.3). Test sin ventana: `xvfb-run godot --path godot --rendering-driver opengl3 -s tests/shot.gd -- salida.png`.
+Pruebas sin ventana: `godot --headless --fixed-fps 60 --path . -s tests/<prueba>.gd` (cada archivo explica sus partes). Capturas: `menu_shots.gd`, `enemies_shot.gd`, `zone_shot.gd`.

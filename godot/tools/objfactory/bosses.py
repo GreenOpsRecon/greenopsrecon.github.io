@@ -179,7 +179,7 @@ def seraph(c,f):
     w=2*pi*f; fl=.10*sin(w); al=ar=0.0; sp=.45+.10*sin(w); lean=0.10 if c=='walk' else 0; fall=0; rise=0; op=0
     if c=='alert': sp=.45+.75*bump(f,0,.5,1); rise=.30*bump(f,0,.5,1); al=ar=-.5*bump(f,0,.5,1)
     if c=='swipe': ar=-1.1*bump(f,0,.32,.5)+1.4*bump(f,.38,.52,1); al=-.7*bump(f,.15,.45,.6)+1.2*bump(f,.52,.66,1); lean=.35*bump(f,.32,.54,1); sp=.45+.4*bump(f,0,.32,.6)
-    if c=='smash': rise=.75*bump(f,0,.42,.60)-.35*bump(f,.52,.62,1); al=ar=-1.6*bump(f,0,.42,.6)+1.6*bump(f,.5,.62,1); lean=-.15*bump(f,0,.42,.6)+.5*bump(f,.5,.62,1); sp=.45+.85*bump(f,0,.42,.62)-.25*bump(f,.5,.62,1)
+    if c=='smash': rise=.64*bump(f,0,.42,.60)-.35*bump(f,.52,.62,1); al=ar=-1.6*bump(f,0,.42,.6)+1.6*bump(f,.5,.62,1); lean=-.15*bump(f,0,.42,.6)+.5*bump(f,.5,.62,1); sp=.45+.85*bump(f,0,.42,.62)-.25*bump(f,.5,.62,1)
     if c=='cast': op=bump(f,.05,.5,.95); rise=.35*op; sp=.45+.95*op; al=ar=-.35*op
     if c=='hit': lean=-.35*sin(pi*f)
     if c=='death': fall=ease(.05,.8,f); lean=.55*fall; sp=.45-.75*fall; rise=-.55*fall
@@ -211,6 +211,7 @@ def main():
         for k in range(n):
             q+=1
             if c not in only or q%part[1]!=part[0] or (frs and k not in frs): continue
+            if not frs and all(os.path.exists(g) and os.path.getmtime(g)>os.path.getmtime(__file__) for g in (f'{OUT}/{c}/{d}/{k:03d}.png' for d in dirs)): continue   # reanudable: ya renderizado con esta versión
             sc=scene(8,sun=2.5,amb=.85); sc.cycles.denoising_quality='FAST'; sc.render.use_persistent_data=True; fn(c,k/n if CL[c][2] else (k+.5)/n); T0=bpy.data.objects.new('p',None); sc.collection.objects.link(T0)
             for o in list(sc.objects):
                 if o is not T0: o.parent=T0
