@@ -270,3 +270,10 @@
 - **Efectos en pixel art** (`tools/fxfactory/make_fx.py`, `assets/fx2`, `fx2.gd`, `ribbon.gd`): 17 animaciones (ondas de choque, grietas, impactos, críticos, tajos, parada, fogonazos, proyectiles, rayo, medias lunas, rayo orbital, pilares, vórtice, aura, estelas y polvo) teñidas con el color de cada arma. También los usan los golpes de suelo y disparos enemigos. Se retira `assets/fx`.
 - El estimulante pasa de la tecla K a la **T** (K también es el golpe pesado). La pausa de impacto dura lo previsto aunque el tiempo esté ralentizado.
 - Pruebas: `tests/moves.gd` (datos de cada fotograma, todos los ataques, combo, esquivas, aire, habilidad, ultimate, bloqueo) y `moves_shot.gd` (láminas); se retiran las de las animaciones antiguas.
+## 0.56
+- **Derribo de enemigos** (`enemy.gd`: estados `AIR`, `DOWN`, `RISE`; `CombatData.UP`): los remates, golpes pesados, cargados, contraataques, habilidades, golpe aéreo, disparos cargados y ultimates los lanzan por los aires; los más fuertes les hacen dar una vuelta. Rebotan contra el suelo (onda, polvo y sonido) y contra las paredes, quedan tendidos y se levantan. En el aire se les puede seguir golpeando (cada golpe levanta menos), tendidos solo reciben daño y al levantarse aguantan 0,8 s sin volver a volar. El gólem solo despega con los golpes más fuertes; los jefes no vuelan. También mueren volando.
+- Clips nuevos `air`, `flip`, `land`, `rise` de Acechador, Centinela y Gólem (`tools/enemyfactory`: `knock()` en `clips.py`, `build.py --foot`, `pack.py --add` = añade clips con recorte propio sin tocar los existentes).
+- **Mesa de despliegue**: mazmorras en un desplegable dentro de su zona (`deploy_menu.gd`).
+- **Pantallas anchas** (`UiKit.pin`): menús centrados, botones táctiles, minimapa y «Volver a la nave» en el borde derecho, avisos y barras de jefe al centro; los botones de combate se ocultan con un menú abierto.
+- Corregido: los combos ya no atraviesan al enemigo que tienen delante (el remate de la lanza se pasaba de largo).
+- Pruebas: `tests/knock.gd`, `tests/deploy_menu.gd`.

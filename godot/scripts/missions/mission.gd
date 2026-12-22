@@ -503,13 +503,13 @@ func _build_hud() -> void:
 	l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 10); v.add_child(l_bar)
 	l_x = _lbl(v, 14, Color(1, 0.9, 0.5)); l_opt = _lbl(v, 12, Color(0.7, 0.85, 0.9)); g.ui.add_child(hud)
 	l_guide = Label.new(); l_guide.position = Vector2(440, 62); l_guide.size = Vector2(400, 30); l_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l_guide.add_theme_font_size_override("font_size", 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide)
+	l_guide.add_theme_font_size_override("font_size", 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide); UiKit.pin(l_guide, 0.5)
 	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 100); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
-	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar)
-	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl)
-	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); alarm_lbl.add_theme_font_size_override("font_size", 22); g.ui.add_child(alarm_lbl)
+	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar); UiKit.pin(boss_bar, 0.5)
+	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
+	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); alarm_lbl.add_theme_font_size_override("font_size", 22); g.ui.add_child(alarm_lbl); UiKit.pin(alarm_lbl, 0.5)
 	act_btn = Button.new(); act_btn.text = "ACTIVAR (mantener)"; act_btn.position = Vector2(500, 540); act_btn.custom_minimum_size = Vector2(280, 52); act_btn.visible = false
-	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn)
+	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn); UiKit.pin(act_btn, 0.5, 1.0)
 
 func _fmt(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
 static func _arrow(v: Vector2) -> String:

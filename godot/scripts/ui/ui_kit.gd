@@ -13,12 +13,25 @@ static func style(b: Button, c := CY, left := 8) -> void:
 			_: s = box(Color(0.02, 0.08, 0.1, 0.5), Color(0.2, 0.35, 0.4))
 		s.content_margin_left = left; b.add_theme_stylebox_override(st, s)
 	b.add_theme_color_override("font_color", Color(0.8, 1, 1)); b.add_theme_color_override("font_disabled_color", Color(0.4, 0.55, 0.6))
+## Ancla un control colocado para 1280x720 a la pantalla real (móviles anchos): ax/ay = 0 izquierda/arriba, 0.5 centro, 1 derecha/abajo.
+static func pin(c: Control, ax: float, ay := 0.0) -> void:
+	var b := c.position; _fit(c, func() -> void: var s := c.get_viewport_rect().size - Vector2(1280, 720); c.position = b + Vector2(s.x * ax, s.y * ay))
+## Centra un panel según su tamaño real (aunque su contenido lo haga crecer).
+static func center(c: Control) -> void:
+	var f := func() -> void:
+		if c.is_inside_tree(): c.size = c.get_combined_minimum_size(); c.position = ((c.get_viewport_rect().size - c.size) / 2.0).max(Vector2.ZERO).floor()
+	c.minimum_size_changed.connect(f, CONNECT_DEFERRED); _fit(c, f)
+static func _fit(c: Control, f: Callable) -> void:   # aplica f al entrar y cada vez que cambia la pantalla
+	var on := func() -> void: f.call(); c.get_viewport().size_changed.connect(f)
+	if c.is_inside_tree(): on.call()
+	else: c.tree_entered.connect(on, CONNECT_ONE_SHOT)
+	c.tree_exiting.connect(func() -> void: c.get_viewport().size_changed.disconnect(f), CONNECT_ONE_SHOT)
 ## Fondo oscuro + panel centrado; devuelve la columna donde colocar el contenido.
 static func window(host: Control, title: String, r: Rect2, c := CY) -> VBoxContainer:
 	host.set_anchors_preset(Control.PRESET_FULL_RECT); host.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0, 0.04, 0.08, 0.8); dim.set_anchors_preset(Control.PRESET_FULL_RECT); host.add_child(dim)
 	var p := PanelContainer.new(); p.position = r.position; p.custom_minimum_size = r.size
-	var sb := box(Color(0.02, 0.14, 0.2, 0.92), c, 2, 14); sb.shadow_color = Color(c, 0.3); sb.shadow_size = 18; p.add_theme_stylebox_override("panel", sb); host.add_child(p)
+	var sb := box(Color(0.02, 0.14, 0.2, 0.92), c, 2, 14); sb.shadow_color = Color(c, 0.3); sb.shadow_size = 18; p.add_theme_stylebox_override("panel", sb); host.add_child(p); center(p)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); p.add_child(v)
 	label(v, title, 22, c); v.add_child(HSeparator.new()); return v
 static func label(parent: Node, txt: String, size := 15, c := Color(0.85, 1, 1)) -> Label:

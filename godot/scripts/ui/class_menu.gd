@@ -40,7 +40,7 @@ func _ready() -> void:
 	var panel := PanelContainer.new(); panel.custom_minimum_size = Vector2(1060, 560); panel.position = Vector2(110, 80)
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.16, 0.22, 0.93); sb.border_color = CY
 	sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.shadow_color = Color(0.2, 0.8, 1, 0.35); sb.shadow_size = 18
-	sb.set_content_margin_all(18); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
+	sb.set_content_margin_all(18); panel.add_theme_stylebox_override("panel", sb); add_child(panel); UiKit.center(panel)
 	var root := VBoxContainer.new(); root.add_theme_constant_override("separation", 12); panel.add_child(root)
 	var h := Label.new(); h.text = "◈ ARMERÍA · ARMAS"; h.add_theme_color_override("font_color", CY); h.add_theme_font_size_override("font_size", 22); root.add_child(h)
 	_hint = Label.new(); _hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _hint.add_theme_color_override("font_color", Color(1, 0.85, 0.4)); root.add_child(_hint)

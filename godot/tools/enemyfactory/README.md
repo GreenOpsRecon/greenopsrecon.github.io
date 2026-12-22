@@ -10,3 +10,9 @@ python3 tools/enemyfactory/build.py -- golem /tmp/raw/golem      # ~5 min por en
 python3 tools/enemyfactory/pack.py golem /tmp/raw/golem
 ```
 Clips: todos tienen `idle walk alert hit death`; alien `run claw claw2 pounce`; mech `run shoot punch`; golem `swipe smash cannon combo`. Los eventos de daño (`hit`, `fire` = fracción del clip) se leen en `scripts/characters/enemy.gd` (tabla `DEF`, atajos de IA en `_chase`).
+
+Derribo (`air flip land rise`, los tres enemigos): se renderizan con más margen bajo los pies y se añaden sin rehacer las demás hojas:
+```
+python3 tools/enemyfactory/build.py -- alien /tmp/raw/alien --size 320 --foot 96 --clips air,flip,land,rise
+python3 tools/enemyfactory/pack.py alien /tmp/raw/alien --add air,flip,land,rise
+```

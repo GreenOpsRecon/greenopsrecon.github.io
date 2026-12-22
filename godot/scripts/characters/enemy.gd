@@ -3,11 +3,12 @@ extends Node2D
 ## Enemigos de la Colmena: 3 tipos con modelo 3D -> pixel art (tools/enemyfactory, hojas en assets/enemies/<tipo>/<clip>.png, 8 direcciones).
 ##  alien = Acechador Abisal (rapido: zarpazos y salto), mech = Centinela (dispara rafagas a distancia y golpea de cerca),
 ##  golem = Golem Biomecanico (4 brazos: garra + brazos menores cuerpo a cuerpo, brazo-canon que dispara; supera aturdimientos leves).
+## Derribo: los golpes con `up` (m/s hacia arriba, CombatData.UP) los lanzan por los aires (AIR), rebotan, quedan tendidos (DOWN) y se levantan (RISE); en el aire se les puede seguir golpeando.
 ## IA: patrulla -> alerta -> persigue -> ataque con aviso rojo (suelo) segun el clip -> recupera. Cada ataque es un clip con eventos (golpe/disparo/impacto) por fraccion de clip.
 const DIRS := ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
 const ROOT := "res://assets/enemies/"
 const KINDS := ["alien", "mech", "golem"]
-enum St { IDLE, ALERT, CHASE, WINDUP, STRIKE, RECOVER, HIT, DEAD }
+enum St { IDLE, ALERT, CHASE, WINDUP, STRIKE, RECOVER, HIT, DEAD, AIR, DOWN, RISE }
 ## Datos (la logica esta fuera): hp, velocidad, aggro, dano base, escala visual, longitud de zancada (m por ciclo) y catalogo de ataques.
 ## Evento: t = fraccion del clip, k = melee|shot|land, reach/r = alcance y radio, m = multiplicador de dano. adv = [desde, hasta, velocidad] de avance. cd = enfriamiento del ataque.
 const DEF := {
@@ -18,7 +19,7 @@ const DEF := {
 	"mech": {"name": "Centinela Mecanico", "hp": 95.0, "speed": 3.3, "aggro": 12.0, "dmg": 11.0, "h": 1.15, "walk": 2.2, "run": 3.6, "armor": 0.0, "atk": {
 		"shoot": {"clip": "shoot", "ev": [{"t": 0.36, "k": "shot", "m": 0.8}, {"t": 0.5, "k": "shot", "m": 0.8}, {"t": 0.64, "k": "shot", "m": 0.8}], "cd": 2.6, "track": 0.34, "col": Color(1, 0.55, 0.15), "bsize": 1.3, "bspd": 13.0},
 		"punch": {"clip": "punch", "ev": [{"t": 0.5, "k": "melee", "reach": 1.2, "r": 1.7, "m": 1.1}], "adv": [0.36, 0.54, 7.0], "cd": 0.9, "track": 0.45}}},
-	"golem": {"name": "Golem Biomecanico", "hp": 280.0, "speed": 2.2, "aggro": 11.0, "dmg": 20.0, "h": 1.9, "walk": 2.6, "run": 2.6, "armor": 0.55, "atk": {
+	"golem": {"name": "Golem Biomecanico", "hp": 280.0, "speed": 2.2, "aggro": 11.0, "dmg": 20.0, "h": 1.9, "walk": 2.6, "run": 2.6, "armor": 0.55, "light": 0.62, "atk": {
 		"swipe": {"clip": "swipe", "ev": [{"t": 0.52, "k": "melee", "reach": 1.7, "r": 2.5, "m": 1.0}], "adv": [0.45, 0.62, 4.0], "cd": 0.8, "track": 0.5},
 		"smash": {"clip": "smash", "ev": [{"t": 0.58, "k": "land", "reach": 1.6, "r": 3.4, "m": 1.5}], "adv": [0.45, 0.6, 3.0], "cd": 2.0, "track": 0.5},
 		"cannon": {"clip": "cannon", "ev": [{"t": 0.5, "k": "shot", "m": 1.3}], "cd": 3.2, "track": 0.48, "col": Color(0.3, 1, 0.75), "bsize": 2.3, "bspd": 12.0},
@@ -50,7 +51,9 @@ var stride := 0.0; var flash := 0.0; var wander := Vector2.ZERO; var wt := 0.0; 
 var atk_cd := 0.0; var cds := {}; var cur: Dictionary = {}; var cname := ""; var ct := 0.0; var cdur := 1.0; var ei := 0; var jump := 0.0; var pounce_to := Vector2.ZERO; var jump_from := Vector2.ZERO
 var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var phase := 1; var tint := Color.WHITE; var tp := Vector2.ZERO; var boss := false; var elite := false; var final_boss := false
 var slow_t := 0.0; var slow_k := 0.0; var vuln_t := 0.0; var vuln_k := 0.0   # mods Criogenia y Corrosión
-var chain := 0; var hit_dur := 0.35; var strafe := 1.0; var sc := 1.0; var hpy := -120.0
+const GRAV := 19.0; const LIFT_MIN := 2.2   # derribo: gravedad (m/s2) y empuje mínimo para despegar
+var hh := 0.0; var vy := 0.0; var kclip := "air"; var k0 := 0.0; var kt := 0.0; var kdur := 1.0; var jug := 0; var firm := 0.0; var bounced := false   # altura (m), clip de vuelo, golpes en el aire y firmeza tras levantarse
+var chain := 0; var hit_dur := 0.35; var strafe := 1.0; var sc := 1.0; var hpy := -120.0; var ssc := 1.0
 
 class Telegraph extends Node2D:
 	var k := 0.0; var on := false; var shape := "circle"; var r := 1.9; var len := 10.0; var wid := 1.0; var ang := Vector2(0, 1)
@@ -142,14 +145,15 @@ func _dur(c: String) -> float:
 	return float(M["clips"][c]["frames"]) / float(M["clips"][c]["fps"])
 func _show(c: String, f: int) -> void:
 	if not TEX[kind].has(c): return
-	spr.texture = TEX[kind][c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * fw, dir * fh, fw, fh)
+	var m: Dictionary = M["clips"][c]; var w: int = int(m.get("fw", fw)); var h: int = int(m.get("fh", fh)); var pv := Vector2(m["pv"][0], m["pv"][1]) if m.has("pv") else pivot   # los clips de derribo tienen su propio recorte
+	spr.texture = TEX[kind][c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * w, dir * h, w, h); spr.offset = Vector2(w / 2.0, h / 2.0) - pv
 func _frac_frame(c: String, k: float) -> int: return clampi(int(k * _n(c)), 0, _n(c) - 1)
 
 func _physics_process(dt: float) -> void:
 	if not unit and st == St.IDLE and burn_t <= 0.0 and player.world.distance_squared_to(world) > 1600.0: return   # patrullas lejanas en reposo
 	t += dt; flash = maxf(0.0, flash - dt); atk_cd = maxf(0.0, atk_cd - dt)
 	for k in cds.keys(): cds[k] = maxf(0.0, cds[k] - dt)
-	slow_t = maxf(0.0, slow_t - dt); vuln_t = maxf(0.0, vuln_t - dt)
+	firm = maxf(0.0, firm - dt); slow_t = maxf(0.0, slow_t - dt); vuln_t = maxf(0.0, vuln_t - dt)
 	if burn_t > 0.0 and st != St.DEAD:
 		burn_t -= dt; _bt -= dt
 		if _bt <= 0.0:
@@ -157,6 +161,7 @@ func _physics_process(dt: float) -> void:
 			if hp <= 0.0: _die(Vector2.ZERO); return
 	if st == St.DEAD:
 		respawn_t -= dt
+		if hh > 0.0 or vy > 0.0: _fly(dt); _place()
 		if respawn_t <= 0.0: _respawn()
 		_anim(dt); return
 	tp = player.world
@@ -184,6 +189,11 @@ func _physics_process(dt: float) -> void:
 		St.HIT:
 			_move(vel, dt, true); vel = vel.move_toward(Vector2.ZERO, 22.0 * dt)
 			if t >= hit_dur: _set_state(St.CHASE)
+		St.AIR: _fly(dt)
+		St.DOWN:
+			if t >= _dur("land") + (0.75 if D.has("light") else 0.45): _set_state(St.RISE); Fx2.dust(map.sorter, world, 0.7)
+		St.RISE:
+			if t >= _dur("rise"): jug = 0; firm = 0.8; atk_cd = maxf(atk_cd, 0.35); _set_state(St.CHASE)
 	dir = Iso.dir8(face.x, face.y)
 	hpbar.visible = hp < max_hp; hpbar.f = hp / max_hp; hpbar.queue_redraw()
 	_anim(dt); _place()
@@ -325,13 +335,46 @@ func fam() -> String: return str(D.get("fam", kind))
 func _tc(o: Vector2) -> Vector2:
 	return Vector2((o.x - o.y) * Iso.C * Iso.S, (o.x + o.y) * Iso.C * Iso.T * Iso.S)
 
-func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false) -> void:
+## Lanza al enemigo por los aires (o lo vuelve a levantar si ya volaba): `up` = velocidad vertical en m/s, `kb` = empuje. Cada golpe extra en el aire levanta menos. Devuelve false si no despega.
+func launch(kdir: Vector2, kb: float, up: float) -> bool:
+	if boss or not TEX[kind].has("air"): return false
+	var v := up * float(D.get("light", 1.0)) * maxf(0.0, 1.0 - 0.17 * jug)
+	if v < LIFT_MIN or (hh <= 0.0 and v < 5.0 and D.has("light")): return false
+	jug += 1; vy = maxf(vy, v); bounced = false; vel = kdir * clampf(kb * 0.5, 1.2, 5.0) * float(D.get("light", 1.0))
+	if kdir != Vector2.ZERO: face = -kdir; dir = Iso.dir8(face.x, face.y)
+	kclip = "flip" if v >= 7.0 and hh < 0.3 else "air"; k0 = 0.0 if hh < 0.3 else 0.3; kt = 0.0; kdur = (vy + sqrt(vy * vy + 2.0 * GRAV * hh)) / GRAV
+	tele.on = false; tele.queue_redraw(); jump = 0.0; chain = 0
+	if hh <= 0.0: Fx2.dust(map.sorter, world, 1.0)
+	return true
+
+## Vuelo: gravedad, choque con paredes (rebota hacia atrás) y caída con un rebote en el suelo antes de quedar tendido.
+func _fly(dt: float) -> void:
+	kt += dt; vy -= GRAV * dt; hh = maxf(0.0, hh + vy * dt); vel *= 1.0 - 0.5 * dt
+	var q := world + vel * dt
+	if _free(q.x, q.y): world = q
+	elif vel.length() > 0.4:
+		if vel.length() > 2.0: Fx2.at(map.sorter, "hit", world + vel.normalized() * 0.4, hh + 0.9, Color(1, 0.9, 0.7), 1.2); Fx2.dust(map.sorter, world, 0.8); Sfx.play(map.get_parent(), "heavy", -12.0, 0.8)
+		vel *= -0.3
+	if hh > 0.0 or vy > 0.0: return
+	var big := D.has("light")
+	if not bounced:   # primer impacto contra el suelo: onda, polvo y rebote corto
+		bounced = true; kt = 0.0; kclip = "land"; vy = 2.4 if big else 3.2; vel *= 0.45; Fx2.shock(map.sorter, world, 2.0 if big else 1.4, Color(1, 0.85, 0.65), big); Fx2.dust(map.sorter, world, 1.3); Sfx.play(map.get_parent(), "land", -6.0, 0.7 if big else 1.0)
+		player.cmb.shake(3.5 if big else 1.6, 0.14); return
+	vy = 0.0; vel = Vector2.ZERO; Fx2.dust(map.sorter, world, 0.9)
+	if st != St.DEAD: _set_state(St.DOWN); t = kt
+
+func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false, up := 0.0) -> void:
 	if st == St.DEAD: return
 	if vuln_t > 0.0: amount *= 1.0 + vuln_k
 	hp -= amount; flash = 0.12
 	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d" % int(amount), Color(1, 0.75, 0.2))
 	else: Fx.pop(map.sorter, world, str(int(amount)), Color(1, 0.95, 0.7))
-	if hp <= 0.0: _die(kdir); return
+	if hp <= 0.0:
+		if up > 0.0 and st != St.DOWN and st != St.RISE: launch(kdir, kb, maxf(up, 4.5))
+		_die(kdir); return
+	if st == St.AIR: launch(kdir, kb * 0.6, maxf(up, 4.2)); return   # malabares: cualquier golpe lo mantiene en el aire
+	if st == St.DOWN or st == St.RISE: return   # en el suelo solo recibe daño
+	if up > 0.0 and firm <= 0.0 and launch(kdir, kb, up): _set_state(St.AIR); return
 	var arm: float = D["armor"]
 	var attacking := st in [St.WINDUP, St.STRIKE, St.RECOVER]
 	if arm > 0.0 and stagger < 0.8 and (attacking or stagger < arm): return   # super armadura: solo los impactos pesados lo detienen
@@ -348,17 +391,18 @@ func corrode(k: float, secs: float) -> void: vuln_k = k; vuln_t = secs
 
 ## Parada perfecta del jugador: queda aturdido y expuesto.
 func parried() -> void:
-	if st == St.DEAD: return
+	if st in [St.DEAD, St.AIR, St.DOWN, St.RISE]: return
 	tele.on = false; tele.queue_redraw(); jump = 0.0; vel = -face * 2.5; hit_dur = 1.4; flash = 0.2; _set_state(St.HIT)
 	Fx.pop(map.sorter, world, "ATURDIDO", Color(1, 0.95, 0.4))
 
 func _die(kdir: Vector2) -> void:
-	st = St.DEAD; t = 0.0; vel = kdir * 2.0; respawn_t = 1.0e9 if unit else 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false; jump = 0.0
+	if st == St.DOWN or st == St.RISE: kclip = "land"; kt = 9.0; bounced = true   # muere donde estaba tendido
+	st = St.DEAD; t = 0.0; respawn_t = 1.0e9 if unit else 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false; jump = 0.0
 	remove_from_group("enemies"); player.on_kill(self)
 	if on_death.is_valid(): on_death.call(self)
 
 func _respawn() -> void:
-	world = home; hp = max_hp; vel = Vector2.ZERO; modulate = tint; visible = true; chain = 0
+	world = home; hh = 0.0; vy = 0.0; jug = 0; bounced = false; kt = 0.0; hp = max_hp; vel = Vector2.ZERO; modulate = tint; visible = true; chain = 0
 	shadow.visible = true; add_to_group("enemies"); _set_state(St.IDLE)
 
 ## Fotograma segun el estado: clips en bucle por zancada/tiempo; ataque, golpe, alerta y muerte recorren su clip.
@@ -375,15 +419,22 @@ func _anim(dt: float) -> void:
 		St.ALERT: c = "alert"; f = _frac_frame(c, t / 0.95)
 		St.WINDUP, St.STRIKE, St.RECOVER: c = cur["clip"]; f = _frac_frame(c, ct / cdur)
 		St.HIT: c = "hit"; f = _frac_frame(c, t / minf(hit_dur, 0.5))
+		St.AIR: c = kclip; f = _kframe()
+		St.DOWN: c = "land"; f = _frac_frame(c, t / _dur(c))
+		St.RISE: c = "rise"; f = _frac_frame(c, t / _dur(c))
 		St.DEAD:
 			c = "death"; f = _frac_frame(c, t / _dur("death"))
+			if kt > 0.0: c = kclip; f = _kframe()   # murió volando o tendido
 			modulate.a = 1.0 - clampf((t - 2.6) / 1.0, 0.0, 1.0); shadow.visible = t < 3.2
 			if t > 3.8:
 				visible = false
 				if unit: queue_free()
 	_show(c, f)
-	base.position = Vector2(0, -jump * 70.0); shadow.scale = Vector2.ONE * (1.0 - 0.35 * jump)
+	if st == St.DEAD and bounced and hh <= 0.0: kt += dt
+	var lift := -hh * Iso.CP * Iso.S; base.position = Vector2(0, lift - jump * 70.0); hpbar.position.y = hpy + lift; shadow.scale = Vector2.ONE * ssc * (1.0 - 0.35 * jump) * (1.0 - 0.45 * clampf(hh / 2.5, 0.0, 1.0))
 	spr.modulate = Color(3, 3, 3, 1) if flash > 0.0 else (Color(0.6, 0.85, 1.35) if slow_t > 0.0 else (Color(0.8, 1.2, 0.6) if vuln_t > 0.0 else Color.WHITE))
+
+func _kframe() -> int: return _frac_frame(kclip, k0 + (1.0 - k0) * kt / kdur if kclip != "land" else kt / _dur("land"))
 
 func _place() -> void:
 	position = Iso.to_px(world.x, world.y, 0.0)
@@ -406,4 +457,4 @@ func _hit_targets(c: Vector2, r: float, m: float) -> void:
 
 ## Jefe: mas grande (sprite, sombra, barra de vida) y con nombre para la barra superior.
 func make_boss(scale_mul: float) -> void:
-	boss = true; spr.scale *= scale_mul; shadow.scale *= scale_mul; hpbar.position.y *= scale_mul
+	boss = true; spr.scale *= scale_mul; ssc *= scale_mul; hpy *= scale_mul

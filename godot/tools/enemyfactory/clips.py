@@ -121,3 +121,28 @@ G['combo']=mk(GB,[(0,{}),(.12,dict(spine=(2,0,36),chest=(0,0,10),aLu=(-86,0,84),
   (.58,_gaim(.04,0,tw=6)),(.7,_gaim(.04,1.0,tw=6)),(.78,_gaim(.12,.3)),(.92,_gaim(.1,.0)),(1,{})],22,False,['out','in','out','sm','sm','in','out','sm'],fps=15,hit=.28,fire=[.7])
 G['hit']=mk(GB,hurt(-10,.1),5,False,fps=11)
 G['death']=mk(GB,death(GB,-82,-.72,.3,12),14,False,['sm','sm','out','sm'],fps=9)
+
+# ------------------------------------------------------------------ DERRIBO (los tres): air = sale despedido hacia atrás, flip = además da una vuelta completa, land = choca con el suelo y queda tendido, rise = se levanta.
+# La altura y el desplazamiento los pone el juego; el último fotograma de air/flip, el primero de land, el último de land y el primero de rise encajan entre sí.
+def arms(rx,out,el=-15,**k):
+    """los dos brazos (y los menores del gólem) con el mismo gesto"""
+    return dict(aRu=(rx,out,0),aLu=(rx,-out,0),aRf=(el,0,0),aLf=(el,0,0),sRu=(rx*.8,out,0),sLu=(rx*.8,-out,0),sRf=(el*2,0,0),sLf=(el*2,0,0),**k)
+def legs(tr,sr,tl,sl,sp=8): return dict(thR=(tr,sp,0),shR=(sr,0,0),thL=(tl,-sp,0),shL=(sl,0,0))
+def knock(drop,tw=10,lying=-86):
+    fly=lambda h,z,ar,o,l: dict(hips=(h,0,tw*min(1,abs(h)/86)),move=(0,.1,z),spine=(-16,0,6),chest=(-8,0,0),head=(-24,0,0),**arms(ar,o),**l)
+    hit0=dict(hips=(lying,0,tw),move=(0,.3,drop),spine=(24,0,0),chest=(8,0,0),head=(26,0,0),**arms(-75,30,-30),**legs(-62,46,-48,52))
+    slam=dict(hips=(lying,0,tw),move=(0,.32,drop),spine=(-6,0,0),chest=(0,0,0),head=(-14,0,0),**arms(24,74,-8),**legs(-6,8,4,6,14))
+    rest=dict(hips=(lying,0,tw),move=(0,.35,drop),spine=(0,0,0),chest=(0,0,0),head=(-5,0,14),**arms(34,66,-22),**legs(-34,52,-8,16,12))
+    A0=dict(hips=(-14,0,2),move=(0,.1,0),spine=(-26,0,8),chest=(-10,0,0),head=(-34,0,0),**arms(-52,34),**legs(-34,26,-16,34))
+    air=[(0,A0),(.32,fly(-44,-.06,-98,26,legs(-58,22,-38,36))),(.68,fly(-72,drop*.35,-88,40,legs(-44,40,-24,48))),(1,hit0)]
+    tuck=lambda h,z: dict(hips=(h,0,0),move=(0,.05,z),spine=(26,0,0),chest=(10,0,0),head=(18,0,0),**arms(-58,24,-60),**legs(-92,104,-78,96,4))
+    flip=[(0,A0),(.16,fly(-60,0,-100,30,legs(-50,30,-30,40))),(.32,tuck(-140,.0)),(.48,tuck(-220,.0)),(.62,tuck(-300,-.05)),(.78,fly(-372,-.1,-60,56,legs(-30,30,-14,36))),(1,merge(hit0,hips=(lying-360,0,tw)))]
+    land=[(0,hit0),(.3,slam),(.55,merge(slam,spine=(10,0,0),head=(8,0,0),**legs(-26,30,-14,26,10))),(1,rest)]
+    rise=[(0,rest),(.16,merge(rest,head=(24,0,0),spine=(14,0,0))),(.36,dict(hips=(-42,0,8),move=(0,.26,drop*.92),spine=(38,0,0),chest=(10,0,0),head=(6,0,-10),**arms(42,28,-6),**legs(-86,112,-62,96))),
+          (.58,dict(hips=(14,0,0),move=(0,.08,-.44),spine=(36,0,6),chest=(8,0,0),head=(4,0,16),**arms(-34,14,-10),**legs(-112,122,-84,116))),
+          (.78,dict(hips=(6,0,0),move=(0,.02,-.2),spine=(26,0,-4),chest=(6,0,0),head=(8,0,-18),**arms(-20,16,-24),**legs(-58,72,-46,62))),(1,{})]
+    return air,flip,land,rise
+for e,b,drop,tw,k in (('alien',AB,-.66,12,1.0),('mech',MB,-.68,-10,1.0),('golem',GB,-.72,8,.8)):
+    ai,fl,la,ri=knock(drop,tw)
+    CLIPS[e].update(air=mk(b,ai,9,False,['out','sm','in'],fps=15),flip=mk(b,fl,14,False,['lin']*6,fps=18),land=mk(b,la,8,False,['out','sm','sm'],fps=15*k),rise=mk(b,ri,14,False,['sm','out','sm','sm','sm'],fps=15*k))
+

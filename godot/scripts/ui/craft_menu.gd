@@ -17,6 +17,7 @@ func _ready() -> void:
 	var dim := ColorRect.new(); dim.color = Color(0, 0.04, 0.08, 0.78) if mode == "table" else Color(0.06, 0.03, 0, 0.8); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	var panel := PanelContainer.new(); panel.position = Vector2(110, 40); panel.custom_minimum_size = Vector2(1060, 640)
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.15, 0.21, 0.93) if mode == "table" else Color(0.1, 0.07, 0.04, 0.94); sb.border_color = C; sb.set_border_width_all(2); sb.set_corner_radius_all(6); sb.shadow_color = Color(C, 0.32); sb.shadow_size = 16; sb.set_content_margin_all(14); panel.add_theme_stylebox_override("panel", sb); add_child(panel)
+	UiKit.center(panel)
 	var root := VBoxContainer.new(); root.add_theme_constant_override("separation", 8); panel.add_child(root)
 	var t := Label.new(); t.text = "◈ MESA DE FABRICACIÓN · HOLOGRAMA DE PLANOS" if mode == "table" else "⚒ FORJA · BRAZO ROBÓTICO"; t.add_theme_color_override("font_color", C); t.add_theme_font_size_override("font_size", 22); root.add_child(t)
 	if mode == "table":   # pestañas: recetas de armas / contenido de los planos
@@ -41,8 +42,8 @@ func _ready() -> void:
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(120, 46); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
 	_go = Button.new(); _go.custom_minimum_size = Vector2(240, 46); _style(_go); _go.pressed.connect(_make); bot.add_child(_go)
 	if mode == "table":   # capa holografica: lineas de barrido + marcos en las esquinas (no bloquea clics)
-		_ov = ColorRect.new(); _ov.position = panel.position; _ov.size = Vector2(1060, 640); _ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = SCAN; _ov.material = sm; add_child(_ov); _ov.draw.connect(_draw_ov)
+		_ov = ColorRect.new(); _ov.position = Vector2(110, 40); _ov.size = Vector2(1060, 640); _ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = SCAN; _ov.material = sm; add_child(_ov); UiKit.center(_ov); _ov.draw.connect(_draw_ov)
 	_pick(0)
 
 func _draw_ov() -> void:

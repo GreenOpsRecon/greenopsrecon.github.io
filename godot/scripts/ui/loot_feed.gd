@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Avisos de botín recogido (esquina inferior derecha del centro): junta los repetidos y se desvanecen solos.
 var rows: Array = []   # {box, lab, t, base, n}
 func _ready() -> void:
-	position = Vector2(300, 470); custom_minimum_size = Vector2(300, 0); mouse_filter = Control.MOUSE_FILTER_IGNORE; add_theme_constant_override("separation", 2)
+	position = Vector2(300, 470); UiKit.pin(self, 0.5, 1.0); custom_minimum_size = Vector2(300, 0); mouse_filter = Control.MOUSE_FILTER_IGNORE; add_theme_constant_override("separation", 2)
 func push(txt: String, c: Color, icon: String) -> void:
 	var num := txt.begins_with("+"); var base := txt.substr(txt.find(" ") + 1) if num else txt; var n := int(txt.substr(1, txt.find(" "))) if num else 1
 	for r in rows:

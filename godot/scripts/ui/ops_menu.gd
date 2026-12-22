@@ -20,7 +20,8 @@ func _ready() -> void:
 	_info = RichTextLabel.new(); _info.bbcode_enabled = true; _info.size_flags_vertical = Control.SIZE_EXPAND_FILL; mid.add_child(_info)
 	_rew = HFlowContainer.new(); _rew.custom_minimum_size = Vector2(0, 66); mid.add_child(_rew)
 	var tr := HBoxContainer.new(); tr.add_theme_constant_override("separation", 4); mid.add_child(tr)
-	for t in MissionDefs.TIERS.size(): _tb.append(UiKit.button(tr, MissionDefs.TIERS[t]["name"], Vector2(86, 38), _tier.bind(t)))
+	for t in MissionDefs.TIERS.size():
+		_tb.append(UiKit.button(tr, MissionDefs.TIERS[t]["name"], Vector2(78, 38), _tier.bind(t))); _tb[-1].add_theme_font_size_override("font_size", 14)
 	_map = Control.new(); _map.custom_minimum_size = Vector2(340, 300); _map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; _map.clip_contents = true; _map.draw.connect(_draw_map); row.add_child(_map)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	UiKit.button(bot, "Cerrar", Vector2(120, 46), close)

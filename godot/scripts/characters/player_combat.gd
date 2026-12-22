@@ -150,8 +150,16 @@ func _attack(dt: float, inp: Vector2, l_ev: bool, h_down: bool) -> bool:
 	if t >= d: _leave(); return false
 	var walk := cls == "pistol" and absf(_adv(d)) < 0.9 and not isu
 	if walk: p.move_mult = 0.45; return false   # se puede disparar caminando
-	if mv.has(a["clip"]): p.vel = p.face * ((_adv(t) - _adv(_t0)) * _reach_k / maxf(dt, 0.0001)); p.drive = p.jy <= 0.02 or cur != "pair"
+	if mv.has(a["clip"]):
+		var go := _adv(t) - _adv(_t0)
+		if go > 0.0 and (cur.begins_with("l") or cur.begins_with("h_")) and _foe_ahead(): go = 0.0   # los combos no atraviesan al enemigo que tienen delante
+		p.vel = p.face * (go * _reach_k / maxf(dt, 0.0001)); p.drive = p.jy <= 0.02 or cur != "pair"
 	return true
+func _foe_ahead() -> bool:
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var v: Vector2 = e.world - p.world
+		if v.length() < 1.15 and v.dot(p.face) > 0.0 and e.hh < 1.0: return true
+	return false
 func _adv(x: float) -> float: return mv.advance(_atk(cur)["clip"], x) if mv.has(_atk(cur)["clip"]) else 0.0
 func _can() -> bool: return cur != "" and not cur.begins_with("u_") and t >= float(_atk(cur)["can"])
 func _cd(id: String, def: float) -> float: return mv.dur(id) if mv.has(id) else def
@@ -270,7 +278,7 @@ func _fire(a: Dictionary, i: int) -> void:
 		if radial: ang = base + TAU * k / n + float(i) * TAU / n * 0.5
 		elif n > 1 and spread > 0.0: ang = base + off * spread / (n - 1)
 		var dir := Vector2.from_angle(ang); var side := Vector2(-dir.y, dir.x) * (off * lat if not radial else 0.0)
-		Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, big or (radial and fin), a, Vector2.INF if radial else mz[k % 2 if n > 1 else i % 2])
+		Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, big or (radial and fin), a, Vector2.INF if radial else mz[k % 2 if n > 1 else i % 2], i == a["hits"].size() - 1)
 	shake(float(a["shake"]) * 0.5, 0.1)
 
 ## Estela de energia: sigue la trayectoria real de la(s) hoja(s) del clip mientras van rapidas. La llama Player al final del fotograma de fisica.
@@ -340,7 +348,7 @@ func _area_hit(a: Dictionary, dmg: float, c: Vector2, last := true) -> int:
 				var along := v.dot(p.face); var side := absf(v.dot(p.face.orthogonal()))
 				ok = along > -0.3 and along <= r + 0.4 and side <= float(a.get("width", 1.5)) / 2.0 + 0.5
 		if not ok: continue
-		var crit: bool = p.strike(e, dmg, v.normalized(), float(a["kb"]) * (1.0 if last else 0.35), float(a["stg"]))[1]
+		var crit: bool = p.strike(e, dmg, v.normalized(), float(a["kb"]) * (1.0 if last else 0.35), float(a["stg"]), float(a["up"]) if last else 0.0)[1]
 		_impact(e, v.normalized(), heavy, crit, Fx2.scr(p.face) if a["shape"] == "line" else _bv.angle())
 		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if heavy else "hit"), -6.0, randf_range(0.94, 1.08))
 		crit_any = crit or crit_any; n += 1
@@ -353,7 +361,7 @@ func _area_hit(a: Dictionary, dmg: float, c: Vector2, last := true) -> int:
 	return n
 ## Impacto en un enemigo: estallido, destello del corte en la direccion de la hoja y esquirlas.
 func _impact(e: Node, dir: Vector2, heavy: bool, crit: bool, ang: float) -> void:
-	var par := _par(); var c := Color(1, 0.82, 0.38) if crit else col(); var px := Iso.to_px(e.world.x, e.world.y, 1.0) + Vector2(randf_range(-7, 7), randf_range(-9, 9))
+	var par := _par(); var c := Color(1, 0.82, 0.38) if crit else col(); var px := Iso.to_px(e.world.x, e.world.y, 1.0 + e.hh) + Vector2(randf_range(-7, 7), randf_range(-9, 9))
 	Fx2.play(par, "hitbig" if heavy or crit else "hit", px, c, 0.85 if heavy else (0.62 if crit else 1.0), randf() * TAU, 10); Fx2.play(par, "cut", px, c, 1.05 if heavy else 0.72, ang + randf_range(-0.15, 0.15), 11)
 	Fx.sparks(par, e.world, Color(1, 0.9, 0.5) if crit else col(), 14 if crit else 8); Pix.hit(par, e.world, dir, crit or heavy, pal())
 

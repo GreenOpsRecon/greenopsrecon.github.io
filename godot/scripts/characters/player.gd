@@ -195,14 +195,14 @@ static func _unfreeze(id: int) -> void:
 func _exit_tree() -> void: Engine.time_scale = 1.0
 
 ## Punto único de daño a enemigos (cuerpo a cuerpo y proyectiles): crítico + mods por tipo de enemigo, ejecución, furia y ultimate. Devuelve [daño, crítico].
-func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float) -> Array:
+func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float, up := 0.0) -> Array:
 	var crit := randf() < CombatData.CRIT_CHANCE + wcrit; var k := 1.0; var big: bool = e.boss or e.elite
 	k += float(ms.get("v_" + e.fam(), 0.0)) + (float(ms.get("v_boss", 0.0)) if big else 0.0)
 	if e.hp < e.max_hp * 0.3: k += float(ms.get("exec", 0.0))
 	if hp < maxhp * 0.4: k += float(ms.get("fury", 0.0))
 	if cmb.cur.begins_with("u_"): k += float(ms.get("ultd", 0.0))
 	var dealt := dmg * k * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) if crit else 1.0); var kk := 1.0 + float(ms.get("kb", 0.0))
-	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit); weapon_hit(e, dealt); return [dealt, crit]
+	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); return [dealt, crit]
 
 ## Efectos de la variante de arma y de los mods al impactar: robo de vida y quemadura/veneno.
 func weapon_hit(e: Node, dealt: float) -> void:

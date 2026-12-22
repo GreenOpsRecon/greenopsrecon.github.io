@@ -4,7 +4,7 @@ extends Control
 const W := 200.0; const H := 116.0; const K := 1.7   # tamaño y píxeles por metro
 var player: Player; var ev: ZoneEvents; var mission: Mission; var tex: ImageTexture; var _t := 0.0; var _d := 0.0
 func setup(p: Player, e: ZoneEvents) -> void:
-	player = p; ev = e; position = Vector2(1066, 64); size = Vector2(W, H); clip_contents = true; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	player = p; ev = e; position = Vector2(1066, 64); size = Vector2(W, H); UiKit.pin(self, 1.0); clip_contents = true; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tex = grid_tex(p.grid)
 ## Textura del suelo transitable (1 píxel por metro).
 static func grid_tex(g: ShipGrid) -> ImageTexture:

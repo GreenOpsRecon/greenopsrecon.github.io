@@ -1,5 +1,5 @@
 # Enemigos 3D sin rig -> esqueleto + pesos automáticos (cápsulas) -> poses por claves -> 8 direcciones en bruto.
-# uso: python3 build.py -- ID OUTRAW [--size 256] [--ss 2] [--clips a,b] [--dirs S,E] [--one] [--blend out.blend]
+# uso: python3 build.py -- ID OUTRAW [--size 256] [--ss 2] [--clips a,b] [--dirs S,E] [--one] [--foot 44 (px bajo los pies)] [--blend out.blend]
 # (ID = mech|alien|golem; modelo en characters_src/Enemies/ID/model.fbx; rigs.py = huesos; clips.py = animaciones)
 import bpy, sys, os, json, math
 import numpy as np
@@ -81,7 +81,7 @@ sh.light='STUDIO'; sh.studio_light='studio.sl'; sh.color_type='TEXTURE'; sh.show
 sh.show_specular_highlight=False; sh.show_shadows=False; sh.show_object_outline=False; sc.view_settings.view_transform='Standard'
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam
 cam.data.type='ORTHO'; cam.data.ortho_scale=ORTHO; cam.data.clip_start=.1; cam.data.clip_end=80
-TZ=(SIZE/2-44)/(math.cos(ELEV)*PPM); RR=25.0; cam.location=Vector((0,-math.cos(ELEV)*RR,TZ+math.sin(ELEV)*RR)); cam.rotation_euler=(math.pi/2-ELEV,0,0)
+TZ=(SIZE/2-int(opt('--foot',44)))/(math.cos(ELEV)*PPM); RR=25.0; cam.location=Vector((0,-math.cos(ELEV)*RR,TZ+math.sin(ELEV)*RR)); cam.rotation_euler=(math.pi/2-ELEV,0,0)
 def project(p):
     l=cam.rotation_euler.to_matrix().inverted()@(Vector(p)-cam.location); return (SIZE/2+l.x/ORTHO*SIZE, SIZE/2-l.y/ORTHO*SIZE)
 pivot=project((0,0,0)); os.makedirs(OUT,exist_ok=True)

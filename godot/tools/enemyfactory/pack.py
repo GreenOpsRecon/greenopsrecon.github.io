@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Pixel art + hojas de sprites de un enemigo: python3 pack.py ID RAWDIR   (RAWDIR = salida de build.py)
+   python3 pack.py ID RAWDIR --add air,flip,land,rise   añade solo esos clips a un enemigo ya empaquetado (paleta de sus hojas; recorte y pivote propios por clip: fw, fh, pv)
 -> assets/enemies/ID/<clip>.png (filas = 8 direcciones S,SE,E,NE,N,NW,W,SW; columnas = fotogramas) + meta.json. Reutiliza pixel.py del héroe (paleta global, contorno selectivo, alfa duro)."""
 import sys, os, json, glob, importlib.util
 import numpy as np
@@ -9,6 +10,21 @@ sp=importlib.util.spec_from_file_location('pixel',os.path.join(HERE,'..','charfa
 DIRS=['S','SE','E','NE','N','NW','W','SW']
 EID,RAW=sys.argv[1],sys.argv[2]; info=json.load(open(RAW+'/render_info.json')); SIZE=info['size']
 OUT=f'{ROOT}/assets/enemies/{EID}'; os.makedirs(OUT,exist_ok=True)
+ADD=sys.argv[sys.argv.index('--add')+1].split(',') if '--add' in sys.argv else []
+if ADD:
+    old=json.load(open(OUT+'/meta.json')); cnt={}
+    for n,p in Image.open(OUT+'/idle.png').convert('RGBA').getcolors(1<<24)+Image.open(OUT+'/alert.png').convert('RGBA').getcolors(1<<24):
+        if p[3]: cnt[p[:3]]=cnt.get(p[:3],0)+n
+    pal=np.array(sorted(cnt,key=cnt.get,reverse=True)[:80],np.uint8)
+    for c in ADD:
+        ai=info['anims'][c]; n=ai['frames']; g=[[px.to_pixel(f'{RAW}/{c}/{d}/{k:03d}.png',SIZE,pal) for k in range(n)] for d in DIRS]
+        bbs=[im.getchannel('A').getbbox() for r in g for im in r]; m=2
+        assert min(b[0] for b in bbs)>0 and min(b[1] for b in bbs)>0 and max(b[2] for b in bbs)<SIZE and max(b[3] for b in bbs)<SIZE,'fotograma cortado: '+c
+        bx=(min(b[0] for b in bbs)-m,min(b[1] for b in bbs)-m,max(b[2] for b in bbs)+m,max(b[3] for b in bbs)+m); fw,fh=bx[2]-bx[0],bx[3]-bx[1]; sheet=Image.new('RGBA',(fw*n,fh*8))
+        for r,row in enumerate(g):
+            for k,im in enumerate(row): sheet.paste(im.crop(bx),(k*fw,r*fh))
+        sheet.save(f'{OUT}/{c}.png',optimize=True); old['clips'][c]={'frames':n,'fps':ai['fps'],'loop':ai['loop'],'fw':fw,'fh':fh,'pv':[info['pivot'][0]-bx[0],info['pivot'][1]-bx[1]]}; print('ADD',EID,c,sheet.size,flush=True)
+    json.dump(old,open(f'{OUT}/meta.json','w'),indent=1); sys.exit()
 sample=[f for c in ('idle','walk','claw','shoot','swipe','alert') for f in sorted(glob.glob(f'{RAW}/{c}/*/*.png'))[::3]]
 pal=px.build_palette(sample,SIZE,int(os.environ.get('COLORS',48)))
 meta={}; ims={}

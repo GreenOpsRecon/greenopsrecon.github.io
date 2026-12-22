@@ -72,6 +72,9 @@ const SKILL := {
 ## Clip de animación de cada ataque (HeroMoves); los que no aparecen se llaman igual que el ataque.
 const CLIP := {"h_horiz": "h1", "h_thrust": "h2", "h_over": "h3", "h_charged": "hc", "dash_atk": "dash", "air_slam": "slam",
 	"p1": "l1", "p2": "l2", "p3": "l3", "p4": "l4", "p5": "l5", "pshort": "h1", "pmega": "hc", "pdash": "dash", "pair": "slam", "p360": "skill", "pcounter": "counter"}
+## Golpes que lanzan por los aires (m/s hacia arriba; solo el último golpe de cada ataque): 5 = despega, 7+ = además da una vuelta en el aire. Las ultimates usan UP_ULT.
+const UP := {"l5": 6.4, "h_over": 6.0, "h_charged": 8.8, "air_slam": 6.6, "counter": 7.4, "skill": 7.0, "p3": 4.4, "p5": 5.0, "pshort": 5.4, "pmega": 8.6, "pdash": 5.0, "p360": 5.6, "pcounter": 7.2}
+const UP_ULT := 9.6
 static var _vc := {}
 ## Ataque `id` de la clase `cls`: daño y zona salen de estas tablas; duración, golpes, cancelación, avance y marcas, del clip de animación (así el impacto cae siempre en su fotograma).
 static func atk(cls: String, id: String) -> Dictionary:
@@ -89,6 +92,7 @@ static func atk(cls: String, id: String) -> Dictionary:
 			for q in ["d", "kb", "stg"]: a[q] = float(a[q]) * float(m[q])
 			a["dmg"] = a["dmg"].map(func(x): return float(x) * float(m["dmg"]))
 			if m.has("line") and a["shape"] == "cone": a["shape"] = "line"; a["width"] = float(m["line"]); a["arc"] = 0.0
+	a["up"] = UP_ULT if id.begins_with("u_") else float(UP.get(id, 0.0))
 	a["clip"] = "ult" if id.begins_with("u_") else String(CLIP.get(id, id))
 	_timing("pistol" if GUN.has(id) else (id.substr(2) if id.begins_with("u_") else (cls if cls != "" else "sword")), id, a); _vc[key] = a; return a
 

@@ -53,6 +53,50 @@
    "frames": 12,
    "fps": 10,
    "loop": false
+  },
+  "air": {
+   "frames": 9,
+   "fps": 15,
+   "loop": false,
+   "fw": 154,
+   "fh": 157,
+   "pv": [
+    77.0,
+    138.0
+   ]
+  },
+  "flip": {
+   "frames": 14,
+   "fps": 18,
+   "loop": false,
+   "fw": 150,
+   "fh": 161,
+   "pv": [
+    75.0,
+    140.0
+   ]
+  },
+  "land": {
+   "frames": 8,
+   "fps": 15.0,
+   "loop": false,
+   "fw": 199,
+   "fh": 146,
+   "pv": [
+    100.0,
+    94.0
+   ]
+  },
+  "rise": {
+   "frames": 14,
+   "fps": 15.0,
+   "loop": false,
+   "fw": 192,
+   "fh": 165,
+   "pv": [
+    96.0,
+    115.0
+   ]
   }
  }
 }
