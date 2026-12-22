@@ -15,7 +15,7 @@ var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
 var item_btns: Array = []; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
-var ult_bar: ProgressBar; var ult_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
+var ult_bar: ProgressBar; var ult_lbl: Label; var sk_bar: ProgressBar; var sk_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
@@ -23,7 +23,7 @@ func _ready() -> void:
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ui = CanvasLayer.new(); add_child(ui)
-	var hint := Label.new(); hint.text = "WASD / flechas: mover · Shift: correr · Rueda: zoom · E: interactuar · Q: invocar/guardar arma · R: 360 (pistolas) · G: ULTIMATE (se carga golpeando)"
+	var hint := Label.new(); hint.text = "WASD: mover · Shift: correr · E: interactuar · Q: arma · J/clic: combo · K: pesado/carga · B: bloquear · Espacio: esquivar · F: saltar · R: habilidad · G: ultimate"
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint)
 	prompt = Button.new(); prompt.visible = false; prompt.position = Vector2(480, 600); prompt.custom_minimum_size = Vector2(320, 52); prompt.pressed.connect(func(): if near_st >= 0: stations[near_st]["fn"].call()); ui.add_child(prompt)
 	var can := func(kind: Array) -> bool: return Crafting.RECIPES.any(func(r): return r["kind"] in kind and Crafting.can_craft(r))
@@ -41,10 +41,13 @@ func _ready() -> void:
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
 	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
 	hp_bar.visible = false; ui.add_child(hp_bar)
-	ult_bar = ProgressBar.new(); ult_bar.position = Vector2(12, 62); ult_bar.custom_minimum_size = Vector2(260, 10); ult_bar.size = Vector2(260, 10); ult_bar.show_percentage = false; ult_bar.max_value = 100.0
+	ult_bar = ProgressBar.new(); ult_bar.position = Vector2(12, 62); ult_bar.custom_minimum_size = Vector2(260, 10); ult_bar.show_percentage = false; ult_bar.size = Vector2(260, 10); ult_bar.max_value = 100.0
 	var ufg := StyleBoxFlat.new(); ufg.bg_color = Color(1, 0.8, 0.25); ult_bar.add_theme_stylebox_override("fill", ufg); ult_bar.add_theme_stylebox_override("background", bgs)
 	ult_bar.visible = false; ui.add_child(ult_bar)
 	ult_lbl = Label.new(); ult_lbl.position = Vector2(12, 72); ult_lbl.add_theme_font_size_override("font_size", 14); ui.add_child(ult_lbl)
+	sk_bar = ProgressBar.new(); sk_bar.position = Vector2(12, 96); sk_bar.custom_minimum_size = Vector2(260, 6); sk_bar.show_percentage = false; sk_bar.size = Vector2(260, 6); sk_bar.max_value = 1.0   # habilidad del arma (R)
+	var kfg := StyleBoxFlat.new(); kfg.bg_color = Color(0.35, 0.9, 1); sk_bar.add_theme_stylebox_override("fill", kfg); sk_bar.add_theme_stylebox_override("background", bgs); sk_bar.visible = false; ui.add_child(sk_bar)
+	sk_lbl = Label.new(); sk_lbl.position = Vector2(12, 102); sk_lbl.add_theme_font_size_override("font_size", 14); ui.add_child(sk_lbl)
 	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
 	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
@@ -73,9 +76,9 @@ var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
 const TBTN := {
 	"": [["SALTO", Vector2(1164, 520), 100, "want_jump", false], ["ESQ", Vector2(1050, 590), 100, "want_dodge", false]],
 	"sword": [["ATQ", Vector2(1140, 556), 124, "want_attack", false], ["PES", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["ESPADA", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(1066, 392), 80, "want_ult", false]],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["ESPADA", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(1066, 392), 80, "want_ult", false], ["HAB", Vector2(948, 560), 84, "want_skill", false]],
 	"pistol": [["DISPARO", Vector2(1140, 556), 124, "want_attack", false], ["MEGA", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["360", Vector2(1066, 392), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(960, 560), 84, "want_ult", false]],
+		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["HAB", Vector2(1066, 392), 80, "want_skill", false], ["PISTOLAS", Vector2(1176, 248), 80, "want_sword", false], ["ULT", Vector2(960, 560), 84, "want_ult", false]],
 }
 func _build_touch() -> void:
 	for tb in tbtns: tb.queue_free()
@@ -291,7 +294,7 @@ func _process(_dt: float) -> void:
 		else: player.power = base_pow; player.spd_k = base_spd
 		for k in 2:
 			var id: String = ["inyector", "estim"][k]; var n := int(Profile.d["items"].get(id, 0)); item_btns[k].visible = n > 0
-			item_btns[k].text = ["✚ Inyector ×%d [H]" % n, "⚡ Estimulante ×%d [K]" % n][k] if buff_t <= 0.0 or k == 0 else "⚡ Activo %d s" % int(buff_t)
+			item_btns[k].text = ["✚ Inyector ×%d [H]" % n, "⚡ Estimulante ×%d [T]" % n][k] if buff_t <= 0.0 or k == 0 else "⚡ Activo %d s" % int(buff_t)
 	else:
 		for b in item_btns: b.visible = false
 	if player and hp_bar.visible:
@@ -300,6 +303,10 @@ func _process(_dt: float) -> void:
 		ult_bar.visible = cur_class != ""; ult_bar.value = player.cmb.ult
 		ult_lbl.text = ("ULTIMATE LISTA [G] · " + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
 		ult_lbl.modulate = Color(1, 0.9, 0.4, 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012)) if rdy else Color(1, 1, 1, 0.6)
+	sk_bar.visible = player != null and hp_bar.visible and cur_class != ""; sk_lbl.visible = sk_bar.visible
+	if sk_bar.visible:
+		var sa := CombatData.atk(cur_class, "p360" if cur_class == "pistol" else "skill"); var cd: float = player.cmb.skill_cd; sk_bar.value = 1.0 - cd / float(sa["cd"])
+		sk_lbl.text = String(sa["name"]) + (" [R]" if cd <= 0.0 else " · %.1f s" % cd); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
 	if mode == "zone" and player and not busy:
 		cur_int = null
 		for it in interact:
@@ -323,7 +330,7 @@ func _process(_dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_H: use_item("inyector")
-		elif e.keycode == KEY_K: use_item("estim")
+		elif e.keycode == KEY_T: use_item("estim")
 	if e is InputEventMouseButton and e.pressed:
 		var z := cam.zoom.x
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: z *= 1.1

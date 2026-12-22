@@ -101,7 +101,7 @@ class WhipCord:
                 a=i*s.SIDES+j; b=i*s.SIDES+(j+1)%s.SIDES; f.append([a,b,b+s.SIDES,a+s.SIDES]); mi.append(1 if i>=s.N-4 else 0)
         me=bpy.data.meshes.new('cord'); me.from_pydata(v,[],f); me.materials.append(mat(cols[0])); me.materials.append(mat(cols[1]))
         for p,m in zip(me.polygons,mi): p.material_index=m
-        s.o=bpy.data.objects.new('Weapon_whipcord',me); bpy.context.collection.objects.link(s.o); s.o.parent=arm
+        s.o=bpy.data.objects.new('Weapon_whipcord',me); bpy.context.collection.objects.link(s.o); pass
         s.me=me
     def reset(s,tip,d):
         s.x=[tip+d*s.seg*i for i in range(s.N)]; s.px=[Vector(p) for p in s.x]

@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 	if _hs == null: _hs = HeroSprites.new()
 	var key: String = HeroSprites.skin_of(String(_rs[sel]["id"])) + "_combat_idle"
 	if _hs.ensure(key):
-		var fi := _hs.frame_at(key, int(_t / 1.1) % 8, int(_t * float(_hs.info(key)["fps"])))
+		var fi := _hs.frame_at(key, (int(_t / 1.1) + 1) % 8, int(_t * float(_hs.info(key)["fps"])))
 		_pv.texture = _hs.frames.get_frame_texture(fi[0], fi[1])
 
 func close() -> void: closed.emit(); queue_free()

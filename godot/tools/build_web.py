@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Compila la versión web: importa, aplica la compresión (hojas con pérdida 0.9, fondos jpg 0.8, fx 0.85), genera los presets
-(paquete principal sin las hojas de armas + un paquete `w_<arma>.pck` por arma) y exporta todo a build/web.
+"""Compila la versión web: importa, aplica la compresión (hojas con pérdida 0.9, fondos jpg 0.8), genera los presets
+(paquete principal sin los atlas de combate + un paquete `w_<arma>.pck` por arma: Moves/<clase>/<arma>_<n>.bin, y además body_<n>.bin en el de cada clase base) y exporta todo a build/web.
 También `z_forest.pck` con las imágenes de las zonas 1 y 2 (zones/**/*.png|jpg). Los paquetes externos existen porque un único .pck superaría los 32 MiB que admite la publicación; en la web los precarga index.html.
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (con --pub copia los resultados como *.pck.txt y comprueba el límite de 32 MiB)"""
 import os, sys, glob, re, shutil, subprocess
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 VARIANTS=['sword_solar','sword_umbra','pistol_arc','pistol_inc','scythe_blood','scythe_void','spear_storm','spear_thorn','whip_venom','whip_aurora','dagger_umbra','dagger_ember','dagger_frost']   # arte propio de las variantes: un paquete cada una
-WEAPONS=['sword','pistol','scythe','spear','whip','dagger']+VARIANTS; ENEMIES=['alien','mech','golem','queen','root']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'
+WEAPONS=['sword','pistol','scythe','spear','whip','dagger']+VARIANTS; ENEMIES=['alien','mech','golem','queen','root']; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'; MOVES='assets/characters/Eclipse/Moves'
 def run(*a):
     r=subprocess.run([G,'--headless','--path','.',*a],capture_output=True,text=True)
     if r.returncode and 'export' in ' '.join(a): sys.exit(r.stdout[-1500:]+r.stderr[-1500:])
@@ -14,14 +14,15 @@ def tune():
     def sub(files,q):
         for f in files:
             t=open(f).read(); t=re.sub(r'^compress/mode=0','compress/mode=1',t,flags=re.M); t=re.sub(r'^compress/lossy_quality=.*',f'compress/lossy_quality={q}',t,flags=re.M); open(f,'w').write(t)
-    sub(glob.glob(f'{SHEETS}/*/*.png.import')+glob.glob('assets/enemies/*/*.png.import'),0.9); sub(glob.glob('assets/*.jpg.import')+glob.glob('assets/previews/*.import'),0.8); sub(glob.glob('assets/fx/*.import'),0.85)
+    sub(glob.glob(f'{SHEETS}/*/*.png.import')+glob.glob('assets/enemies/*/*.png.import'),0.9); sub(glob.glob('assets/*.jpg.import')+glob.glob('assets/previews/*.import'),0.8)
 run('--import'); tune(); run('--import')
 files={w:[f for f in sorted(glob.glob(f'{SHEETS}/*/{w}_*.png')) if w in VARIANTS or not any(os.path.basename(f).startswith(v+'_') for v in VARIANTS)] for w in WEAPONS}
 for e in ENEMIES: files['e_'+e]=sorted(glob.glob(f'assets/enemies/{e}/*.png'))
 files['forest']=sorted(glob.glob('zones/**/*.png',recursive=True)+glob.glob('zones/**/*.jpg',recursive=True))
+bins={w:','.join(f'{MOVES}/{w.split("_")[0]}/{n}_{q}.bin' for n in ([w] if w in VARIANTS else [w,'body']) for q in ('?','??')) for w in WEAPONS}   # `?` = nº de página: no confunde sword_1 con sword_solar_1
 PACKS=[(w,f'w_{w}') for w in WEAPONS]+[('forest','z_forest')]+[('e_'+e,'e_'+e) for e in ENEMIES]
 opts=open('export_presets.cfg').read().split('[preset.0.options]')[1].split('[preset.1]')[0]
-excl='tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,'+','.join(f'{SHEETS}/*/{w}_*' for w in WEAPONS)+',assets/enemies/*/*.png,'+ZIMG
+excl='tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,'+','.join(f'{SHEETS}/*/{w}_*' for w in WEAPONS)+f',{MOVES}/*/*.bin,assets/enemies/*/*.png,'+ZIMG
 cfg=f'''[preset.0]
 
 name="Web"
@@ -48,7 +49,7 @@ dedicated_server=false
 custom_features=""
 export_filter="resources"
 export_files=PackedStringArray({lst})
-include_filter=""
+include_filter="{bins.get(w,'')}"
 exclude_filter=""
 export_path="build/web/{fn}.pck"
 

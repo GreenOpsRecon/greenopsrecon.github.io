@@ -47,11 +47,12 @@ var move_mult := 1.0
 var jy := 0.0; var jv := 0.0                                                    # altura y velocidad vertical del salto (m)
 var cam: Camera2D
 var cmb: PlayerCombat
-var sword: Sword
-const DODGE_T := 0.28
+const DODGE_T := 0.42       # voltereta sin arma (con arma manda la duracion del clip)
+var dodge_d := 0.42; var drive := false   # drive: la velocidad la marca el clip (ataques, esquiva) y no se acelera ni frena
 
 var spr_sc := Vector2.ONE   # escala base del sprite (el zoom por clip la multiplica)
 var spr_base: Node2D        # pivote en los pies: aqui se aplican rebote, escala e inclinacion
+var mvn: Node2D; var mvb: Sprite2D; var mvw: Sprite2D   # clips de combate en dos capas (HeroMoves): cuerpo y arma
 var shadow: Sprite2D
 var _shadow_k := 1.0
 
@@ -68,13 +69,9 @@ func setup(g: ShipGrid, spawn: Vector2) -> void:
 	shadow.scale = Vector2(sc, sc); _shadow_k = sc; shadow.modulate = Color(1, 1, 1, 0.9); shadow.z_index = -1
 	add_child(shadow)
 	spr_base = Node2D.new(); add_child(spr_base); spr_base.add_child(spr)
-	for k in 2:
-		var f := Sprite2D.new(); f.centered = false; f.visible = false; f.z_index = 2; f.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		spr_base.add_child(f); if k == 0: fxs = f
-		else: fxs2 = f
-	arm = Sprite2D.new(); arm.centered = false; arm.visible = false; arm.z_index = 2
-	arm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; spr.add_child(arm)
-	sword = Sword.new(); add_child(sword); sword.setup(map.sorter); cmb = PlayerCombat.new(self); cmb.sword = sword
+	mvn = Node2D.new(); mvn.visible = false; spr_base.add_child(mvn); mvb = Sprite2D.new(); mvw = Sprite2D.new()
+	for s in [mvb, mvw]: s.centered = false; s.region_enabled = true; s.scale = spr_sc; s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mvn.add_child(s)
+	cmb = PlayerCombat.new(self)
 	var cl := CanvasLayer.new(); cl.layer = 40; add_child(cl)
 	ovl = ColorRect.new(); ovl.color = Color(1, 1, 1, 0); ovl.set_anchors_preset(Control.PRESET_FULL_RECT); ovl.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(ovl)
 	_place()
@@ -91,16 +88,18 @@ func punch(k: float) -> void:
 	else: _zt.kill()
 	cam.zoom = _zb * (1.0 + k); _zt = create_tween(); _zt.tween_property(cam, "zoom", _zb, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-## Imagen residual (estela) del fotograma actual.
+## Imagen residual: silueta de energia del fotograma actual (cuerpo y arma) que se desvanece.
+static var _gm: ShaderMaterial
 func ghost() -> void:
-	if spr.animation == &"" or not spr.sprite_frames.has_animation(spr.animation): return
-	var g := Sprite2D.new(); var src_ok := fxs.visible and fxs.texture != null
-	if src_ok: g.texture = fxs.texture; g.centered = false; g.offset = fxs.offset
-	else: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame); g.centered = true; g.offset = spr.offset
-	var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; g.material = mat
-	g.modulate = Color(0.35, 0.8, 1.0, 0.5); map.sorter.add_child(g)
-	g.global_transform = (fxs if src_ok else spr).global_transform; g.z_index = -1
-	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.26); tw.tween_callback(g.queue_free)
+	if _gm == null:
+		var sh := Shader.new(); sh.code = "shader_type canvas_item; render_mode blend_add; varying vec4 m; void vertex(){ m = COLOR; } void fragment(){ float l = dot(texture(TEXTURE, UV).rgb, vec3(.33)); COLOR = vec4(m.rgb * (.45 + l), texture(TEXTURE, UV).a * m.a); }"; _gm = ShaderMaterial.new(); _gm.shader = sh
+	var col := Color(cmb.col(), 0.55) if cmb.cls != "" else Color(0.35, 0.8, 1.0, 0.5)
+	for s: Node2D in ([mvb, mvw] if mvn.visible else [spr]):
+		var g := Sprite2D.new(); g.centered = s.centered; g.offset = s.offset
+		if s == spr: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)
+		else: g.texture = s.texture; g.region_enabled = true; g.region_rect = s.region_rect
+		g.material = _gm if s == spr else cmb.mv.ghost_mat(s == mvw); g.modulate = col; g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; map.sorter.add_child(g); g.global_transform = s.global_transform; g.z_index = -1
+		var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.24); tw.tween_callback(g.queue_free)
 
 var vel := Vector2.ZERO     # velocidad en el mundo (m/s), con aceleracion
 var stride := 0.0           # fase del paso (1.0 = un ciclo completo: izq+der), avanza con la distancia recorrida
@@ -128,8 +127,7 @@ func _physics_process(dt: float) -> void:
 		dc.steer(m)
 	# aceleracion / frenado suaves
 	var rate := ACCEL if moving else DECEL
-	vel = vel.move_toward(target, rate * dt)
-	if dodge_t >= 0.0: vel = dodge_v * (1.0 - 0.45 * dodge_t / DODGE_T)
+	if not drive: vel = vel.move_toward(target, rate * dt)
 	var spd := vel.length()
 	if spd > 0.01:
 		var nx: float = world.x + vel.x * dt; var nz: float = world.y + vel.y * dt
@@ -149,8 +147,9 @@ func _physics_process(dt: float) -> void:
 	var hs := int(stride * 2.0)
 	if hs != _half: _half = hs; if run and spd > 3.0 and jy <= 0.02 and cmb.cls != "": Pix.dust(map.sorter, world, 2, 70.0)
 	spr.position.y = -jy * Iso.CP * Iso.S       # altura del salto (la sombra queda en el suelo)
-	cmb.update_sword(dt, _ps)
+	mvn.position = spr.position
 	_place()
+	cmb.trail_step()
 
 ## Delegan en los controladores (animacion y direccion).
 func _show(key: String, d: int, i: int) -> void: ac.show(key, d, i)
@@ -174,14 +173,7 @@ func _place() -> void:
 	position = Iso.to_px(world.x, world.y, height)
 
 
-var _ps := {}
-var ARM: Dictionary = {}          # direccion -> {pivot, fist} (px de textura) del brazo derecho recortado
-var arm_tex := {}
-var arm: Sprite2D                 # brazo derecho articulado en el hombro (sostiene la espada)
-var shown := "S"                  # direccion mostrada (puede girar respecto a dir durante los ataques)
-var fxs: Sprite2D; var fxs2: Sprite2D   # fotograma de las hojas (sustituye cuerpo+brazo+espada mientras actua)
-var fx_k := 0.0                   # mezcla cuerpo base -> fotograma
-var body_on := false              # se esta mostrando el cuerpo sin brazo
+var shown := "S"                  # direccion mostrada
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 	amount *= dr
@@ -192,10 +184,15 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 	if fell:
 		dead = true; spr.modulate = Color.WHITE; died.emit()
 
-func hitstop(sec: float) -> void:
-	if sec <= 0.0: return
-	Engine.time_scale = 0.08
-	get_tree().create_timer(sec * 0.08, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+## Congela (k≈0) o ralentiza el juego `sec` segundos reales; si se solapan varias, manda la última.
+static var _hs := 0
+func hitstop(sec: float, k := 0.05) -> void:
+	if sec <= 0.0 or not is_inside_tree(): return
+	_hs += 1; var id := _hs; Engine.time_scale = k
+	get_tree().create_timer(sec, true, false, true).timeout.connect(Player._unfreeze.bind(id))
+static func _unfreeze(id: int) -> void:
+	if id == _hs: Engine.time_scale = 1.0
+func _exit_tree() -> void: Engine.time_scale = 1.0
 
 ## Punto único de daño a enemigos (cuerpo a cuerpo y proyectiles): crítico + mods por tipo de enemigo, ejecución, furia y ultimate. Devuelve [daño, crítico].
 func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float) -> Array:

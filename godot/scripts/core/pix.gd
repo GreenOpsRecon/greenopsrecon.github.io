@@ -40,11 +40,11 @@ static func burst(parent: Node, world: Vector2, h: float, dir: Vector2, n: int, 
 	var l := layer(parent); var o := _px(world, h); var a0 := _scr(dir)
 	for k in n: l._add(o, a0 + randf_range(-cone / 2.0, cone / 2.0), spd * randf_range(0.4, 1.0), life, size, pal, grav)
 
-static func muzzle(parent: Node, world: Vector2, dir: Vector2) -> void:
-	burst(parent, world, 1.0, dir, 7, 190.0, 0.7, PAL, 0.22, 3.0)
+static func muzzle(parent: Node, world: Vector2, dir: Vector2, pal: Array = PAL) -> void:
+	burst(parent, world, 1.0, dir, 7, 190.0, 0.7, pal, 0.22, 3.0)
 
-static func hit(parent: Node, world: Vector2, dir: Vector2, strong := false) -> void:
-	burst(parent, world, 0.9, dir, 14 if strong else 8, 210.0, 1.6, PAL, 0.32, 4.0)
+static func hit(parent: Node, world: Vector2, dir: Vector2, strong := false, pal: Array = PAL) -> void:
+	burst(parent, world, 0.9, dir, 14 if strong else 8, 210.0, 1.6, pal, 0.32, 4.0)
 	burst(parent, world, 0.9, -dir, 5, 90.0, 1.2, DUST, 0.4, 5.0, 60.0)
 	if strong: burst(parent, world, 0.9, dir, 8, 260.0, 2.2, WARM, 0.3, 3.0, 120.0)
 
@@ -59,11 +59,11 @@ static func ring(parent: Node, world: Vector2, n := 24, spd := 230.0, pal: Array
 		l._add(o, v.angle(), spd * v.length(), 0.5, 4.0, pal, 0.0, 3.0)
 
 ## Particulas que convergen hacia el personaje mientras carga (q = 0..1).
-static func charge(parent: Node, world: Vector2, q: float) -> void:
+static func charge(parent: Node, world: Vector2, q: float, pal: Array = PAL) -> void:
 	var l := layer(parent); var o := _px(world, 0.9)
 	for k in (1 + int(q * 2.0)):
 		var a := randf() * TAU; var r := randf_range(34.0, 62.0)
-		l._add(o + Vector2.from_angle(a) * r, a + PI, r * 4.0, 0.25, 3.0, PAL if q < 0.95 else WARM, 0.0, 0.5)
+		l._add(o + Vector2.from_angle(a) * r, a + PI, r * 4.0, 0.25, 3.0, pal if q < 0.95 else WARM, 0.0, 0.5)
 
 ## Arco de chispas de un espadazo: puntos sobre el arco delante del personaje.
 static func slash(parent: Node, world: Vector2, face: Vector2, r: float, arc: float, n := 14, pal: Array = PAL) -> void:

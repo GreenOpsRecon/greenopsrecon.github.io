@@ -7,17 +7,17 @@ const CY := Color(0.35, 0.9, 1.0)
 const DIRS := ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
 const CLASSES := [
 	{"id": "sword", "name": "Espada de Plasma", "tag": "FILO DEL ECLIPSE", "pose": "sequip", "icon": "⚔",
-		"desc": "Cuerpo a cuerpo. Combo de 5 golpes, carga giratoria de 360°, parada perfecta con contraataque y golpe de suelo en el aire."},
+		"desc": "Cuerpo a cuerpo. Combo de 5 golpes con giros y mortal en picado, triple tajo cargado, parada con contraataque y «Tormenta de filos», que lanza una media luna cortante."},
 	{"id": "pistol", "name": "Pistolas de Plasma", "tag": "DÚO ECLIPSE", "pose": "pequip", "icon": "✦",
-		"desc": "A distancia. Disparos con ayuda de apuntado, doble y ráfaga final, megadisparo cargado, ráfaga 360° y escudo de energía con parada."},
+		"desc": "A distancia. Disparos cruzados, giros a quemarropa y descarga en salto atrás, megadisparo cargado, lluvia de balas cabeza abajo en el aire y «Ráfaga de tormenta» en 360°."},
 	{"id": "scythe", "name": "Guadaña del Eclipse", "tag": "SEGADORA", "pose": "sequip", "icon": "☽",
-		"desc": "Cuerpo a cuerpo pesado, a dos manos. Arcos amplios, gran daño y empuje, cargado giratorio de 360° y golpe cenital. Lenta pero devastadora."},
+		"desc": "Cuerpo a cuerpo pesado, a dos manos. Arcos enormes encadenados, molinete cargado, golpe cenital que parte el suelo y «Siega lunar», con una luna que atraviesa la sala. Lenta pero devastadora."},
 	{"id": "spear", "name": "Lanza del Eclipse", "tag": "ALCANCE", "pose": "sequip", "icon": "➶",
-		"desc": "Cuerpo a cuerpo a dos manos. Estocadas rápidas en línea con gran alcance y avance, barrido bajo y embestida cargada."},
+		"desc": "Cuerpo a cuerpo a dos manos. Estocadas en ráfaga, molinetes, salto con pértiga, embestida cargada y «Tormenta de estocadas», rematada con un rayo perforante."},
 	{"id": "whip", "name": "Látigo de Plasma", "tag": "CHASQUIDO", "pose": "sequip", "icon": "≈",
-		"desc": "Una mano. Chasquidos muy rápidos y de largo alcance (cuerda de plasma simulada), daño moderado, cargado giratorio que barre todo alrededor."},
+		"desc": "Una mano. Chasquidos de largo alcance que siguen la inercia de la cuerda, látigo ascendente con voltereta y «Remolino de plasma», que barre todo alrededor."},
 	{"id": "dagger", "name": "Dagas Gemelas", "tag": "TORBELLINO", "pose": "sequip", "icon": "✂",
-		"desc": "Dos hojas veloces. Combo acrobático de 5 golpes (medias lunas, tajo bajo, V ascendente), estocada doble, torbellino cargado y ultimate de turbina plana."}]
+		"desc": "Dos hojas veloces. Combo acrobático de 5 pasos con tirabuzón en el aire, puñaladas dobles, contraataque por la espalda y «Danza de colmillos», que suelta un abanico de cuchillas."}]
 var _items: Array = []   # clases base + variantes fabricadas (cada base seguida de las suyas)
 var cur := ""; var sel := 0
 var _hs: HeroSprites; var _prev: TextureRect; var _t := 0.0; var _bars := VBoxContainer.new(); var _title: Label; var _tag: Label; var _desc: Label
@@ -101,23 +101,13 @@ func _refresh() -> void:
 
 ## Estadisticas calculadas desde CombatData: [nombre, valor, maximo, texto]
 func _stats(id: String, dm := 1.0) -> Array:
-	var A := {}
-	for k in CombatData.ATK: A[k] = CombatData.atk(id, k)
-	if id != "pistol":
-		var dmg := 0.0; var dur := 0.0
-		for k in ["l1", "l2", "l3", "l4", "l5"]:
-			for d in A[k]["dmg"]: dmg += float(d)
-			dur += float(A[k]["d"])
-		dmg *= dm; return [["Daño (combo ×5)", dmg, 200.0, "%d" % dmg], ["Cadencia", 5.0 / dur, 4.0, "%.1f golpes/s" % (5.0 / dur)], ["Alcance", float(A["l5"]["r"]), 14.0, "%.1f m" % float(A["l5"]["r"])],
-			["Remate cargado", float(A["h_charged"]["dmg"][0]), 100.0, "%d · 360°" % int(A["h_charged"]["dmg"][0])], ["Aturdimiento", float(A["h_charged"]["stg"]), 2.0, "%.1f s" % float(A["h_charged"]["stg"])], ["Guardia", 0.85, 1.0, "−85 % daño"]]
-	var G := CombatData.GUN; var dmg2 := 0.0; var dur2 := 0.0; var shots := 0
-	for k in ["p1", "p2", "p3"]:
-		for d in G[k]["dmg"]: dmg2 += float(d) * int(G[k]["gun"].get("n", 1)); shots += int(G[k]["gun"].get("n", 1))
-		dur2 += float(G[k]["d"])
-	dmg2 *= dm; var r360 := 0.0
-	for d in G["p360"]["dmg"]: r360 += float(d) * 12.0
-	return [["Daño (combo ×3)", dmg2, 200.0, "%d" % dmg2], ["Cadencia", float(shots) / dur2, 12.0, "%.1f disparos/s" % (float(shots) / dur2)], ["Alcance", 14.0, 14.0, "14 m"],
-		["Megadisparo", float(G["pmega"]["dmg"][0]), 100.0, "%d · rayo" % int(G["pmega"]["dmg"][0])], ["Ráfaga 360°", r360, 400.0, "%d · 12 balas ×2" % int(r360)], ["Escudo", 0.85, 1.0, "−85 % daño"]]
+	var gun := id == "pistol"; var dmg := 0.0; var dur := 0.0; var hits := 0
+	var tot := func(k: String) -> float: return CombatData.total(id, k) * dm
+	for k in (["p1", "p2", "p3", "p4", "p5"] if gun else ["l1", "l2", "l3", "l4", "l5"]):
+		dmg += tot.call(k); dur += float(CombatData.atk(id, k)["can"]); hits += CombatData.atk(id, k)["hits"].size()
+	var hc := CombatData.atk(id, "pmega" if gun else "h_charged"); var hd: float = tot.call("pmega" if gun else "h_charged"); var sk := CombatData.atk(id, "p360" if gun else "skill"); var sd: float = tot.call("p360" if gun else "skill"); var rg := 14.0 if gun else float(CombatData.atk(id, "l5")["r"])
+	return [["Daño (combo ×5)", dmg, 250.0, "%d · %d golpes" % [dmg, hits]], ["Cadencia", hits / dur, 8.0, "%.1f %s/s" % [hits / dur, "disparos" if gun else "golpes"]], ["Alcance", rg, 14.0, "%.1f m" % rg],
+		["Megadisparo" if gun else "Remate cargado", hd, 140.0, "%d · %s" % [hd, "rayo" if gun else "%.1f s aturdido" % float(hc["stg"])]], ["Habilidad [R]", sd, 250.0 if not gun else 600.0, "%d · %s" % [sd, sk["name"]]], ["Guardia", 0.85, 1.0, "−85 % daño"]]
 
 func _row(r: Array, col := CY) -> void:
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
@@ -136,7 +126,7 @@ func _process(dt: float) -> void:
 	if _hs == null: _hs = HeroSprites.new()
 	var key: String = HeroSprites.skin_of(String(_items[sel]["id"])) + "_combat_idle"   # el heroe con el arma, girando por las 8 direcciones
 	if _hs.ensure(key):
-		var fi := _hs.frame_at(key, int(_t / 1.1) % 8, int(_t * float(_hs.info(key)["fps"])))
+		var fi := _hs.frame_at(key, (int(_t / 1.1) + 1) % 8, int(_t * float(_hs.info(key)["fps"])))
 		_prev.texture = _hs.frames.get_frame_texture(fi[0], fi[1])
 		_prev.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	modulate.a = 0.94 + 0.06 * sin(_t * 17.0)

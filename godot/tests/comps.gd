@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
-	var map = m.get_child(0); var p: Player = m.player; var g = p.grid; var C := 0.1
+	var p: Player = m.player; var map = p.map; var g = p.grid; var C := 0.1
 	var ok := {}
 	var x := -22.0
 	while x < 24.0:

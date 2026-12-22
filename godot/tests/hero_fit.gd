@@ -6,7 +6,7 @@ func _init() -> void:
 	m.load_zone(0); for i in 3: await process_frame
 	var p: Player = m.player; p.joy = Vector2.ZERO
 	var fails := 0; var tiles := []
-	for key in ["knockdown", "get_up", "forward_roll", "sword_forward_roll", "sword_heavy_attack", "pistol_forward_roll"]:
+	for key in ["knockdown", "get_up", "forward_roll"]:
 		p.hero.ensure(key); var n := p.hero.count(key)
 		for d in 8:
 			for i in n:

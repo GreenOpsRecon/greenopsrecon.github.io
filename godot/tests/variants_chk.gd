@@ -7,10 +7,8 @@ func _init() -> void:
 	var hs := HeroSprites.new()
 	for id in WeaponDefs.VARIANTS:
 		ok(HeroSprites.skin_of(id) == id, id + ": sin hojas propias")
-		for clip in ["combat_idle", "run", "hit_reaction", "forward_roll", "skill_cast"]:
-			ok(hs.ensure(id + "_" + clip), id + "_" + clip + " no carga")
-	for clip in ["combat_idle", "melee_attack_1", "melee_attack_2", "melee_attack_3", "heavy_attack", "charged_attack", "run_attack", "air_attack", "block", "ultimate", "walk_forward", "sprint"]:
-		ok(hs.ensure("dagger_" + clip), "dagger_" + clip + " no carga")
+		ok(hs.ensure(id + "_combat_idle"), id + "_combat_idle no carga"); var hm := HeroMoves.new(); hm.ensure(WeaponDefs.cls_of(id), id)
+		ok(hm.ok and hm.skin == id and hm.layer("l1", 0, 0, true)[1].size.x > 4.0, id + ": atlas propio del arma")
 	ok(HeroSprites.skin_of("sword") == "sword" and HeroSprites.skin_of("scythe") == "scythe", "armas base conservan su aspecto")
 	Profile.d = {}; Profile.load_p(); var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	m.set_class("scythe_void"); ok(m.player.cmb.skin == "scythe_void" and m.player.cmb.cls == "scythe", "equipar variante fija skin y clase base")

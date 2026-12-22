@@ -1,40 +1,42 @@
 class_name Bolt
 extends Node2D
-## Proyectil de plasma de las pistolas: avanza en el mundo, golpea al primer enemigo y se detiene en paredes.
-var p: Player; var world := Vector2.ZERO; var dir := Vector2.RIGHT; var spd := 20.0; var dmg := 9.0; var big := false
-var rib: Ribbon; var _tp := 0.0; var kb := 2.0; var stg := 0.15; var life := 0.9; var spr: Sprite2D; var shake_a := 0.0
-static var _tex: Texture2D; static var _mat: CanvasItemMaterial
+## Proyectil del jugador: disparo de plasma (golpea al primer enemigo) u onda cortante que los atraviesa. Se detiene en paredes.
+var p: Player; var world := Vector2.ZERO; var dir := Vector2.RIGHT; var spd := 20.0; var dmg := 9.0; var big := false; var pierce := false; var rad := 0.8
+var rib: Ribbon; var _tp := 0.0; var kb := 2.0; var stg := 0.15; var life := 0.9; var spr: Fx2; var c := Color.WHITE
+var _hit := {}; var _o := Vector2.ZERO   # _o = distancia en pantalla a la boca del arma: se corrige sobre la marcha
 
-static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary) -> void:
-	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.big = is_big; b.kb = float(a["kb"]); b.stg = float(a["stg"])
-	if _tex == null: _tex = load("res://assets/fx/vfx_pbolt_3.png"); _mat = CanvasItemMaterial.new(); _mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	b.spr = Sprite2D.new(); b.spr.texture = _tex; b.spr.material = _mat; b.spr.modulate = Color(0.45, 0.95, 1.0) if pl.wv.is_empty() else pl.wcol
-	var sc := (2.2 if is_big else 1.3) * Iso.C * Iso.S / 300.0; b.spr.scale = Vector2(sc, sc)
-	b.spr.rotation = Vector2((d.x - d.y) * Iso.C, (d.x + d.y) * Iso.C * Iso.T).angle()
-	b.z_index = 6; pl.map.sorter.add_child(b); b.add_child(b.spr); b._place()
-	b.rib = Ribbon.make(pl.map.sorter, pl.wcol if not pl.wv.is_empty() else Color(0.45, 0.95, 1.0), 0.2); b.rib.width = 0.9; b._trail()
+static func _new(pl: Player, at: Vector2, d: Vector2, damage: float, fx: String, size: float) -> Bolt:
+	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.c = pl.cmb.col(); b.z_index = 6; pl.map.sorter.add_child(b)
+	b.spr = Fx2.play(b, fx, Vector2.ZERO, b.c, size, Fx2.scr(d), 0); return b
+static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary, muzzle := Vector2.INF) -> void:
+	var b := _new(pl, at, d, damage, "boltbig" if is_big else "bolt", 0.95 if is_big else 1.05); b.big = is_big; b.kb = float(a["kb"]); b.stg = float(a["stg"]); b.rad = 1.0 if is_big else 0.8; b.spd = 21.0
+	if muzzle != Vector2.INF: b._o = muzzle - Iso.to_px(at.x, at.y, 1.0)
+	b._place(); b.rib = Ribbon.make(pl.map.sorter, b.c, 0.14); b.rib.width = 0.9; b._trail()
+## Onda de energia que atraviesa a los enemigos (remates de habilidad).
+static func wave(pl: Player, at: Vector2, d: Vector2, damage: float, fx: String, size: float, speed: float, radius: float) -> void:
+	var b := _new(pl, at, d, damage, fx, size); b.pierce = true; b.big = true; b.spd = speed; b.rad = radius; b.kb = 4.0; b.stg = 0.5; b.life = 9.0 / speed; b._place()
 
-func _place() -> void:
-	position = Iso.to_px(world.x, world.y, 1.0)
+func _place() -> void: position = Iso.to_px(world.x, world.y, 1.0) + _o
 
 func _trail() -> void:
-	var sd := Vector2((dir.x - dir.y) * Iso.C, (dir.x + dir.y) * Iso.C * Iso.T).normalized(); var pr := Vector2(-sd.y, sd.x) * (6.0 if big else 3.5); var c := Iso.to_px(world.x, world.y, 1.0)
-	rib.push(c + pr, c - pr)
+	var sd := Vector2.from_angle(Fx2.scr(dir)); var pr := Vector2(-sd.y, sd.x) * (7.0 if big else 3.0)
+	rib.push(position + pr, position - pr)
 
 func _process(dt: float) -> void:
-	world += dir * spd * dt; life -= dt; _place(); _tp -= dt; _trail()
-	if _tp <= 0.0: _tp = 0.035; Pix.burst(p.map.sorter, world, 1.0, -dir, 1, 25.0, 0.5, Pix.PAL, 0.22, 3.0)
+	world += dir * spd * dt; life -= dt; _o = _o.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * dt)); _place(); _tp -= dt
+	if rib != null: _trail()
+	if _tp <= 0.0: _tp = 0.035; Pix.burst(p.map.sorter, world, 1.0, -dir, 2 if pierce else 1, 25.0, 0.5, p.cmb.pal(), 0.22, 3.0)
+	if pierce and life < 0.12: spr.modulate.a = maxf(0.0, life / 0.12)
 	if life <= 0.0 or not p.grid.walkable(world.x, world.y): _end(false); return
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.world.distance_to(world) < (1.0 if big else 0.8):
-			var crit: bool = p.strike(e, dmg, dir, kb, stg)[1]
-			Fx.sparks(p.map.sorter, e.world, Color(1, 0.9, 0.5) if crit else p.wcol, 10 if crit else 6)
-			Fx.vfx(p.map.sorter, e.world, "pbolt", 1.4 if big else 0.9, randf() * TAU, 0.9, 24.0, 5); Pix.hit(p.map.sorter, e.world, dir, big or crit)
-			if big or crit: p.punch(0.02); p.screen_flash(0.25, Color(1, 1, 1), 0.06)
-			Sfx.play(p.get_parent(), "crit" if crit else "hit", -8.0)
-			p.cmb.shake(1.2, 0.08); _end(true); return
+		if e.world.distance_to(world) < rad and not _hit.has(e):
+			_hit[e] = true; var crit: bool = p.strike(e, dmg, dir, kb, stg)[1]
+			p.cmb._impact(e, dir, big and not pierce, crit, Fx2.scr(dir) if not pierce else Fx2.scr(dir) + PI / 2.0)
+			if big or crit: p.punch(0.02); p.hitstop(0.02)
+			Sfx.play(p.get_parent(), "crit" if crit else "hit", -8.0); p.cmb.shake(1.2, 0.08)
+			if not pierce: _end(true); return
 
 func _end(hit: bool) -> void:
 	if rib != null: rib.done = true
-	if not hit: Fx.sparks(p.map.sorter, world, Color(0.6, 1, 1), 4)
+	if not hit and not pierce: Fx2.play(p.map.sorter, "hit", position, c, 0.6, randf() * TAU)
 	queue_free()

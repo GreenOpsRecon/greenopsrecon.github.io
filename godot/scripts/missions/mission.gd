@@ -195,7 +195,7 @@ func _u_points(dt: float) -> void:
 			match k:
 				"hack": _announce("TERMINAL HACKEADO %d / %d" % [done_n, S["total"]])
 				"sabotage":
-					Fx.slash(map.sorter, o.world, Vector2.RIGHT, 6.0, 6.0, Color(1, 0.6, 0.2), 0.4)
+					Fx2.shock(map.sorter, o.world, 6.0, Color(1, 0.6, 0.2), true); Fx2.at(map.sorter, "pillar", o.world, 0.0, Color(1, 0.6, 0.2), 1.2)
 					for j in 2 + tier: _spawn(_kind(0.5), _ring(o.world, 9.0, 14.0), {"chase": true, "aggro": 2.0})   # los vigilantes acuden al ruido
 					_announce("EMISOR DESTRUIDO %d / %d" % [done_n, S["total"]])
 				"gather":

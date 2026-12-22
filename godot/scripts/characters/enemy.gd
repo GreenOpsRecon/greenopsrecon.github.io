@@ -84,7 +84,7 @@ class Hazard extends Node2D:
 		if tl.on:
 			tl.on = false
 			if not is_instance_valid(e): queue_free(); return
-			Fx.slash(e.map.sorter, w, Vector2.RIGHT, r * 1.8, minf(TAU, r * 1.8), col, 0.3); Fx.sparks(e.map.sorter, w, col, 12)
+			Fx2.shock(e.map.sorter, w, r * 1.25, col, true); Fx2.at(e.map.sorter, "strike", w, 0.0, col, clampf(r / 2.4, 0.7, 1.4)); Fx.sparks(e.map.sorter, w, col, 12)
 			if not e.player.dead and e.player.world.distance_to(w) < r: e.player.take_damage(dmg, (e.player.world - w).normalized(), e)
 			for tg in Enemy.targets: if tg.alive and tg.world.distance_to(w) < r + tg.rad: tg.hurt(dmg)
 		after -= dt
@@ -286,12 +286,12 @@ func _fire(ev: Dictionary) -> void:
 	match ev["k"]:
 		"melee":
 			var c := _ev_pos(ev)
-			Fx.slash(map.sorter, world, face, 2.6, 2.0, Color(1, 0.35, 0.3), 0.2)
+			Fx2.at(map.sorter, "crescent", world + face * 1.1, 1.0, Color(1, 0.35, 0.3), 0.8, Fx2.scr(face)).life = 0.16
 			if player.world.distance_to(c) < float(ev["r"]): player.take_damage(dmg * m, face, self); hit_ok = true
 			_hit_targets(c, float(ev["r"]), m)
 		"land":
 			var c := _ev_pos(ev); jump = 0.0
-			Fx.slash(map.sorter, c, face, float(ev["r"]) * 1.9, minf(TAU, float(ev["r"]) * 1.9), Color(1, 0.45, 0.2), 0.3); Fx.sparks(map.sorter, c, Color(1, 0.6, 0.3), 14)
+			Fx2.shock(map.sorter, c, float(ev["r"]) * 1.25, Color(1, 0.45, 0.2), true); Fx.sparks(map.sorter, c, Color(1, 0.6, 0.3), 14)
 			if cname in ["smash", "leap"]: player.cmb.shake(3.0, 0.25)
 			if player.world.distance_to(c) < float(ev["r"]): player.take_damage(dmg * m, (player.world - c).normalized(), self); hit_ok = true
 			_hit_targets(c, float(ev["r"]), m)
