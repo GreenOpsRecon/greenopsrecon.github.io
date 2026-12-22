@@ -3,7 +3,7 @@ class_name HeroMoves
 ## con fotogramas de duracion variable y los datos del movimiento: golpes, momento de cancelacion, avance en metros y trayectoria real de la hoja (60 Hz).
 const ROOT := "res://assets/characters/Eclipse/Moves/"
 static var _d := {}            # clase -> datos del cuerpo; "w_<aspecto>" -> datos del arma
-var cls := ""; var skin := ""; var ok := false
+var cls := ""; var skin := ""; var ok := false; var _lk := ""
 var B: Dictionary; var W: Dictionary; var tb: Array = []; var tw: Array = []
 
 static func data(k: String) -> Dictionary:
@@ -20,12 +20,13 @@ func dur(id: String) -> float: return float(clip(id)["d"])
 ## Prepara la clase y el aspecto. Las paginas se decodifican al usarse y, mientras tanto, una por fotograma (pump) para no dar tirones.
 func ensure(c: String, s: String) -> bool:
 	if s == "": s = c
-	if c == cls and s == skin: return ok
+	if c == cls and s == skin and _lk == HeroLook.cur: return ok
+	_lk = HeroLook.cur
 	HeroSprites.load_packs()
 	if c != cls: B = data(c); tb = []; tb.resize(int(B.get("pages", 0)))
 	W = data("w_" + s) if c != "" else {}; tw = []; tw.resize(int(W.get("pages", 0)))
 	cls = c; skin = s; ok = c != "" and not tb.is_empty() and not tw.is_empty() and FileAccess.file_exists(_path(false, 0)) and FileAccess.file_exists(_path(true, 0))
-	if ok: mat[0] = material(B["pal"], CODE); mat[1] = material(W["pal"], CODE)
+	if ok: mat[0] = material(HeroLook.pal(B["pal"]), CODE); mat[1] = material(W["pal"], CODE)
 	elif c != "": print("atlas no encontrados: ", c, " / ", s)
 	return ok
 var mat := [null, null]        # material de paleta del cuerpo y del arma

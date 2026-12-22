@@ -6,11 +6,12 @@ func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
 	if not c: fails += 1
 func give(id: String, bp := true) -> void:
-	var r := Crafting.get_r(id); Profile.grant({"mats": r["cost"].duplicate(), "bps": [r["bp"]] if bp and r["bp"] != "" else []})
+	var r := Crafting.get_r(id); Profile.grant({"mats": r["cost"].duplicate(), "bps": [r["bp"]] if bp and r["bp"] != "" else [], "cr": int(r.get("cr", 0))})
 func mat(n: String) -> int: return int(Profile.d["mats"].get(n, 0))
 func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://eclipse.cfg"))   # sin arma equipada de pruebas anteriores (las variantes multiplican el daño)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
+	for x in ["", ".bak"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
+	Profile.d = {}; Profile.load_p(); Profile.set_test(false); Profile.d["weapons"]["sword"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	# --- recetas ---
 	var inj := Crafting.get_r("inyector"); var hoja := Crafting.get_r("hoja")
@@ -24,7 +25,7 @@ func _init() -> void:
 	gb = Crafting.bonus(); ok(absf(gb["dmg"] - 0.22) < 0.001 and absf(gb["hp"] - 0.15) < 0.001, "armas exclusivas: se aplica la de mayor tier (+22 %), coraza +15 % vida")
 	# --- cada material se consigue en algún sitio y un arma mejorada exige varios lugares ---
 	var srcs := {}; for s in Mats.SRC: for k in ["alien", "ore", "boss"]: if Mats.SRC[s].has(k): srcs[Mats.SRC[s][k]] = srcs.get(Mats.SRC[s][k], []) + [s]
-	var free_m := ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo"]; var lost := []; var single := []
+	var free_m: Array = ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo"] + Mats.COMPS.duplicate(); var lost := []; var single := []
 	for r in Crafting.RECIPES:
 		var need := {}
 		for c in r["cost"]:
@@ -48,7 +49,7 @@ func _init() -> void:
 	ok(not Mods.up(me[0]), "sin polvo ni créditos no sube de rango"); var c0 := Mods.up_cost(me[0]); Profile.d["dust"] = c0[0]; Profile.d["cr"] = c0[1]; var s0: Dictionary = Mods.stats("sword"); var k0: String = Mods.DEF[me[0]]["fx"].keys()[0]
 	ok(Mods.up(me[0]) and int(Profile.d["dust"]) == 0 and int(Profile.d["cr"]) == 0 and float(Mods.stats("sword")[k0]) > float(s0[k0]), "subir de rango cobra lo justo y mejora el efecto")
 	Mods.add(me[1]); Mods.add(me[1]); ok(Mods.scrap(me[1]) == 2 * Mods.scrap_value(me[1]) and Mods.copies(me[1]) == 1, "desmontar repetidos conserva una copia y da polvo")
-	for k in Mods.DEF: if not Mods.DEF[k]["fx"].keys().all(func(f): return ModMenu.STAT.has(f)): ok(false, "mod con efecto sin nombre: " + k)
+	for k in Mods.DEF: if not Mods.DEF[k]["fx"].keys().all(func(f): return Mods.STAT.has(f)): ok(false, "mod con efecto sin nombre: " + k)
 	var got_m := {}; for s in Mats.SRC: for i in 400: got_m[Mods.roll(s, i % 4 == 0)] = true
 	ok(got_m.size() == Mods.DEF.size(), "todos los mods se pueden conseguir (%d/%d)" % [got_m.size(), Mods.DEF.size()])
 	Mods.loadout("sword").clear(); Mods.loadout("traje").clear(); Profile.d["mats"] = {}
@@ -70,6 +71,7 @@ func _init() -> void:
 	var all: Array = []; for k in Crafting.POOLS: all.append_array(Crafting.POOLS[k])
 	for k in Crafting.BP_SRC: all.append_array(Crafting.BP_SRC[k])
 	for q in MissionDefs.OPS: all.append_array(q["reward"].get("bps", []))
+	for q in Loot.RARE: for z in Loot.RARE[q]: all.append(String(z[0]).trim_prefix("bp:"))
 	ok(Crafting.get_r("hoja")["bp"] in all and Crafting.get_r("blindaje")["bp"] in all and Crafting.get_r("jaula")["bp"] in all, "todos los planos de forja tienen fuente de botín")
 	# --- botín en el suelo ---
 	Mats.src = "d4"; var h0 := mat("Hierro Ígneo"); Pickup.sink = Profile.grant; Pickup.burst(m.player, m.player.world + Vector2(1, 0), {"mats": {"Hierro Ígneo": 3}, "dust": 10, "mods": [me[0]]}); await process_frame
@@ -91,26 +93,12 @@ func _init() -> void:
 	ok(MissionGen.build(555)["name"] == MissionGen.build(555)["name"] and MissionGen.build(555)["name"] != MissionGen.build(556)["name"], "determinista por semilla")
 	ok(Profile.d["contracts"].size() == 3, "3 contratos guardados en el perfil")
 	m.load_ship(); await process_frame
-	# --- armas bloqueadas: solo una al inicio, el resto se fabrica ---
-	Profile.d["weapons"] = {}; m.open_menu(); ok(m.menu == null, "sin arma inicial no se puede abrir la mesa de despliegue")
-	m.open_ops(); ok(m.menu == null, "ni las operaciones")
-	m.open_armory(); var cm: ClassMenu = m.menu; await process_frame
-	cm._pick(_idx(cm, "pistol")); cm._equip(); ok(Profile.d["weapons"].is_empty() and cm._confirm, "elegir arma inicial pide confirmación")
-	cm._equip(); ok(Profile.d["weapons"].size() == 1 and Profile.d["weapons"].has("pistol") and m.cur_class == "pistol", "confirmada: solo las pistolas desbloqueadas y equipadas")
-	cm._pick(0); cm._equip(); ok(not Profile.d["weapons"].has("sword") and m.cur_class == "pistol", "la espada sigue bloqueada (no se puede equipar)")
-	cm.queue_free(); m.menu = null; m.open_menu(); ok(m.menu is DeployMenu, "con arma elegida se abre la mesa de despliegue"); m.menu.queue_free(); m.menu = null
-	var sw := Crafting.get_r("sword"); give("sword", false)
-	ok(not Crafting.can_craft(sw), "arma bloqueada: sin plano no se fabrica"); Profile.grant({"bps": ["Plano: Espada de Plasma"]})
-	ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful("Plano: Espada de Plasma"), "con plano y materiales se fabrica la espada y su plano deja de caer")
-	m.open_armory(); cm = m.menu; cm._pick(0); cm._equip(); ok(m.cur_class == "sword", "la espada fabricada ya se puede equipar"); cm.queue_free(); m.menu = null
-	# --- variantes de arma ---
-	ok(cm._items.size() == 19, "la armería lista 19 armas (6 base + 13 variantes)")
-	var vs := Crafting.get_r("sword_solar"); give("sword_solar")
-	ok(Crafting.can_craft(vs), "variante con plano, materiales y arma base: se puede fabricar")
-	var vp := Crafting.get_r("pistol_arc"); give("pistol_arc"); Profile.d["weapons"].erase("pistol")
-	ok(not Crafting.can_craft(vp), "variante sin su arma base: bloqueada aunque tengas plano y materiales"); Profile.d["weapons"]["pistol"] = true
-	Crafting.craft(vs); m.open_armory(); cm = m.menu; cm._pick(_idx(cm, "sword_solar")); cm._equip()
-	ok(m.cur_wid == "sword_solar" and m.cur_class == "sword" and m.player.wv.has("burn"), "variante equipada: usa la clase base y aplica su efecto"); cm.queue_free(); m.menu = null
+	# --- arma base bloqueada y variantes (los terminales se prueban en hub.gd) ---
+	Profile.d["weapons"] = {"pistol": true}; Profile.d["bps"] = []; var sw := Crafting.get_r("sword"); give("sword", false); ok(not Crafting.can_craft(sw), "arma bloqueada: sin plano no se fabrica"); Profile.grant({"bps": [sw["bp"]]})
+	Profile.d["cr"] = 99999; Profile.d["xp"] = 60 * 900; ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful(sw["bp"]), "con plano y materiales se fabrica la espada y su plano deja de caer")
+	var vs := Crafting.get_r("sword_solar"); give("sword_solar"); ok(Crafting.can_craft(vs), "variante con plano, materiales y arma base: se puede fabricar")
+	var vp := Crafting.get_r("pistol_arc"); give("pistol_arc"); Profile.d["weapons"].erase("pistol"); ok(not Crafting.can_craft(vp), "variante sin su arma base: bloqueada aunque tengas plano y materiales"); Profile.d["weapons"]["pistol"] = true
+	Crafting.craft(vs); Arsenal.equip("prim", "sword_solar"); m.set_class("sword_solar"); ok(m.cur_wid == "sword_solar" and m.cur_class == "sword" and m.player.wv.has("burn"), "variante equipada: usa la clase base y aplica su efecto")
 	m.load_zone(1); await process_frame; ok(absf(m.player.power - m.base_pow) < 0.001 and m.base_pow > Profile.power() * 1.12, "el multiplicador de daño de la variante se aplica (×%.2f)" % m.base_pow)
 	var dummy := Enemy.new(); dummy.kind = "alien"; dummy.map = m.player.map; dummy.hp = 1000.0; dummy.max_hp = 1000.0; dummy.world = m.player.world + Vector2(3, 0); m.player.map.sorter.add_child(dummy); dummy.setup(m.player.grid, m.player.map, m.player, dummy.world)
 	m.player.weapon_hit(dummy, 20.0); ok(dummy.burn_t > 0.0 and dummy.burn_dps > 0.0, "la espada solar prende al enemigo")
@@ -118,15 +106,8 @@ func _init() -> void:
 	ok(dummy.hp < hp_before, "la quemadura le quita vida con el tiempo (%.0f → %.0f)" % [hp_before, dummy.hp]); dummy.queue_free()
 	m.player.wv = WeaponDefs.def("scythe_blood"); m.player.hp = 10.0; m.player.maxhp = 100.0; m.player.weapon_hit(Enemy.new(), 50.0); ok(absf(m.player.hp - 15.0) < 0.01, "guadaña sanguina: roba el 10 % del daño como vida")
 	m.apply_gear()
-	m.load_ship(); await process_frame; m.open_table(); ok(m.menu is CraftMenu and m.menu.mode == "table" and m.menu._rs.size() == 19, "mesa de fabricación: 19 recetas de arma"); m.menu._view = "planos"; m.menu._pick(0); ok(m.menu._info.get_parsed_text().contains("PLANOS"), "pestaña de planos"); m.menu.queue_free(); m.menu = null
 	var bpv := 0; for r in Crafting.RECIPES: if r.has("variant") and r["bp"] in all: bpv += 1
-	ok(bpv == 13, "los 13 planos de variantes tienen fuente de botín")
+	ok(bpv == 14, "los 14 planos de variantes tienen fuente de botín")
 	var wp := 0; for r in Crafting.RECIPES: if r["kind"] == "weapon" and Crafting.get_r(r["id"])["bp"] in all: wp += 1
-	ok(wp == 19, "los 19 planos de arma tienen fuente de botín")
-	m.open_craft(); ok(m.menu is CraftMenu, "menú de forja se abre"); m.menu.queue_free(); m.menu = null
+	ok(wp == 20, "los 20 planos de arma tienen fuente de botín")
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
-
-func _idx(cm, id: String) -> int:
-	for i in cm._items.size():
-		if cm._items[i]["id"] == id: return i
-	return -1

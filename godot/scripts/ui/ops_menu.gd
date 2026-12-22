@@ -8,8 +8,7 @@ const KN := {"kill": "Aniquilar", "hack": "Hackear", "sabotage": "Sabotear", "de
 var only := ""      # mazmorra preseleccionada: muestra solo mazmorras
 var single := false   # abierto desde un portal: solo esa
 var sel := 0; var tier := 0
-var _ops: Array = []; var _lst: VBoxContainer; var _btns: Array = []; var _tb: Array = []; var _info: RichTextLabel; var _head: Label; var _go: Button; var _map: Control; var _rew: HFlowContainer; var _t := 0.0
-static var _tx: Dictionary = {}   # id de mapa -> textura del suelo transitable
+var _ops: Array = []; var _lst: VBoxContainer; var _btns: Array = []; var _tb: Array = []; var _info: RichTextLabel; var _head: Label; var _go: Button; var _map: OpMap; var _rew: HFlowContainer
 
 func _ready() -> void:
 	Profile.load_p(); var root := UiKit.window(self, "", Rect2(50, 16, 1180, 688)); _head = root.get_child(0); _head.add_theme_font_size_override("font_size", 19)
@@ -22,7 +21,7 @@ func _ready() -> void:
 	var tr := HBoxContainer.new(); tr.add_theme_constant_override("separation", 4); mid.add_child(tr)
 	for t in MissionDefs.TIERS.size():
 		_tb.append(UiKit.button(tr, MissionDefs.TIERS[t]["name"], Vector2(78, 38), _tier.bind(t))); _tb[-1].add_theme_font_size_override("font_size", 14)
-	_map = Control.new(); _map.custom_minimum_size = Vector2(340, 300); _map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; _map.clip_contents = true; _map.draw.connect(_draw_map); row.add_child(_map)
+	_map = OpMap.new(); _map.custom_minimum_size = Vector2(340, 300); _map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; row.add_child(_map)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	UiKit.button(bot, "Cerrar", Vector2(120, 46), close)
 	_go = UiKit.button(bot, "", Vector2(270, 46), func(): start.emit(_ops[sel]["id"], tier))
@@ -86,31 +85,7 @@ func _refresh() -> void:
 	_info.text = s; UiKit.rewards(_rew, pay, 36.0)
 	for t in _tb.size(): var ok := MissionDefs.tier_ok(o, t); _tb[t].disabled = not ok; _tb[t].modulate = Color(1.4, 1.6, 1.6) if t == tier else Color.WHITE; _tb[t].tooltip_text = "" if ok else "Completa la dificultad anterior"
 	_go.disabled = st in ["locked", "hidden"]; _go.text = ("▶ ENTRAR EN LA MAZMORRA" if dun else "▶ INICIAR OPERACIÓN") if not _go.disabled else "✖ BLOQUEADA"
-	_map.queue_redraw()
-
-## Mapa real de la operación (suelo transitable de su rejilla) en la misma perspectiva que el juego, con los objetivos marcados.
-func _draw_map() -> void:
-	var f := ThemeDB.fallback_font; var sz := _map.size; _map.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.08, 0.12, 0.9))
-	var o: Dictionary = _ops[sel]; var id := MissionDefs.map_of(o); var ix: Dictionary = MissionDefs.maps()[id]; var n := float(ix["size"]); var k := (sz.x - 12.0) / (2.0 * n * Iso.C); var org := Vector2(sz.x / 2.0, (sz.y - 2.0 * n * Iso.C * Iso.T * k) / 2.0)
-	if not _tx.has(id): var g := ShipGrid.new(); g.load_file("res://zones/ops/%s.bin" % id); _tx[id] = MiniMap.grid_tex(g)
-	var to := func(v: Vector2) -> Vector2: return Vector2((v.x - v.y) * Iso.C, (v.x + v.y) * Iso.C * Iso.T) * k
-	_map.draw_set_transform_matrix(Transform2D(to.call(Vector2(1, 0)), to.call(Vector2(0, 1)), org)); _map.draw_texture(_tx[id], Vector2.ZERO); _map.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if ix.has("route"):
-		var pl := PackedVector2Array(); for q in ix["route"]: pl.append(org + to.call(Vector2(q[0], q[1])))
-		_map.draw_polyline(pl, Color(1, 0.85, 0.35, 0.8), 3.0)
-	var spots := {}; var i := 1; var hid := MissionDefs.status(o) == "hidden"
-	for st in o["stages"]:
-		for fld in ["at", "route", "rooms", "to"]:
-			var a: Variant = st.get(fld, [])
-			for x in (a if a is Array else [a]): var nm := str(x).split(":")[0]; if not spots.has(nm): spots[nm] = i; i += 1
-	for nm in ix["pois"]:
-		var p: Vector2 = org + to.call(Vector2(ix["pois"][nm][0], ix["pois"][nm][1]))
-		if nm == "entry": _map.draw_circle(p, 6.0, Color(0.5, 1, 0.6)); _map.draw_string(f, p + Vector2(-22, 20), "ENTRADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 1, 0.7))
-		elif spots.has(nm) and not hid:
-			_map.draw_circle(p, 9.0, Color(1, 0.75, 0.25)); _map.draw_arc(p, 12.0 + 2.0 * sin(_t * 4.0), 0, TAU, 24, Color(1, 0.8, 0.3, 0.8), 1.5)
-			_map.draw_string(f, p + Vector2(-3.5 if spots[nm] < 10 else -7.0, 4.5), str(spots[nm]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.BLACK)
-	_map.draw_rect(Rect2(Vector2.ZERO, sz), CY * 0.7, false, 1.0); _map.draw_string(f, Vector2(8, 18), "%s · %d × %d m" % [ix["name"], int(n), int(n)], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.95, 1))
+	_map.show_op(o)
 
 func close() -> void: closed.emit(); queue_free()
-func _process(dt: float) -> void: _t += dt; if int(_t * 10) % 3 == 0: _map.queue_redraw()
 func _unhandled_key_input(e: InputEvent) -> void: if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: close()

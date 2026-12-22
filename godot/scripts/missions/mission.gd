@@ -5,7 +5,7 @@ extends Node
 ## gestiona objetivos opcionales, fracaso (caida, nucleo destruido, cuenta atras), rango, recompensas y desbloqueos (Profile).
 const CY := Color(0.35, 0.9, 1.0)
 var g: Node; var player: Player; var map: ShipMap; var grid: ShipGrid
-var op: Dictionary; var tier := 0; var T: Dictionary
+var op: Dictionary; var tier := 0; var T: Dictionary; var ev: Dictionary = {}
 var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
 var t_run := 0.0; var active := false; var k0 := 0
 var loot: Dictionary = {}; var bp_drops: Array = []; var extra := {"mods": [], "items": {}, "dust": 0}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
@@ -14,7 +14,8 @@ var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: Progre
 var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
 
 func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
-	g = game; player = g.player; map = player.map; grid = player.grid; op = op_def; tier = tier_i; T = MissionDefs.TIERS[tier]
+	g = game; player = g.player; map = player.map; grid = player.grid; op = op_def; tier = tier_i; T = MissionDefs.TIERS[tier].duplicate(); ev = Events.fx(int(op.get("zone", 1)))   # el evento temporal del sector altera la operación
+	T["count"] = float(T["count"]) * float(ev.get("count", 1.0)); T["elite"] = float(T["elite"]) + float(ev.get("elite", 0.0))
 	Profile.load_p(); k0 = player.kills
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
 	Enemy.on_death = _on_death; Pickup.sink = _collect; Enemy.targets.clear(); Enemy.alarm_k = 1.0
@@ -462,7 +463,7 @@ func finish(ok: bool, why: String) -> void:
 	var rr := {"xp": 0, "cr": 0, "mats": {}, "bps": [], "mods": extra["mods"], "items": extra["items"], "dust": int(extra["dust"] * (float(T["rew"]) if ok else 0.5))}
 	if ok:
 		res["rank"] = ["C", "B", "A", "S"][mini(3, pts)]; var rk: float = [1.0, 1.1, 1.25, 1.5][mini(3, pts)]; var m: float = float(T["rew"]) * rk
-		var rw: Dictionary = op["reward"]; rr["xp"] = int(rw["xp"] * m); rr["cr"] = int(rw["cr"] * m)
+		var rw: Dictionary = op["reward"]; rr["xp"] = int(rw["xp"] * m * float(ev.get("xp", 1.0))); rr["cr"] = int(rw["cr"] * m)
 		for k in rw.get("mats", {}): rr["mats"][k] = int(ceil(rw["mats"][k] * m))
 		for k in loot:
 			if k == "cr": rr["cr"] += int(loot[k] * float(T["rew"]))
@@ -482,6 +483,11 @@ func finish(ok: bool, why: String) -> void:
 		for i in MissionDefs.OPS.size():
 			var st := MissionDefs.status(MissionDefs.OPS[i])
 			if before[i] in ["locked", "hidden"] and st == "open": res["unlocked"].append(MissionDefs.OPS[i]["name"] + (" (señal revelada)" if before[i] == "hidden" else ""))
+		var lt := Loot.roll(op, tier, mini(3, pts)); res["rare"] = lt   # tabla propia de la operación (con protección contra la mala suerte)
+		for k in lt["mats"]: rr["mats"][k] = int(rr["mats"].get(k, 0)) + int(lt["mats"][k])
+		for k in lt["items"]: rr["items"][k] = int(rr["items"].get(k, 0)) + int(lt["items"][k])
+		for b in lt["bps"]: if not b in rr["bps"]: rr["bps"].append(b)
+		rr["mods"].append_array(lt["mods"]); rr["dust"] += int(lt["dust"]); rr["rep"] = Factions.of_op(op, tier, [0.8, 1.0, 1.2, 1.5][mini(3, pts)]); Track.op_done(op, tier, res["rank"], t_run)
 		res["lore"] = op["lore"]
 	else:   # fracaso: solo se conserva una parte del botin recogido
 		for k in loot:
@@ -489,6 +495,11 @@ func finish(ok: bool, why: String) -> void:
 			else: rr["mats"][k] = int(loot[k] * 0.25)
 		rr["xp"] = int(0.15 * float(op["reward"]["xp"]))
 	for b in bp_drops: if not (b in rr["bps"]): rr["bps"].append(b)   # planos que cayeron durante la operacion (tambien si fracasas)
+	var nb: Array = []   # planos que ya tenías: polvo
+	for b in rr["bps"]:
+		if b in Profile.d["bps"] or Crafting.owned(Crafting.by_bp(b)): rr["dust"] += Loot.DUP_DUST
+		else: nb.append(b)
+	rr["bps"] = nb
 	Profile.grant(rr); res["rew"] = rr; res["lvl1"] = Profile.level()
 	g.show_results(res)
 
@@ -497,7 +508,7 @@ func _lbl(parent: Node, size: int, c := Color(0.85, 1, 1)) -> Label:
 	var l := Label.new(); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
 
 func _build_hud() -> void:
-	hud = PanelContainer.new(); hud.position = Vector2(12, 62); hud.custom_minimum_size = Vector2(300, 0)
+	hud = PanelContainer.new(); hud.position = Vector2(12, 128); hud.custom_minimum_size = Vector2(300, 0)
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.12, 0.18, 0.78); sb.border_color = CY; sb.set_border_width_all(1); sb.border_width_left = 4; sb.set_corner_radius_all(3); sb.set_content_margin_all(10); hud.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 3); hud.add_child(v)
 	l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 10); v.add_child(l_bar)

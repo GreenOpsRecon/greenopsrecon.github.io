@@ -33,6 +33,7 @@ signal died
 var hp := 100.0
 var maxhp := 100.0
 var wv: Dictionary = {}; var wcrit := 0.0; var wcol := Color(0.7, 1, 1)   # variante de arma equipada (WeaponDefs)
+var wid := ""; var el := "fisico"; var evel := {}; var shield := 0.0; var shield_t := 0.0; var _nova := 0   # arma y su elemento, bono elemental del evento, escudo de la Barrera Portátil
 var ms: Dictionary = {}; var revived := false   # estadísticas de los mods equipados (Mods.stats) y «Segundo Aliento» ya usado en este despliegue
 var power := 1.0; var dr := 1.0; var spd_k := 1.0; var regen := 0.0   # equipo fabricado: reduccion de dano, velocidad, regeneracion   # multiplicador de dano por nivel (Profile)
 var dead := false
@@ -177,6 +178,9 @@ var shown := "S"                  # direccion mostrada
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 	amount *= dr
+	if shield > 0.0 and cmb.vulnerable(kdir):
+		var a := minf(shield, amount); shield -= a; amount -= a; Fx.pop(map.sorter, world, "ESCUDO −%d" % int(a), Color(0.5, 0.85, 1)); flash = 0.08
+		if amount <= 0.0: inv = maxf(inv, 0.12); return
 	var hp0 := hp; var fell := cmb.take_damage(amount, kdir, attacker)
 	if hp < hp0 and ms.has("thorn") and attacker != null and is_instance_valid(attacker) and attacker.is_in_group("enemies") and attacker.world.distance_to(world) < 4.5: attacker.take_damage((hp0 - hp) * float(ms["thorn"]), -kdir, 1.0, 0.0)
 	if fell and ms.has("revive") and not revived:   # mod Segundo Aliento
@@ -196,11 +200,12 @@ func _exit_tree() -> void: Engine.time_scale = 1.0
 
 ## Punto único de daño a enemigos (cuerpo a cuerpo y proyectiles): crítico + mods por tipo de enemigo, ejecución, furia y ultimate. Devuelve [daño, crítico].
 func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float, up := 0.0) -> Array:
-	var crit := randf() < CombatData.CRIT_CHANCE + wcrit; var k := 1.0; var big: bool = e.boss or e.elite
+	var crit := randf() < CombatData.CRIT_CHANCE + wcrit; var big: bool = e.boss or e.elite; var de := El.main(el, ms); var k := El.mult(e.fam(), el, ms, evel); e.hit_tag(de, El.res(e.fam(), de) > 0.0)
 	k += float(ms.get("v_" + e.fam(), 0.0)) + (float(ms.get("v_boss", 0.0)) if big else 0.0)
 	if e.hp < e.max_hp * 0.3: k += float(ms.get("exec", 0.0))
 	if hp < maxhp * 0.4: k += float(ms.get("fury", 0.0))
 	if cmb.cur.begins_with("u_"): k += float(ms.get("ultd", 0.0))
+	elif cmb.cur in ["skill", "p360"]: k += float(ms.get("skd", 0.0))
 	var dealt := dmg * k * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) if crit else 1.0); var kk := 1.0 + float(ms.get("kb", 0.0))
 	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); return [dealt, crit]
 
@@ -218,8 +223,13 @@ func weapon_hit(e: Node, dealt: float) -> void:
 			n += 1; Fx.bolt(map.sorter, e.world, o.world, Color(0.6, 0.85, 1)); o.take_damage(dealt * float(ms["chain"]), Vector2.ZERO, 0.0, 0.0)
 	if wv.is_empty(): return
 	if wv.has("leech") and hp < maxhp: hp = minf(maxhp, hp + dealt * float(wv["leech"]))
+	if wv.has("nova") and map != null:   # Espada Nebular
+		_nova += 1
+		if _nova >= int(wv["nova"]):
+			_nova = 0; Fx2.shock(map.sorter, e.world, 3.6, wcol, true); Fx.sparks(map.sorter, e.world, wcol, 16)
+			for o in get_tree().get_nodes_in_group("enemies"): if o.world.distance_to(e.world) < 3.8: o.take_damage(32.0 * power, (o.world - world).normalized(), 3.0, 0.2)
 	if wv.has("burn") and e.has_method("burn"): e.burn(float(wv["burn"][0]) * power, float(wv["burn"][1]))
 
 func on_kill(_e: Node) -> void:
-	kills += 1
+	kills += 1; Track.kill(_e, wid, _e.el)
 	if ms.has("okill") and not dead: hp = minf(maxhp, hp + float(ms["okill"]))

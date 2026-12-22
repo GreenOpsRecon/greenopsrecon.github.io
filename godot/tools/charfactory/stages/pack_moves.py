@@ -55,7 +55,7 @@ for c in CS:
         for L in ('body',s):
             for (_,j,x,y,im) in keep[L]:
                 r,co=j%8,j//8; X,Y=px+x,py+y; y0,x0=max(0,-Y),max(0,-X); h,w=min(im.shape[0],F-Y),min(im.shape[1],F-X); q=im[y0:h,x0:w]; t=sh[r*F+Y+y0:r*F+Y+h,co*F+X+x0:co*F+X+w]; t[q[...,3]>0]=q[q[...,3]>0]
-        a=meta['animations'][s+'_combat_idle']; a.update(frames=n,duration=info['idle']['d'],fps=n/info['idle']['d'],loop=True); a.pop('pivots',None); a.pop('zoom',None); upd[s+'_combat_idle']=a; indexed(sh).save(f'{ROOT}/{a["sheet"]}',optimize=True)
+        a=meta['animations'][s+'_combat_idle']; a.update(frames=n,duration=info['idle']['d'],fps=n/info['idle']['d'],loop=True); a.pop('pivots',None); a.pop('zoom',None); upd[s+'_combat_idle']=a; indexed(sh).save(f'{ROOT}/{a["sheet"]}',optimize=True,transparency=0)
 with open(MF,'r+') as f:   # varias clases pueden empaquetarse a la vez
     fcntl.flock(f,fcntl.LOCK_EX); meta=json.load(f); meta['animations'].update(upd); f.seek(0); f.truncate(); json.dump(meta,f,separators=(',',':'))
 print('TOTAL MB',round(tot/1e6,1))

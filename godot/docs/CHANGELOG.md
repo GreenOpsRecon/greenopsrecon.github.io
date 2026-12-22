@@ -277,3 +277,10 @@
 - **Pantallas anchas** (`UiKit.pin`): menús centrados, botones táctiles, minimapa y «Volver a la nave» en el borde derecho, avisos y barras de jefe al centro; los botones de combate se ocultan con un menú abierto.
 - Corregido: los combos ya no atraviesan al enemigo que tienen delante (el remate de la lanza se pasaba de largo).
 - Pruebas: `tests/knock.gd`, `tests/deploy_menu.gd`.
+## 0.57
+- **Centro de operaciones de la nave** (`scripts/hub`, `scripts/ui/hub`, detalle en `docs/NAVE_AUDITORIA.md`): diez terminales con interfaz propia (Navegación, Arsenal, Fundición, Investigación, Modificaciones, Inventario, Mercado, Facciones, Desafíos, Códice), cada uno en su sala y también con [Tab]. Ratón, teclado y táctil.
+- Fabricación por planos, componentes, investigación y cola en tiempo real; arma nueva **Espada Nebular**. Trajes, acoples, accesorios, compañeros dron, consumibles y apariencias que cambian el color del héroe.
+- Daño elemental con debilidades por enemigo, afinidad por arma y traje, premio raro propio de cada operación con protección, eventos cada 6 h, tres facciones con rango y comerciante, retos diarios y semanales, encargos y logros.
+- Perfil v2: migra las partidas anteriores y guarda copia; si el archivo se corrompe recupera la copia. El modo pruebas ya no escribe armas en el perfil y se puede apagar.
+- Pantalla de resultados nueva; barras y avisos de misión sin solapes. Retirados `class_menu`, `craft_menu`, `mod_menu`, `deploy_menu` y sus pruebas.
+- Pruebas: `tests/hub.gd` (nueva), `crafting.gd`, `missions.gd` y `menu_shots.gd` adaptadas.

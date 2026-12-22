@@ -1,6 +1,6 @@
 class_name Mods
 extends RefCounted
-## Sistema de mods: DATOS + reglas (el menú está en ui/mod_menu.gd). Cada arma y el traje tienen 8 huecos y una CAPACIDAD que crece con el nivel;
+## Sistema de mods: DATOS + reglas (el menú está en ui/hub/mods_term.gd). Cada arma y el traje tienen 8 huecos y una CAPACIDAD que crece con el nivel;
 ## cada mod ocupa coste base + rango. Se suben de rango con polvo de éter y créditos; los repetidos se desmontan en polvo.
 ## El catalizador (jefes finales / forja) aumenta para siempre la capacidad de un arma o del traje.
 ## fx = efecto POR RANGO (rango 0 = 1×). cat: traje | arma. req: "" (todas) | melee | gun. src: lugares donde cae ([] = en cualquiera).
@@ -21,6 +21,10 @@ const DEF := {
 	"espinas": {"name": "Coraza de Espinas", "cat": "traje", "ic": "thorn", "rar": 2, "cost": 4, "max": 4, "fx": {"thorn": 0.25}, "d": "devuelve el %d %% del daño cuerpo a cuerpo", "src": ["d6"]},
 	"furia": {"name": "Último Recurso", "cat": "traje", "ic": "fury", "rar": 2, "cost": 5, "max": 4, "fx": {"fury": 0.08}, "d": "+%d %% de daño por debajo del 40 %% de vida", "src": ["d4", "d1"]},
 	"segundo_aliento": {"name": "Segundo Aliento", "cat": "traje", "ic": "revive", "rar": 3, "cost": 7, "max": 3, "fx": {"revive": 0.15}, "d": "una vez por despliegue, revives con el %d %% de la vida", "src": ["d5", "z1", "z2"]},
+	"canalizador": {"name": "Canalizador", "cat": "traje", "ic": "skcd", "rar": 1, "cost": 4, "max": 4, "fx": {"skcd": 0.05}, "d": "la habilidad se recarga un %d %% antes", "src": []},
+	"maestria_hab": {"name": "Eco de Habilidad", "cat": "traje", "ic": "skill", "rar": 2, "cost": 5, "max": 4, "fx": {"skd": 0.12}, "d": "+%d %% de daño de la habilidad", "src": ["d1", "d3", "z1", "z2"]},
+	"fase": {"name": "Paso de Fase", "cat": "traje", "ic": "dodge", "rar": 2, "cost": 4, "max": 3, "fx": {"phase": 0.05}, "d": "la esquiva te hace intocable %.2f s más", "src": ["d2", "d6"]},
+	"nucleo_dron": {"name": "Núcleo de Dron", "cat": "traje", "ic": "drone", "rar": 2, "cost": 4, "max": 4, "fx": {"dron": 0.12}, "d": "+%d %% de eficacia del compañero", "src": ["d3", "d4"]},
 	# ---- arma
 	"filo": {"name": "Filo Calibrado", "cat": "arma", "ic": "dmg", "rar": 0, "cost": 3, "max": 5, "fx": {"dmg": 0.08}, "d": "+%d %% de daño", "src": []},
 	"precision": {"name": "Precisión", "cat": "arma", "ic": "crit", "rar": 0, "cost": 3, "max": 4, "fx": {"crit": 0.03}, "d": "+%d %% de probabilidad de crítico", "src": []},
@@ -40,8 +44,28 @@ const DEF := {
 	"arco": {"name": "Arco Voltaico", "cat": "arma", "ic": "shock", "rar": 2, "cost": 5, "max": 4, "fx": {"chain": 0.10}, "d": "descarga el %d %% del daño a 2 enemigos cercanos", "src": ["d3"]},
 	"corrosion": {"name": "Corrosión", "cat": "arma", "ic": "acid", "rar": 2, "cost": 4, "max": 4, "fx": {"corr": 0.05}, "d": "el objetivo recibe +%d %% de daño durante 4 s", "src": ["d6"]},
 	"vampirismo": {"name": "Vampirismo", "cat": "arma", "ic": "leech", "rar": 2, "cost": 5, "max": 4, "fx": {"leech": 0.012}, "d": "roba el %.1f %% del daño como vida", "src": ["d1"]},
+	"filo_igneo": {"name": "Filo Ígneo", "cat": "arma", "ic": "fire", "rar": 1, "cost": 4, "max": 4, "fx": {"e_fuego": 0.06}, "d": "añade un %d %% de daño de fuego", "src": ["d4", "z1"]},
+	"cortocircuito_estatico": {"name": "Carga Estática", "cat": "arma", "ic": "shock", "rar": 1, "cost": 4, "max": 4, "fx": {"e_rayo": 0.06}, "d": "añade un %d %% de daño de rayo", "src": ["d3", "z2"]},
+	"filo_glacial": {"name": "Filo Glacial", "cat": "arma", "ic": "frost", "rar": 1, "cost": 4, "max": 4, "fx": {"e_hielo": 0.06}, "d": "añade un %d %% de daño de hielo", "src": ["d5", "z2"]},
+	"onda_arcana": {"name": "Onda Arcana", "cat": "arma", "ic": "arc", "rar": 1, "cost": 4, "max": 4, "fx": {"e_arcano": 0.06}, "d": "añade un %d %% de daño arcano", "src": ["d2", "d6"]},
+	"velo_sombrio": {"name": "Velo Sombrío", "cat": "arma", "ic": "dark", "rar": 1, "cost": 4, "max": 4, "fx": {"e_sombra": 0.06}, "d": "añade un %d %% de daño de sombra", "src": ["d2", "z1"]},
+	"explotador": {"name": "Explotar Debilidad", "cat": "arma", "ic": "weak", "rar": 2, "cost": 4, "max": 4, "fx": {"weak": 0.15}, "d": "las debilidades elementales pegan un %d %% más", "src": ["d1", "d5"]},
+	"foco_elemental": {"name": "Foco Elemental", "cat": "arma", "ic": "arc", "rar": 3, "cost": 6, "max": 4, "fx": {"el": 0.12}, "d": "+%d %% a todo el daño elemental añadido", "src": ["d6", "z1", "z2"]},
 }
-const PCT := ["hp", "dr", "spd", "loot", "dodge", "ultc", "thorn", "fury", "revive", "dmg", "crit", "cdmg", "aspd", "kb", "reach", "multi", "v_alien", "v_mech", "v_golem", "v_boss", "exec", "ultd", "slow", "chain", "corr", "leech"]
+## Nombre de cada estadística en los menús y su grupo: [nombre, grupo]
+const STAT := {"hp": ["Vida máxima", "Defensivas"], "dr": ["Reducción de daño", "Defensivas"], "regen": ["Regeneración (PV/s)", "Defensivas"], "thorn": ["Daño devuelto", "Defensivas"], "revive": ["Resurrección", "Defensivas"], "okill": ["Vida por baja", "Defensivas"], "leech": ["Robo de vida", "Defensivas"],
+	"spd": ["Velocidad", "Movilidad"], "dodge": ["Recarga de esquiva", "Movilidad"], "phase": ["Fase de esquiva (s)", "Movilidad"], "loot": ["Botín", "Especiales"], "mag": ["Radio de recogida (m)", "Especiales"], "dron": ["Eficacia del dron", "Especiales"], "cap": ["Capacidad de mods", "Especiales"],
+	"ultc": ["Carga de ultimate", "Habilidad"], "ultd": ["Daño de ultimate", "Habilidad"], "skcd": ["Recarga de habilidad", "Habilidad"], "skd": ["Daño de habilidad", "Habilidad"],
+	"dmg": ["Daño", "Ofensivas"], "crit": ["Prob. de crítico", "Ofensivas"], "cdmg": ["Daño crítico", "Ofensivas"], "aspd": ["Velocidad de ataque", "Ofensivas"], "kb": ["Empuje", "Ofensivas"], "reach": ["Alcance", "Ofensivas"], "multi": ["Multidisparo", "Ofensivas"], "fury": ["Daño con poca vida", "Ofensivas"], "exec": ["Ejecución", "Ofensivas"],
+	"v_alien": ["Daño a acechadores", "Ofensivas"], "v_mech": ["Daño a centinelas", "Ofensivas"], "v_golem": ["Daño a gólems", "Ofensivas"], "v_boss": ["Daño a jefes y élites", "Ofensivas"], "burn": ["Quemadura (PV/s)", "Elementales"], "slow": ["Ralentización", "Elementales"], "chain": ["Descarga en cadena", "Elementales"], "corr": ["Corrosión", "Elementales"],
+	"e_fuego": ["Daño de fuego", "Elementales"], "e_rayo": ["Daño de rayo", "Elementales"], "e_hielo": ["Daño de hielo", "Elementales"], "e_arcano": ["Daño arcano", "Elementales"], "e_sombra": ["Daño de sombra", "Elementales"], "el": ["Potencia elemental", "Elementales"], "weak": ["Aprovechar debilidad", "Elementales"]}
+const GROUPS := ["Ofensivas", "Defensivas", "Movilidad", "Habilidad", "Elementales", "Especiales"]
+static func group(id: String) -> String: return STAT[DEF[id]["fx"].keys()[0]][1]
+## Texto de una estadística con su valor («+12 % Daño»).
+static func fx_text(k: String, v: float) -> String:
+	var q := v * (100.0 if k in PCT else 1.0); var t := String.num(absf(q), 0 if absf(q) >= 10.0 or is_equal_approx(q, roundf(q)) else (2 if absf(q) < 1.0 else 1)).replace(".", ",")
+	return "%s%s%s %s" % ["−" if q < 0.0 else "+", t, " %" if k in PCT else "", STAT[k][0] if STAT.has(k) else k]
+const PCT := ["hp", "dr", "spd", "loot", "dodge", "ultc", "thorn", "fury", "revive", "dmg", "crit", "cdmg", "aspd", "kb", "reach", "multi", "v_alien", "v_mech", "v_golem", "v_boss", "exec", "ultd", "slow", "chain", "corr", "leech", "skcd", "skd", "dron", "el", "weak", "e_fuego", "e_rayo", "e_hielo", "e_arcano", "e_sombra"]
 
 static func _d() -> Dictionary: Profile.load_p(); return Profile.d
 static func owned(id: String) -> bool: return _d()["mods"].has(id)
@@ -68,7 +92,7 @@ static func used(box: String) -> int:
 	for id in loadout(box): n += cost(id)
 	return n
 static func has_cat(box: String) -> bool: return bool(_d()["cat"].get(box, false))
-static func capacity(box: String) -> int: return int((10 + 2 * Profile.level()) * (1.5 if has_cat(box) else 1.0))
+static func capacity(box: String) -> int: return int((10 + 2 * Profile.level() + Arsenal.mastery() + int(Research.fx().get("cap", 0))) * (1.5 if has_cat(box) else 1.0))
 static func can_equip(id: String, box: String) -> bool:
 	var l := loadout(box); return owned(id) and fits(id, box) and not id in l and l.size() < SLOTS and used(box) + cost(id) <= capacity(box)
 static func equip(id: String, box: String) -> bool:
@@ -86,7 +110,7 @@ static func can_up(id: String) -> bool:
 static func any_up() -> bool: return _d()["mods"].keys().any(func(m): return DEF.has(m) and can_up(m))
 static func up(id: String) -> bool:
 	if not can_up(id): return false
-	var c := up_cost(id); _d()["dust"] = int(_d()["dust"]) - c[0]; _d()["cr"] = int(_d()["cr"]) - c[1]; _d()["mods"][id]["r"] = rank(id) + 1; Profile.save(); return true
+	var c := up_cost(id); _d()["dust"] = int(_d()["dust"]) - c[0]; _d()["cr"] = int(_d()["cr"]) - c[1]; _d()["mods"][id]["r"] = rank(id) + 1; Track.add("mod_up"); Profile.save(); return true
 static func scrap_value(id: String) -> int: return 15 * (int(DEF[id]["rar"]) + 1)
 ## Desmonta las copias repetidas (siempre se conserva una).
 static func scrap(id: String) -> int:
@@ -99,7 +123,7 @@ static func use_cat(box: String) -> bool:
 
 static func text(id: String, r := -1) -> String:
 	var m: Dictionary = DEF[id]; var k: String = m["fx"].keys()[0]; var v: float = float(m["fx"][k]) * ((rank(id) if r < 0 else r) + 1) * (100.0 if k in PCT else 1.0)
-	return String(m["d"]) % (v if "%.1f" in String(m["d"]) else roundi(v))
+	return String(m["d"]) % (v if "%." in String(m["d"]) else roundi(v))
 static func where(id: String) -> String:
 	var s: Array = DEF[id]["src"]
 	return "cualquier enemigo, élite o cofre" if s.is_empty() else ", ".join(s.map(func(q): return Mats.SRC[q]["name"]))
@@ -111,6 +135,16 @@ static func stats(wid: String) -> Dictionary:
 			if not owned(id) or not DEF.has(id): continue
 			for k in DEF[id]["fx"]: o[k] = float(o.get(k, 0.0)) + float(DEF[id]["fx"][k]) * (rank(id) + 1)
 	return o
+## Configuraciones de mods guardadas por contenedor (3 por arma y traje).
+static func presets(box: String) -> Array:
+	if not _d()["mpre"].has(box): _d()["mpre"][box] = [[], [], []]
+	return _d()["mpre"][box]
+static func save_preset(box: String, i: int) -> void: presets(box)[i] = loadout(box).duplicate(); Profile.save()
+static func load_preset(box: String, i: int) -> bool:
+	if presets(box)[i].is_empty(): return false
+	loadout(box).clear()
+	for id in presets(box)[i]: if can_equip(id, box): loadout(box).append(id)
+	Profile.save(); return true
 ## Mod al azar del lugar actual: los exclusivos de ese lugar pesan más; `boss` descarta los comunes.
 static func roll(src: String, boss := false) -> String:
 	var tot := 0.0; var w := {}

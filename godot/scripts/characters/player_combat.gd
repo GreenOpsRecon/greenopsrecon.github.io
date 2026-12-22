@@ -93,7 +93,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	if ult_ev and ult >= 100.0 and p.jy <= 0.02 and not cur.begins_with("u_"):
 		ult = 0.0; armed = true; blocking = false; charging = false; start("u_" + cls); return true
 	if sk_ev and skill_cd <= 0.0 and p.jy <= 0.02 and not charging and (cur == "" or _can()):
-		start(_aid("skill")); skill_cd = float(_atk(cur).get("cd", 6.0)); return true
+		start(_aid("skill")); skill_cd = skill_max(); return true
 	# --- en el aire: golpe en picado (pistolas: lluvia de disparos cabeza abajo, suspendido) ---
 	if p.jy > 0.35 and cur == "" and not diving and armed and (l_ev or h_down) and air_cd <= 0.0:
 		if cls == "pistol": air_cd = 0.6; start("pair")
@@ -174,7 +174,7 @@ func _dodge(inp: Vector2) -> void:
 	var back := inp.length() < 0.3 and armed; var m := Iso.screen_to_world(inp.x, inp.y) if inp.length() >= 0.3 else (-p.face if back else p.face)
 	dodge_clip = "back" if back else "roll"
 	if not back: p.face = m; p.dir = Iso.dir8(m.x, m.y)
-	p.dodge_v = m * (9.0 if back else 10.5); p.dodge_d = _cd(dodge_clip, Player.DODGE_T); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35); _perfect = false
+	p.dodge_v = m * (9.0 if back else 10.5); p.dodge_d = _cd(dodge_clip, Player.DODGE_T); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35 + float(p.ms.get("phase", 0.0))); _perfect = false
 	cur = ""; buf = ""; charging = false; blocking = false; dodge_cd = 0.55 * (1.0 - float(p.ms.get("dodge", 0.0))); idle_t = 0.0
 	Fx2.play(_par(), "streak", _pt_px(0.0, 0.8), Color(0.75, 0.95, 1), 1.25, Fx2.scr(m)); Fx2.dust(_par(), p.world, 1.0); Pix.dust(_par(), p.world, 6, 130.0); p.punch(0.012); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
 func _end_dodge() -> void:
@@ -185,6 +185,8 @@ func set_class(c: String) -> void:
 ## Carga los atlas del arma equipada (clase + aspecto).
 func load_moves() -> void: mv.ensure(cls, skin)
 
+## Recarga de la habilidad del arma con los bonos del equipo.
+func skill_max() -> float: return float(_atk(_aid("skill")).get("cd", 6.0)) * (1.0 - minf(0.5, float(p.ms.get("skcd", 0.0)))) if cls != "" else 1.0
 func _atk(id: String) -> Dictionary: return CombatData.atk(cls, id)
 func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" else CombatData.TREE
 func _reach(a: Dictionary) -> float: return float(a["r"]) * (1.0 if a.has("gun") else 1.0 + float(p.ms.get("reach", 0.0)))   # mod Alcance Extendido
@@ -392,6 +394,8 @@ func _camera(dt: float) -> void:
 	else: p.cam.offset = Vector2.ZERO; shake_a = 0.0
 
 ## Dano recibido: esquiva perfecta (camara lenta y contraataque), bloqueo (reduce), parada perfecta (anula y contraataca).
+## El golpe entraría de lleno (ni esquivado ni bloqueado): lo usa el escudo portátil.
+func vulnerable(kdir: Vector2) -> bool: return p.dodge_t < 0.0 and p.inv <= 0.0 and not p.dead and p.can_fight and not (blocking and p.face.dot(-kdir) > 0.25)
 func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
 	if p.dodge_t >= 0.0 and p.dodge_t < 0.22 and not _perfect and not p.dead and p.can_fight:
 		_perfect = true; post_dodge = 0.9; ult = minf(100.0, ult + 6.0); p.hitstop(0.28, 0.3); p.screen_flash(0.25, Color(0.5, 0.8, 1), 0.3)

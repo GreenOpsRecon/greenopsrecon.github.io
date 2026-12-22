@@ -159,6 +159,20 @@ def sword_umbra():
     for y in (-.05,.02): P.append(cyl(.023,.012,(0,y,0),'violet'))
     P.append(prism([(0,-.10),(.035,-.17),(0,-.26),(-.035,-.17)],.04,'violet',bevel=0.002))
     return _join(P,'Weapon_sword_umbra')
+def sword_nebula():
+    """Espada Nebular: mandoble de cristal estelar; hoja ancha azul noche con filo de hielo, núcleo rosa, dos esquirlas flotantes y guarda en estrella."""
+    P=[]
+    P.append(prism([(-.050,.14),(.050,.14),(.082,.30),(.060,.44),(.088,.72),(.050,.92),(0,1.16),(-.050,.92),(-.088,.72),(-.060,.44),(-.082,.30)],.022,'ice'))
+    P.append(prism([(-.030,.15),(.030,.15),(.054,.31),(.036,.45),(.060,.72),(.030,.90),(0,1.06),(-.030,.90),(-.060,.72),(-.036,.45),(-.054,.31)],.036,'purple',bevel=0.002))
+    P.append(prism([(-.010,.16),(.010,.16),(.020,.50),(.012,.80),(0,.98),(-.012,.80),(-.020,.50)],.050,'pink',bevel=0.002))
+    for sx in (-1,1):
+        P.append(prism([(sx*.125,.24),(sx*.155,.36),(sx*.130,.54),(sx*.108,.38)],.026,'violet',bevel=0.002))
+        P.append(prism([(0,.095),(sx*.10,.075),(sx*.215,.135),(sx*.11,.135),(0,.150)],.042,'gold'))
+    P.append(prism([(0,.060),(.045,.12),(0,.185),(-.045,.12)],.062,'cyan',bevel=0.002))
+    P.append(cyl(.020,.22,(0,0,0),'dark'))
+    for y in (-.06,0,.05): P.append(cyl(.024,.012,(0,y,0),'gold'))
+    P.append(prism([(0,-.10),(.032,-.155),(0,-.225),(-.032,-.155)],.042,'pink',bevel=0.002))
+    return _join(P,'Weapon_sword_nebula')
 def pistol_arc():
     """Pistolas de Arco: cuerpo esbelto blanco con bobinas amarillas y dos púas de arco eléctrico en la boca."""
     P=[]
@@ -268,7 +282,7 @@ def dagger_frost():
     P.append(cyl(.015,.15,(0,.0,0),'steel',seg=8)); P.append(sph(.02,(0,-.085,0),'ice'))
     return _join(P,'Weapon_dagger_frost')
 # id -> (clase base, constructor, colores de la cuerda si es látigo)
-DESIGN={'dagger_umbra':('dagger',dagger_umbra),'dagger_ember':('dagger',dagger_ember),'dagger_frost':('dagger',dagger_frost),'sword_solar':('sword',sword_solar),'sword_umbra':('sword',sword_umbra),'pistol_arc':('pistol',pistol_arc),'pistol_inc':('pistol',pistol_inc),
+DESIGN={'dagger_umbra':('dagger',dagger_umbra),'dagger_ember':('dagger',dagger_ember),'dagger_frost':('dagger',dagger_frost),'sword_solar':('sword',sword_solar),'sword_umbra':('sword',sword_umbra),'sword_nebula':('sword',sword_nebula),'pistol_arc':('pistol',pistol_arc),'pistol_inc':('pistol',pistol_inc),
         'scythe_blood':('scythe',scythe_blood),'scythe_void':('scythe',scythe_void),'spear_storm':('spear',spear_storm),'spear_thorn':('spear',spear_thorn),
         'whip_venom':('whip',whip_venom),'whip_aurora':('whip',whip_aurora)}
 CORD={'whip_venom':('green','lime'),'whip_aurora':('pink','violet')}

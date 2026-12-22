@@ -48,7 +48,8 @@ func finish_ui(m: Node) -> void:
 	m.busy = false
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var part := a[0] if a.size() > 0 else "todo"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
+	for x in ["", ".bak"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
+	Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
 	MissionDefs.test_all = false   # la progresión real (el juego arranca en modo pruebas con todo abierto)
@@ -102,7 +103,7 @@ func zona2(m: Node) -> void:
 	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])
 	# --- interfaz ---
 	m.load_ship(); await process_frame
-	m.open_ops(); await process_frame; ok(m.menu is OpsMenu, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
+	m.open_ops(); await process_frame; ok(m.menu is NavTerm, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
 
 func zona1(m: Node) -> void:
 	# --- campaña de la ZONA 1 (corrupción alienígena) ---

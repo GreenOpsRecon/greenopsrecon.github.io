@@ -18,8 +18,12 @@ static func item_tex(k: String) -> Texture2D:
 		t.atlas = load("res://assets/icons/%s.png" % a); t.region = Rect2((i % cols) * n, (i / cols) * n, n, n); _c[k] = t; return t
 	push_warning("icono sin arte: " + k); return null
 
+static func col_of(i: String) -> Color:
+	if Mats.COL.has(i): return Mats.COL[i]
+	if COLORS.has(i): return COLORS[i]
+	return WeaponDefs.color(i) if WeaponDefs.is_variant(i) else (Mods.RCOL[int(Items.info(i)["rar"])] if Items.info(i)["cat"] != "" else WeaponDefs.color(i))
 static func make(i: String, px: float, animated := false) -> ItemIcon:
-	var o := ItemIcon.new(); o.bp = i.begins_with("bp:"); i = i.trim_prefix("bp:"); o.id = i; o.col = Mats.COL[i] if Mats.COL.has(i) else (COLORS[i] if COLORS.has(i) else WeaponDefs.color(i)); o.tex = item_tex(i); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px)
+	var o := ItemIcon.new(); o.bp = i.begins_with("bp:"); i = i.trim_prefix("bp:"); o.id = i; o.col = col_of(i); o.tex = item_tex(i); o.custom_minimum_size = Vector2(px, px); o.size = Vector2(px, px)
 	o.anim = animated; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; o.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; return o
 func _process(dt: float) -> void:
 	if anim: _t += dt; queue_redraw()

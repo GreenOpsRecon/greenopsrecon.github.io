@@ -1,26 +1,37 @@
 extends SceneTree
-## Capturas de todos los menús con un perfil de ejemplo (necesita pantalla: xvfb-run ...): -- PREFIJO
-var pre := ""; var m: Node
+## Capturas de los 10 terminales y de la pantalla de resultados con un perfil de ejemplo (necesita pantalla: xvfb-run ...): -- PREFIJO [sin nada | pocos]
+var pre := ""; var m: Node; var only := ""
 func snap(n: String) -> void:
-	for i in 12: await process_frame
+	for i in 26: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("%s_%s.png" % [pre, n])
-func shut() -> void:
-	if m.menu: m.menu.queue_free(); m.menu = null
-	await process_frame
-func _init() -> void:
-	pre = OS.get_cmdline_user_args()[0]; Profile.d = {}; Profile.load_p(); var d := Profile.d; d["xp"] = 5200; d["cr"] = 8400; d["dust"] = 640
-	for w in ["sword", "pistol", "scythe", "sword_solar"]: d["weapons"][w] = true
+func want(n: String) -> bool: return only == "" or Array(only.split(",")).any(func(q): return n.begins_with(q))
+func term(i: String, a: Variant, n: String, fn := Callable()) -> void:
+	if not want(n): return
+	m.open_term(i, a); await process_frame
+	if fn.is_valid(): fn.call(m.menu)
+	await snap(n); m.menu.queue_free(); m.menu = null; await process_frame
+static func sample() -> void:   # perfil a medio juego (compartido con otras pruebas)
+	Profile.d = {}; Profile.load_p(); var d := Profile.d; d["test"] = false; d["xp"] = 5200; d["cr"] = 8400; d["dust"] = 640; d["cp"] = 13
+	for w in ["sword", "pistol", "scythe", "sword_solar", "dagger"]: d["weapons"][w] = true; d["wxp"][w] = 900
 	for k in Mats.COL: d["mats"][k] = 7
 	var ids: Array = Mods.DEF.keys()
 	for i in ids.size(): if i % 2 == 0: for n in 1 + i % 3: Mods.add(ids[i])
-	for r in Crafting.RECIPES.slice(0, 12): if r.has("bp") and not (r["bp"] in d["bps"]): d["bps"].append(r["bp"])
-	d["items"]["catalizador"] = 1; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame; m.set_class("sword_solar")
-	for id in ids: if Mods.owned(id): for b in ["traje", "sword_solar"]: if Mods.can_equip(id, b) and Mods.loadout(b).size() < 4: Mods.equip(id, b)
-	m.open_menu(); await snap("1_despliegue"); await shut()
-	MissionDefs.zone = 0; m.open_ops(); await snap("2_operaciones"); await shut()
-	m.open_ops("d2"); await snap("3_mazmorra"); await shut()
-	m.open_mods(); await snap("4_mods"); m.menu._open("sword_solar"); m.menu._pick(Mods.loadout("sword_solar")[0]); await snap("5_mods_arma"); await shut()
-	m.open_table(); m.menu._pick(7); await snap("6_mesa"); m.menu._view = "planos"; m.menu._pick(0); await snap("7_planos"); await shut()
-	m.open_craft(); await snap("8_forja"); await shut(); m.open_armory(); m.menu._pick(4); await snap("9_armeria"); await shut()
-	m.start_mission("c1", 0); for i in 20: await process_frame
-	m.mission.loot["Quitina Abisal"] = 4; m.mission.extra["mods"].append(ids[1]); m.mission.bp_drops.append("Plano: Espada Solar"); m.mission.finish(true, ""); await snap("91_resultados"); quit()
+	for r in Crafting.RECIPES.slice(0, 16): if r["bp"] != "" and not (r["bp"] in d["bps"]): d["bps"].append(r["bp"])
+	for q in ["c1", "c2", "c3", "c4", "d1"]: d["ops"][q] = {"done": true, "n": 1, "best": 0, "rank": "S" if q == "c2" else "B", "time": 200}
+	for q in ["mat1", "arm1"]: if Research.L.has(q): d["research"]["done"].append(q)
+	d["items"]["catalizador"] = 1; d["rep"]["alba"] = 420; d["rep"]["archivo"] = 90
+func _init() -> void:
+	var a := OS.get_cmdline_user_args(); pre = a[0]; only = a[1] if a.size() > 1 else ""; sample(); var d := Profile.d; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
+	Arsenal.equip("prim", "sword_solar"); Arsenal.equip("sec", "pistol"); m.set_class("sword_solar"); Profile.d["wait"] = false
+	for id in Mods.DEF: if Mods.owned(id): for b in ["traje", "sword_solar"]: if Mods.can_equip(id, b) and Mods.loadout(b).size() < 4: Mods.equip(id, b)
+	await term("nav", null, "01_nav"); await term("nav", "zona:0", "02_nav_zona"); await term("nav", "c5", "03_nav_op", func(t): t.view = "bot"; t.refresh()); await term("nav", "d1", "04_nav_maz")
+	await term("ars", null, "05_ars"); await term("ars", "sword", "06_ars_cmp"); await term("ars", "traje_eclipse", "07_ars_traje")
+	for r in Crafting.RECIPES: if Foundry.jobs().size() < Foundry.slots() and Crafting.can_craft(r) and Foundry.time_of(r) > 0.0: Foundry.start(r)
+	await term("fun", "sword_nebula", "08_fun"); await term("fun", null, "09_fun_comp", func(t): t.open("comp"))
+	for r in Research.L: if Research.status(r) == "open" and Research.start(r): break
+	await term("lab", null, "10_lab"); await term("mod", null, "11_mod", func(t): t.pick(Mods.loadout(t.cur)[0])); await term("inv", null, "12_inv"); await term("mer", null, "13_mer"); await term("mer", null, "14_mer_cat", func(t): t.open("cat"))
+	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod")
+	if want("19"):
+		m.start_mission("c1", 0); for i in 20: await process_frame
+		m.mission.loot["Quitina Abisal"] = 4; m.mission.extra["mods"].append(Mods.DEF.keys()[1]); m.mission.bp_drops.append("Plano: Espada Solar"); m.mission.finish(true, ""); await snap("19_resultados")
+	quit()

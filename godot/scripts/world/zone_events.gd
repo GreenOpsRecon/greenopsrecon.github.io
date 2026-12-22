@@ -9,11 +9,11 @@ var src := ""; var veins := 0; var chests := 0; var hold := false; var cur: MObj
 var btn: Button; var panel: Label; var bar: ProgressBar; var blb: Label
 
 func setup(game: Node, nodes: Array, free_roam: bool, dmod: Dictionary) -> void:
-	src = Mats.src; g = game; player = g.player; map = player.map; free = free_roam; var ore: String = Mats.ICON[Mats.ore()]
+	src = Mats.src; g = game; player = g.player; map = player.map; free = free_roam; var ore: String = Mats.ICON[Mats.ore()]; var evv := float(Events.fx(int(MissionDefs.maps()[g.cur_map]["zone"])).get("vein", 0.0))
 	for n in nodes:
 		var w := Vector2(n["x"], n["z"]); var o: MObj = null
 		match n["k"]:
-			"vein": if randf() < float(dmod.get("vein", 0.75)): o = MObj.make(map, "vein", w, 1.7, Mats.color(Mats.ore()), "veta_" + ore); o.label = "Extraer " + Mats.ore()
+			"vein": if randf() < float(dmod.get("vein", 0.75)) + evv: o = MObj.make(map, "vein", w, 1.7, Mats.color(Mats.ore()), "veta_" + ore); o.label = "Extraer " + Mats.ore()
 			"chest": if randf() < float(dmod.get("chest", 0.8)): o = MObj.make(map, "chest", w, 1.7, Color(1, 0.8, 0.35)); o.label = "Abrir cofre"
 			"portal":
 				if free: o = MObj.make(map, "portal", w, 2.6, Color(0.8, 0.6, 1), "portal_" + String(n["to"])); o.set_meta("to", n["to"]); var d := MissionDefs.dungeon(n["to"]); o.label = "Mazmorra: %s · nivel %d" % [d["name"], d["rec"]]
@@ -70,10 +70,10 @@ func _use(o: MObj, dt: float) -> void:
 	o.done = true; hold = false; Fx.sparks(map.sorter, o.world, o.col, 20); player.cmb.shake(1.5, 0.15)
 	match o.kind:
 		"vein":
-			veins += 1; var r := {"mats": {Mats.ore(): 1 + (1 if randf() < 0.45 + float(player.ms.get("loot", 0.0)) else 0)}}
+			veins += 1; Track.add("vein"); var r := {"mats": {Mats.ore(): 1 + (1 if randf() < 0.45 + float(player.ms.get("loot", 0.0)) else 0)}}
 			if randf() < 0.10: r["mats"]["Cristal de Éter"] = 1
 			Pickup.burst(player, o.world, r)
-		"chest": chests += 1; Pickup.burst(player, o.world, Crafting.chest(g.tier(), g.found_bps()))
+		"chest": chests += 1; Track.add("chest"); Pickup.burst(player, o.world, Crafting.chest(g.tier(), g.found_bps()))
 		"seal":
 			var n := seals_left(); g.say("SELLO ROTO · faltan %d" % n if n > 0 else "SELLOS ROTOS\nEl altar de la guarida está activo", BOSS[src][2])
 			Pickup.burst(player, o.world, {"mats": {Mats.ore(): 2}, "dust": 20})

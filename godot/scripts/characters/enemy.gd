@@ -363,12 +363,14 @@ func _fly(dt: float) -> void:
 	vy = 0.0; vel = Vector2.ZERO; Fx2.dust(map.sorter, world, 0.9)
 	if st != St.DEAD: _set_state(St.DOWN); t = kt
 
+var el := "fisico"; var _tag := ""; var _tcol := Color(1, 0.95, 0.7)      # elemento del último golpe (lo fija Player.strike) y cómo se escribe el daño
+func hit_tag(e: String, weak: bool) -> void: el = e; _tag = " ▲" if weak else ""; _tcol = El.COL[e] if e != "fisico" else Color(1, 0.95, 0.7)
 func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false, up := 0.0) -> void:
 	if st == St.DEAD: return
 	if vuln_t > 0.0: amount *= 1.0 + vuln_k
 	hp -= amount; flash = 0.12
-	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d" % int(amount), Color(1, 0.75, 0.2))
-	else: Fx.pop(map.sorter, world, str(int(amount)), Color(1, 0.95, 0.7))
+	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d%s" % [int(amount), _tag], Color(1, 0.75, 0.2))
+	else: Fx.pop(map.sorter, world, str(int(amount)) + _tag, _tcol)
 	if hp <= 0.0:
 		if up > 0.0 and st != St.DOWN and st != St.RISE: launch(kdir, kb, maxf(up, 4.5))
 		_die(kdir); return
