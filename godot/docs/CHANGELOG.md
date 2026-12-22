@@ -293,3 +293,4 @@
 - **Web**: los planetas 3-6 van en `p_z3…p_z6.pck` y se descargan la primera vez que se despliega en ellos (`scripts/core/packs.gd`, `window.eclPack` en `index.html`).
 - Pruebas: `tests/contracts_map.gd` (nueva), `maps.gd` (79 mapas), `missions.gd` (partes p2-p5 y bz0-bz2).
 - Texturas base de los suelos y rocas de los planetas: Poly Haven (CC0), en `zone_src/planets/textures`.
+- El ejecutable y el paquete principal se publican en gzip (`index.wasm.gz.txt`, `index.pck.gz.txt`) y `index.html` los descomprime al cargar: la publicación no puede pasar de 256 MiB en total (`build_web.py` lo comprueba; ahora 253). Requiere un navegador con `DecompressionStream` (iOS 16.4 o posterior).

@@ -4,7 +4,7 @@
 También `z_forest.pck` con las imágenes de las zonas 1 y 2 (zones/**/*.png|jpg). Los paquetes externos existen porque un único .pck superaría los 32 MiB que admite la publicación; en la web los precarga index.html.
 Los planetas 3-6 van en `p_z3.pck` … `p_z6.pck` (arte + jefe) y NO se precargan: scripts/core/packs.gd los pide a window.eclPack al desplegar por primera vez.
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (con --pub copia los resultados como *.pck.txt y comprueba el límite de 32 MiB)"""
-import os, sys, glob, re, shutil, subprocess
+import os, sys, glob, gzip, re, shutil, subprocess
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 VARIANTS=['sword_solar','sword_umbra','sword_nebula','pistol_arc','pistol_inc','scythe_blood','scythe_void','spear_storm','spear_thorn','whip_venom','whip_aurora','dagger_umbra','dagger_ember','dagger_frost']   # arte propio de las variantes: un paquete cada una
 WEAPONS=['sword','pistol','scythe','spear','whip','dagger']+VARIANTS; ENEMIES=['alien','mech','golem','queen','root']; PLANETS={'p_z3':('Zone_03_Sahir','scorp'),'p_z4':('Zone_04_Nivara','levi'),'p_z5':('Zone_05_Pyraxis','magma'),'p_z6':('Zone_06_Aetheris','seraph')}; ZIMG='zones/*.png,zones/*.jpg'; SHEETS='assets/characters/Eclipse/Spritesheets'; MOVES='assets/characters/Eclipse/Moves'
@@ -68,4 +68,7 @@ if '--pub' in sys.argv:
     pub=sys.argv[sys.argv.index('--pub')+1]
     for f in sizes:
         if sizes[f]>=32: sys.exit(f'{f} supera 32 MiB')
-        shutil.copy('build/web/'+f,f'{pub}/{f}.txt')
+        if f=='index.pck': open(f'{pub}/index.pck.gz.txt','wb').write(gzip.compress(open('build/web/'+f,'rb').read(),9,mtime=0))   # index.html lo descomprime al cargar (como index.wasm.gz.txt)
+        else: shutil.copy('build/web/'+f,f'{pub}/{f}.txt')
+    tot=sum(e.stat().st_size for e in os.scandir(pub))/1048576; print(f'total {tot:.1f} MiB')
+    if tot>=256: sys.exit('la publicación supera 256 MiB en total')
