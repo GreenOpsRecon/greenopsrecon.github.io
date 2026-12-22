@@ -245,3 +245,6 @@
 ## 0.52
 - Nave: pantallas y hologramas de los muebles animados. `render.py` renderiza una máscara por material (`furniture.FXT`) → `assets/ship/atlas_fx.png` (misma disposición que el atlas); shader `SCREENS` en `ship_map.gd` (material compartido de los muebles): pantallas con barrido, filas de datos y parpadeo, hologramas y cristales con bandas, luces y cristales de energía con pulso, pilotos que se encienden/apagan, reflejos en el acuario; fase distinta por mueble.
 - Proyecciones holográficas (`HoloTable` con `style`): arma girando sobre el pedestal de la armería y hélice de ADN en las mesas del laboratorio (posiciones exportadas por `furniture.py` en `ship.json.holos`).
+
+## 0.53
+- Nave: los muros originales casi alineados con un eje (<4°) se enderezan (`orig_walls` en `layout.py`): todas las puertas quedan rectas. La puerta oeste del salón baja a la altura de la pasarela (z 14,65) y el pasillo que llega a ella es un único tramo recto (`LINKS`); se borra el rellano de la antigua puerta (`CLEAR`).

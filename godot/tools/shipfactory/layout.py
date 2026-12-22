@@ -11,7 +11,7 @@ LEVELS=[0.0,1.4,2.8]; WALL_H=3.0; WALL_T=.3
 ROOMS=[('bridge',2,(-17,3,-8,12.6)),('cryo',1,(-19.5,12.8,-11,20.2)),('lab',0,(-19.5,22.4,-12.4,29.6)),('armory',0,(-8.2,11.2,-1.2,18.5)),
        ('forge',0,(-0.2,-0.5,10.5,13.3)),('reactor',0,(2.5,21.9,10.6,30)),('lounge',0,(14.4,10,21,17.8)),('cargo',0,(14.4,21.4,21.5,32.5)),('biolab',0,(-8.5,33.1,2.6,41))]
 # huecos de puerta de los muros originales: [desplazamiento, ancho] (mismo dato que DOORFIX del ship_map.gd antiguo)
-DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.1,2.3],"lw1":[-0.1,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
+DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.1,2.3],"lw1":[1.96,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
          "pared_frontal0":[0.35,2.0],"roja_d0":[0.2,1.9],"sala_der_O0":[0.95,1.75]}
 DROP={'ct_i0','ct_d0'}                 # puertas de la armería retiradas: muro continuo
 def style_at(x,z):
@@ -19,10 +19,12 @@ def style_at(x,z):
         if a<=x<=c and b<=z<=d: return n
     return 'hall'
 # pasarelas que unen puertas que daban al vacío: polilínea (x,z) en metros, ancho, altura. Se suman a la rejilla (idempotente).
-LINKS=[([(9.6,14.65),(12.2,14.65),(13.0,16.7),(14.3,16.7)],1.75,0.0),        # pasarela armería-forja -> puerta oeste del salón (lw1)
+LINKS=[([(9.6,14.65),(15.6,14.65)],1.75,0.0),                               # pasarela armería-forja recta -> puerta oeste del salón (lw1)
        ([(4.85,17.6),(4.85,18.6),(7.5,20.9),(7.5,21.6)],1.6,0.0)]             # ramal de la pasarela -> puerta norte de la sala del trono (oct_d0)
+CLEAR=[(13.0,15.6,14.4,17.9)]                       # x0,z0,x1,z1: rellano de la antigua puerta del salón (fuera del muro)
 def add_links(g,X0,Z0,C):
     jj,ii=np.mgrid[0:g.shape[0],0:g.shape[1]]; xx=X0+(ii+.5)*C; zz=Z0+(jj+.5)*C
+    for x0,z0,x1,z1 in CLEAR: g[(xx>=x0)&(xx<=x1)&(zz>=z0)&(zz<=z1)]=0
     for pts,w,h in LINKS:
         for (x0,z0),(x1,z1) in zip(pts,pts[1:]):
             d=np.array([x1-x0,z1-z0]); L=np.hypot(*d); t=d/L
@@ -47,7 +49,10 @@ def disk(r): y,x=np.ogrid[-r:r+1,-r:r+1]; return x*x+y*y<=r*r
 def orig_walls():
     j=json.load(open(os.path.join(ROOT,'assets/ship25.json'))); W=[]
     for w in j['walls']:
-        a=np.array(w['a'],float); b=np.array(w['b'],float); L=np.linalg.norm(b-a); t=(b-a)/L; n=np.array([-t[1],t[0]])
+        a=np.array(w['a'],float); b=np.array(w['b'],float)
+        for k in (0,1):                                   # muro casi alineado con un eje (<4°): recto, en su coordenada media
+            if abs(b[k]-a[k])<.07*np.linalg.norm(b-a): a[k]=b[k]=(a[k]+b[k])/2
+        L=np.linalg.norm(b-a); t=(b-a)/L; n=np.array([-t[1],t[0]])
         if n.sum()<0: n=-n                                    # normal hacia la cámara (+X+Z)
         ds=[]
         for i,d in enumerate(w['doors']):
