@@ -124,7 +124,7 @@ func zona1(m: Node) -> void:
 	MissionDefs.test_all = false
 ## Planetas 3-6: cadena completa en orden, cada operación en su mapa, planos de recompensa con receta y zona siguiente abierta al vencer a su jefe.
 func planeta(m: Node, z: int) -> void:
-	var L := MissionDefs.zone_ops(z); ok(L.size() == 8 and not MissionDefs.zone_open(z) and st(L[0]["id"]) == "locked", "zona %d cerrada hasta vencer al jefe anterior" % (z + 1))
+	var L := MissionDefs.zone_ops(z); ok(L.size() == 14 and not MissionDefs.zone_open(z) and st(L[0]["id"]) == "locked", "zona %d cerrada hasta vencer al jefe anterior" % (z + 1))
 	Profile.op(MissionDefs.FINAL[z - 1]); Profile.d["ops"][MissionDefs.FINAL[z - 1]] = {"done": true, "best": 0, "n": 1, "rank": "B", "time": 0}
 	ok(MissionDefs.zone_open(z) and st(L[0]["id"]) == "open", "zona %d abierta" % (z + 1)); var left := L.map(func(o): return o["id"]); var guard := 0
 	while not left.is_empty() and guard < 20:

@@ -279,7 +279,8 @@ def setvis(cam_vis,hold=(),shadow_only=()):
 TIME={}
 import time
 t0=time.time(); setvis(floors,shadow_only=ALLW+PAN); render(f'{OUT}/floor.png'); TIME['floor']=time.time()-t0
-t0=time.time(); setvis(ALLW+PAN,hold=floors); render(f'{OUT}/walls.png'); TIME['walls']=time.time()-t0
+# sin las hojas: van aparte (si no, la puerta cerrada se veria debajo de la abierta)
+t0=time.time(); setvis(ALLW,hold=floors); render(f'{OUT}/walls.png'); TIME['walls']=time.time()-t0
 # hojas de puerta: 8 fotogramas por puerta, recorte de la zona de la puerta
 def to_px(x,z,y=0): return (OX+(x-z)*C*S, OY+(x+z)*C*T*S-y*CP*S)
 doors_meta=[]

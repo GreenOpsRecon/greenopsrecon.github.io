@@ -12,7 +12,7 @@ from planet_kits import KITS, dress as pdress
 CELL=2.0; CG=.25; ISO_S=44.0; C=math.sqrt(.5); T=0.5106251612; PPM=60.33
 ZDIR=['Zone_01_Corruption','Zone_02_Forest','Zone_03_Sahir','Zone_04_Nivara','Zone_05_Pyraxis','Zone_06_Aetheris']; rd=lambda p:json.load(open(p))['sprites']
 OBJ=rd(f'{ROOT}/assets/objs/objs.json'); ATL=[dict(rd(f'{ROOT}/zones/{z}/Environment/props_atlas.json'),**OBJ) for z in ZDIR if os.path.exists(f'{ROOT}/zones/{z}/Environment/props_atlas.json')]
-DEFS=open(f'{ROOT}/scripts/missions/mission_defs.gd').read()
+DEFS=open(f'{ROOT}/scripts/missions/mission_defs.gd').read()+open(f'{ROOT}/scripts/missions/planet_ops.gd').read()
 def spots_of(oid):
     """posiciones con desplazamiento usadas por las etapas de la operación (se reservan libres de obstáculos)"""
     m=re.search(r'\{"id": "%s",(.*?)(?=\n\t\{"id"|\n\]\n)'%oid,DEFS,re.S); return re.findall(r'"([a-z_0-9]+):(-?\d+),(-?\d+)"',m.group(1)) if m else ([('heart','0','9')] if oid[0]=='d' else [])

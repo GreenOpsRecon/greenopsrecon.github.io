@@ -1,5 +1,5 @@
 extends SceneTree
-## QA de los 79 mapas de zones/ops (zonas abiertas, uno por operación y mazmorras): carga, límites, inicio, colisión de troncos, BFS real (nodos de 0,5 m) hasta
+## QA de los 111 mapas de zones/ops (zonas abiertas, uno por operación y mazmorras): carga, límites, inicio, colisión de troncos, BFS real (nodos de 0,5 m) hasta
 ## cada punto de interés, veta, cofre, portal, sello, enemigo, interactivo y objetivo de misión, ruta del cargamento, espacio de combate y paseo del jugador.
 ## godot --headless --fixed-fps 60 --path . -s tests/maps.gd -- <parte> <partes>   (las partes pueden correr a la vez)
 var fails := 0
@@ -15,7 +15,7 @@ func near(prev: Dictionary, w: Vector2, r := 1) -> bool:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var part := int(a[0]) if a.size() > 0 else 0; var parts := int(a[1]) if a.size() > 1 else 1
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
-	var ids: Array = MissionDefs.maps().keys(); ok(ids.size() == 79, "79 mapas en el índice (%d)" % ids.size())
+	var ids: Array = MissionDefs.maps().keys(); ok(ids.size() == 111, "111 mapas en el índice (%d)" % ids.size())
 	for ii in ids.size():
 		if ii % parts != part: continue
 		var id: String = ids[ii]; var free := id.begins_with("z"); var f0 := fails
