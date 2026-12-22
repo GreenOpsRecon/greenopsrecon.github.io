@@ -165,7 +165,7 @@ func _free_drop(e: Enemy) -> void:
 func load_ship(first := false) -> void:
 	_clear(); RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
-	var map := ShipMap.new(); map.build(j, load("res://assets/ship_bg.jpg"), load("res://assets/ship_full.jpg"))
+	var map := ShipMap.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
 	var sp := Vector2(j["spawn"][0], j["spawn"][1])
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa

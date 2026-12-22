@@ -12,7 +12,7 @@ func _init() -> void:
 		var before := p.world
 		p._physics_process(1.0 / 60.0)
 		if p.world == before and j.length() > 0.5: hit += 1
-		if not p.grid.walkable(p.world.x, p.world.y) or m.get_child(0).blocked(p.world.x, p.world.y, p.height, 0.24): bad += 1
+		if not p.grid.walkable(p.world.x, p.world.y) or p.map.blocked(p.world.x, p.world.y, p.height, 0.24): bad += 1
 		minx = minf(minx, p.world.x); maxx = maxf(maxx, p.world.x)
-	print("pasos 20000 invalidos=", bad, " bloqueados=", hit, " X ", minx, "..", maxx, " piezas solidas=", m.get_child(0).pieces.size())
+	print("pasos 20000 invalidos=", bad, " bloqueados=", hit, " X ", minx, "..", maxx, " piezas solidas=", p.map.pieces.size())
 	quit()

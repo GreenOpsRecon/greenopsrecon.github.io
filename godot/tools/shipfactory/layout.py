@@ -1,0 +1,157 @@
+# Planta de la nave a partir de la rejilla de colisión/altura (assets/ship25.bin) y de los muros con puerta de assets/ship25.json:
+# suelo por nivel (0 / 1,4 / 2,8 m), escaleras, salas vs pasarelas, muros, parapetos, barandillas y puertas.
+# Mismas coordenadas que el juego (metros X,Z; altura Y). Lo importa render.py (Blender).
+# Uso directo: python3 layout.py [debug.png]  -> dibuja la planta clasificada
+import os, sys, struct, json
+import numpy as np, cv2
+from scipy import ndimage as ndi
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..')
+LEVELS=[0.0,1.4,2.8]; WALL_H=3.0; WALL_T=.3
+# salas: nombre, nivel, caja (x0,z0,x1,z1) en metros. Sala = mayor componente del suelo de ese nivel dentro de la caja; el resto son pasarelas.
+ROOMS=[('bridge',2,(-17,3,-8,12.6)),('cryo',1,(-19.5,12.8,-11,20.2)),('lab',0,(-19.5,22.4,-12.4,29.6)),('armory',0,(-8.2,11.2,-1.2,18.5)),
+       ('forge',0,(-0.2,-0.5,10.5,13.3)),('reactor',0,(2.5,21.9,10.6,30)),('lounge',0,(14.4,10,21,17.8)),('cargo',0,(14.4,21.4,21.5,32.5)),('biolab',0,(-8.5,33.1,2.6,41))]
+# huecos de puerta de los muros originales: [desplazamiento, ancho] (mismo dato que DOORFIX del ship_map.gd antiguo)
+DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.1,2.3],"lw1":[-0.1,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
+         "pared_frontal0":[0.35,2.0],"roja_d0":[0.2,1.9],"sala_der_O0":[0.95,1.75]}
+def style_at(x,z):
+    for n,_,(a,b,c,d) in ROOMS:
+        if a<=x<=c and b<=z<=d: return n
+    return 'hall'
+def load_grid():
+    b=open(os.path.join(ROOT,'assets/ship25.bin'),'rb').read(); x0,z0,c,nx,nz=struct.unpack('<5f',b[:20]); nx,nz=int(nx),int(nz)
+    g=np.zeros(nx*nz,np.uint8); o=20; p=0
+    while o+2<len(b):
+        v=b[o]; n=b[o+1]|(b[o+2]<<8); g[p:p+n]=v; p+=n; o+=3
+    return g.reshape(nz,nx),x0,z0,c
+def disk(r): y,x=np.ogrid[-r:r+1,-r:r+1]; return x*x+y*y<=r*r
+def orig_walls():
+    j=json.load(open(os.path.join(ROOT,'assets/ship25.json'))); W=[]
+    for w in j['walls']:
+        a=np.array(w['a'],float); b=np.array(w['b'],float); L=np.linalg.norm(b-a); t=(b-a)/L; n=np.array([-t[1],t[0]])
+        if n.sum()<0: n=-n                                    # normal hacia la cámara (+X+Z)
+        ds=[]
+        for i,d in enumerate(w['doors']):
+            fx=DOORFIX.get(f"{w['n']}{i}",[0,1.3]); ds.append(dict(name=f"{w['n']}{i}",c=a+t*(d+fx[0]),t=t,n=n,w=fx[1]))
+        W.append(dict(a=a,b=b,t=t,L=L,doors=ds))
+    return W
+def build():
+    g,X0,Z0,C=load_grid(); walk=g>0; h=np.where(walk,(g.astype(float)-1)*.02,np.nan)
+    floor=ndi.binary_closing(ndi.binary_dilation(walk,disk(2)),disk(3))
+    hl,nh=ndi.label(ndi.binary_fill_holes(floor)&~floor); sz=np.bincount(hl.ravel())
+    floor|=(hl>0)&(sz[hl]<500)                                        # rellena huecos de muebles (<5 m²), no patios
+    floor=ndi.binary_opening(floor,disk(2))
+    # los muros originales (con sus huecos de puerta) cortan el suelo: separan salas de pasillos
+    jj,ii=np.mgrid[0:floor.shape[0],0:floor.shape[1]]; xx=X0+(ii+.5)*C; zz=Z0+(jj+.5)*C
+    OW=orig_walls(); cut=np.zeros_like(floor)
+    for w in OW:
+        a,t,L=w['a'],w['t'],w['L']
+        s=np.clip((xx-a[0])*t[0]+(zz-a[1])*t[1],-.2,L+.2); d=np.hypot(xx-(a[0]+t[0]*s),zz-(a[1]+t[1]*s))
+        m=d<WALL_T/2+.02
+        for D in w['doors']:
+            u=(xx-D['c'][0])*t[0]+(zz-D['c'][1])*t[1]; m&=~(np.abs(u)<D['w']/2)
+        cut|=m
+    floor&=~cut
+    _,idx=ndi.distance_transform_edt(~walk,return_indices=True)
+    hf=np.where(floor,h[idx[0],idx[1]],np.nan)                       # altura = la del punto transitable más cercano
+    lev=np.full(hf.shape,-1,np.int8)
+    for i,L in enumerate(LEVELS): lev[floor&(np.abs(hf-L)<.06)]=i
+    ramp=floor&(lev<0)
+    hq=np.where(ramp,np.round(np.nan_to_num(hf)/.175)*.175,np.array(LEVELS)[np.maximum(lev,0)])   # escalones de 0,175 m
+    room=np.zeros_like(floor); lab_=np.zeros(floor.shape,np.int32)
+    for k,(n,li,(a,b_,c_,d_)) in enumerate(ROOMS):
+        m=(lev==li)&(xx>=a)&(xx<=c_)&(zz>=b_)&(zz<=d_); cl,nc=ndi.label(m)
+        if nc>1: m=cl==(np.bincount(cl.ravel())[1:].argmax()+1)
+        room|=m; lab_[m]=k+1
+    def world(pt): return (X0+pt[0]*C,Z0+pt[1]*C)
+    def samp(M,x,z):
+        i=int((x-X0)/C); j_=int((z-Z0)/C)
+        return bool(M[j_,i]) if 0<=i<M.shape[1] and 0<=j_<M.shape[0] else False
+    def hat(x,z):
+        i=int((x-X0)/C); j_=int((z-Z0)/C)
+        return float(hq[j_,i]) if 0<=i<floor.shape[1] and 0<=j_<floor.shape[0] and floor[j_,i] else None
+    def polys(mask,eps):
+        cs,_=cv2.findContours(mask.astype(np.uint8),cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+        return [cv2.approxPolyDP(c,eps,True)[:,0,:] for c in cs if len(c)>20]
+    def pieces(P,mask):
+        """contorno -> tramos de ~0,25 m con tangente y normal exterior"""
+        pts=[np.array(world(p)) for p in P]; out=[]
+        for k in range(len(pts)):
+            a,b=pts[k],pts[(k+1)%len(pts)]; d=b-a; Ln=np.linalg.norm(d)
+            if Ln<.05: continue
+            t=d/Ln; n=np.array([t[1],-t[0]]); m=(a+b)/2
+            if samp(mask,*(m+n*.12)): n=-n
+            ns=max(1,int(round(Ln/.25)))
+            for s_ in range(ns): out.append((a+t*Ln*s_/ns,a+t*Ln*(s_+1)/ns,t,n))
+        return out
+    def runs(pcs,cls):
+        R=[]
+        for pc in pcs:
+            c=cls(pc)
+            if R and R[-1][0]==c and np.linalg.norm(R[-1][1][-1][1]-pc[0])<.05 and np.dot(R[-1][1][-1][2],pc[2])>.95: R[-1][1].append(pc)
+            else: R.append([c,[pc]])
+        if len(R)>1 and R[0][0]==R[-1][0] and np.dot(R[0][1][0][2],R[-1][1][-1][2])>.95: R[0][1]=R[-1][1]+R[0][1]; R.pop()
+        return R
+    def beyond(m,n,L,own):
+        """al otro lado del borde: J paso abierto (suelo contiguo), B muro original y suelo detrás, V vacío / nivel inferior"""
+        wall=False
+        for k in range(1,17):
+            p=m+n*k*.05
+            ho=hat(*p)
+            if ho is None: wall=wall or k>=3; continue
+            if ho is not None and not samp(own,*p) and ho>L-1.0: return 'B' if wall else 'J'
+        return 'V'
+    walls=[]; rails=[]
+    def emit(lst,L,st,kind,n):
+        a=lst[0][0]; b=lst[-1][1]; Ln=np.linalg.norm(b-a)
+        if Ln<.2: return
+        ns=max(1,int(round(Ln/0.5)))
+        for k in range(ns):
+            p0=a+(b-a)*k/ns; p1=a+(b-a)*(k+1)/ns
+            (rails if kind=='rail' else walls).append(dict(a=[round(float(p0[0]),3),round(float(p0[1]),3)],b=[round(float(p1[0]),3),round(float(p1[1]),3)],
+                h=L,n=[round(float(n[0]),3),round(float(n[1]),3)],st=st,k=kind,e=[k==0,k==ns-1]))
+    back=lambda n: n[0]+n[1]<-.15 or (abs(n[0]+n[1])<=.15 and n[0]<0)
+    for r in range(1,len(ROOMS)+1):                      # salas: muro detrás, parapeto delante
+        rm=lab_==r; name,li,_=ROOMS[r-1]; L=LEVELS[li]
+        for P in polys(rm,2.0):
+            for c,lst in runs(pieces(P,rm),lambda pc:beyond((pc[0]+pc[1])/2,pc[3],L,rm)):
+                n=lst[0][3]
+                if c=='J': continue
+                if back(n): emit(lst,L,name,'wall',n)
+                elif c=='V': emit(lst,L,name,'low',n)
+    hall=floor&~room                                     # pasarelas y escaleras: barandilla al vacío; muro si detrás hay un muro original
+    for P in polys(hall,2.0):
+        def cls(pc):
+            m=(pc[0]+pc[1])/2; L=hat(*(m-pc[3]*.15)) or 0.0
+            return beyond(m,pc[3],L,hall)
+        for c,lst in runs(pieces(P,hall),cls):
+            m=(lst[0][0]+lst[-1][1])/2; n=lst[0][3]; L=hat(*(m-n*.15)) or 0.0
+            if c=='V': emit(lst,L,'hall','rail',n)
+            elif c=='B' and back(n): emit(lst,L,'hall','wall',n)
+    doors=[]
+    for w in OW:
+        for D in w['doors']:
+            c=D['c']; L=hat(*(c+D['n']*.6)) or hat(*(c-D['n']*.6)) or 0.0
+            doors.append(dict(name=D['name'],c=[round(float(c[0]),3),round(float(c[1]),3)],w=D['w'],h=L,t=[round(float(D['t'][0]),3),round(float(D['t'][1]),3)],
+                              n=[round(float(D['n'][0]),3),round(float(D['n'][1]),3)],st=style_at(*(c-D['n']*.8))))
+    def in_door(s):                                      # tramos que pisan una puerta: fuera (la puerta trae marco y dintel)
+        m=(np.array(s['a'])+np.array(s['b']))/2
+        for d in doors:
+            v=m-np.array(d['c'])
+            if abs(np.dot(v,d['t']))<d['w']/2+.3 and abs(np.dot(v,d['n']))<.5: return True
+        return False
+    walls=[w for w in walls if not in_door(w)]; rails=[w for w in rails if not in_door(w)]
+    return dict(grid=dict(x0=X0,z0=Z0,c=C),hf=hq,floor=floor,lev=lev,room=room,lab=lab_,walls=walls,rails=rails,doors=doors)
+if __name__=='__main__':
+    D=build(); print('muros',sum(w['k']=='wall' for w in D['walls']),'parapetos',sum(w['k']=='low' for w in D['walls']),'barandillas',len(D['rails']),'puertas',len(D['doors']))
+    if len(sys.argv)>1:
+        from PIL import Image, ImageDraw
+        K=25; X0,Z0=-21,-1; g=D['grid']; f=D['floor']; im=np.zeros((1100,1100,3),np.uint8)
+        jj,ii=np.mgrid[0:1100,0:1100]; x=X0+(ii+.5)/K; z=Z0+(jj+.5)/K; gi=((x-g['x0'])/g['c']).astype(int); gj=((z-g['z0'])/g['c']).astype(int)
+        ff=f[gj,gi]; lv=D['lev'][gj,gi]; rm=D['room'][gj,gi]
+        im[ff]=[70,70,70]; im[ff&(lv<0)]=[200,160,40]; im[ff&rm]=[90,90,120]; im[ff&(lv==1)&rm]=[60,130,60]; im[ff&(lv==2)]=[60,60,170]
+        I=Image.fromarray(im); d=ImageDraw.Draw(I); P=lambda p:((p[0]-X0)*K,(p[1]-Z0)*K)
+        for w in D['walls']: d.line([P(w['a']),P(w['b'])],fill=(0,255,255) if w['k']=='wall' else (0,120,255),width=4)
+        for w in D['rails']: d.line([P(w['a']),P(w['b'])],fill=(255,120,0),width=2)
+        for dd in D['doors']:
+            c=np.array(dd['c']); t=np.array(dd['t']); d.line([P(c-t*dd['w']/2),P(c+t*dd['w']/2)],fill=(255,0,255),width=6)
+        I.save(sys.argv[1])
