@@ -42,7 +42,7 @@ func _init() -> void:
 	p.inv = 0.0; p.want_dodge = true; await physics_frame; await physics_frame
 	print("esquiva inv=", p.inv, " dodge_t=", p.dodge_t)
 	# extraccion
-	m.load_zone(3); for i in 5: await process_frame
+	m.load_zone(1); for i in 5: await process_frame
 	print("extraccion pos ", m.extract_w, " enemigos ", get_nodes_in_group("enemies").size())
 	m.player.world = m.extract_w; m.player._place(); for i in 10: await process_frame
 	print("boton extraer visible ", m.ext_btn.visible)

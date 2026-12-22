@@ -35,7 +35,7 @@ static func stage(k: String, r: RandomNumberGenerator) -> Dictionary:
 		"boss": return {"k": k, "at": "secret_east", "escort": 3, "hp": 5.0}
 	return {}
 
-static func build(seed: int, zone := 4) -> Dictionary:
+static func build(seed: int, zone := 1) -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = seed
 	var kinds: Array = [FIRST[r.randi() % FIRST.size()]]
 	var n := 2 + (1 if r.randf() < 0.5 else 0)

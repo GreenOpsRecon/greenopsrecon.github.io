@@ -49,6 +49,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
+	MissionDefs.test_all = false   # la progresión real (el juego arranca en modo pruebas con todo abierto)
 	ok(st("f1") == "open" and st("f2") == "locked" and st("f6") == "hidden" and st("f7") == "locked", "estado inicial: f1 abierta, resto bloqueado, f6 oculta")
 	ok(not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1), "dificultad DIFÍCIL bloqueada hasta ganar en NORMAL")
 	# --- fracaso: morir ---
@@ -110,6 +111,9 @@ func _init() -> void:
 		for k in kk: allk[k] = true
 	ok(allk.size() == 16, "la zona 1 cubre los 16 tipos de etapa (%d)" % allk.size())
 	MissionDefs.zone = 0; var kz := await play(m, "r4242"); ok(m.cur_zone == 0 and kz.size() >= 3, "contrato aleatorio en la zona 1 (%s)" % str(kz)); finish_ui(m)
+	MissionDefs.test_all = true
+	ok(MissionDefs.status({"id": "zz", "req": ["nunca"], "secret": true}) == "open" and MissionDefs.tier_ok(MissionDefs.get_op("c1"), 4), "modo pruebas: todas las operaciones y dificultades abiertas")
+	MissionDefs.test_all = false
 	# --- persistencia ---
 	var lv := Profile.level(); var cr := int(Profile.d["cr"]); Profile.d = {}; Profile.load_p()
 	ok(Profile.level() == lv and int(Profile.d["cr"]) == cr and Profile.done("f7") and Profile.revealed("f6"), "perfil restaurado del disco (nivel %d, %d créditos)" % [lv, cr])

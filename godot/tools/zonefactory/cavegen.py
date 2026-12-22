@@ -49,7 +49,7 @@ ex,ez,_=CH['entry']; DOOR=(ex,6.2)
 put('cavearch',DOOR[0],DOOR[1],6.5,col=False)
 lights.append({'k':'glow_cyan','x':DOOR[0],'z':DOOR[1]+1.5,'h':1.2,'s':5.5,'a':.6})
 for dx in (-4.5,4.5): put('torch',ex+dx,ez-4,.4); lights.append({'k':'glow_warm','x':ex+dx,'z':ez-4,'h':1.3,'s':2.8,'a':.65}); fxs.append({'k':'flame','x':ex+dx,'z':ez-4,'h':1.25})
-inter.append({'id':'salida','x':ex,'z':ez-5.4,'r':3.0,'label':'Salir de la cueva','text':'Regresas a la luz del bosque...','goto':4,'alt':'cave'})
+inter.append({'id':'salida','x':ex,'z':ez-5.4,'r':3.0,'label':'Salir de la cueva','text':'Regresas a la luz del bosque...','goto':1,'alt':'cave'})
 put('debris0',ex+3,ez+3,.8,col=False); put('urn',ex-3.5,ez+2.5,.6)
 # cámara de cristales
 cx,cz,_=CH['crystal']

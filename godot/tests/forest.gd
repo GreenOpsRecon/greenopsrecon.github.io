@@ -11,7 +11,7 @@ func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
 	var only: Array = Array(OS.get_cmdline_user_args()); var z1 := only.has("z1"); only.erase("z1")
-	var zi := 0 if z1 else 4; var dir: String = Zone.ZONES[zi].get("dir", Forest.DIR)
+	var zi := 0 if z1 else 1; var dir: String = Zone.ZONES[zi].get("dir", Forest.DIR)
 	var t0 := Time.get_ticks_msec(); m.load_zone(zi); for i in 3: await process_frame
 	var ms := Time.get_ticks_msec() - t0
 	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "Terrain/layout.json"))
@@ -98,16 +98,16 @@ func _init() -> void:
 	ok(m.cur_int != null and m.int_btn.visible, "aviso de interacción cerca de '%s'" % it0["id"])
 	m.do_interact(); ok(m.note.modulate.a > 0.9 and m.note.text.length() > 10, "texto de interacción mostrado")
 	# --- cueva: entrar por el interactivo y volver a la entrada del bosque (solo zona 2) ---
-	var cv: Dictionary = {"x": 0.0, "z": 0.0, "goto": 5}
+	var cv: Dictionary = {"x": 0.0, "z": 0.0, "goto": 2}
 	if z1:
 		ok(fm.A.size() == 3, "zona 1: tercer atlas de props alienígenas cargado"); zi = -1
-	if zi == 4:
+	if zi == 1:
 		for it in L["interact"]: if it["id"] == "cueva": cv = it
-		ok(cv.get("goto", -1) == 5, "la entrada de la cueva lleva al interior")
+		ok(cv.get("goto", -1) == 2, "la entrada de la cueva lleva al interior")
 		p.world = Vector2(cv["x"], cv["z"]); m.int_cd = 0.0; await process_frame; await process_frame; m.do_interact(); await create_timer(1.2).timeout
-		ok(m.cur_zone == 5, "entrar en la cueva (zona 5)")
-		await m.go_zone(4, [-1, -1, "cave"]); var pc: Array = L["meta"]["pois"]["cave"]
-		ok(m.cur_zone == 4 and m.player.world.distance_to(Vector2(pc[0], pc[1])) < 1.0, "volver de la cueva aparece en su entrada")
+		ok(m.cur_zone == 2, "entrar en la cueva (zona 2)")
+		await m.go_zone(1, [-1, -1, "cave"]); var pc: Array = L["meta"]["pois"]["cave"]
+		ok(m.cur_zone == 1 and m.player.world.distance_to(Vector2(pc[0], pc[1])) < 1.0, "volver de la cueva aparece en su entrada")
 	# --- recursos / rendimiento ---
 	var nodes := root.get_tree().get_node_count()
 	ok(nodes < 5000, "nodos totales %d" % nodes)

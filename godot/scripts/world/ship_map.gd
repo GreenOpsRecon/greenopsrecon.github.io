@@ -29,19 +29,6 @@ func build_flat(bg_tex: Texture2D) -> void:
 	var bg := Sprite2D.new(); bg.texture = bg_tex; bg.centered = false; bg.z_index = -1; add_child(bg)
 	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
 
-## Arco (u otro elemento alto) recortado de la imagen: se dibuja sobre el jugador cuando este queda detras
-## del plano a-b (pixeles), con el hueco del arco libre.
-func add_overlay(tex: Texture2D, outer: Array, hole: Array, apx: Vector2, bpx: Vector2) -> void:
-	var a := Zone.px_to_world(apx); var b := Zone.px_to_world(bpx)
-	var dir := (b - a).normalized(); var n := Vector2(-dir.y, dir.x)
-	if n.x + n.y < 0.0: n = -n
-	var po := PackedVector2Array(); for p in outer: po.append(Vector2(p[0], p[1]))
-	var ph := PackedVector2Array(); for p in hole: ph.append(Vector2(p[0], p[1]))
-	var holder := Node2D.new(); holder.z_index = 20; add_child(holder)
-	for pl in Geometry2D.clip_polygons(po, ph):
-		var pg := Polygon2D.new(); pg.polygon = pl; pg.uv = pl; pg.texture = tex; holder.add_child(pg)
-	_walls.append({"node": holder, "a": a, "b": b, "n": n})
-
 ## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
 ## y, si es solida, un rectangulo de colision exacto en metros.
 func _add_pieces() -> void:

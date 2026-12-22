@@ -5,6 +5,7 @@ func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
 	if not c: fails += 1
 func _init() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://eclipse.cfg"))   # sin arma equipada de pruebas anteriores (las variantes multiplican el daño)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH)); Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	# --- recetas ---
@@ -20,7 +21,7 @@ func _init() -> void:
 	Crafting.craft(Crafting.get_r("canon")); Crafting.craft(Crafting.get_r("coraza"))
 	gb = Crafting.bonus(); ok(absf(gb["dmg"] - 0.22) < 0.001 and absf(gb["hp"] - 0.15) < 0.001, "armas exclusivas: se aplica la de mayor tier (+22 %), coraza +15 % vida")
 	# --- aplicado al jugador ---
-	m.load_zone(4); await process_frame
+	m.load_zone(1); await process_frame
 	ok(absf(m.player.maxhp - 100.0 * Profile.hp_mul() * 1.15) < 0.01 and absf(m.player.power - Profile.power() * 1.22) < 0.001 and absf(m.player.dr - 0.92) < 0.001, "el equipo se aplica al jugador (vida %.0f, daño ×%.2f, reducción %.2f)" % [m.player.maxhp, m.player.power, m.player.dr])
 	var hp0 := 10.0; m.player.hp = hp0; m.use_item("inyector"); ok(m.player.hp > hp0 + 40.0 and int(Profile.d["items"]["inyector"]) == 0, "inyector cura y se consume")
 	Profile.d["items"]["estim"] = 1; m.use_item("estim"); await process_frame; ok(m.buff_t > 29.0 and m.player.power > m.base_pow, "estimulante activa el bonus temporal")
@@ -43,7 +44,7 @@ func _init() -> void:
 		for st in o["stages"]:
 			kinds[st["k"]] = true
 			for f in ["at", "route", "to"]:
-				if st.has(f): for n in (st[f] if st[f] is Array else [st[f]]): if not MissionDefs.POIS[int(o.get("zone", 4))].has(str(n).split(":")[0]): bad += 1
+				if st.has(f): for n in (st[f] if st[f] is Array else [st[f]]): if not MissionDefs.POIS[int(o.get("zone", 1))].has(str(n).split(":")[0]): bad += 1
 		if o["stages"][-1]["k"] != "extract" or o["stages"].size() < 3 or o["reward"]["xp"] <= 0: bad += 1
 	ok(bad == 0, "300 contratos generados válidos (POI existentes, termina en extracción)")
 	ok(kinds.size() >= 14, "el generador usa %d tipos de etapa distintos" % kinds.size())
@@ -70,7 +71,7 @@ func _init() -> void:
 	ok(not Crafting.can_craft(vp), "variante sin su arma base: bloqueada aunque tengas plano y materiales"); Profile.d["weapons"]["pistol"] = true
 	Crafting.craft(vs); m.open_armory(); cm = m.menu; cm._pick(_idx(cm, "sword_solar")); cm._equip()
 	ok(m.cur_wid == "sword_solar" and m.cur_class == "sword" and m.player.wv.has("burn"), "variante equipada: usa la clase base y aplica su efecto"); cm.queue_free(); m.menu = null
-	m.load_zone(4); await process_frame; ok(absf(m.player.power - m.base_pow) < 0.001 and m.base_pow > Profile.power() * 1.12, "el multiplicador de daño de la variante se aplica (×%.2f)" % m.base_pow)
+	m.load_zone(1); await process_frame; ok(absf(m.player.power - m.base_pow) < 0.001 and m.base_pow > Profile.power() * 1.12, "el multiplicador de daño de la variante se aplica (×%.2f)" % m.base_pow)
 	var dummy := Enemy.new(); dummy.kind = "alien"; dummy.map = m.player.map; dummy.hp = 1000.0; dummy.max_hp = 1000.0; dummy.world = m.player.world + Vector2(3, 0); m.player.map.sorter.add_child(dummy); dummy.setup(m.player.grid, m.player.map, m.player, dummy.world)
 	m.player.weapon_hit(dummy, 20.0); ok(dummy.burn_t > 0.0 and dummy.burn_dps > 0.0, "la espada solar prende al enemigo")
 	var hp_before := dummy.hp; for i in 70: await process_frame

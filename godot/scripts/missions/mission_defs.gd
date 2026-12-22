@@ -1,15 +1,16 @@
 class_name MissionDefs
 extends RefCounted
-## DATOS de las operaciones (la logica esta en mission.gd). Campañas: zona 1 (c1-c12, "zone": 0) y zona 2 (f1-f16, sin "zone" = 4).
+## DATOS de las operaciones (la logica esta en mission.gd). Campañas: zona 1 (c1-c12, "zone": 0) y zona 2 (f1-f16, sin "zone" = 1).
 ## Una operacion es una lista de ETAPAS: kill | hack | sabotage | defend | survive | boss | extract. Cada modalidad es una combinacion de etapas,
 ## asi que se pueden crear operaciones nuevas (o modalidades nuevas) solo con datos. Posiciones = puntos de interes del mapa (layout.json meta.pois) + desplazamiento.
 ## req = operaciones que deben estar completadas · secret = solo aparece cuando otra la "revela" (reveals) · par = tiempo de rango (s)
-## Puntos de interés por zona (índice de Zone.ZONES): 0 = zona 1 (corrupción alienígena, mapgen_z1.py), 4 = zona 2 (bosque, mapgen.py). Mismos nombres en ambas.
+## Puntos de interés por zona (índice de Zone.ZONES): 0 = zona 1 (corrupción alienígena, mapgen_z1.py), 1 = zona 2 (bosque, mapgen.py). Mismos nombres en ambas.
 const POIS := {
 	0: {"entry": [136, 140], "rest1": [114, 116], "arena": [90, 94], "bridge": [70, 55], "ruins": [44, 34], "cave": [113.5, 28.5], "glade": [26, 104], "rest2": [56, 120], "secret_east": [146, 84], "nw_ruin": [22, 22]},
-	4: {"entry": [138, 142], "rest1": [120, 114], "arena": [98, 100], "bridge": [88, 67], "ruins": [48, 38], "cave": [124, 11], "glade": [26, 110], "rest2": [62, 104], "secret_east": [146, 88], "nw_ruin": [24, 24]}}
-const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 4: "ZONA 2 · BOSQUE DE LAS RUINAS"}
-static var zone := 4                 # zona de la operación en curso / del menú de operaciones
+	1: {"entry": [138, 142], "rest1": [120, 114], "arena": [98, 100], "bridge": [88, 67], "ruins": [48, 38], "cave": [124, 11], "glade": [26, 110], "rest2": [62, 104], "secret_east": [146, 88], "nw_ruin": [24, 24]}}
+const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 1: "ZONA 2 · BOSQUE DE LAS RUINAS"}
+static var test_all := false     # modo pruebas (game.gd TEST_UNLOCK_ALL): todo abierto
+static var zone := 1                 # zona de la operación en curso / del menú de operaciones
 const TIERS := [
 	{"name": "NORMAL", "hp": 1.0, "dmg": 1.0, "spd": 1.0, "aggro": 1.0, "cd": 1.0, "count": 1.0, "elite": 0.0, "rew": 1.0, "lvl": 0},
 	{"name": "DIFÍCIL", "hp": 1.35, "dmg": 1.15, "spd": 1.04, "aggro": 1.1, "cd": 0.9, "count": 1.15, "elite": 0.08, "rew": 1.3, "lvl": 3},
@@ -201,7 +202,7 @@ const OPS := [
 		"opt": [{"t": "time", "text": "Completa en menos de 8:00"}, {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"}],
 		"reward": {"xp": 560, "cr": 1000, "mats": {"Cristal de Éter": 3, "Fragmento de Cristal": 3}, "bps": ["Plano: Estabilizador de Éter"]}},
 ]
-static func zone_ops(z: int) -> Array: return OPS.filter(func(o): return int(o.get("zone", 4)) == z)
+static func zone_ops(z: int) -> Array: return OPS.filter(func(o): return int(o.get("zone", 1)) == z)
 static func get_op(id: String) -> Dictionary:
 	for o in OPS: if o["id"] == id: return o
 	return {}
@@ -213,11 +214,13 @@ static func pos(name: String) -> Vector2:
 ## Estado: "done" | "open" | "locked" | "hidden" (secreta aun sin revelar)
 static func status(o: Dictionary) -> String:
 	if o.get("rnd", false): return "open"
+	if test_all: return "done" if Profile.done(o["id"]) else "open"
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
 	for r in o["req"]: if not Profile.done(r): return "locked"
 	return "done" if Profile.done(o["id"]) else "open"
 static func tier_ok(o: Dictionary, t: int) -> bool:
+	if test_all: return true
 	if o.get("rnd", false):   # contratos: hasta 1 nivel por encima de tu mejor dificultad en la campaña
-		var mb := 0; for q in zone_ops(int(o.get("zone", 4))): mb = maxi(mb, int(Profile.op(q["id"])["best"]) + 1)
+		var mb := 0; for q in zone_ops(int(o.get("zone", 1))): mb = maxi(mb, int(Profile.op(q["id"])["best"]) + 1)
 		return t <= mb
 	return t == 0 or int(Profile.op(o["id"])["best"]) >= t - 1

@@ -25,9 +25,8 @@ func _ready() -> void:
 	var lst := VBoxContainer.new(); lst.custom_minimum_size = Vector2(300, 0); lst.add_theme_constant_override("separation", 6); row.add_child(lst)
 	for i in 7:
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 44)
-		if i == 0: b.text = " ZONA 1 · PLAZA DEL ECLIPSE"; b.pressed.connect(_pick.bind(0))
-		elif i == 1: b.text = " ZONA 2 · BOSQUE DE LAS RUINAS"; b.pressed.connect(_pick.bind(1))
-		else: b.text = " ✖ ZONA %d · sin datos" % (i + 1); b.disabled = true
+		if i < 2 or (i == 2 and MissionDefs.test_all): b.text = " " + str(Zone.ZONES[i]["name"]) + (" (pruebas)" if i == 2 else ""); b.pressed.connect(_pick.bind(i))   # la cueva solo en modo pruebas
+		else: b.text = " ✖ ZONA %d · sin datos" % i; b.disabled = true
 		_style(b); lst.add_child(b); _btns.append(b)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 8); row.add_child(right)
 	_prev = TextureRect.new(); _prev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _prev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -39,8 +38,8 @@ func _ready() -> void:
 	_desc = Label.new(); _desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; right.add_child(_desc)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	var cl := Button.new(); cl.text = "Cerrar"; cl.custom_minimum_size = Vector2(120, 46); _style(cl); cl.pressed.connect(close); bot.add_child(cl)
-	_ops = Button.new(); _ops.text = "◈ OPERACIONES (campaña)"; _ops.custom_minimum_size = Vector2(260, 46); _style(_ops); _ops.pressed.connect(func(): ops.emit(0 if sel == 0 else 4)); bot.add_child(_ops)
-	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(0 if sel == 0 else 4)); bot.add_child(_go)
+	_ops = Button.new(); _ops.text = "◈ OPERACIONES (campaña)"; _ops.custom_minimum_size = Vector2(260, 46); _style(_ops); _ops.pressed.connect(func(): ops.emit(sel)); bot.add_child(_ops)
+	_go = Button.new(); _go.text = "▶ DESPLEGAR"; _go.custom_minimum_size = Vector2(220, 46); _style(_go); _go.pressed.connect(func(): deploy.emit(sel)); bot.add_child(_go)
 	_pick(0)
 
 func _style(b: Button) -> void:
@@ -55,8 +54,8 @@ func _style(b: Button) -> void:
 	b.add_theme_color_override("font_color", Color(0.8, 1, 1)); b.add_theme_color_override("font_disabled_color", Color(0.35, 0.5, 0.55))
 
 func _pick(i: int) -> void:
-	sel = i; var z: Dictionary = Zone.ZONES[0 if i == 0 else 4]
-	_prev.texture = load(z["img"]); _title.text = z["name"]; _desc.text = z["desc"]
+	sel = i; var z: Dictionary = Zone.ZONES[i]
+	_prev.texture = load(z["img"]); _title.text = z["name"]; _desc.text = z["desc"]; _ops.visible = MissionDefs.ZONE_OF.has(i)
 	for k in _btns.size(): _btns[k].modulate = Color(1, 1, 1) if k != i else Color(1.3, 1.5, 1.6)
 
 func close() -> void:

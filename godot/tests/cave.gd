@@ -9,12 +9,12 @@ func nok(g: ShipGrid, n: Vector2i) -> bool:
 func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
-	var t0 := Time.get_ticks_msec(); m.load_zone(5); for i in 3: await process_frame
+	var t0 := Time.get_ticks_msec(); m.load_zone(2); for i in 3: await process_frame
 	var ms := Time.get_ticks_msec() - t0
 	var L: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://zones/Zone_02_Forest/Terrain/cave_layout.json"))
 	var p: Player = m.player; var g: ShipGrid = p.grid
 	for o in get_nodes_in_group("enemies"): o.queue_free()
-	ok(m.cur_zone == 5 and m.exits.is_empty(), "cueva cargada (%d ms), sin salidas automáticas" % ms)
+	ok(m.cur_zone == 2 and m.exits.is_empty(), "cueva cargada (%d ms), sin salidas automáticas" % ms)
 	ok(m.map_w == 6800.0 and m.cam.limit_right == 6800, "límites de cámara")
 	var fm: Forest.ForestMap = null
 	for c in m.world.get_children(): if c is Forest.ForestMap: fm = c
@@ -51,5 +51,5 @@ func _init() -> void:
 	p.world = Vector2(door["x"], door["z"]); await process_frame; await process_frame
 	ok(m.cur_int != null and m.int_btn.visible, "aviso «Salir de la cueva»")
 	m.do_interact(); await create_timer(1.2).timeout
-	ok(m.cur_zone == 4, "salir de la cueva lleva al bosque")
+	ok(m.cur_zone == 1, "salir de la cueva lleva al bosque")
 	print("nodos=", root.get_tree().get_node_count()); print("TOTAL fallos=", fails); quit()
