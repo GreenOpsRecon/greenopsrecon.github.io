@@ -24,13 +24,13 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); pre = a[0]; only = a[1] if a.size() > 1 else ""; sample(); var d := Profile.d; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	Arsenal.equip("prim", "sword_solar"); Arsenal.equip("sec", "pistol"); m.set_class("sword_solar"); Profile.d["wait"] = false
 	for id in Mods.DEF: if Mods.owned(id): for b in ["traje", "sword_solar"]: if Mods.can_equip(id, b) and Mods.loadout(b).size() < 4: Mods.equip(id, b)
-	await term("nav", null, "01_nav"); await term("nav", "zona:0", "02_nav_zona"); await term("nav", "zona:4", "02_nav_z5"); await term("nav", "a3", "03_nav_a3"); await term("nav", "c5", "03_nav_op", func(t): t.view = "bot"; t.refresh()); await term("nav", "d1", "04_nav_maz")
-	await term("ars", null, "05_ars"); await term("ars", "sword", "06_ars_cmp"); await term("ars", "traje_eclipse", "07_ars_traje")
+	await term("nav", null, "01_nav"); await term("nav", "zona:0", "02_nav_zona"); await term("nav", "zona:4", "02_nav_z5"); await term("nav", "zona:4", "02_nav_z5b", func(t): (func(): for s in t.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = 9999).call_deferred()); await term("nav", "a3", "03_nav_a3"); await term("nav", "c5", "03_nav_op", func(t): t.view = "bot"; t.refresh()); await term("nav", "d1", "04_nav_maz")
+	await term("ars", null, "05_ars"); await term("ars", "sword_seraph", "05_ars_jefe"); await term("ars", "sword", "06_ars_cmp"); await term("ars", "traje_eclipse", "07_ars_traje")
 	for r in Crafting.RECIPES: if Foundry.jobs().size() < Foundry.slots() and Crafting.can_craft(r) and Foundry.time_of(r) > 0.0: Foundry.start(r)
-	await term("fun", "sword_nebula", "08_fun"); await term("fun", null, "09_fun_comp", func(t): t.open("comp"))
+	await term("fun", "sword_nebula", "08_fun"); await term("fun", "spear_levi", "08_fun_jefe"); await term("fun", null, "09_fun_comp", func(t): t.open("comp"))
 	for r in Research.L: if Research.status(r) == "open" and Research.start(r): break
 	await term("lab", null, "10_lab"); await term("mod", null, "11_mod", func(t): t.pick(Mods.loadout(t.cur)[0])); await term("inv", null, "12_inv"); await term("mer", null, "13_mer"); await term("mer", null, "14_mer_cat", func(t): t.open("cat"))
-	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod")
+	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod"); await term("cod", "ene", "18_cod_ene")
 	if want("19"):
 		m.start_mission("c1", 0); for i in 20: await process_frame
 		m.mission.loot["Quitina Abisal"] = 4; m.mission.extra["mods"].append(Mods.DEF.keys()[1]); m.mission.bp_drops.append("Plano: Espada Solar"); m.mission.finish(true, ""); await snap("19_resultados")

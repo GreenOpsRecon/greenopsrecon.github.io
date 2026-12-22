@@ -303,3 +303,5 @@
   - 20 armas de planeta con aleación propia (`RECOLOR` + `tools/charfactory/recolor.py`): comparten atlas con otra arma y cambian la paleta (`Moves/recolor.json`), así que casi no ocupan.
 - **Atlas de armas limpios** (`pack_moves.py --limpiar`): la capa del arma arrastraba píxeles sueltos del cuerpo; sin ellos se ve igual y ocupa 60 MB menos (y la mitad de memoria gráfica).
 - **Puertas de la nave**: al abrirse quedaba dibujada la hoja cerrada en el muro; ahora el muro se renderiza sin hojas.
+- **Charcos de los jefes**: las zonas que quedan ardiendo volvían a explotar en cada fotograma y no se apagaban nunca (también en el Coloso de Magma); ahora golpean una vez y luego solo queman.
+- La ficha de cada zona en Navegación lista sus armas y dónde sale el plano. `pixel.py` trabaja solo en el recuadro ocupado (empaquetar una criatura: ~15 s).
