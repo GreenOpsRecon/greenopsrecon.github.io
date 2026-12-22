@@ -7,7 +7,8 @@ import numpy as np
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.abspath(os.path.join(HERE,'..','..'))
 sp=importlib.util.spec_from_file_location('pixel',os.path.join(HERE,'..','charfactory','stages','pixel.py')); px=importlib.util.module_from_spec(sp); sp.loader.exec_module(px)
-DIRS=['S','SE','E','NE','N','NW','W','SW']
+MIR='--mirror' in sys.argv   # criaturas de tools/objfactory/mobs.py: 5 direcciones (el juego refleja las del oeste) y recorte propio por clip
+DIRS=['S','SE','E','NE','N','NW','W','SW'][:5 if MIR else 8]
 EID,RAW=sys.argv[1],sys.argv[2]; info=json.load(open(RAW+'/render_info.json')); SIZE=info['size']
 OUT=f'{ROOT}/assets/enemies/{EID}'; os.makedirs(OUT,exist_ok=True)
 ADD=sys.argv[sys.argv.index('--add')+1].split(',') if '--add' in sys.argv else []
@@ -25,7 +26,7 @@ if ADD:
             for k,im in enumerate(row): sheet.paste(im.crop(bx),(k*fw,r*fh))
         sheet.save(f'{OUT}/{c}.png',optimize=True); old['clips'][c]={'frames':n,'fps':ai['fps'],'loop':ai['loop'],'fw':fw,'fh':fh,'pv':[info['pivot'][0]-bx[0],info['pivot'][1]-bx[1]]}; print('ADD',EID,c,sheet.size,flush=True)
     json.dump(old,open(f'{OUT}/meta.json','w'),indent=1); sys.exit()
-sample=[f for c in ('idle','walk','claw','shoot','swipe','alert') for f in sorted(glob.glob(f'{RAW}/{c}/*/*.png'))[::3]]
+sample=[f for c in ('idle','walk','claw','shoot','swipe','alert','cannon')[:7 if MIR else 6] for f in sorted(glob.glob(f'{RAW}/{c}/*/*.png'))[::3]]
 pal=px.build_palette(sample,SIZE,int(os.environ.get('COLORS',48)))
 meta={}; ims={}
 from multiprocessing import Pool   # 1.ª pasada: pixel art de todos los fotogramas (JOBS procesos)
@@ -37,6 +38,16 @@ bx=[SIZE,SIZE,0,0]
 for im in ims.values():
     bb=im.getchannel('A').getbbox()
     if bb: bx=[min(bx[0],bb[0]),min(bx[1],bb[1]),max(bx[2],bb[2]),max(bx[3],bb[3])]
+if MIR:
+    top=0
+    for c,ai in info['anims'].items():
+        n=ai['frames']; bbs=[b for d in DIRS for k in range(n) for b in [ims[(c,d,k)].getchannel('A').getbbox()] if b]; assert min(min(b[0],b[1]) for b in bbs)>0 and max(max(b[2],b[3]) for b in bbs)<SIZE,'fotograma cortado: '+c
+        b0=(min(b[0] for b in bbs)-1,min(b[1] for b in bbs)-1,max(b[2] for b in bbs)+1,max(b[3] for b in bbs)+1); fw,fh=b0[2]-b0[0],b0[3]-b0[1]; sheet=Image.new('RGBA',(fw*n,fh*5))
+        for r,d in enumerate(DIRS):
+            for k in range(n): sheet.paste(ims[(c,d,k)].crop(b0),(k*fw,r*fh))
+        sheet.save(f'{OUT}/{c}.png',optimize=True); meta[c]={'frames':n,'fps':ai['fps'],'loop':ai['loop'],'fw':fw,'fh':fh,'pv':[info['pivot'][0]-b0[0],info['pivot'][1]-b0[1]],**{x:ai[x] for x in ('hit','fire') if x in ai}}
+        if c=='idle': top=info['pivot'][1]-b0[1]
+    json.dump({'mirror':True,'hpk':round(top/(info['px_per_m']*.866*2*1.05),3),'px_per_m':info['px_per_m'],'clips':meta},open(f'{OUT}/meta.json','w'),indent=1); print('MIRROR',EID); sys.exit()
 m=2; bx=[max(0,bx[0]-m),max(0,bx[1]-m),min(SIZE,bx[2]+m),min(SIZE,bx[3]+m)]; fw,fh=bx[2]-bx[0],bx[3]-bx[1]
 for c,ai in info['anims'].items():
     n=ai['frames']; sheet=Image.new('RGBA',(fw*n,fh*8))

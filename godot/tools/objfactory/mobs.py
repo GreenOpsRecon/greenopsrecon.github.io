@@ -6,6 +6,7 @@
 from kit import *
 from kit import _new
 import json
+import numpy as np
 BASE={'idle':(6,7,1),'walk':(8,10,1),'alert':(8,9,0),'hit':(3,10,0),'death':(10,10,0),'air':(6,12,0),'land':(5,12,0),'rise':(8,12,0)}
 ROLE={'alien':{'claw':(9,14,0),'claw2':(9,15,0),'pounce':(12,13,0)},'mech':{'shoot':(12,12,0),'punch':(9,13,0)},'golem':{'swipe':(11,12,0),'smash':(13,12,0),'cannon':(12,11,0)}}
 SIZE=320; PPM=62.0; PIVY=228
@@ -233,15 +234,16 @@ def main():
                 q+=1
                 if q%part[1]!=part[0] or (frs and k not in frs): continue
                 if not frs and all(os.path.exists(f'{OUT}/{i}/{c}/{d}/{k:03d}.png') for d in dirs): continue   # reanudable (borra la carpeta del clip para rehacerlo)
-                sc=scene(8,sun=2.5,amb=.85); sc.cycles.denoising_quality='FAST'; sc.render.use_persistent_data=True; p=pose(c,k/n if CL[c][2] else (k+.5)/n); MOBS[i][0](p); T0=bpy.data.objects.new('p',None); sc.collection.objects.link(T0); pm=place(i,p)
+                sc=scene(8,sun=2.5,amb=.85); sc.cycles.denoising_quality='FAST'; sc.render.use_persistent_data=True; sc.render.threads_mode='FIXED'; sc.render.threads=1; p=pose(c,k/n if CL[c][2] else (k+.5)/n); MOBS[i][0](p); T0=bpy.data.objects.new('p',None); sc.collection.objects.link(T0); pm=place(i,p)
                 for o in list(sc.objects):
                     if o is not T0: o.parent=T0
+                pts=np.concatenate([np.array([(o.matrix_basis@v.co)[:] for v in o.data.vertices]) for o in sc.objects if o.type=='MESH'])   # para renderizar solo el recuadro ocupado
                 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=SIZE/PPM; cam.data.clip_end=100
                 up=Vector((0,sin(EL),cos(EL))); fwd=Vector((0,-cos(EL),sin(EL))); cam.location=up*((PIVY-SIZE/2)/PPM)+fwd*40; cam.rotation_euler=Euler((pi/2-EL,0,0)); sc.render.resolution_x=sc.render.resolution_y=SIZE*2
                 l=bpy.data.lights.new('s','SUN'); l.energy=2.5; l.color=(1,.95,.86); l.angle=.15; lo=bpy.data.objects.new('s',l); sc.collection.objects.link(lo); lo.rotation_euler=Vector((-.28,-.62,1)).to_track_quat('Z','Y').to_euler()   # luz casi centrada: el reflejo de las direcciones oeste no la delata
                 for j,d in enumerate(DIRS):
                     if d not in dirs: continue
-                    os.makedirs(f'{OUT}/{i}/{c}/{d}',exist_ok=True); T0.matrix_world=Matrix.Rotation(j*pi/4,4,'Z')@pm; shot(sc,f'{OUT}/{i}/{c}/{d}/{k:03d}.png')
+                    os.makedirs(f'{OUT}/{i}/{c}/{d}',exist_ok=True); R=Matrix.Rotation(j*pi/4,4,'Z')@pm; T0.matrix_world=R; q3=pts@np.array(R.to_3x3()).T+np.array(R.translation); hx=q3[:,0]/SIZE*PPM+.5; hy=(q3@np.array(up)-(PIVY-SIZE/2)/PPM)/SIZE*PPM+.5; r=sc.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=max(0,hx.min()-.012),min(1,hx.max()+.012),max(0,hy.min()-.012),min(1,hy.max()+.012); shot(sc,f'{OUT}/{i}/{c}/{d}/{k:03d}.png')
         EV={'claw':.5,'claw2':.5,'punch':.5,'swipe':.52,'smash':.58}
         json.dump({'size':SIZE,'pivot':[SIZE/2,PIVY],'px_per_m':PPM,'anims':{c:{'frames':v[0],'fps':v[1],'loop':bool(v[2]),**({'hit':EV[c]} if c in EV else {})} for c,v in CL.items()}},open(f'{OUT}/{i}/render_info.json','w'))
 if __name__=='__main__': main()

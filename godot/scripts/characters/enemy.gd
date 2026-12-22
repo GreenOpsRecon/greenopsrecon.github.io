@@ -64,12 +64,13 @@ var burn_t := 0.0; var burn_dps := 0.0; var _bt := 0.0   # quemadura/veneno de l
 static var biome := 0; var gift := ""; var bio := Color.WHITE; var _bl := 0.0   # planeta (PlanetOps.BIOME), rasgo de sus enemigos y tinte propio
 static var targets: Array = []; static var alarm_k := 1.0; static var on_death := Callable()
 @export var kind := "alien"
+var role := "alien"   # alien | mech | golem ("" en los jefes finales); `kind` pasa a ser la especie de la zona (Mobs)
 var max_hp := 70.0; var speed := 3.2; var aggro := 9.0; var dmg := 14.0; var hp := 70.0
 var D: Dictionary; var M: Dictionary; var fw := 192; var fh := 192; var pivot := Vector2(96, 180)
 var world := Vector2.ZERO; var home := Vector2.ZERO
 var grid: ShipGrid; var map: ShipMap; var player: Player
 var st := St.IDLE; var t := 0.0; var vel := Vector2.ZERO; var face := Vector2(0, 1); var dir := 0
-var spr: Sprite2D; var base: Node2D; var shadow: Polygon2D; var tele: Telegraph; var hpbar: HpBar
+var mir := false; var spr: Sprite2D; var base: Node2D; var shadow: Polygon2D; var tele: Telegraph; var hpbar: HpBar
 var stride := 0.0; var flash := 0.0; var wander := Vector2.ZERO; var wt := 0.0; var respawn_t := 0.0; var idle_off := 0.0
 var atk_cd := 0.0; var cds := {}; var cur: Dictionary = {}; var cname := ""; var ct := 0.0; var cdur := 1.0; var ei := 0; var jump := 0.0; var pounce_to := Vector2.ZERO; var jump_from := Vector2.ZERO
 var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var phase := 1; var tint := Color.WHITE; var tp := Vector2.ZERO; var boss := false; var elite := false; var final_boss := false
@@ -100,7 +101,7 @@ class Telegraph extends Node2D:
 
 ## Zona de impacto con aviso (ataques "rain" de los jefes finales): se llena durante `warn` y golpea al jugador y a los objetivos que sigan dentro.
 class Hazard extends Node2D:
-	var e: Enemy; var w := Vector2.ZERO; var r := 2.2; var warn := 1.1; var tot := 1.1; var dmg := 10.0; var col := Color.RED; var tl: Telegraph; var after := 0.35; var linger := 0.0; var _tk := 0.5
+	var e: Enemy; var w := Vector2.ZERO; var r := 2.2; var warn := 1.1; var tot := 1.1; var dmg := 10.0; var col := Color.RED; var tl: Telegraph; var after := 0.35; var linger := 0.0; var _tk := 0.5; var fired := false
 	static func spawn(from: Enemy, at: Vector2, rad: float, delay: float, damage: float, c: Color, stay := 0.0) -> Hazard:
 		var h := Hazard.new(); h.linger = stay; h.e = from; h.w = at; h.r = rad; h.warn = delay; h.tot = delay; h.dmg = damage; h.col = c; h.z_index = -1; h.position = Iso.to_px(at.x, at.y, 0.0)
 		h.tl = Telegraph.new(); h.tl.on = true; h.tl.r = rad; h.add_child(h.tl); from.map.sorter.add_child(h); return h
@@ -113,8 +114,8 @@ class Hazard extends Node2D:
 	func _process(dt: float) -> void:
 		warn -= dt; tl.k = clampf(1.0 - warn / tot, 0.0, 1.0); tl.queue_redraw()
 		if warn > 0.0: return
-		if tl.on:
-			tl.on = false
+		if not fired:
+			fired = true; tl.on = false
 			if not is_instance_valid(e): queue_free(); return
 			if tl.shape == "line":
 				for i in range(1, int(tl.len), 2): Fx2.at(e.map.sorter, "strike", w + tl.ang * i, 0.0, col, 0.7); Fx.sparks(e.map.sorter, w + tl.ang * i, col, 3)
@@ -136,6 +137,7 @@ class HpBar extends Node2D:
 		draw_rect(Rect2(-26, 0, 52, 6), Color(0, 0, 0, 0.7)); draw_rect(Rect2(-25, 1, 50.0 * f, 4), Color(0.9, 0.2, 0.35))
 
 ## Hojas y metadatos del tipo (una vez por tipo; los paquetes e_<tipo>.pck los carga HeroSprites.load_packs en la web).
+static func size_of(k: String) -> float: return {"golem": 1.3, "alien": 1.75, "mech": 1.7}.get(Mobs.role_of(k), 1.0)   # escala de guardián
 static func _load_kind(k: String) -> void:
 	if META.has(k): return
 	HeroSprites.load_packs(); META[k] = {}; TEX[k] = {}
@@ -148,7 +150,9 @@ static func _load_kind(k: String) -> void:
 
 func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 	grid = g; map = m; player = p; world = w; home = w
-	D = DEF[kind]; max_hp = D["hp"]; speed = D["speed"]; aggro = D["aggro"]; dmg = D["dmg"]; hp = max_hp; idle_off = randf() * 8.0; strafe = 1.0 if randf() < 0.5 else -1.0
+	if kind.begins_with("="): kind = kind.substr(1)   # "=mech": el tipo original aunque la zona tenga especie propia
+	else: kind = Mobs.pick(kind, biome)
+	role = Mobs.role_of(kind); D = Mobs.def(kind) if Mobs.has(kind) else DEF[kind]; max_hp = D["hp"]; speed = D["speed"]; aggro = D["aggro"]; dmg = D["dmg"]; hp = max_hp; idle_off = randf() * 8.0; strafe = 1.0 if randf() < 0.5 else -1.0
 	for k in 60:   # si cae fuera del suelo, busca el punto caminable mas cercano
 		var ok := false
 		for an in 16:
@@ -156,7 +160,9 @@ func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 			if _free(q.x, q.y): world = q; home = q; ok = true; break
 		if ok or _free(w.x, w.y): break
 	_load_kind(kind); M = META[kind]; var B: Dictionary = PlanetOps.BIOME[biome]; gift = B["trait"]
-	if kind in KINDS: speed *= float(B["spd"]); max_hp *= float(B["hp"]); hp = max_hp; dmg *= float(B["dmg"]); bio = Color(B["tint"][0], B["tint"][1], B["tint"][2])
+	if role != "": speed *= float(B["spd"]); max_hp *= float(B["hp"]); hp = max_hp; dmg *= float(B["dmg"])
+	if kind in KINDS: bio = Color(B["tint"][0], B["tint"][1], B["tint"][2])
+	mir = bool(M.get("mirror", false))
 	fw = int(M.get("frame_w", 192)); fh = int(M.get("frame_h", 192)); var pv: Array = M.get("pivot", [96, 180]); pivot = Vector2(pv[0], pv[1])
 	shadow = Polygon2D.new(); var pts := PackedVector2Array(); var sz: float = D["h"]
 	for k in 24: pts.append(Vector2(cos(TAU * k / 24) * 0.8 * Iso.S * Iso.C * 1.4, sin(TAU * k / 24) * 0.8 * Iso.S * Iso.C * 0.75) * sz)
@@ -167,7 +173,7 @@ func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 	var ppm: float = float(M.get("px_per_m", 65.88))
 	sc = Player.RADIUS_SPR * sz * Iso.CP * Iso.S / (ppm * 0.866 * 2.0); spr.scale = Vector2(sc, sc); spr.offset = Vector2(fw / 2.0 - pivot.x, fh / 2.0 - pivot.y)
 	base.add_child(spr)
-	hpy = -ppm * 0.866 * 2.0 * 1.05 * sc * float(D.get("hpk", 1.0)) - 14.0
+	hpy = -ppm * 0.866 * 2.0 * 1.05 * sc * float(M.get("hpk", D.get("hpk", 1.0))) - 14.0
 	hpbar = HpBar.new(); hpbar.position = Vector2(0, hpy); hpbar.visible = false; add_child(hpbar)
 	add_to_group("enemies"); _show("idle", 0); _place()
 
@@ -178,7 +184,7 @@ func _set_state(s: St) -> void:
 	st = s; t = 0.0
 
 ## Bucear bajo la arena: la Emperatriz siempre (dig) y los acechadores de Sahir en su salto.
-func _burrows() -> bool: return cur.get("dig", false) or (gift == "arena" and kind == "alien" and cname == "pounce")
+func _burrows() -> bool: return cur.get("dig", false) or (gift == "arena" and role == "alien" and cname == "pounce")
 func _dug() -> bool: return jump > 0.02 and st in [St.WINDUP, St.STRIKE] and _burrows()
 ## Efecto de sus golpes sobre el jugador (lo llama Player.take_damage): hielo ralentiza, fuego quema.
 func touch(p: Player) -> void:
@@ -199,7 +205,8 @@ func _dur(c: String) -> float:
 func _show(c: String, f: int) -> void:
 	if not TEX[kind].has(c): return
 	var m: Dictionary = M["clips"][c]; var w: int = int(m.get("fw", fw)); var h: int = int(m.get("fh", fh)); var pv := Vector2(m["pv"][0], m["pv"][1]) if m.has("pv") else pivot   # los clips de derribo tienen su propio recorte
-	spr.texture = TEX[kind][c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * w, dir * h, w, h); spr.offset = Vector2(w / 2.0, h / 2.0) - pv
+	var fl := mir and dir > 4   # las especies nuevas solo traen 5 direcciones: las del oeste son el reflejo
+	spr.texture = TEX[kind][c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * w, (8 - dir if fl else dir) * h, w, h); spr.flip_h = fl; spr.offset = Vector2(pv.x - w / 2.0 if fl else w / 2.0 - pv.x, h / 2.0 - pv.y)
 func _frac_frame(c: String, k: float) -> int: return clampi(int(k * _n(c)), 0, _n(c) - 1)
 
 func _physics_process(dt: float) -> void:
@@ -271,8 +278,8 @@ func _ready_atk(n: String) -> bool: return cds.get(n, 0.0) <= 0.0
 ## Decision de ataque / movimiento segun el tipo.
 func _chase(dt: float, to_p: Vector2, d: float) -> void:
 	face = to_p.normalized() if d > 0.1 else face
-	if gift == "vacio" and not boss and _bl <= 0.0 and d > 6.0 and d < 14.0 and kind != "mech" and randf() < dt * 0.8 and blink_to(tp, 2.6, (tp - world).normalized()): return
-	match kind:
+	if gift == "vacio" and not boss and _bl <= 0.0 and d > 6.0 and d < 14.0 and role != "mech" and randf() < dt * 0.8 and blink_to(tp, 2.6, (tp - world).normalized()): return
+	match kind if not boss else "":
 		"alien":
 			if atk_cd <= 0.0 and d < 2.2: _begin("claw" if randf() < 0.55 else "claw2"); return
 			if atk_cd <= 0.0 and d > 3.5 and d < 8.0 and _ready_atk("pounce") and randf() < dt * 1.2: _begin("pounce"); return
@@ -291,11 +298,11 @@ func _chase(dt: float, to_p: Vector2, d: float) -> void:
 			_move(face * speed, dt)
 		_: _chase_boss(dt, d)
 
-## Jefes finales: los ataques con `w` se sortean de cerca (peso) y los que tienen `far`, a distancia; `ph` = fase mínima. En fase 2 encadenan más y en fase 3 zonas y anillos crecen.
+## Jefes, guardianes y especies de Mobs: los ataques con `w` se sortean de cerca (peso) y los que tienen `far`, a distancia; `ph` = fase mínima. En fase 2 encadenan más y en fase 3 zonas y anillos crecen.
 func _chase_boss(dt: float, d: float) -> void:
-	var A: Dictionary = D["atk"]
+	var A: Dictionary = D["atk"]; var nr := 3.6 if boss else float(D.get("near", 3.6)); var shooter := role == "mech" and not boss
 	if atk_cd <= 0.0:
-		if d < 3.6:
+		if d < nr:
 			var tot := 0.0; var near: Array = A.keys().filter(func(n): return A[n].has("w") and phase >= int(A[n].get("ph", 1)) and _ready_atk(n))
 			for n in near: tot += float(A[n]["w"])
 			var q := randf() * tot
@@ -303,8 +310,13 @@ func _chase_boss(dt: float, d: float) -> void:
 				q -= float(A[n]["w"])
 				if q <= 0.0: _begin(n); return
 		var opts: Array = A.keys().filter(func(n): return d < float(A[n].get("far", 0.0)) and phase >= int(A[n].get("ph", 1)) and _ready_atk(n))
-		if not opts.is_empty() and d >= 3.6 and randf() < dt * (1.4 + 0.6 * phase): _begin(opts[randi() % opts.size()]); return
-	if d > 2.4: _move(face * speed, dt)
+		if not opts.is_empty() and d >= nr + (0.0 if boss else 1.1) and (shooter or randf() < dt * (1.4 + 0.6 * phase if boss else 1.3)): _begin(opts[randi() % opts.size()]); return
+	if shooter:   # mantiene la distancia
+		if d > 10.0: _move(face * speed, dt)
+		elif d < 4.2: _move(-face * speed * 0.75, dt)
+		else: _move(face.rotated(PI / 2.0) * strafe * speed * 0.55, dt)
+		if randf() < dt * 0.25: strafe = -strafe
+	elif d > (2.4 if boss else 1.5): _move(face * speed, dt)
 
 func _begin(n: String) -> void:
 	cname = n; cur = D["atk"][n]; ct = 0.0; ei = 0; cdur = _dur(cur["clip"]) * float(cur.get("dur", 1.0)); spin = randf() * TAU; vel = Vector2.ZERO; jump = 0.0; hit_dur = 0.35
@@ -380,8 +392,8 @@ func _fire(ev: Dictionary) -> void:
 			spin += 0.42; var n := int(ev["n"]) + phase - 1
 			for k in n: var sd := Vector2.from_angle(spin + TAU * k / n); EBolt.spawn(player, world + sd * 1.2, sd, dmg * m, cur["col"], float(cur["bsize"]), float(cur["bspd"]), self)
 		"beams":
-			var n := int(ev["n"]) + (2 if phase >= 3 else 0); player.cmb.shake(2.5, 0.25)
-			for k in n: Hazard.beam(self, world, Vector2.from_angle(spin + TAU * k / n), float(ev["len"]), 0.95, dmg * m, cur["col"])
+			var n := int(ev["n"]) + (2 if phase >= 3 else 0); if boss: player.cmb.shake(2.5, 0.25)
+			for k in n: Hazard.beam(self, world, face.rotated((float(k) / maxf(1.0, n - 1) - 0.5) * float(ev.get("spread", 0.0)) if n > 1 else 0.0) if ev.get("aim", false) else Vector2.from_angle(spin + TAU * k / n), float(ev["len"]), 0.95, dmg * m, cur["col"])
 		"blink": blink_to(player.world, 2.5, -player.face)
 		"rain":
 			var n := int(ev["n"]) + 2 * (phase - 1); var rr := float(ev["r"]); var to := tp - world; player.cmb.shake(2.0, 0.3)
@@ -394,7 +406,7 @@ func _finish(seen: bool) -> void:
 	tele.on = false; tele.queue_redraw(); jump = 0.0
 	cds[cname] = float(cur["cd"]) * cd_k if _ranged() else 0.0
 	atk_cd = (float(cur["cd"]) if not _ranged() else 0.6) * cd_k
-	if kind == "alien" and cname == "claw" and chain == 0 and player.hp > 0.0 and player.world.distance_to(world) < 3.2:   # encadena un segundo zarpazo
+	if role == "alien" and not boss and cname == "claw" and chain == 0 and player.hp > 0.0 and player.world.distance_to(world) < 3.2:   # encadena un segundo zarpazo
 		chain = 1; _begin("claw2"); return
 	chain = 0; _set_state(St.CHASE if seen else St.IDLE)
 
@@ -412,7 +424,7 @@ func launch(kdir: Vector2, kb: float, up: float) -> bool:
 	if v < LIFT_MIN or (hh <= 0.0 and v < 5.0 and D.has("light")): return false
 	jug += 1; vy = maxf(vy, v); bounced = false; vel = kdir * clampf(kb * 0.5, 1.2, 5.0) * float(D.get("light", 1.0))
 	if kdir != Vector2.ZERO: face = -kdir; dir = Iso.dir8(face.x, face.y)
-	kclip = "flip" if v >= 7.0 and hh < 0.3 else "air"; k0 = 0.0 if hh < 0.3 else 0.3; kt = 0.0; kdur = (vy + sqrt(vy * vy + 2.0 * GRAV * hh)) / GRAV
+	kclip = "flip" if v >= 7.0 and hh < 0.3 and TEX[kind].has("flip") else "air"; k0 = 0.0 if hh < 0.3 else 0.3; kt = 0.0; kdur = (vy + sqrt(vy * vy + 2.0 * GRAV * hh)) / GRAV
 	tele.on = false; tele.queue_redraw(); jump = 0.0; chain = 0
 	if hh <= 0.0: Fx2.dust(map.sorter, world, 1.0)
 	return true
@@ -447,7 +459,7 @@ func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit 
 	if st == St.AIR: launch(kdir, kb * 0.6, maxf(up, 4.2)); return   # malabares: cualquier golpe lo mantiene en el aire
 	if st == St.DOWN or st == St.RISE: return   # en el suelo solo recibe daño
 	if up > 0.0 and firm <= 0.0 and launch(kdir, kb, up): _set_state(St.AIR); return
-	if gift == "vacio" and not boss and _bl <= 0.0 and randf() < 0.35 and blink_to(player.world, 7.0 if kind == "mech" else 3.4): _set_state(St.CHASE); return
+	if gift == "vacio" and not boss and _bl <= 0.0 and randf() < 0.35 and blink_to(player.world, 7.0 if role == "mech" else 3.4): _set_state(St.CHASE); return
 	var arm: float = D["armor"]
 	var attacking := st in [St.WINDUP, St.STRIKE, St.RECOVER]
 	if arm > 0.0 and stagger < 0.8 and (attacking or stagger < arm): return   # super armadura: solo los impactos pesados lo detienen
@@ -536,4 +548,7 @@ func _hit_targets(c: Vector2, r: float, m: float) -> void:
 
 ## Jefe: mas grande (sprite, sombra, barra de vida) y con nombre para la barra superior.
 func make_boss(scale_mul: float) -> void:
-	boss = true; spr.scale *= scale_mul; ssc *= scale_mul; hpy *= scale_mul
+	boss = true
+	if role != "":   # guardián: vida y golpe de jefe sea cual sea la especie, más los ataques de Mobs.GUARD
+		max_hp *= 280.0 / float(D["hp"]); hp = max_hp; dmg *= 20.0 / float(D["dmg"]); D = Mobs.guardian(D, role)
+	spr.scale *= scale_mul; ssc *= scale_mul; hpy *= scale_mul

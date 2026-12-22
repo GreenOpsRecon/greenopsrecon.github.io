@@ -25,7 +25,7 @@ func _init() -> void:
 	gb = Crafting.bonus(); ok(absf(gb["dmg"] - 0.22) < 0.001 and absf(gb["hp"] - 0.15) < 0.001, "armas exclusivas: se aplica la de mayor tier (+22 %), coraza +15 % vida")
 	# --- cada material se consigue en algún sitio y un arma mejorada exige varios lugares ---
 	var srcs := {}; for s in Mats.SRC: for k in ["alien", "ore", "boss"]: if Mats.SRC[s].has(k): srcs[Mats.SRC[s][k]] = srcs.get(Mats.SRC[s][k], []) + [s]
-	var free_m: Array = ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo"] + Mats.COMPS.duplicate(); var lost := []; var single := []
+	var free_m: Array = ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo"] + Mats.COMPS.duplicate() + Mobs.T.values().map(func(t): return t["drop"][0]); var lost := []; var single := []
 	for r in Crafting.RECIPES:
 		var need := {}
 		for c in r["cost"]:
@@ -107,7 +107,17 @@ func _init() -> void:
 	m.player.wv = WeaponDefs.def("scythe_blood"); m.player.hp = 10.0; m.player.maxhp = 100.0; m.player.weapon_hit(Enemy.new(), 50.0); ok(absf(m.player.hp - 15.0) < 0.01, "guadaña sanguina: roba el 10 % del daño como vida")
 	m.apply_gear()
 	var bpv := 0; for r in Crafting.RECIPES: if r.has("variant") and r["bp"] in all: bpv += 1
-	ok(bpv == 14, "los 14 planos de variantes tienen fuente de botín")
+	ok(bpv == 40, "los 40 planos de variantes tienen fuente de botín")
 	var wp := 0; for r in Crafting.RECIPES: if r["kind"] == "weapon" and Crafting.get_r(r["id"])["bp"] in all: wp += 1
-	ok(wp == 20, "los 20 planos de arma tienen fuente de botín")
+	ok(wp == 46, "los 46 planos de arma tienen fuente de botín")
+	# --- clasificación por zona y fuente: dentro de cada zona manda la fuente y cada planeta supera al anterior; las de planeta piden material de su propia zona ---
+	var mx := {}; var bad_w := []
+	for w in WeaponDefs.VARIANTS:
+		var d: Dictionary = WeaponDefs.VARIANTS[w]; var r := Crafting.get_r(w); var z := int(d["z"]); var gr := int(d["g"]); mx[[z, gr]] = maxf(mx.get([z, gr], 0.0), float(d["dmg"]))
+		if r.is_empty() or d["name"] != r["name"]: bad_w.append(w); continue
+		if z >= 3 and not r["cost"].keys().any(func(c): return Mats.SRC.keys().any(func(s): return int(MissionDefs.dungeon(s).get("zone", int(s.substr(1)) - 1) if s[0] == "d" else int(s.substr(1)) - 1) == z - 1 and c in Mats.SRC[s].values())): bad_w.append(w + " sin material de su zona")
+		for f in d.get("fx", {}): if not Mods.STAT.has(f): bad_w.append(w + " efecto " + f)
+		if HeroSprites.skin_of(w) != w or not HeroMoves.new().ensure(d["cls"], w): bad_w.append(w + " sin aspecto propio")
+	for z in range(3, 7): if not (mx[[z, 1]] < mx[[z, 2]] and mx[[z, 2]] < mx[[z, 3]] and mx[[z, 3]] < mx[[z, 4]]) or (z > 3 and mx[[z, 1]] <= mx[[z - 1, 1]]): bad_w.append("orden zona %d" % z)
+	ok(bad_w.is_empty(), "variantes clasificadas por zona y fuente, con aspecto, materiales y efectos válidos %s" % str(bad_w))
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)

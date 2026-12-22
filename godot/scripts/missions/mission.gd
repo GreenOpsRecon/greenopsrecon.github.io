@@ -138,10 +138,10 @@ func _enter(i: int) -> void:
 		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
 		"boss":
 			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
-			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(1.3 if bk == "golem" else 1.0); boss.final_boss = bk != "golem" or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false
+			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
-			S["bn"] = str(stage.get("name", "GUARDIÁN BIOMECÁNICO"))
-			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if stage.has("name") and bk == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
+			S["bn"] = str(stage.get("name", String(boss.D["name"]).to_upper() + " ALFA"))
+			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if boss.kind == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
 			boss_bar.visible = true; boss_lbl.visible = true; boss_lbl.text = S["bn"] + " · FASE 1"
 		"extract":
 			var p := _pos(stage["at"]); var pad := MObj.make(map, "pad", p, 3.0, Color(0.4, 1, 0.7)); objs.append(pad); S["pad"] = pad

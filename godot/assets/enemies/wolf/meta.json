@@ -1,0 +1,130 @@
+{
+ "mirror": true,
+ "hpk": 1.011,
+ "px_per_m": 62.0,
+ "clips": {
+  "idle": {
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "fw": 164,
+   "fh": 134,
+   "pv": [
+    89.0,
+    114
+   ]
+  },
+  "walk": {
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "fw": 164,
+   "fh": 141,
+   "pv": [
+    89.0,
+    114
+   ]
+  },
+  "alert": {
+   "frames": 8,
+   "fps": 9,
+   "loop": false,
+   "fw": 164,
+   "fh": 141,
+   "pv": [
+    89.0,
+    121
+   ]
+  },
+  "hit": {
+   "frames": 3,
+   "fps": 10,
+   "loop": false,
+   "fw": 167,
+   "fh": 124,
+   "pv": [
+    95.0,
+    106
+   ]
+  },
+  "death": {
+   "frames": 10,
+   "fps": 10,
+   "loop": false,
+   "fw": 166,
+   "fh": 140,
+   "pv": [
+    91.0,
+    112
+   ]
+  },
+  "air": {
+   "frames": 6,
+   "fps": 12,
+   "loop": false,
+   "fw": 171,
+   "fh": 160,
+   "pv": [
+    96.0,
+    111
+   ]
+  },
+  "land": {
+   "frames": 5,
+   "fps": 12,
+   "loop": false,
+   "fw": 166,
+   "fh": 124,
+   "pv": [
+    91.0,
+    74
+   ]
+  },
+  "rise": {
+   "frames": 8,
+   "fps": 12,
+   "loop": false,
+   "fw": 166,
+   "fh": 158,
+   "pv": [
+    91.0,
+    112
+   ]
+  },
+  "claw": {
+   "frames": 9,
+   "fps": 14,
+   "loop": false,
+   "fw": 181,
+   "fh": 143,
+   "pv": [
+    92.0,
+    121
+   ],
+   "hit": 0.5
+  },
+  "claw2": {
+   "frames": 9,
+   "fps": 15,
+   "loop": false,
+   "fw": 181,
+   "fh": 143,
+   "pv": [
+    92.0,
+    121
+   ],
+   "hit": 0.5
+  },
+  "pounce": {
+   "frames": 12,
+   "fps": 13,
+   "loop": false,
+   "fw": 189,
+   "fh": 152,
+   "pv": [
+    102.0,
+    127
+   ]
+  }
+ }
+}

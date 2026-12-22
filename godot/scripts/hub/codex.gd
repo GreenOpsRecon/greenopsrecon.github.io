@@ -19,6 +19,9 @@ static func list(cat: String) -> Array:
 			for k in ENEMY:
 				var c := Track.n("kill:" + k); var w: Array = El.LIST.filter(func(e): return El.res(k, e) > 0.0).map(func(e): return El.NAME[e]); var s: Array = El.LIST.filter(func(e): return El.res(k, e) < 0.0).map(func(e): return El.NAME[e])
 				add.call(ENEMY[k][0], "m_" + k, c > 0, "%s\n\nDébil a: %s\nResiste: %s\nVida base: %d · Daño base: %d\nAbatidos: %d" % [ENEMY[k][1], ", ".join(w), ", ".join(s), Enemy.DEF[k]["hp"], Enemy.DEF[k]["dmg"], c], "Derrota a uno para estudiarlo.")
+			for k in Mobs.T:
+				var t: Dictionary = Mobs.T[k]; var c := Track.n("kill:" + k); var fa: String = t["role"]; var w: Array = El.LIST.filter(func(e): return El.res(fa, e) > 0.0).map(func(e): return El.NAME[e]); var s: Array = El.LIST.filter(func(e): return El.res(fa, e) < 0.0).map(func(e): return El.NAME[e])
+				add.call(t["name"], "mob_" + k, c > 0, "%s\n\nHábitat: %s\nSuelta: %s\nDébil a: %s\nResiste: %s\nVida base: %d · Daño base: %d\nAbatidos: %d" % [t["d"], Items.nice(String(PlanetOps.BIOME[Mobs.zone_of(k)]["name"])), t["drop"][0], ", ".join(w), ", ".join(s), t["hp"], t["dmg"], c], "Habita en %s. Derrota a uno para estudiarlo." % Items.nice(String(PlanetOps.BIOME[Mobs.zone_of(k)]["name"])))
 			var el := Track.n("kill:elite"); add.call("Unidades de élite", "m_exec", el > 0, "Versiones reforzadas de cualquier enemigo: más vida, más daño y mucho mejor botín (Datos del Nido, planos y mods).\nAbatidas: %d" % el, "Derrota a una unidad de élite.")
 		"Jefes":
 			for k in BOSS: var n := Track.n("kill:" + k); add.call(BOSS[k][0], BOSS[k][3], n > 0, "%s\n\nTrofeo: %s\nDerrotas: %d" % [BOSS[k][1], Mats.SRC[ZN[k]]["boss"], n], "Aparece en «%s» y en el altar de su zona." % Items.nice(String(MissionDefs.get_op(BOSS[k][2])["name"])))

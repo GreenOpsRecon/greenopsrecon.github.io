@@ -37,22 +37,15 @@ def build_palette(files,size,n):
         pal=np.concatenate([pal,np.array(q2.getpalette()[:14*3],np.uint8).reshape(-1,3)],0)
     return pal
 def to_pixel(path,size,pal):
-    rgb,al=down(Image.open(path),size); rgb=grade(rgb)
+    rgb,al=down(Image.open(path),size); m0=al>0.5; full=np.zeros((size,size,4),np.uint8); Y,X=np.nonzero(m0)
+    if not len(Y): return Image.fromarray(full,'RGBA')
+    y0,y1,x0,x1=max(0,Y.min()-1),min(size,Y.max()+2),max(0,X.min()-1),min(size,X.max()+2); rgb=grade(rgb)[y0:y1,x0:x1]; m=m0[y0:y1,x0:x1]   # solo el recuadro ocupado
     # sin suavizado: cada píxel -> color más cercano de la paleta global (sin dithering)
-    d=((rgb[:,:,None,:].astype(np.int32)-pal[None,None,:,:].astype(np.int32))**2).sum(3); idx=d.argmin(2); out=pal[idx]
-    m=al>0.5
+    out=np.zeros(rgb.shape,np.uint8); out[m]=pal[((rgb[m][:,None].astype(np.int32)-pal[None].astype(np.int32))**2).sum(2).argmin(1)]
     # contorno selectivo de 1 px: color vecino oscurecido (nunca negro puro), solo hacia fuera
-    pad=np.pad(m,1); ring=~m & (pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:])
-    outp=np.zeros((size,size,4),np.uint8); outp[m,:3]=out[m]; outp[m,3]=255
-    ys,xs=np.nonzero(ring)
-    for y,x in zip(ys,xs):
-        c=[]
-        for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):
-            yy,xx=y+dy,x+dx
-            if 0<=yy<size and 0<=xx<size and m[yy,xx]: c.append(out[yy,xx])
-        col=np.mean(c,0)*0.28+np.array([10,8,22])*0.72*0+np.array([12,10,26])*0.0
-        outp[y,x,:3]=np.clip(np.mean(c,0)*0.30+np.array([6,6,14]),0,255); outp[y,x,3]=255
-    return Image.fromarray(outp,'RGBA')
+    P=np.pad(m,1); C=np.pad(out.astype(float)*m[...,None],((1,1),(1,1),(0,0))); n=P[:-2,1:-1].astype(int)+P[2:,1:-1]+P[1:-1,:-2]+P[1:-1,2:]; s=C[:-2,1:-1]+C[2:,1:-1]+C[1:-1,:-2]+C[1:-1,2:]; ring=~m&(n>0)
+    o=full[y0:y1,x0:x1]; o[m,:3]=out[m]; o[m,3]=255; o[ring,:3]=np.clip(s[ring]/n[ring][:,None]*0.30+np.array([6,6,14]),0,255); o[ring,3]=255
+    return Image.fromarray(full,'RGBA')
 if __name__=='__main__':
     a=sys.argv[1:]; RAW,OUT=a[0],a[1]; SIZE=int(opt(a,'--size',192)); N=int(opt(a,'--colors',40)); PALF=opt(a,'--palette',os.path.join(OUT,'palette.json'))
     if os.path.exists(PALF): pal=np.array(json.load(open(PALF))['colors'],np.uint8)

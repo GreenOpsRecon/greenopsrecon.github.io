@@ -4,6 +4,7 @@ class_name HeroMoves
 const ROOT := "res://assets/characters/Eclipse/Moves/"
 static var _d := {}            # clase -> datos del cuerpo; "w_<aspecto>" -> datos del arma
 var cls := ""; var skin := ""; var ok := false; var _lk := ""
+var src := ""   # aspecto del que salen las páginas del arma (las familias de planeta reutilizan otro con paleta propia: Moves/recolor.json)
 var B: Dictionary; var W: Dictionary; var tb: Array = []; var tw: Array = []
 
 static func data(k: String) -> Dictionary:
@@ -24,7 +25,9 @@ func ensure(c: String, s: String) -> bool:
 	_lk = HeroLook.cur
 	HeroSprites.load_packs()
 	if c != cls: B = data(c); tb = []; tb.resize(int(B.get("pages", 0)))
-	W = data("w_" + s) if c != "" else {}; tw = []; tw.resize(int(W.get("pages", 0)))
+	var rc: Dictionary = data("recolor").get(s, {}); src = rc.get("src", s); W = data("w_" + src).duplicate() if c != "" else {}; tw = []
+	if not rc.is_empty(): W["pal"] = rc["pal"]
+	tw.resize(int(W.get("pages", 0)))
 	cls = c; skin = s; ok = c != "" and not tb.is_empty() and not tw.is_empty() and FileAccess.file_exists(_path(false, 0)) and FileAccess.file_exists(_path(true, 0))
 	if ok: mat[0] = material(HeroLook.pal(B["pal"]), CODE); mat[1] = material(W["pal"], CODE)
 	elif c != "": print("atlas no encontrados: ", c, " / ", s)
@@ -43,7 +46,7 @@ static func material(pal: String, code: String) -> ShaderMaterial:
 		var x := ShaderMaterial.new(); x.shader = _mt[code]; x.set_shader_parameter("pal", ImageTexture.create_from_image(im)); _mt[k] = x
 	return _mt[k]
 func ghost_mat(weapon: bool) -> ShaderMaterial: return material((W if weapon else B)["pal"], GHOST)
-func _path(weapon: bool, i: int) -> String: return "%s%s/%s_%d.bin" % [ROOT, cls, skin if weapon else "body", i]
+func _path(weapon: bool, i: int) -> String: return "%s%s/%s_%d.bin" % [ROOT, cls, src if weapon else "body", i]
 func _page(weapon: bool, i: int) -> Texture2D:
 	var a: Array = tw if weapon else tb
 	if a[i] == null: var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes(_path(weapon, i))); a[i] = ImageTexture.create_from_image(im)

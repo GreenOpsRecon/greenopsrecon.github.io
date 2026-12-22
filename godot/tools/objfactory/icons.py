@@ -21,14 +21,19 @@ def cam_icon(sc,objs,px):
     cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=s; cam.location=r*cx+u*cy+d*40; cam.rotation_euler=q.to_euler(); cam.data.clip_end=200
     l=bpy.data.lights.new('s','SUN'); l.energy=sc.get('icon_sun',2.7); l.angle=.1; o=bpy.data.objects.new('s',l); sc.collection.objects.link(o); o.rotation_euler=Vector((-.6,.3,1)).to_track_quat('Z','Y').to_euler(); sc.render.resolution_x=sc.render.resolution_y=px*4
 def weapon(wid):
-    W._M.clear(); W.mat=wmat; cls,fn=W.DESIGN[wid] if wid in W.DESIGN else (wid,{'sword':W.sword,'pistol':W.pistol,'scythe':W.scythe,'spear':W.spear,'whip':W.whip_handle,'dagger':W.dagger}[wid])
+    W._M.clear(); W.mat=wmat; pal0=dict(W.PAL); wid,mp=W.RECOLOR.get(wid,(wid,{}))   # familias de planeta: malla de otra arma con sus aleaciones
+    for k,v in mp.items(): W.PAL[k]=tuple(int(v[i:i+2],16)/255 for i in (0,2,4))+(1,)
+    try: return _weapon(wid)
+    finally: W.PAL.clear(); W.PAL.update(pal0)
+def _weapon(wid):
+    cls,fn=W.DESIGN[wid] if wid in W.DESIGN else (wid,{'sword':W.sword,'pistol':W.pistol,'scythe':W.scythe,'spear':W.spear,'whip':W.whip_handle,'dagger':W.dagger}[wid])
     o=fn(); R0=lambda a,t=(0,0,0),roll=0:Matrix.Translation(t)@Matrix.Rotation(math.radians(a),4,'Z')@Matrix.Rotation(math.radians(roll),4,'Y'); obs=[o]
     if cls=='pistol': o.matrix_world=R0(-62,(-.10,.13,0),-82); b=o.copy(); b.data=o.data.copy(); bpy.context.collection.objects.link(b); b.matrix_world=R0(-62,(.06,-.17,.1),-82); obs.append(b)
     elif cls=='dagger': o.matrix_world=R0(-38,(-.16,-.05,0),18); b=o.copy(); b.data=o.data.copy(); bpy.context.collection.objects.link(b); b.matrix_world=R0(38,(.16,-.05,.05),-18); obs.append(b)
     elif cls=='whip':
-        c1,c2=[wmat(k) for k in W.CORD.get(wid,('cyan','white'))]; o.matrix_world=R0(-45,(-.22,-.22,0),20); o.scale=(1.5,1.5,1.5); bpy.context.view_layer.update(); p0=Vector((-.22,-.22,0))+Vector((.707,.707,0))*.42
+        c1,c2=[wmat(k) for k in W.CORD.get(wid,('cyan','white'))[:2]]; o.matrix_world=R0(-45,(-.22,-.22,0),20); o.scale=(1.5,1.5,1.5); bpy.context.view_layer.update(); p0=Vector((-.22,-.22,0))+Vector((.707,.707,0))*.42
         pts=[p0+Vector((.02,.02,0))*k for k in range(3)]+[Vector((.10+(.34-.055*t)*cos(2.4-t*1.9),.12+(.34-.055*t)*sin(2.4-t*1.9),.012*t)) for t in [i/8 for i in range(0,42)]]
-        n=len(pts); obs+= [tube(pts[:n-8],[.030-.012*i/n for i in range(n-8)],c1,8),tube(pts[n-9:],[.020-.0015*i for i in range(9)],c2,8)]
+        n=len(pts); cola=len(W.CORD.get(wid,()))>2; obs+= [tube(pts[:n-8],[(.030-.012*i/n)*((1.5 if i%4<2 else .75) if cola else 1) for i in range(n-8)],c1,8),tube(pts[n-9:],[.020-.0015*i for i in range(9)],c2,8)]
     else: k=1.8 if cls=='spear' else 1.35 if cls=='scythe' else 1.0; o.matrix_world=R0(-45,(0,0,0),22)@Matrix.Diagonal((k,1,k,1))   # astas más gruesas: se leen a tamaño de icono
     return obs
 def items():
@@ -238,9 +243,21 @@ def items3():
     def volante(): torus((0,0,0),.54,.09,M((.78,.46,.62),metal=.3),(0,0,0),32,8); ring(5,.30,lambda x,y,a:box((x,y,0),(.46,.09,.10),G_(.1),(0,0,a),.02),pi2); cyl((0,0,.04),.19,.16,D_(),seg=20); cyl((0,0,.14),.12,.06,M((1,.50,.74),2.2),seg=16); ring(10,.54,lambda x,y,a:sph((x,y,.09),.045,M((1,.86,.96),1.6)))
     def mantomic(): chest(M((.12,.30,.36)),.22); [sph((s*.52,.46,.12),.26,M((.40,.92,.78),.5),(1.2,.6,.9),3) for s in (-1,1)]; [tube([(s*.40,.30,.24),(s*.22,.02,.30),(s*.30,-.30,.26),(s*.10,-.60,.18)],[.05,.045,.035,.01],M((.56,1,.84),1.0),6) for s in (-1,1)]; [sph((x,y,.32),.05,M((.92,1,.72),2.4)) for x,y in ((-.46,.52),(.46,.52),(-.60,.42),(.58,.40),(.0,-.40))]; sph((0,.16,.30),.14,M((.35,1,.75),2.2))
     def cronometro(): cyl((0,-.08,0),.52,.14,M((.36,.28,.56),metal=.2),seg=32,bev=.03); cyl((0,-.08,.09),.43,.05,M((.92,.88,1)),seg=32); [box((.33*cos(a),-.08+.33*sin(a),.13),(.10,.035,.03),D_(),(0,0,a),0) for a in [2*pi*i/12 for i in range(12)]]; poly([(-.03,0),(.03,0),(0,.34)],.03,M((1,.36,.60),1.6),.16,c=(0,-.08,0),rot=(0,0,-.7),bev=0); cyl((0,-.08,.18),.06,.05,G_(.3),seg=12); rc((0,.54,0),.10,.16,G_(),seg=12); rc((.40,.40,0),.06,.14,G_(),seg=8); [tube([(-.62-.09*k,.18-.16*k,0),(-.92,.18-.16*k,0)],[.03,.005],M((.7,.9,1),2),5) for k in range(3)]
+    # material propio de cada criatura de zona (Mobs)
+    def urticante(): cyl((0,-.14,0),.36,.70,M((.80,.92,.96),metal=.1),rot=(pi2,0,0),seg=16); cyl((0,-.24,0),.37,.46,M((.50,.90,.20),1.1),rot=(pi2,0,0),seg=16); cyl((0,.28,0),.24,.16,M((.52,.34,.20)),rot=(pi2,0,0),seg=12); [(sph((x,y,.30),r,M((.86,1,.36),2),(1,1,1),2),[shard((x,y,.30),r*.35,r*2.1,M((.95,1,.6),1.2),(.3+a,a*1.7,0),0,4) for a in range(4)]) for x,y,r in ((-.12,-.28,.12),(.14,-.10,.10),(-.02,.06,.07),(.34,.52,.10),(-.30,.60,.08))]
+    def colmespino(): tube([(-.42,-.50,0),(-.36,-.02,.12),(-.02,.40,.12),(.50,.56,0)],[.24,.21,.13,.01],M((.93,.87,.68)),10); tube([(-.44,-.54,0),(-.62,-.10,.10),(-.40,.30,.16),(-.10,.62,.10)],[.13,.10,.07,.02],M((.40,.25,.13)),7); [shard((x,y,.12),.05,.24,M((.52,.34,.18)),(0,.3,a),0,4) for x,y,a in ((-.58,-.24,1.4),(-.60,.06,1.1),(-.40,.34,.6),(-.22,.54,.3))]; [poly([(-.10,0),(0,.05),(.12,0),(0,-.06)],.02,M((.36,.78,.26)),.24,c=(x,y,0),rot=(0,0,a)) for x,y,a in ((-.52,.24,.8),(-.12,.66,.4),(-.66,-.14,2.2))]
+    def lamina(): poly([(-.42,.62),(.42,.62),(.50,.30),(.34,-.46),(0,-.72),(-.34,-.46),(-.50,.30)],.12,G_(.1),bev=.05); poly([(-.30,.48),(.30,.48),(.35,.24),(.23,-.36),(0,-.54),(-.23,-.36),(-.35,.24)],.06,M((.10,.30,.36)),.11,bev=.02); sph((0,.18,.18),.15,M((.25,.95,.85),2),(1,.7,.5),2); torus((0,.18,.17),.21,.03,G_(.5),(0,0,0),20,5); [box((0,-.12-.12*k,.18),(.26-.06*k,.045,.03),G_(.7),bev=0) for k in range(3)]; [box((x,.52,.13),(.05,.12,.04),G_(.6),bev=0) for x in (-.18,0,.18)]
+    def elitro(): poly([(-.10,.66),(.26,.46),(.42,.02),(.26,-.44),(-.06,-.72),(-.28,-.30),(-.34,.24)],.16,M((.10,.52,.58),.25,metal=.35),bev=.08); tube([(-.08,.60,.17),(-.02,.10,.20),(-.08,-.62,.17)],[.02,.035,.01],G_(.9),5); [tube([(-.04,.30-.24*k,.18),(.16,.36-.26*k,.18),(.32-.03*k,.24-.28*k,.12)],[.02,.025,.01],M((.45,1,.85),1.3),5) for k in range(4)]; sph((.10,.40,.17),.05,M((1,.9,.4),2)); poly([(-.36,.40),(-.50,.0),(-.42,-.36),(-.32,-.10),(-.38,.22)],.10,M((.86,.62,.20),.2,metal=.3),bev=.03)
+    def alma(): sph((0,-.06,0),.36,M((.50,1,.94),1.7),(1,1.05,.9),3,.04,2); sph((0,-.10,.22),.17,M((.96,1,1),3)); [tube([(x,.16,.05),(x*1.5,.44,.10),(x*.6+.08,.76-abs(x)*.6,.02)],[.15,.10,.01],M((.55,1,.94),1.3),7) for x in (-.18,.02,.20)]; [shard((.56*cos(a),-.06+.56*sin(a),0),.06,.22,M((.84,.97,1),.6),(-pi2,0,a-pi2),0,5) for a in (.2,1.0,2.2,3.0,3.8,4.7,5.6)]
+    def pelaje(): [poly([(.62*cos(a),.50*sin(a)),(.36*cos(a-.24),.30*sin(a-.24)),(.36*cos(a+.24),.30*sin(a+.24))],.10,M((.78,.88,.98)),-.02,rot=(0,0,0)) for a in [2*pi*k/16 for k in range(16)]]; sph((0,0,0),.46,M((.93,.97,1)),(1.05,.82,.42),3,.08,4); [tube([(x,y+.10,.20),(x+.03,y-.02,.24),(x-.02,y-.14,.18)],[.05,.04,.01],M((.80,.89,.98) if k%2 else (1,1,1)),5) for k,(x,y) in enumerate(((-.30,.10),(-.10,.18),(.12,.12),(.32,.06),(-.20,-.10),(.04,-.08),(.24,-.14)))]; tube([(-.52,.26,.10),(0,.40,.22),(.52,.26,.10)],[.04,.05,.04],M((.30,.52,.86)),6)
+    def valvula(): cyl((0,-.18,0),.15,.70,M((.52,.30,.22),metal=.3),rot=(pi2,0,0),seg=12); cyl((0,-.50,0),.25,.14,S_(),rot=(pi2,0,0),seg=6); cyl((0,.04,0),.22,.12,S_(),rot=(pi2,0,0),seg=12); torus((0,.40,.06),.40,.075,M((.86,.24,.12),.3,metal=.2),(.35,0,0),26,8); [box((0,.40,.06),(.74,.07,.06),M((.66,.18,.10)),(.35,0,a),.02) for a in (0,pi/3,2*pi/3)]; sph((0,.40,.10),.12,G_(.3)); sph((.18,-.20,.10),.12,M((1,.55,.12),2.4)); [sph((x,y,.1),r,M((.92,.94,.96)),(1,1,.8),2,.06,i) for i,(x,y,r) in enumerate(((.36,-.10,.12),(.50,.02,.09),(.60,.14,.06)))]
+    def capvolc(): sph((0,-.10,0),.56,M((.26,.20,.21)),(1.08,.86,.6),3,.06,7); [poly(hexa(.17,6,.2*k),.10,M((.40,.30,.29)),.26,c=(x,y,0),bev=.04) for k,(x,y) in enumerate(((0,-.02),(-.32,.04),(.32,.04),(-.17,-.32),(.17,-.32),(-.16,.26),(.16,.26)))]; [tube([(a*.9,b*.9,.27),(a*.5+.02,b*.5,.34),(0,0,.36)],[.025,.035,.02],M((1,.46,.10),2.4),5) for a,b in ((.52,.18),(-.52,.18),(.34,-.52),(-.34,-.50),(0,.52))]; cyl((0,.02,.36),.13,.06,M((1,.72,.22),2.8),seg=8); rock((0,.60,.06),.12,M((.3,.22,.22)),3)
+    def iris(): sph((0,0,-.05),.54,M((.90,.90,1)),(1,1,.4),3); [poly([(.16*cos(a-.24),.16*sin(a-.24)),(.44*cos(a-.24),.44*sin(a-.24)),(.44*cos(a+.24),.44*sin(a+.24)),(.16*cos(a+.24),.16*sin(a+.24))],.08,M(c,1.1),.14,bev=.02) for k in range(12) for a,c in [(pi*k/6,((1,.45,.70),(1,.80,.30),(.40,1,.65),(.35,.80,1),(.60,.50,1),(.90,.45,1))[k%6])]]; sph((0,0,.22),.17,D_(),(1,1,.6),2); sph((-.06,.08,.33),.06,M((1,1,1),2.6)); torus((0,0,.14),.50,.045,G_(.4),(0,0,0),30,6)
+    def fragcel(): rock((0,-.04,0),.48,M((.95,.92,.97)),5); poly([(-.30,-.10),(.06,.50),(.34,.24),(.14,-.36)],.40,M((.98,.95,1)),0,bev=.05); [tube([(a,b,.42),(c,d,.43)],[.022,.022],G_(1.2),5) for a,b,c,d in ((-.20,-.04,.02,.12),(.02,.12,.08,.36),(.02,.12,.22,.10),(.22,.10,.14,-.24))]; [shard((x,y,.05),.08,.20,M((.90,.84,1),.4),(.3,.4,a),0,5) for x,y,a in ((-.56,.34,.3),(.58,.44,1.1),(.54,-.44,2.0),(-.50,-.50,2.7))]; torus((0,0,.10),.66,.02,M((.80,.66,1),1.8),(.5,.3,0),30,5)
     loc=locals(); return {k:loc[k] for k in ITEMS3}
 ITEMS3=['capa_arena','vidrio','aguijon','tendon','zafiro','colmillo','escoria','rubi','magma','pluma','perla','halo','oro','mascara','cobalto','ojo','acero','yunque','lagrima','sigilo','caparazon','aguijoncar','lentebor','corabis','corforja','piston','prismaser','alaseter','reloj',
-    'topacio','garra','turquesa','caliz','titanio','nucleotit','aurora','campana','azufre','brasa','iridio','engranaje','espora','micelio','cronita','pendulo','broca','anfora','exotitan','carillon','sulfuro','volante','mantomic','cronometro']
+    'topacio','garra','turquesa','caliz','titanio','nucleotit','aurora','campana','azufre','brasa','iridio','engranaje','espora','micelio','cronita','pendulo','broca','anfora','exotitan','carillon','sulfuro','volante','mantomic','cronometro',
+    'urticante','colmespino','lamina','elitro','alma','pelaje','valvula','capvolc','iris','fragcel']
 # ------------------------------ glifos nuevos: elementos, habilidades, apoyo y terminales de la nave (prefijo t_)
 def glyph2(k):
     n=48; s=6; im=Image.new('RGBA',(n*s,n*s),(0,0,0,0)); d=ImageDraw.Draw(im); u=n*s/100; P=lambda *a:[(a[i]*u,a[i+1]*u) for i in range(0,len(a),2)]
@@ -267,12 +284,17 @@ def glyph2(k):
     elif k=='t_test': pl(50,8,94,86,6,86); pl(50,26,78,78,22,78,c=(60,40,10)); bx(46,42,54,62,(255,200,90)); el(50,70,4,(255,200,90))
     im=im.resize((n,n),Image.BOX); a=np.asarray(im).copy(); m=a[...,3]>110; p=np.pad(m,1); nb=(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])&~m; a[...,3]=np.where(m,255,0); a[nb]=(12,14,26,255); return Image.fromarray(a,'RGBA')
 G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test']
+def portrait(k):
+    """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
+    d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=Image.open(d+'/idle.png').convert('RGBA').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255
+    f=lambda v:np.asarray(Image.fromarray(v.astype(np.float32)).resize((max(1,round(im.width*z)),max(1,round(im.height*z))),Image.BOX)); al=f(a[...,0]); o=np.stack([f(q[...,i]*a[...,0])/np.maximum(al,1e-3) for i in range(3)]+[np.where(al>.45,255,0)],-1); return Image.fromarray(o.clip(0,255).astype(np.uint8),'RGBA')
+MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro']
 def atlas(ims,n,cols,path):
     o=Image.new('RGBA',(cols*n,((len(ims)+cols-1)//cols)*n)); 
     for i,im in enumerate(ims): o.paste(im,((i%cols)*n+(n-im.width)//2,(i//cols)*n+(n-im.height)//2))
     o.save(path,optimize=True)
 if __name__=='__main__':
-    sp.loader.exec_module(W); WIDS=['sword','sword_solar','sword_umbra','sword_nebula','pistol','pistol_arc','pistol_inc','scythe','scythe_blood','scythe_void','spear','spear_storm','spear_thorn','whip','whip_venom','whip_aurora','dagger','dagger_umbra','dagger_ember','dagger_frost']
+    sp.loader.exec_module(W); WIDS=['sword','sword_solar','sword_umbra','sword_nebula','pistol','pistol_arc','pistol_inc','scythe','scythe_blood','scythe_void','spear','spear_storm','spear_thorn','whip','whip_venom','whip_aurora','dagger','dagger_umbra','dagger_ember','dagger_frost']+[k for k in W.DESIGN if k in ('dagger_queen','scythe_root','whip_scorp','spear_levi','pistol_magma','sword_seraph')]+list(W.RECOLOR)
     IT=items(); IT.update(items2()); IT.update(items3()); redo='--pack' not in sys.argv; only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None   # --only a,b: vuelve a renderizar solo esos (el resto sale de RAWDIR)
     if redo:
         for w in WIDS:
@@ -283,5 +305,5 @@ if __name__=='__main__':
             sc=scene(32,amb=1.0); f(); cam_icon(sc,[o for o in sc.objects if o.type=='MESH'],64); shot(sc,f'{RAW}/i_{k}.png')
     atlas([pix(f'{RAW}/w_{w}.png',94) for w in WIDS],96,5,f'{OUT}/weapons.png')
     G=['hp','shield','speed','regen','loot','magnet','dodge','ult','leech','thorn','fury','revive','dmg','crit','critd','rate','kb','range','multi','alien','mech','golem','boss','exec','fire','frost','shock','acid']
-    atlas([pix(f'{RAW}/i_{k}.png',62) for k in IT]+[glyph(k) for k in G]+[glyph2(k) for k in G2+T2],64,10,f'{OUT}/items.png')
-    json.dump({'weapons':{'n':96,'cols':5,'ids':WIDS},'items':{'n':64,'cols':10,'ids':list(IT)+['m_'+k for k in G+G2]+T2}},open(f'{OUT}/icons.json','w')); print('iconos',len(WIDS),len(IT)+len(G+G2+T2))
+    atlas([pix(f'{RAW}/i_{k}.png',62) for k in IT]+[glyph(k) for k in G]+[glyph2(k) for k in G2+T2]+[portrait(k) for k in MOBS],64,10,f'{OUT}/items.png')
+    json.dump({'weapons':{'n':96,'cols':5,'ids':WIDS},'items':{'n':64,'cols':10,'ids':list(IT)+['m_'+k for k in G+G2]+T2+['mob_'+k for k in MOBS]}},open(f'{OUT}/icons.json','w')); print('iconos',len(WIDS),len(IT)+len(G+G2+T2))

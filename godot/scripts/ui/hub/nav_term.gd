@@ -71,7 +71,11 @@ func _zone_info(ev: Dictionary) -> void:
 	if bm["trait"] != "": head(v, "PELIGRO DEL PLANETA", BAD); lab(v, "%s.
 Vida enemiga ×%.2f · daño ×%.2f" % [bm["text"], bm["hp"], bm["dmg"]], 13)
 	head(v, "RECURSOS DE LA ZONA"); var f := HFlowContainer.new(); v.add_child(f)
-	for m in [s["alien"], s["ore"], "Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", s["boss"]]: tile(f, m, func(): toast(Items.cap(Mats.where(m)), C, 4.0), Vector2(56, 56), {"n": int(Profile.d["mats"].get(m, 0))}).tooltip_text = m
+	for m in [s["alien"], s["ore"]] + Mobs.BY_ZONE.get(zone, {}).values().map(func(k): return Mobs.T[k]["drop"][0]).filter(func(q): return q != s["alien"]) + ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", s["boss"]]: tile(f, m, func(): toast(Items.cap(Mats.where(m)), C, 4.0), Vector2(56, 56), {"n": int(Profile.d["mats"].get(m, 0))}).tooltip_text = m
+	var ws: Array = WeaponDefs.of_zone(zone + 1); head(v, "ARMAS DE LA ZONA · %d/%d" % [ws.filter(func(w): return Arsenal.has(w)).size(), ws.size()], GOLD); var fw := HFlowContainer.new(); v.add_child(fw)
+	for w in ws:
+		var wr := Crafting.get_r(w); var has: bool = Arsenal.has(w); var tx := "%s (%s · ×%.2f)\n%s" % [wr["name"], WeaponDefs.GRADE[int(WeaponDefs.def(w)["g"])].to_lower(), float(WeaponDefs.def(w)["dmg"]), "Ya es tuya." if has else "Plano: " + "; ".join(Crafting.sources(wr["bp"])) + "."]
+		var wt := tile(fw, w, func(): toast(tx, Mods.RCOL[int(wr["rar"])], 5.0), Vector2(56, 56), {"c": Mods.RCOL[int(wr["rar"])]}); wt.tooltip_text = wr["name"]; wt.modulate.a = 1.0 if has else 0.55
 	btn(_det, "▶ DESPLIEGUE LIBRE", Vector2(0, 52), func(): g.load_zone(zone), 1).disabled = not MissionDefs.zone_open(zone)
 
 func _op_info(ev: Dictionary) -> void:
@@ -100,7 +104,7 @@ func _brief(v: Node, o: Dictionary, T: Dictionary, st: String, ev: Dictionary) -
 	head(v, "OBJETIVOS OPCIONALES · SUBEN EL RANGO"); lab(v, "\n".join(o["opt"].map(func(x): return "◇ " + String(x["text"]))), 13)
 	if o.get("dun", false): head(v, "GUARDIÁN"); lab(v, "%s\nCada expedición cambia: vetas, cofres y una anomalía al azar." % Items.nice(String(o["boss"])), 13)
 	head(v, "ENEMIGOS · " + String(T["name"])); lab(v, "Vida ×%.2f · daño ×%.2f · cantidad ×%.2f · élites %d %%" % [T["hp"], T["dmg"], T["count"], int(float(T["elite"]) * 100)], 13)
-	for k in ["alien", "mech", "golem"]: rich(v, "%s · débil a %s" % [El.FAM[k], ", ".join(El.LIST.filter(func(q): return El.res(k, q) > 0.0).map(func(q): return col(El.NAME[q].to_lower(), El.COL[q])))])
+	for k in ["alien", "mech", "golem"]: rich(v, "%s · débil a %s" % [Mobs.T[Mobs.pick(k, int(o.get("zone", 1)))]["name"] if Mobs.has(Mobs.pick(k, int(o.get("zone", 1)))) else El.FAM[k], ", ".join(El.LIST.filter(func(q): return El.res(k, q) > 0.0).map(func(q): return col(El.NAME[q].to_lower(), El.COL[q])))])
 	if int(ev["zone"]) == int(o.get("zone", 1)): head(v, "EVENTO · " + String(ev["name"]), ev["col"]); lab(v, ev["text"], 13)
 	if st == "done": var p := Profile.op(o["id"]); head(v, "TU HISTORIAL", GOOD); lab(v, "Rango %s · mejor dificultad %s · mejor tiempo %d:%02d · %d victorias" % [p["rank"], MissionDefs.TIERS[int(p["best"])]["name"], int(p["time"]) / 60, int(p["time"]) % 60, p["n"]], 13)
 func _loot_info(v: Node, o: Dictionary, T: Dictionary, st: String) -> void:

@@ -33,7 +33,7 @@ func _detail(r: Dictionary) -> void:
 	var tv := VBoxContainer.new(); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.add_theme_constant_override("separation", 4); top.add_child(tv); lab(tv, r["name"], 23, c.lightened(0.25), true); var st := state(r); rich(tv, "%s · %s" % [col(Mods.RAR[int(r["rar"])], c), col(st[0], st[1])])
 	var inf := Items.info(r["id"] if r["kind"] != "comp" else r["name"]); lab(tv, Items.desc(inf), 13)
 	var v := scroll(_inf)
-	if r["kind"] == "weapon": var w := WeaponDefs.def(r["id"]); var e := String(w.get("el", "fisico")); rich(v, "Elemento %s · daño ×%.2f%s" % [col(El.NAME[e], El.COL[e]), float(w.get("dmg", 1.0)), " · crítico +%d %%" % int(float(w["crit"]) * 100) if w.has("crit") else ""])
+	if r["kind"] == "weapon": var w := WeaponDefs.def(r["id"]); var e := String(w.get("el", "fisico")); rich(v, "%s\nElemento %s · daño ×%.2f%s" % [WeaponDefs.rank_text(r["id"]), col(El.NAME[e], El.COL[e]), float(w.get("dmg", 1.0)), " · crítico +%d %%" % int(float(w["crit"]) * 100) if w.has("crit") else ""])
 	elif r["kind"] == "gear": for x in (Arsenal.SUITS[r["id"]]["fx"] if Arsenal.SUITS.has(r["id"]) else r.get("fx", {})): lab(v, "◇ " + Mods.fx_text(x, float((Arsenal.SUITS[r["id"]]["fx"] if Arsenal.SUITS.has(r["id"]) else r["fx"])[x])), 13, GOOD)
 	head(v, "REQUISITOS"); var rq: Array = []
 	if r["bp"] != "": rq.append([Crafting.have_bp(r) or Crafting.owned(r), r["bp"], Items.cap("; ".join(Crafting.sources(r["bp"])))])

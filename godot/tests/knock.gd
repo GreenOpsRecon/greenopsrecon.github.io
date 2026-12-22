@@ -24,14 +24,15 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0: await shots(a[0]); quit(); return
 	var full := [Enemy.St.AIR, Enemy.St.DOWN, Enemy.St.RISE, Enemy.St.CHASE]
-	for kind in Enemy.KINDS:
+	var ks := Enemy.KINDS.duplicate(); for k in Mobs.T: ks.append(k)
+	for kind in ks:
 		for up: float in [6.4, 8.8]:
 			var e := mk(kind); e.take_damage(10, Vector2(1, 0), 9.0, 0.9, false, up); var r: Array = await follow(e)
 			print(kind, " up ", up, " altura ", snappedf(r[1], 0.01), " m, dist ", snappedf(r[4], 0.1), " m, dura ", snappedf(r[2], 0.01), " s")
-			if kind == "golem" and up < 8.0: ck(r[1] == 0.0, "el gólem aguanta los golpes medios")
+			if e.fam() == "golem" and up < 8.0: ck(r[1] == 0.0, "el gólem aguanta los golpes medios")
 			else: ck(r[0] == full, "%s ciclo %s" % [kind, r[0]]); ck(r[1] > 0.6 and r[4] > 0.8 and r[2] < 4.0 and e.hh == 0.0, "%s vuelo %s" % [kind, r])
 			ck(r[3] == 0, "%s sale del suelo" % kind)
-			if e.st == Enemy.St.CHASE and kind != "golem": e.take_damage(1, Vector2(1, 0), 9.0, 0.9, false, 9.0); ck(e.st == Enemy.St.HIT, "firme al levantarse %s" % e.st)
+			if e.st == Enemy.St.CHASE and e.fam() != "golem": e.take_damage(1, Vector2(1, 0), 9.0, 0.9, false, 9.0); ck(e.st == Enemy.St.HIT, "firme al levantarse %s" % e.st)
 			e.queue_free(); await physics_frame
 	# golpes flojos: no lanzan; en el aire, malabares con final; tendido, solo daño
 	var e := mk("alien"); e.take_damage(5, Vector2(1, 0), 4.0, 0.3); ck(e.st == Enemy.St.HIT, "golpe flojo -> HIT"); e.take_damage(5, Vector2(1, 0), 9.0, 0.9, false, 6.4); var t := 0; var hits := 0
