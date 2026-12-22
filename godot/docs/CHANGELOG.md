@@ -237,3 +237,7 @@
 - Nave: muebles rediseñados (60 piezas modeladas en `tools/shipfactory/furniture.py`: consolas, sillas, mesa holográfica, cápsulas criogénicas, servidores, mesas de laboratorio, armeros, vitrinas de armadura, pedestal, recreativa, taquilla, motor, banco, cajas, bidones, contenedores, quioscos, trono, generador, máquina, acuario, sofás, mesitas, plantas, sacos orgánicos y biomasa), renderizados con la escena de la nave (misma luz, sombras, paleta y contorno) y recortados por ID; se borran los recortes de imagen `assets/props/`. La colisión sigue en `pieces.json`.
 - Armería sin puertas (ct_i0, ct_d0 → muro).
 - Puertas opacas: solo se abren al acercarse; los muros no se vuelven translúcidos al cruzar una puerta.
+
+## 0.51
+- Nave: pasarelas nuevas (`LINKS` en `tools/shipfactory/layout.py`, guardadas en `ship25.bin` con `layout.py --bin`): la pasarela armería-forja llega a la puerta oeste del salón y su ramal a la puerta norte de la sala del trono (antes daban al vacío); se quitan los trozos de suelo sueltos.
+- Muebles recolocados dentro de su sala (`layout.py --fit`: menor desplazamiento que los deja enteros en el suelo, con holgura de muro, sin solaparse ni tapar puertas); armería, laboratorio y sillas del puente colocados a mano (`FIX`): armeros en el muro oeste y vitrinas en el norte, ya no se salen del mapa.

@@ -18,12 +18,31 @@ def style_at(x,z):
     for n,_,(a,b,c,d) in ROOMS:
         if a<=x<=c and b<=z<=d: return n
     return 'hall'
+# pasarelas que unen puertas que daban al vacío: polilínea (x,z) en metros, ancho, altura. Se suman a la rejilla (idempotente).
+LINKS=[([(9.6,14.65),(12.2,14.65),(13.0,16.7),(14.3,16.7)],1.75,0.0),        # pasarela armería-forja -> puerta oeste del salón (lw1)
+       ([(4.85,17.6),(4.85,18.6),(7.5,20.9),(7.5,21.6)],1.6,0.0)]             # ramal de la pasarela -> puerta norte de la sala del trono (oct_d0)
+def add_links(g,X0,Z0,C):
+    jj,ii=np.mgrid[0:g.shape[0],0:g.shape[1]]; xx=X0+(ii+.5)*C; zz=Z0+(jj+.5)*C
+    for pts,w,h in LINKS:
+        for (x0,z0),(x1,z1) in zip(pts,pts[1:]):
+            d=np.array([x1-x0,z1-z0]); L=np.hypot(*d); t=d/L
+            s_=np.clip((xx-x0)*t[0]+(zz-z0)*t[1],0,L); m=np.hypot(xx-(x0+t[0]*s_),zz-(z0+t[1]*s_))<=w/2
+            g[m&(g==0)]=int(round(h/.02))+1
+    return g
 def load_grid():
     b=open(os.path.join(ROOT,'assets/ship25.bin'),'rb').read(); x0,z0,c,nx,nz=struct.unpack('<5f',b[:20]); nx,nz=int(nx),int(nz)
     g=np.zeros(nx*nz,np.uint8); o=20; p=0
     while o+2<len(b):
         v=b[o]; n=b[o+1]|(b[o+2]<<8); g[p:p+n]=v; p+=n; o+=3
-    return g.reshape(nz,nx),x0,z0,c
+    return add_links(g.reshape(nz,nx),x0,z0,c),x0,z0,c
+def save_grid():
+    """escribe assets/ship25.bin con las pasarelas de LINKS (mismo RLE: valor, longitud u16)"""
+    g,x0,z0,c=load_grid(); f=g.ravel(); out=bytearray(struct.pack('<5f',x0,z0,c,g.shape[1],g.shape[0])); i=0
+    while i<len(f):
+        j=i
+        while j<len(f) and f[j]==f[i] and j-i<65535: j+=1
+        out+=bytes([int(f[i]),(j-i)&255,(j-i)>>8]); i=j
+    open(os.path.join(ROOT,'assets/ship25.bin'),'wb').write(out)
 def disk(r): y,x=np.ogrid[-r:r+1,-r:r+1]; return x*x+y*y<=r*r
 def orig_walls():
     j=json.load(open(os.path.join(ROOT,'assets/ship25.json'))); W=[]
@@ -53,6 +72,7 @@ def build():
             u=(xx-D['c'][0])*t[0]+(zz-D['c'][1])*t[1]; m&=~(np.abs(u)<D['w']/2)
         cut|=m
     floor&=~cut
+    fl,nf=ndi.label(floor); fs=np.bincount(fl.ravel()); floor&=fs[fl]>=300          # fuera trozos sueltos (< 3 m²) tras los cortes
     _,idx=ndi.distance_transform_edt(~walk,return_indices=True)
     hf=np.where(floor,h[idx[0],idx[1]],np.nan)                       # altura = la del punto transitable más cercano
     lev=np.full(hf.shape,-1,np.int8)
@@ -143,8 +163,52 @@ def build():
         return False
     walls=[w for w in walls if not in_door(w)]; rails=[w for w in rails if not in_door(w)]
     return dict(grid=dict(x0=X0,z0=Z0,c=C),hf=hq,floor=floor,lev=lev,room=room,lab=lab_,walls=walls,rails=rails,doors=doors)
+# posiciones (y tamaños) a mano: punto de partida de fit_pieces, que igualmente las comprueba
+FIX={'armero2':(-7.6,15.25,.45,1.15),'armero1':(-7.6,16.45,.45,1.15),                                   # armería: armeros en el muro oeste
+     'cabina1':(-4.9,12.05,1.1,.7),'cabina2':(-3.7,12.05,1.1,.7),'cabina3':(-2.5,12.05,1.1,.7),          # vitrinas en el muro norte
+     'consola_izq':(-14.73,9.3),'silla_izq':(-13.75,9.3),'silla_der':(-9.8,5.67),'consola_der':(-9.8,4.69),                       # puente: silla frente a su consola
+     'rack1':(-18.23,23.67),'rack2':(-17.15,23.67),'rack3':(-16.07,23.67),                               # laboratorio
+     'mesa_b':(-18.33,25.3),'silla_b':(-17.35,25.3),'mesa_a':(-18.33,27.45),'silla_a':(-17.35,27.45),
+     'quiosco1':(9.5,12.0)}                                                                              # estaba en mitad de la pasarela
+KEEP={'holograma','pedestal'}                       # muebles fijos (puntos de interacción del juego: TABLE, ARMORY)
+def fit_pieces(D,fix={}):
+    """recoloca cada mueble de assets/pieces.json con el menor desplazamiento que lo deja entero dentro del suelo de su nivel
+    (0,17 m de holgura para el muro), sin pisar otros muebles, los props animados ni el paso de las puertas"""
+    path=os.path.join(ROOT,'assets/pieces.json'); P=json.load(open(path)); g=D['grid']; hq=D['hf']; fl=D['floor']
+    occ=[(r[0],r[1],r[2],r[3]) for a in json.load(open(os.path.join(ROOT,'assets/anim/anim.json'))) for r in a['rects']]
+    def ok(p,x,z,others):
+        m=.17
+        for u in np.linspace(-.5,.5,9):
+            for v in np.linspace(-.5,.5,9):
+                X=x+u*(p['wx']+2*m); Z=z+v*(p['wz']+2*m); i=int((X-g['x0'])/g['c']); j=int((Z-g['z0'])/g['c'])
+                if not(0<=i<fl.shape[1] and 0<=j<fl.shape[0] and fl[j,i] and abs(hq[j,i]-p['h'])<.05): return False
+        for (X,Z,wx,wz) in others:
+            if abs(x-X)<(p['wx']+wx)/2+.08 and abs(z-Z)<(p['wz']+wz)/2+.08: return False
+        for d in D['doors']:
+            c=np.array(d['c']); t=np.array(d['t']); n=np.array(d['n']); hx,hz=p['wx']/2,p['wz']/2
+            q=np.array([np.clip(c[0],x-hx,x+hx),np.clip(c[1],z-hz,z+hz)])-c         # punto del mueble más cercano a la puerta
+            if abs(q@t)<d['w']/2+.3 and abs(q@n)<1.3: return False
+        return True
+    for p in P:
+        if p['n'] in fix: f=fix[p['n']]; p['X'],p['Z']=f[0],f[1]; p['wx'],p['wz']=(f[2],f[3]) if len(f)>2 else (p['wx'],p['wz'])
+    placed=list(occ); todo=[p for p in P if p['n'] in fix]
+    for p in P:
+        if p['n'] in fix: continue
+        if p['n'] in KEEP or ok(p,p['X'],p['Z'],placed+[(q['X'],q['Z'],q['wx'],q['wz']) for q in todo]): placed.append((p['X'],p['Z'],p['wx'],p['wz']))
+        else: todo.append(p)
+    cand=sorted(((dx,dz) for dx in np.arange(-3,3.01,.05) for dz in np.arange(-3,3.01,.05)),key=lambda o:o[0]**2+o[1]**2)
+    for p in todo:
+        for dx,dz in cand:
+            if ok(p,p['X']+dx,p['Z']+dz,placed):
+                print(f"{p['n']:14s} movido {dx:+.2f},{dz:+.2f}"); p['X']=round(float(p['X']+dx),3); p['Z']=round(float(p['Z']+dz),3); break
+        else: print(p['n'],'SIN SITIO')
+        placed.append((p['X'],p['Z'],p['wx'],p['wz']))
+    json.dump(P,open(path,'w'),ensure_ascii=False,indent=1)
 if __name__=='__main__':
-    D=build(); print('muros',sum(w['k']=='wall' for w in D['walls']),'parapetos',sum(w['k']=='low' for w in D['walls']),'barandillas',len(D['rails']),'puertas',len(D['doors']))
+    if '--bin' in sys.argv: save_grid(); sys.argv.remove('--bin'); print('ship25.bin actualizado')
+    D=build()
+    if '--fit' in sys.argv: fit_pieces(D,FIX); sys.argv.remove('--fit')
+    print('muros',sum(w['k']=='wall' for w in D['walls']),'parapetos',sum(w['k']=='low' for w in D['walls']),'barandillas',len(D['rails']),'puertas',len(D['doors']))
     if len(sys.argv)>1:
         from PIL import Image, ImageDraw
         K=25; X0,Z0=-21,-1; g=D['grid']; f=D['floor']; im=np.zeros((1100,1100,3),np.uint8)
