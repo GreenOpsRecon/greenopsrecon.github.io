@@ -252,6 +252,11 @@ for i,d in enumerate(D['doors']):
     for s_ in (-1,1):                                             # hojas correderas (se mueven en render_doors)
         hs.append(box(f'dp{i}{s_}',c-n*.03,c+t*s_*w/2-n*.03,n,Y,Y+2.3,.06,M_DOOR,M_FRAME,uoff=0.0))
     panels.append(dict(c=c,t=t,w=w,obs=hs))
+# --- mobiliario propio (misma huella de colisión que assets/pieces.json)
+import furniture
+for d in json.load(open(os.path.join(layout.ROOT,'assets/pieces.json'))):
+    obs=furniture.build(d)
+    mods.append(dict(ob=obs[0],parts=obs,kind='prop',a=[d['X'],d['Z']],b=[d['X'],d['Z']],h=d['h'],n=[0.0,0.0],name=d['n']))
 # ------------------------------------------------------------------ cámara (misma proyección que el juego)
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam
 cd=cam.data; cd.type='ORTHO'; cd.sensor_fit='HORIZONTAL'; cd.ortho_scale=(BOX[2]-BOX[0])/S; cd.clip_end=400
@@ -266,7 +271,7 @@ def objs(kind):
     for m in mods:
         if m['kind'] in kind: out+=m.get('parts',[m['ob']])
     return out
-ALLW=objs(('wall','low','rail','door')); PAN=[o for p in panels for o in p['obs']]
+ALLW=objs(('wall','low','rail','door','prop')); PAN=[o for p in panels for o in p['obs']]
 def setvis(cam_vis,hold=(),shadow_only=()):
     for o in sc.objects:
         if o.type!='MESH': continue

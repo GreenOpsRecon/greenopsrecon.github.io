@@ -1,9 +1,9 @@
 class_name ShipMap
 extends Node2D
-## Nave nodriza (hub) construida por piezas (tools/shipfactory): capa de suelo + muros, parapetos, barandillas y marcos de puerta
-## como sprites con orden por Y (un sprite cada 0,5 m), puertas correderas que se abren al acercarse, muros que se vuelven
-## translúcidos cuando tapan al jugador y fondo espacial con paralaje (estrellas que titilan, nebulosa, planetas que giran y se desplazan).
-## Los muebles (assets/pieces.json) y la forja animada (assets/anim) se colocan encima igual que antes.
+## Nave nodriza (hub) construida por piezas (tools/shipfactory): capa de suelo + muros, parapetos, barandillas, marcos de puerta
+## y muebles como sprites con orden por Y (muros cada 0,5 m), puertas correderas que se abren al acercarse (opacas), muros que se
+## vuelven translúcidos cuando tapan al jugador (no al cruzar una puerta) y fondo espacial con paralaje (estrellas que titilan, nebulosa, planetas que giran y se desplazan).
+## La forja animada (brazo, cinta y horno; assets/anim) se mantiene.
 const DIR := "res://assets/ship/"
 const DOOR_R := 2.3       # m: distancia a la que se abre una puerta
 var player: Node2D
@@ -28,7 +28,7 @@ func build() -> void:
 	for s in spr:
 		if s["k"] == "panel": continue
 		var sp := _piece(atlas, s, px); sorter.add_child(sp)
-		if s["k"] == "wall" or s["k"] == "door":
+		if s["k"] == "wall":
 			var a := Vector2(s["a"][0], s["a"][1]); var b := Vector2(s["b"][0], s["b"][1]); var n := Vector2(s["n"][0], s["n"][1])
 			if n.x + n.y < 0.0: n = -n
 			_walls.append([sp, (a + b) * 0.5, n, (b - a).normalized(), a.distance_to(b) * 0.5, float(s["h"])])
@@ -40,9 +40,7 @@ func build() -> void:
 		var dp := Sprite2D.new(); dp.texture = fr[0]; dp.centered = false; dp.scale = Vector2(px, px)
 		dp.position = Vector2(s0["p"][0], s0["p"][1]); dp.offset = (Vector2(s0["tl"][0], s0["tl"][1]) - dp.position) / px
 		sorter.add_child(dp)
-		var n := Vector2(d["n"][0], d["n"][1])
 		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "h": float(d["h"]), "f": 0.0})
-		_walls.append([dp, Vector2(d["c"][0], d["c"][1]), n, Vector2(d["t"][0], d["t"][1]), float(d["w"]) * 0.5, float(d["h"])])
 	_add_pieces()
 	_add_anim()
 
@@ -58,14 +56,10 @@ func build_flat(bg_tex: Texture2D) -> void:
 	var bg := Sprite2D.new(); bg.texture = bg_tex; bg.centered = false; bg.z_index = -1; add_child(bg)
 	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
 
-## Piezas sueltas: cada una es un sprite con su origen en el centro de la huella (orden de dibujado por y)
-## y, si es solida, un rectangulo de colision exacto en metros.
+## Muebles: su sprite viene del atlas (modelados en tools/shipfactory/furniture.py); aqui solo la huella solida en metros.
 func _add_pieces() -> void:
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/pieces.json"))
 	for d in list:
-		var sp := Sprite2D.new(); sp.texture = load("res://assets/" + d["f"]); sp.centered = false
-		sp.offset = Vector2(d["x"] - d["cx"], d["y"] - d["cy"]); sp.position = Vector2(d["cx"], d["cy"])
-		sp.name = d["n"]; sorter.add_child(sp)
 		if d["solid"]: pieces.append(d)
 
 ## Props animados (forja, cinta, brazo): sprites renderizados desde los modelos 3D (tools/anim); ancla = (X,Z,0).
@@ -94,13 +88,15 @@ func _process(dt: float) -> void:
 	_space_tick(dt)
 	if player == null: return
 	var p: Vector2 = player.world; var ph: float = player.get("height") if player.get("height") != null else 0.0
-	for d in _doors:   # puertas: se abren al acercarse el jugador (7 fotogramas en ~0,25 s)
+	var in_door := false
+	for d in _doors:   # puertas: se abren al acercarse el jugador (7 fotogramas en ~0,25 s); nunca se vuelven translucidas
 		var near: bool = p.distance_to(d["c"]) < DOOR_R and absf(ph - float(d["h"])) < 1.2
+		in_door = in_door or p.distance_to(d["c"]) < 1.6
 		var f: float = move_toward(d["f"], 7.0 if near else 0.0, dt * 28.0); d["f"] = f
 		(d["spr"] as Sprite2D).texture = d["tex"][int(round(f))]
 	for w in _walls:   # muro que tapa al jugador (jugador detras, a menos de 4 m): translucido
 		var v: Vector2 = p - w[1]; var dep := -v.dot(w[2]); var lat := absf(v.dot(w[3]))
-		var behind := dep > 0.15 and dep < 4.0 and lat < float(w[4]) + 1.6 and absf(ph - float(w[5])) < 1.5
+		var behind := not in_door and dep > 0.15 and dep < 4.0 and lat < float(w[4]) + 1.6 and absf(ph - float(w[5])) < 1.5
 		var spw: Sprite2D = w[0]; spw.modulate.a = move_toward(spw.modulate.a, 0.3 if behind else 1.0, dt * 4.0)
 
 # ------------------------------------------------------------------ fondo espacial

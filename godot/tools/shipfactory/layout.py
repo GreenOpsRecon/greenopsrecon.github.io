@@ -13,6 +13,7 @@ ROOMS=[('bridge',2,(-17,3,-8,12.6)),('cryo',1,(-19.5,12.8,-11,20.2)),('lab',0,(-
 # huecos de puerta de los muros originales: [desplazamiento, ancho] (mismo dato que DOORFIX del ship_map.gd antiguo)
 DOORFIX={"ct_d0":[0.14,1.65],"ct_i0":[0.0,1.6],"lw0":[0.1,2.3],"lw1":[-0.1,1.8],"oct_d0":[0.0,1.75],"oct_i0":[-0.3,1.7],
          "pared_frontal0":[0.35,2.0],"roja_d0":[0.2,1.9],"sala_der_O0":[0.95,1.75]}
+DROP={'ct_i0','ct_d0'}                 # puertas de la armería retiradas: muro continuo
 def style_at(x,z):
     for n,_,(a,b,c,d) in ROOMS:
         if a<=x<=c and b<=z<=d: return n
@@ -31,6 +32,7 @@ def orig_walls():
         if n.sum()<0: n=-n                                    # normal hacia la cámara (+X+Z)
         ds=[]
         for i,d in enumerate(w['doors']):
+            if f"{w['n']}{i}" in DROP: continue
             fx=DOORFIX.get(f"{w['n']}{i}",[0,1.3]); ds.append(dict(name=f"{w['n']}{i}",c=a+t*(d+fx[0]),t=t,n=n,w=fx[1]))
         W.append(dict(a=a,b=b,t=t,L=L,doors=ds))
     return W
