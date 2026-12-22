@@ -189,7 +189,8 @@ func use_item(id: String) -> void:
 
 ## Abre un terminal de la nave (ids en Term.ORDER). Todos comparten marco, cabecera y barra lateral para saltar de uno a otro.
 func open_term(id: String, arg: Variant = null) -> void:
-	if mode != "ship" or is_instance_valid(res_ui) or (id == "nav" and _need_weapon()): return
+	if mode != "ship" or is_instance_valid(res_ui): return
+	if id == "nav" and _need_weapon(): id = "ars"; arg = null   # primera partida: antes de desplegar se elige arma
 	if menu: menu.queue_free(); menu = null
 	var t := Term.create(id, self, arg); last_term = id; menu = t; ui.add_child(t); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false
 	t.go.connect(func(i: String, a: Variant): open_term(i, a)); t.closed.connect(func(): menu = null; apply_gear(); player.set_physics_process(true))

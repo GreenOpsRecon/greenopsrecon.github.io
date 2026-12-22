@@ -134,7 +134,7 @@ func scroll(par: Node, flow := false, h := 0.0) -> Container:
 	mg.add_child(c); return c
 ## kind: 0 = normal · 1 = acción principal (relleno) · 2 = discreto
 func btn(par: Node, t: String, sz: Vector2, fn: Callable, kind := 0, c := Color.TRANSPARENT) -> Button:
-	var k := C if c.a == 0.0 else c; var b := Button.new(); b.text = t; b.custom_minimum_size = sz; b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn); b.clip_text = kind != 1 and sz.x > 0.0; paint(b, k, kind); par.add_child(b); return b
+	var k := C if c.a == 0.0 else c; var b := Button.new(); b.text = t; b.custom_minimum_size = sz; b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn, CONNECT_DEFERRED); b.clip_text = kind != 1 and sz.x > 0.0; paint(b, k, kind); par.add_child(b); return b
 func paint(b: Button, k: Color, kind := 0, left := 10) -> void:
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var bg := Color(k.r * 0.13, k.g * 0.15, k.b * 0.18, 0.85) if kind != 1 else Color(k.r * 0.62, k.g * 0.62, k.b * 0.62, 0.95); var bd := Color(k, 0.55 if kind != 2 else 0.2); var w := 1
@@ -185,12 +185,12 @@ class Tile extends Button:
 		if ok: draw_circle(Vector2(s.x - 11, 11), 7, Color(0.1, 0.5, 0.25)); draw_string(f, Vector2(s.x - 16, 16), "✔", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 func tile(par: Node, k: String, fn: Callable, sz := Vector2(78, 78), o := {}) -> Tile:   # o = campos de Tile
 	var t := Tile.new(); t.k = k; t.custom_minimum_size = sz; t.c = o.get("c", ItemIcon.col_of(k.trim_prefix("bp:")) if k != "" else DIM); for q in o: t.set(q, o[q])
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; t.pressed.connect(func(): _sfx(2.1)); t.pressed.connect(fn)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; t.pressed.connect(func(): _sfx(2.1)); t.pressed.connect(fn, CONNECT_DEFERRED)
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]: t.add_theme_stylebox_override(st, UiKit.chamfer(Color(t.c.r * 0.12, t.c.g * 0.13, t.c.b * 0.16, 0.9 if st != "focus" else 0.0) if st != "hover" else Color(t.c.r * 0.22, t.c.g * 0.24, t.c.b * 0.28, 0.95), Color.WHITE if t.sel or st == "focus" else Color(t.c, 0.45 if st != "hover" else 1.0), 2 if t.sel or st == "focus" else 1, 9, 0))
 	par.add_child(t); return t
 ## Fila seleccionable con icono, dos líneas y una nota a la derecha.
 func row(par: Node, ic: String, t1: String, t2: String, fn: Callable, o := {}) -> Button:   # o: c, sel, note, note_c, dim, h, pad
-	var h := float(o.get("h", 52.0)); var c: Color = o.get("c", C); var b := Button.new(); b.custom_minimum_size = Vector2(0, h); b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn); paint(b, c, 0 if o.get("sel", false) else 2); b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var h := float(o.get("h", 52.0)); var c: Color = o.get("c", C); var b := Button.new(); b.custom_minimum_size = Vector2(0, h); b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn, CONNECT_DEFERRED); paint(b, c, 0 if o.get("sel", false) else 2); b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if o.get("sel", false):
 		for st in ["normal", "hover"]: b.add_theme_stylebox_override(st, UiKit.chamfer(Color(c.r * 0.26, c.g * 0.28, c.b * 0.32, 0.95), c, 2, 9, 6))
 	b.tooltip_text = o.get("tip", "")
