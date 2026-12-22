@@ -20,8 +20,11 @@ def style_at(x,z):
     return 'hall'
 # pasarelas que unen puertas que daban al vacío: polilínea (x,z) en metros, ancho, altura. Se suman a la rejilla (idempotente).
 LINKS=[([(9.6,14.65),(15.6,14.65)],1.75,0.0),                               # pasarela armería-forja recta -> puerta oeste del salón (lw1)
-       ([(4.85,17.6),(4.85,18.6),(7.5,20.9),(7.5,21.6)],1.6,0.0)]             # ramal de la pasarela -> puerta norte de la sala del trono (oct_d0)
-CLEAR=[(13.0,15.6,14.4,17.9)]                       # x0,z0,x1,z1: rellano de la antigua puerta del salón (fuera del muro)
+       ([(4.85,17.6),(4.85,18.6),(7.5,20.9),(7.5,21.6)],1.6,0.0),            # ramal de la pasarela -> puerta norte de la sala del trono (oct_d0)
+       ([(18.5,17.2),(18.5,22.4)],1.5,0.0),                                    # salón -> bodega, recta (sustituye a la diagonal original)
+       ([(15.0,22.3),(21.0,22.3)],.6,0.0)]                                     # borde norte de la bodega recto (antes en zigzag)
+CLEAR=[(13.0,15.6,14.4,17.9),                       # x0,z0,x1,z1: rellano de la antigua puerta del salón (fuera del muro)
+       (17.0,17.6,20.6,21.9)]                        # pasarela diagonal original salón-bodega
 def add_links(g,X0,Z0,C):
     jj,ii=np.mgrid[0:g.shape[0],0:g.shape[1]]; xx=X0+(ii+.5)*C; zz=Z0+(jj+.5)*C
     for x0,z0,x1,z1 in CLEAR: g[(xx>=x0)&(xx<=x1)&(zz>=z0)&(zz<=z1)]=0
@@ -189,6 +192,13 @@ def fit_pieces(D,fix={}):
                 if not(0<=i<fl.shape[1] and 0<=j<fl.shape[0] and fl[j,i] and abs(hq[j,i]-p['h'])<.05): return False
         for (X,Z,wx,wz) in others:
             if abs(x-X)<(p['wx']+wx)/2+.08 and abs(z-Z)<(p['wz']+wz)/2+.08: return False
+        for pts,lw,_ in LINKS:                            # ni en la boca de una pasarela añadida
+            for (x0,z0),(x1,z1) in zip(pts,pts[1:]):
+                a_=np.array([x0,z0]); dd=np.array([x1-x0,z1-z0]); L_=np.linalg.norm(dd); t_=dd/L_
+                for u in (-.5,0,.5):
+                    for v in (-.5,0,.5):
+                        q=np.array([x+u*p['wx'],z+v*p['wz']])-a_; s_=np.clip(q@t_,0,L_)
+                        if np.linalg.norm(q-t_*s_)<lw/2+.35: return False
         for d in D['doors']:
             c=np.array(d['c']); t=np.array(d['t']); n=np.array(d['n']); hx,hz=p['wx']/2,p['wz']/2
             q=np.array([np.clip(c[0],x-hx,x+hx),np.clip(c[1],z-hz,z+hz)])-c         # punto del mueble más cercano a la puerta

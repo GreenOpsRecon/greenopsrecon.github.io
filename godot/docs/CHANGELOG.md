@@ -248,3 +248,4 @@
 
 ## 0.53
 - Nave: los muros originales casi alineados con un eje (<4°) se enderezan (`orig_walls` en `layout.py`): todas las puertas quedan rectas. La puerta oeste del salón baja a la altura de la pasarela (z 14,65) y el pasillo que llega a ella es un único tramo recto (`LINKS`); se borra el rellano de la antigua puerta (`CLEAR`).
+- Pasarela salón-bodega recta (x 18,5, sustituye a la diagonal original vía `CLEAR`+`LINKS`) y borde norte de la bodega recto; los muebles no se colocan en la boca de las pasarelas añadidas.
