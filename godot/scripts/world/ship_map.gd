@@ -161,7 +161,8 @@ func _space() -> void:
 
 func _add_planets(pl: ParallaxLayer, sd: String) -> void:
 	var meta: Array = JSON.parse_string(FileAccess.get_file_as_string(sd + "space.json"))
-	var place := {"gas": [Vector2(-260, 40), 7.0, 6.0], "rock": [Vector2(1500, 520), 13.0, 5.0], "ocean": [Vector2(2500, 120), 10.0, 7.0], "moon": [Vector2.ZERO, 0.0, 6.0]}
+	var place := {"gas": [Vector2(-260, 40), 7.0, 6.0], "rock": [Vector2(1500, 520), 13.0, 5.0], "ocean": [Vector2(2500, 120), 10.0, 7.0], "moon": [Vector2.ZERO, 0.0, 6.0],
+		"desert": [Vector2(720, 470), 8.0, 5.0], "frost": [Vector2(1950, 560), 11.0, 5.0], "lava": [Vector2(-560, 520), 9.0, 5.0], "aether": [Vector2(1040, 30), 6.0, 5.0]}   # los seis mundos del mapa galáctico
 	var ocean: Sprite2D = null
 	for m in meta:
 		var sp := Sprite2D.new(); sp.texture = load(sd + "planet_%s.png" % m["n"]); sp.hframes = int(m["cols"])

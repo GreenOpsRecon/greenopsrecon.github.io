@@ -12,9 +12,9 @@ const L := [
 	{"id": "tregua", "name": "ALIANZA TEMPORAL", "text": "Las facciones pagan el doble de reputación.", "col": Color(0.4, 0.9, 1), "ic": "t_fac", "fx": {"rep": 2.0}}]
 static var force := -1     # pruebas
 static func _rng(i: int) -> RandomNumberGenerator: var r := RandomNumberGenerator.new(); r.seed = 7919 * i + 13; return r
-## Evento activo {…, zone: 0|1, left: segundos que quedan}
+## Evento activo {…, zone: 0-5, left: segundos que quedan}
 static func now() -> Dictionary:
-	var t := Profile.now(); var i := int(t / PERIOD); var r := _rng(i); var k := r.randi() % L.size(); var z := r.randi() % 2
+	var t := Profile.now(); var i := int(t / PERIOD); var r := _rng(i); var k := r.randi() % L.size(); var z := r.randi() % MissionDefs.NZ
 	if i > 0 and _rng(i - 1).randi() % L.size() == k: k = (k + 1) % L.size()
 	var e: Dictionary = L[force if force >= 0 else k].duplicate(true); e["zone"] = z; e["left"] = PERIOD - fmod(t, PERIOD); return e
 ## Efectos si el evento cae en esa zona ({} si no).

@@ -92,9 +92,24 @@ def ocean(lon,lat):
 nm=lonlat_noise(6,5)
 def moon(lon,lat):
     v=nm(lon,lat); col=np.where((v>.3)[...,None],np.array([170,170,180]),np.array([130,130,145])); return col.astype(np.float32)
+# planetas de las zonas 3-6
+nd=lonlat_noise(7,3.2); nd2=lonlat_noise(8,7); C=lambda *c:np.array(c)
+def desert(lon,lat):
+    v=nd(lon,lat); du=np.sin(lat*16+v*2.2); col=np.where((du>.25)[...,None],C(244,200,120),C(222,160,84)); col=np.where((v>.95)[...,None],C(176,104,58),col); col=np.where((v<-1.15)[...,None],C(250,226,170),col)
+    oa=nd2(lon,lat)>1.9; col[oa]=(60,190,170); st=((lon-3.4)**2/.10+(lat-.25)**2/.05); col[(st<1)&(st>.45)]=(252,232,190); return col.astype(np.float32)
+nf=lonlat_noise(9,3.6); nf2=lonlat_noise(10,6)
+def frost(lon,lat):
+    v=nf(lon,lat); w=nf2(lon,lat); col=np.where((v>.1)[...,None],C(228,242,255),C(150,196,236)); col=np.where((v<-.8)[...,None],C(70,120,190),col); col[np.abs(w-.2)<.10]=(60,110,190); col[np.abs(v+.8)<.10]=(120,240,230); return col.astype(np.float32)
+nv=lonlat_noise(11,3.8); nv2=lonlat_noise(12,6.5)
+def lava(lon,lat):
+    v=nv(lon,lat); w=nv2(lon,lat); col=np.where((v>.2)[...,None],C(74,58,70),C(50,40,52)); cr=np.abs(v)<.17; col[cr]=(255,120,30); col[np.abs(v)<.07]=(255,220,90); col[w>1.7]=(255,90,30); return col.astype(np.float32)
+na=lonlat_noise(13,2.6); na2=lonlat_noise(14,7)
+def aether(lon,lat):
+    v=na(lon,lat)+np.sin(lat*5)*.5; col=np.where((v>.3)[...,None],C(196,170,255),C(130,100,214)); col=np.where((v>1.2)[...,None],C(250,214,255),col); col=np.where((v<-.9)[...,None],C(60,46,130),col); col[na2(lon,lat)>1.8]=(110,250,240); return col.astype(np.float32)
 meta=[sphere_frames('gas',58,64,gas,ring=(200,180,150),atm=(255,220,170)),
       sphere_frames('rock',30,48,rocky,atm=(220,120,200)),
       sphere_frames('ocean',40,56,ocean,atm=(140,210,255)),
-      sphere_frames('moon',14,32,moon)]
+      sphere_frames('moon',14,32,moon),
+      sphere_frames('desert',38,48,desert,atm=(255,214,140)), sphere_frames('frost',34,48,frost,atm=(190,230,255)), sphere_frames('lava',36,48,lava,atm=(255,110,60)), sphere_frames('aether',34,48,aether,ring=(255,220,150),atm=(210,170,255))]
 json.dump(meta,open(f'{DST}/space.json','w'))
 print(meta)

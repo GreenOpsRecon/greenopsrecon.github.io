@@ -28,10 +28,10 @@ if ADD:
 sample=[f for c in ('idle','walk','claw','shoot','swipe','alert') for f in sorted(glob.glob(f'{RAW}/{c}/*/*.png'))[::3]]
 pal=px.build_palette(sample,SIZE,int(os.environ.get('COLORS',48)))
 meta={}; ims={}
-for c,ai in info['anims'].items():   # 1.ª pasada: pixel art de todos los fotogramas
-    for d in DIRS:
-        for k in range(ai['frames']): ims[(c,d,k)]=px.to_pixel(f'{RAW}/{c}/{d}/{k:03d}.png',SIZE,pal)
-    print('PIX',c,flush=True)
+from multiprocessing import Pool   # 1.ª pasada: pixel art de todos los fotogramas (JOBS procesos)
+def _px(q): return q,px.to_pixel(f'{RAW}/{q[0]}/{q[1]}/{q[2]:03d}.png',SIZE,pal)
+with Pool(int(os.environ.get('JOBS',4))) as pool: ims.update(pool.imap_unordered(_px,[(c,d,k) for c,ai in info['anims'].items() for d in DIRS for k in range(ai['frames'])],8))
+print('PIX',len(ims),flush=True)
 # recorte común: caja mínima que contiene TODOS los fotogramas (el pivote se desplaza igual) -> hojas compactas y nada recortado
 bx=[SIZE,SIZE,0,0]
 for im in ims.values():

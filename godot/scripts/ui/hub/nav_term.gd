@@ -1,8 +1,11 @@
 class_name NavTerm
 extends Term
-## Navegación: mapa galáctico interactivo (2 planetas-zona con sus mazmorras en órbita). Al elegir un planeta se despliega el árbol real de operaciones
+## Navegación: mapa galáctico interactivo (6 planetas-zona con sus mazmorras en órbita). Al elegir un planeta se despliega el árbol real de operaciones
 ## (MissionDefs `req`). A la izquierda, lista por zonas con desplegable de mazmorras; a la derecha, detalle, dificultad, recompensas con probabilidad y despliegue.
-const PL := [{"n": "ocean", "tint": Color(0.75, 1.15, 0.6), "alt": Color(0.6, 1, 0.45)}, {"n": "rock", "tint": Color(0.75, 1.1, 1.2), "alt": Color(0.45, 0.95, 0.85)}]
+const PL := [{"n": "ocean", "tint": Color(0.75, 1.15, 0.6), "alt": Color(0.6, 1, 0.45)}, {"n": "rock", "tint": Color(0.75, 1.1, 1.2), "alt": Color(0.45, 0.95, 0.85)},
+	{"n": "desert", "tint": Color.WHITE, "alt": Color(1, 0.75, 0.35)}, {"n": "frost", "tint": Color.WHITE, "alt": Color(0.6, 0.88, 1)}, {"n": "lava", "tint": Color.WHITE, "alt": Color(1, 0.5, 0.25)}, {"n": "aether", "tint": Color.WHITE, "alt": Color(0.82, 0.65, 1)}]
+## Posición (fracción del mapa) y tamaño relativo de cada planeta: una ruta en zigzag de abajo arriba.
+const PP := [[0.24, 0.80, 1.0], [0.72, 0.78, 1.0], [0.24, 0.475, 0.98], [0.75, 0.46, 0.9], [0.27, 0.165, 0.95], [0.74, 0.155, 0.9]]
 const KIC := {"kill": "m_dmg", "hack": "datos", "sabotage": "m_fire", "defend": "m_shield", "survive": "m_hp", "boss": "m_boss", "gather": "eter", "rescue": "especimen", "terms": "Componente Tecnológico", "interrupt": "m_exec", "capture": "m_alien", "zone": "m_range", "evac": "carga", "expedition": "m_speed", "anomaly": "m_arc", "delve": "obsidiana"}
 var zone := 0; var gal := true; var op := {}; var tier := 0; var open_z := 0; var view := "info"
 var _lst: Container; var _cv: Control; var _det: VBoxContainer; var _nodes: Array = []; var _hov := ""; var _zm := 0.0; var _stars: Array = []; static var _sp := {}
@@ -11,7 +14,7 @@ func _build() -> void:
 	var m := panel(body); _cv = Control.new(); _cv.size_flags_vertical = Control.SIZE_EXPAND_FILL; _cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _cv.clip_contents = true; _cv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _cv.draw.connect(_draw_map); _cv.gui_input.connect(_map_in); m.add_child(_cv)
 	_det = panel(body, "", 392.0); var r := RandomNumberGenerator.new(); r.seed = 7
 	for i in 170: _stars.append([Vector2(r.randf(), r.randf()), r.randf_range(0.5, 1.6), r.randf() * TAU])
-	zone = clampi(int(g.cur_zone) if g else 0, 0, 1); open_z = zone
+	zone = clampi(int(g.cur_zone) if g else 0, 0, MissionDefs.NZ - 1); open_z = zone
 	if arg is String and String(arg).begins_with("zona:"): zone = int(String(arg).substr(5)); open_z = zone; gal = false
 	elif arg is String: var o := MissionDefs.dungeon_op(arg) if String(arg).begins_with("d") else MissionDefs.get_op(arg); if not o.is_empty(): zone = int(o.get("zone", 1)); open_z = zone; gal = String(arg).begins_with("d"); op = o
 	_zm = 0.0 if gal else 1.0
@@ -31,7 +34,7 @@ func _duns(z: int) -> Array: return MissionDefs.DUNGEONS.filter(func(d): return 
 static var _mn := {}
 static func is_main(id: String) -> bool:
 	if _mn.is_empty():
-		var q := ["c12", "f17"]
+		var q := MissionDefs.FINAL.duplicate()
 		while not q.is_empty(): var i: String = q.pop_back(); if not _mn.has(i): _mn[i] = true; q.append_array(MissionDefs.get_op(i)["req"])
 	return _mn.has(id)
 static func stat_ic(o: Dictionary) -> Array: return {"done": ["✔", GOOD], "open": ["▶", COL["nav"]], "locked": ["✖", Color(0.55, 0.6, 0.65)], "hidden": ["?", Color(0.7, 0.5, 0.9)]}[MissionDefs.status(o)]
@@ -40,8 +43,10 @@ func progress(z: int) -> float: var l := _ops(z) + _duns(z); return float(l.filt
 func refresh() -> void:
 	wipe(_lst); wipe(_det); var ev := Events.now()
 	var e := row(_lst, ev["ic"], ev["name"], "Zona %d · quedan %s" % [int(ev["zone"]) + 1, Foundry.fmt(ev["left"])], pick_zone.bind(int(ev["zone"])), {"c": ev["col"], "h": 50.0, "tip": ev["text"]}); e.set_meta("ev", true)
-	for z in 2:
-		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)], pick_zone.bind(z), {"h": 56.0, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
+	for z in MissionDefs.NZ:
+		var lk := not MissionDefs.zone_open(z)
+		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Vence al jefe de la zona %d" % z, pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
+		if z != open_z and z != zone: continue   # la lista solo despliega el planeta elegido
 		var h := btn(_lst, "%s  MAZMORRAS DE LA ZONA %d" % ["▼" if open_z == z else "▶", z + 1], Vector2(0, 40), func(): open_z = -1 if open_z == z else z; refresh(), 2, GOLD); h.alignment = HORIZONTAL_ALIGNMENT_LEFT; h.add_theme_font_size_override("font_size", 13)
 		if open_z == z:
 			for d in _duns(z): var o := MissionDefs.dungeon_op(d["id"]); var s := stat_ic(o); row(_lst, Mats.ore(d["id"]), d["name"], "Nivel %d · %s" % [d["rec"], Mats.ore(d["id"])], pick.bind(o), {"c": GOLD, "pad": 10.0, "h": 48.0, "sel": op.get("id", "") == d["id"], "note": s[0], "note_c": s[1], "dim": MissionDefs.status(o) == "locked"})
@@ -61,9 +66,12 @@ func _zone_info(ev: Dictionary) -> void:
 	rich(v, "Principales %s   ·   Secundarias %s\nMazmorras %s   ·   Rangos S %s" % [col("%d/%d" % [mn.filter(func(o): return Profile.done(o["id"])).size(), mn.size()], GOOD), col("%d/%d" % [dn - mn.filter(func(o): return Profile.done(o["id"])).size(), l.size() - mn.size()], GOOD), col("%d/%d" % [dd, _duns(zone).size()], GOOD), col("%d/%d" % [S, l.size()], GOLD)])
 	if int(ev["zone"]) == zone: head(v, "EVENTO ACTIVO · " + String(ev["name"]), ev["col"]); lab(v, "%s\nTermina en %s." % [ev["text"], Foundry.fmt(ev["left"])], 13)
 	head(v, "JEFE FINAL"); lab(v, "%s · nivel %d. Rompe los tres sellos en despliegue libre para invocarlo." % [Items.nice(String(ZoneEvents.BOSS["z%d" % (zone + 1)][1])), 8 + zone * 2], 13)
+	var bm: Dictionary = PlanetOps.BIOME[zone]
+	if bm["trait"] != "": head(v, "PELIGRO DEL PLANETA", BAD); lab(v, "%s.
+Vida enemiga ×%.2f · daño ×%.2f" % [bm["text"], bm["hp"], bm["dmg"]], 13)
 	head(v, "RECURSOS DE LA ZONA"); var f := HFlowContainer.new(); v.add_child(f)
 	for m in [s["alien"], s["ore"], "Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", s["boss"]]: tile(f, m, func(): toast(Items.cap(Mats.where(m)), C, 4.0), Vector2(56, 56), {"n": int(Profile.d["mats"].get(m, 0))}).tooltip_text = m
-	btn(_det, "▶ DESPLIEGUE LIBRE", Vector2(0, 52), func(): g.load_zone(zone), 1)
+	btn(_det, "▶ DESPLIEGUE LIBRE", Vector2(0, 52), func(): g.load_zone(zone), 1).disabled = not MissionDefs.zone_open(zone)
 
 func _op_info(ev: Dictionary) -> void:
 	var o := op; var st := MissionDefs.status(o); var T: Dictionary = MissionDefs.TIERS[tier]; var dun: bool = o.get("dun", false); var rnd: bool = o.get("rnd", false)
@@ -117,9 +125,9 @@ static func space(n: String) -> Dictionary:
 func _planet(n: String, c: Vector2, d: float, mod: Color, spd := 6.0) -> void:
 	var q := space(n); var i := int(_tt * spd) % int(q["frames"]); var w := float(q["w"]); var h := float(q["h"]); var k := d / h
 	_cv.draw_texture_rect_region(q["tex"], Rect2(c - Vector2(w, h) * k / 2.0, Vector2(w, h) * k), Rect2((i % int(q["cols"])) * w, (i / int(q["cols"])) * h, w, h), mod)
-func _ppos(z: int) -> Vector2: return _cv.size * Vector2(0.27 if z == 0 else 0.72, 0.38 if z == 0 else 0.60)
-func _pr() -> float: return minf(_cv.size.x, _cv.size.y) * 0.17
-func _moon(z: int, i: int) -> Vector2: var a := _tt * 0.09 * (1.0 if z == 0 else -1.0) + TAU * i / 3.0 + z; return _ppos(z) + Vector2(cos(a), sin(a) * 0.42) * _pr() * 2.0
+func _ppos(z: int) -> Vector2: return _cv.size * Vector2(PP[z][0], PP[z][1])
+func _pr(z: int) -> float: return minf(_cv.size.x, _cv.size.y) * 0.088 * float(PP[z][2])
+func _moon(z: int, i: int) -> Vector2: var a := _tt * 0.09 * (1.0 if z % 2 == 0 else -1.0) + TAU * i / _duns(z).size() + z * 1.3; return _ppos(z) + Vector2(cos(a), sin(a) * 0.42) * _pr(z) * 2.15
 func _layout_nodes() -> void:   # filas = profundidad en el árbol de requisitos
 	_nodes = []; var dp := {}; var cols := {}; var l := _ops(zone)
 	for pass_i in 8: for o in l: dp[o["id"]] = 0 if o["req"].is_empty() else 1 + int(o["req"].map(func(r): return int(dp.get(r, 0))).max())
@@ -140,18 +148,18 @@ func _draw_map() -> void:
 	for s in _stars: _cv.draw_rect(Rect2((s[0] as Vector2) * sz, Vector2(s[1], s[1])), Color(0.8, 0.92, 1, 0.35 + 0.35 * sin(_tt * 1.4 + s[2])))
 	if _zm < 0.98:
 		var a := 1.0 - _zm; var ev := Events.now()
-		_cv.draw_dashed_line(_ppos(0), _ppos(1), Color(C, 0.3 * a), 1.5, 9.0)
-		for z in 2:
-			var p := _ppos(z); var r := _pr(); var on := z == zone; var rp := PackedVector2Array()
-			for i in 65: rp.append(p + Vector2(cos(TAU * i / 64.0), sin(TAU * i / 64.0) * 0.42) * r * 2.0)
+		for z in MissionDefs.NZ - 1: _cv.draw_dashed_line(_ppos(z), _ppos(z + 1), Color(GOOD if MissionDefs.zone_open(z + 1) else C, 0.32 * a), 1.5, 9.0)
+		for z in MissionDefs.NZ:
+			var p := _ppos(z); var r := _pr(z); var dim := 1.0 if MissionDefs.zone_open(z) else 0.4; var on := z == zone; var rp := PackedVector2Array()
+			for i in 65: rp.append(p + Vector2(cos(TAU * i / 64.0), sin(TAU * i / 64.0) * 0.42) * r * 2.15)
 			_cv.draw_polyline(rp, Color(PL[z]["alt"], 0.28 * a), 1.2); _cv.draw_circle(p, r * 1.22, Color(PL[z]["alt"], 0.06 * a))
 			var ms := _duns(z); var back: Array = []; var front: Array = []
-			for i in 3: (back if _moon(z, i).y < p.y else front).append(i)
+			for i in ms.size(): (back if _moon(z, i).y < p.y else front).append(i)
 			for i in back: _dmoon(z, i, ms[i], a)
-			_planet(PL[z]["n"], p, r * 2.0 * (1.0 + 0.6 * _zm if on else 1.0), Color(PL[z]["tint"], a))
+			_planet(PL[z]["n"], p, r * 2.0 * (1.0 + 0.6 * _zm if on else 1.0), Color(Color(PL[z]["tint"]) * dim, a))
 			if on: _cv.draw_arc(p, r * 1.16, _tt * 0.5, _tt * 0.5 + 1.6, 24, Color(C, a), 2.5); _cv.draw_arc(p, r * 1.16, _tt * 0.5 + PI, _tt * 0.5 + PI + 1.6, 24, Color(C, a), 2.5)
 			for i in front: _dmoon(z, i, ms[i], a)
-			var ty := p.y + r * 1.5; var nm := String(MissionDefs.ZONE_OF[z]); _txt(fb, Vector2(p.x, ty), nm.split(" · ")[0].to_upper(), 12, Color(PL[z]["alt"], a)); _txt(fb, Vector2(p.x, ty + 18), nm.split(" · ")[1], 16, Color(1, 1, 1, a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100, 4), Color(0, 0, 0, 0.6 * a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100 * progress(z), 4), Color(GOOD, a))
+			var ty := p.y + r * 1.42 + 4.0; var nm := String(MissionDefs.ZONE_OF[z]); _txt(fb, Vector2(p.x, ty), nm.split(" · ")[0].to_upper(), 12, Color(PL[z]["alt"], a)); _txt(fb, Vector2(p.x, ty + 18), nm.split(" · ")[1].split(",")[0], 14, Color(1, 1, 1, a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100, 4), Color(0, 0, 0, 0.6 * a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100 * progress(z), 4), Color(GOOD, a))
 			if int(ev["zone"]) == z: var w := f.get_string_size("⚠ " + String(ev["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14; var q := Rect2(p.x - w / 2.0, p.y - r * 1.62, w, 20); _cv.draw_rect(q, Color(ev["col"], 0.22 * a)); _cv.draw_rect(q, Color(ev["col"], a), false, 1.0); _txt(f, Vector2(p.x, q.position.y + 15), "⚠ " + String(ev["name"]), 12, Color(1, 1, 1, a))
 	if _zm > 0.02:
 		var a := _zm; _planet(PL[zone]["n"], sz * Vector2(0.5, 0.95), minf(sz.x, sz.y) * 1.5, Color(PL[zone]["tint"].r * 0.34, PL[zone]["tint"].g * 0.34, PL[zone]["tint"].b * 0.38, a * 0.9), 3.0); var pos := {}
@@ -180,8 +188,8 @@ func _names(t: String, p: Vector2, c: Color, w: float) -> void:   # nombre en un
 	_txt(f, p, l1, 11, c); _txt(f, p + Vector2(0, 12), l2, 11, c)
 func _txt(f: Font, p: Vector2, t: String, s: int, c: Color) -> void: if t != "": var q := p - Vector2(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x / 2.0, 0); _cv.draw_string_outline(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 5, Color(0, 0, 0, c.a * 0.85)); _cv.draw_string(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
 func _dmoon(z: int, i: int, d: Dictionary, a: float) -> void:
-	var p := _moon(z, i); var on: bool = op.get("id", "") == d["id"]; var mc := Mats.color(Mats.ore(d["id"])); var s := MissionDefs.status(MissionDefs.dungeon_op(d["id"])); _planet("moon", p, 26.0, Color(mc.lightened(0.35), a * (0.5 if s == "locked" else 1.0)))
-	_cv.draw_arc(p, 18.0 + (2.0 * sin(_tt * 4.0) if on or _hov == d["id"] else 0.0), 0, TAU, 28, Color(Color.WHITE if on else mc, a * (0.95 if on or _hov == d["id"] else 0.45)), 2.0 if on else 1.2)
+	var p := _moon(z, i); var on: bool = op.get("id", "") == d["id"]; var mc := Mats.color(Mats.ore(d["id"])); var s := MissionDefs.status(MissionDefs.dungeon_op(d["id"])); _planet("moon", p, 22.0, Color(mc.lightened(0.35), a * (0.5 if s == "locked" else 1.0)))
+	_cv.draw_arc(p, 15.0 + (2.0 * sin(_tt * 4.0) if on or _hov == d["id"] else 0.0), 0, TAU, 28, Color(Color.WHITE if on else mc, a * (0.95 if on or _hov == d["id"] else 0.45)), 2.0 if on else 1.2)
 	if on or _hov == d["id"]: _txt(font(true), p + Vector2(0, 34), Items.nice(String(d["name"])), 12, Color(1, 1, 1, a))
 	elif s == "done": _txt(font(), p + Vector2(0, 32), "✔", 12, Color(GOOD, a))
 func hit(p: Vector2) -> String:   # "" | "back" | "zN" | id de mazmorra u operación
@@ -189,8 +197,8 @@ func hit(p: Vector2) -> String:   # "" | "back" | "zN" | id de mazmorra u operac
 		if _backr().has_point(p): return "back"
 		for q in _nodes: if _npos(q).distance_to(p) < 26.0: return q["o"]["id"]
 		return ""
-	for z in 2: for i in 3: if _moon(z, i).distance_to(p) < 24.0: return _duns(z)[i]["id"]
-	for z in 2: if _ppos(z).distance_to(p) < _pr() * 1.25: return "z%d" % z
+	for z in MissionDefs.NZ: for i in _duns(z).size(): if _moon(z, i).distance_to(p) < 20.0: return _duns(z)[i]["id"]
+	for z in MissionDefs.NZ: if _ppos(z).distance_to(p) < _pr(z) * 1.3: return "z%d" % z
 	return ""
 func tap(h: String) -> void:
 	if h == "": return

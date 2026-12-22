@@ -273,7 +273,7 @@ func _u_zone(dt: float) -> void:
 		S["sp"] = lerpf(3.0, 1.6, z.prog) / sqrt(float(T["count"])); var el := randf() < float(T["elite"]) * 0.4; _spawn(_kind(z.prog, el), _ring(z.world, 14.0, 20.0), {"chase": true, "elite": el, "aggro": 1.8})
 	if S["acc"] >= secs: _next()
 
-## Ruta del cargamento: la del mapa (meta.route) o, en los contratos, un camino calculado sobre la rejilla.
+## Ruta del cargamento: la del mapa (meta.route) o, si no trae, un camino calculado sobre la rejilla.
 func _route(st: Dictionary) -> Array:
 	var a := _pos(st["at"]); var b := _pos(st["to"]); var ix: Dictionary = MissionDefs.maps()[MissionDefs.cur_map]
 	if ix.has("route"): return (ix["route"] as Array).map(func(q): return Vector2(q[0], q[1]))

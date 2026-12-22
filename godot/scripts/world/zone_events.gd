@@ -2,7 +2,8 @@ class_name ZoneEvents
 extends Node
 ## Lo que hay en el mapa además de enemigos (lista `nodes` del layout): VETAS del mineral propio del lugar, COFRES, PORTALES a mazmorras y,
 ## en las zonas abiertas, los tres SELLOS y el ALTAR que invoca al JEFE FINAL. En operaciones y mazmorras solo hay vetas y cofres.
-const BOSS := {"z1": ["queen", "REINA DE LA COLMENA", Color(1, 0.4, 0.85), "sellos de biomasa"], "z2": ["root", "COLOSO DE RAÍZ", Color(0.6, 1, 0.4), "nudos de raíz"]}
+const BOSS := {"z1": ["queen", "REINA DE LA COLMENA", Color(1, 0.4, 0.85), "sellos de biomasa"], "z2": ["root", "COLOSO DE RAÍZ", Color(0.6, 1, 0.4), "nudos de raíz"],
+	"z3": ["scorp", "EMPERATRIZ ESCORPIÓN", Color(1, 0.75, 0.3), "faros de arena"], "z4": ["levi", "LEVIATÁN GLACIAL", Color(0.5, 0.9, 1), "sellos de hielo"], "z5": ["magma", "COLOSO DE MAGMA", Color(1, 0.5, 0.2), "válvulas de lava"], "z6": ["seraph", "SERAFÍN DEL VACÍO", Color(0.85, 0.7, 1), "astrolabios"]}
 var g: Node; var player: Player; var map: ShipMap; var free := true
 var objs: Array = []; var altar: MObj = null; var boss: Enemy = null; var boss_at := Vector2.ZERO; var phase := 1
 var src := ""; var veins := 0; var chests := 0; var hold := false; var cur: MObj = null

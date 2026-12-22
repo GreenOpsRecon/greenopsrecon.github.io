@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from common import *; from grade import grade
-SRC=os.path.join(HERE,'..','..','zone_src','Zone_02_Forest','sources','textures'); OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
+SRC=os.path.join(HERE,'..','..','zone_src','Zone_02_Forest','sources','textures'); OUT=sys.argv[1] if len(sys.argv)>1 else '.'
 W,H=TILE_W,TILE_H; SSN=3; PER=4.0       # periodo del mundo (m) = 2 baldosas
 _t={}
 def tex(n):
@@ -67,52 +67,56 @@ def field(mask,par,seed,ss=1,wob=.34):
     return g,ins
 def save(arr,alpha,path):
     im=np.dstack([np.clip(arr*255,0,255).astype(np.uint8),(alpha*255).astype(np.uint8)]); Image.fromarray(im,'RGBA').save(path)
-meta={'tile':[W,H],'cell':CELL,'groups':{}}
-PAR=[(0,0),(1,0),(0,1),(1,1)]
-# --- base: hierba (4 variantes)
-for k,p in enumerate(PAR):
-    c=ground('grass',2,p,cat='grass',light=1.05); ins=coords(1)[2]
-    c=marks(c,p,5,70,np.array([.62,.85,.30]),np.array([.10,.26,.18])); c=marks(c,p,9,26,np.array([.85,.92,.45]),np.array([.16,.32,.20]))
-    save(c,ins,f'{OUT}/base_grass_{k}.png')
-LIGHT={'dirt':1.9,'forest':1.5,'rockg':1.4,'sand':1.0,'moss':1.15,'stone':1.25}
-LAYERS={ # nombre: (textura, repeticiones, categoría de color, semilla, borde claro?)
- 'dirt':('mud',2,'dirt',11,.30),'sand':('sand',2,'sand',23,.30),'forest':('forest',2,'forest',31,.42),'stone':('cobble',4,'stone',41,.08),
- 'moss':('moss',2,'moss',53,.40),'rockg':('rock',1,'rockg',61,.30)}
-for ln,(tx,rep,cat,seed,wob) in LAYERS.items():
+def main():
+    os.makedirs(OUT,exist_ok=True)
+    meta={'tile':[W,H],'cell':CELL,'groups':{}}
+    PAR=[(0,0),(1,0),(0,1),(1,1)]
+    # --- base: hierba (4 variantes)
     for k,p in enumerate(PAR):
-        col=ground(tx,rep,p,cat=cat,seed=seed,light=LIGHT.get(ln,1.0))
-        if ln=='forest': col=marks(col,p,seed+3,34,np.array([.62,.44,.18]),np.array([.12,.14,.10]))
-        if ln=='moss': col=marks(col,p,seed+3,40,np.array([.58,.88,.40]),np.array([.10,.30,.18]))
-        if ln=='sand': col=marks(col,p,seed+3,18,np.array([.95,.90,.72]),np.array([.62,.52,.34]),shape='pebble')
-        if ln=='dirt': col=marks(col,p,seed+3,26,np.array([.72,.56,.38]),np.array([.20,.12,.08]),shape='pebble')
-        for m in range(1,16):
-            g,ins=field(m,p,seed+13,ss=1,wob=wob)
-            alpha=(g>0)&ins; col2=col.copy()
-            if ln!='stone':   # reborde oscuro (sombra de la capa) y luz interior
-                rim=(g>0)&(g<.075)&ins; col2[rim]=col2[rim]*.62
-            save(col2,alpha,f'{OUT}/{ln}_{m}_{k}.png')
-        if m==15 or True:   # máscara 15 completa (sin ruido)
-            pass
-    meta['groups'][ln]={'tex':tx}
-# --- agua: 16 máscaras x 8 fotogramas (loop exacto con t = 2*pi*f/8)
-def water(m,par,fr,seed=71):
-    g,ins=field(m,par,seed,ss=1,wob=.36); a,b,_=coords(1); X=a+CELL*par[0]; Z=b+CELL*par[1]
-    ph=2*math.pi*fr/8
-    base=np.array([.10,.30,.40]); deep=np.array([.09,.30,.40]); shal=np.array([.26,.60,.58])
-    n1=noise(X,Z,seed+1); tp=2*math.pi/PER
-    st=np.sin((X+Z)*tp*5+ph+n1*3.0); env=np.sin((X-Z)*tp*2+n1*6+ph*0)*.5+.5
-    depth=np.clip(g*3.2,0,1); col=shal[None,None]*(1-depth[...,None])+deep[None,None]*depth[...,None]
-    band=np.sin((X+Z)*tp*3+n1*2.0)*.5+.5; col=col*(.9+.2*band[...,None])
-    hl=(st>.95)&(env>.55)&(depth>.12); col[hl]=col[hl]*.45+np.array([.70,.92,.94])*.55
-    dk=(st<-.93)&(env>.5); col[dk]=col[dk]*.8
-    foam=(g>0)&(g<.04); col[foam]=col[foam]*.4+np.array([.88,.97,.96])*.6
-    col=grade(col,'water'); return col,((g>0)&ins)
-for m in range(1,16):
-    for k,p in enumerate(PAR):
-        if k>0: continue   # el agua usa sólo la paridad (0,0) (periodo del ruido 4 m: costuras iguales gracias a 4 variantes; se generan abajo)
-for k,p in enumerate(PAR):
+        c=ground('grass',2,p,cat='grass',light=1.05); ins=coords(1)[2]
+        c=marks(c,p,5,70,np.array([.62,.85,.30]),np.array([.10,.26,.18])); c=marks(c,p,9,26,np.array([.85,.92,.45]),np.array([.16,.32,.20]))
+        save(c,ins,f'{OUT}/base_grass_{k}.png')
+    LIGHT={'dirt':1.9,'forest':1.5,'rockg':1.4,'sand':1.0,'moss':1.15,'stone':1.25}
+    LAYERS={ # nombre: (textura, repeticiones, categoría de color, semilla, borde claro?)
+     'dirt':('mud',2,'dirt',11,.30),'sand':('sand',2,'sand',23,.30),'forest':('forest',2,'forest',31,.42),'stone':('cobble',4,'stone',41,.08),
+     'moss':('moss',2,'moss',53,.40),'rockg':('rock',1,'rockg',61,.30)}
+    for ln,(tx,rep,cat,seed,wob) in LAYERS.items():
+        for k,p in enumerate(PAR):
+            col=ground(tx,rep,p,cat=cat,seed=seed,light=LIGHT.get(ln,1.0))
+            if ln=='forest': col=marks(col,p,seed+3,34,np.array([.62,.44,.18]),np.array([.12,.14,.10]))
+            if ln=='moss': col=marks(col,p,seed+3,40,np.array([.58,.88,.40]),np.array([.10,.30,.18]))
+            if ln=='sand': col=marks(col,p,seed+3,18,np.array([.95,.90,.72]),np.array([.62,.52,.34]),shape='pebble')
+            if ln=='dirt': col=marks(col,p,seed+3,26,np.array([.72,.56,.38]),np.array([.20,.12,.08]),shape='pebble')
+            for m in range(1,16):
+                g,ins=field(m,p,seed+13,ss=1,wob=wob)
+                alpha=(g>0)&ins; col2=col.copy()
+                if ln!='stone':   # reborde oscuro (sombra de la capa) y luz interior
+                    rim=(g>0)&(g<.075)&ins; col2[rim]=col2[rim]*.62
+                save(col2,alpha,f'{OUT}/{ln}_{m}_{k}.png')
+            if m==15 or True:   # máscara 15 completa (sin ruido)
+                pass
+        meta['groups'][ln]={'tex':tx}
+    # --- agua: 16 máscaras x 8 fotogramas (loop exacto con t = 2*pi*f/8)
+    def water(m,par,fr,seed=71):
+        g,ins=field(m,par,seed,ss=1,wob=.36); a,b,_=coords(1); X=a+CELL*par[0]; Z=b+CELL*par[1]
+        ph=2*math.pi*fr/8
+        base=np.array([.10,.30,.40]); deep=np.array([.09,.30,.40]); shal=np.array([.26,.60,.58])
+        n1=noise(X,Z,seed+1); tp=2*math.pi/PER
+        st=np.sin((X+Z)*tp*5+ph+n1*3.0); env=np.sin((X-Z)*tp*2+n1*6+ph*0)*.5+.5
+        depth=np.clip(g*3.2,0,1); col=shal[None,None]*(1-depth[...,None])+deep[None,None]*depth[...,None]
+        band=np.sin((X+Z)*tp*3+n1*2.0)*.5+.5; col=col*(.9+.2*band[...,None])
+        hl=(st>.95)&(env>.55)&(depth>.12); col[hl]=col[hl]*.45+np.array([.70,.92,.94])*.55
+        dk=(st<-.93)&(env>.5); col[dk]=col[dk]*.8
+        foam=(g>0)&(g<.04); col[foam]=col[foam]*.4+np.array([.88,.97,.96])*.6
+        col=grade(col,'water'); return col,((g>0)&ins)
     for m in range(1,16):
-        for fr in range(8):
-            c,al=water(m,p,fr); save(c,al,f'{OUT}/water_{m}_{k}_{fr}.png')
-meta['water_frames']=8; json.dump(meta,open(f'{OUT}/tiles_meta.json','w'))
-print('tiles ok',len(os.listdir(OUT)))
+        for k,p in enumerate(PAR):
+            if k>0: continue   # el agua usa sólo la paridad (0,0) (periodo del ruido 4 m: costuras iguales gracias a 4 variantes; se generan abajo)
+    for k,p in enumerate(PAR):
+        for m in range(1,16):
+            for fr in range(8):
+                c,al=water(m,p,fr); save(c,al,f'{OUT}/water_{m}_{k}_{fr}.png')
+    meta['water_frames']=8; json.dump(meta,open(f'{OUT}/tiles_meta.json','w'))
+    print('tiles ok',len(os.listdir(OUT)))
+
+if __name__=='__main__': main()

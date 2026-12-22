@@ -1,6 +1,6 @@
 extends SceneTree
 ## QA de las operaciones: cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, mapa propio, fracaso, contratos, mazmorras, jefes finales y perfil.
-## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | dun | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
+## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | p2 | p3 | p4 | p5 (planetas) | dun | bz0 | bz1 | bz2 (jefes de zona) | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
 var fails := 0
 func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
@@ -55,7 +55,9 @@ func _init() -> void:
 	MissionDefs.test_all = false   # la progresión real (el juego arranca en modo pruebas con todo abierto)
 	if part in ["z2", "todo"]: await zona2(m)
 	if part in ["z1", "todo"]: await zona1(m)
+	for z in range(2, MissionDefs.NZ): if part in ["p%d" % z, "todo"]: await planeta(m, z)
 	if part in ["dun", "todo"]: await mazmorras(m)
+	for q in 3: if part in ["bz%d" % q, "todo"]: await jefes(m, [q * 2, q * 2 + 1])
 	if part in ["rnd", "todo"]: await contratos(m)
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
 
@@ -120,13 +122,25 @@ func zona1(m: Node) -> void:
 	MissionDefs.test_all = true
 	ok(MissionDefs.status({"id": "zz", "req": ["nunca"], "secret": true}) == "open" and MissionDefs.tier_ok(MissionDefs.get_op("c1"), 4), "modo pruebas: todas las operaciones y dificultades abiertas")
 	MissionDefs.test_all = false
+## Planetas 3-6: cadena completa en orden, cada operación en su mapa, planos de recompensa con receta y zona siguiente abierta al vencer a su jefe.
+func planeta(m: Node, z: int) -> void:
+	var L := MissionDefs.zone_ops(z); ok(L.size() == 8 and not MissionDefs.zone_open(z) and st(L[0]["id"]) == "locked", "zona %d cerrada hasta vencer al jefe anterior" % (z + 1))
+	Profile.op(MissionDefs.FINAL[z - 1]); Profile.d["ops"][MissionDefs.FINAL[z - 1]] = {"done": true, "best": 0, "n": 1, "rank": "B", "time": 0}
+	ok(MissionDefs.zone_open(z) and st(L[0]["id"]) == "open", "zona %d abierta" % (z + 1)); var left := L.map(func(o): return o["id"]); var guard := 0
+	while not left.is_empty() and guard < 20:
+		guard += 1; var av := left.filter(func(i): return st(i) == "open")
+		if av.is_empty(): ok(false, "sin operaciones disponibles; quedan %s" % str(left)); break
+		var id: String = av[0]; var o := MissionDefs.get_op(id); var kk := await play(m, id); var want: Array = []
+		for q in o["stages"]: if not q["k"] in want: want.append(q["k"])
+		ok(Profile.done(id) and kk == want and m.cur_map == id and Enemy.biome == z, "%s %s completada en su mapa (%s)" % [id, o["name"], str(kk)]); finish_ui(m); left.erase(id)
+	ok(Profile.done(MissionDefs.FINAL[z]) and (z == 5 or MissionDefs.zone_open(z + 1)), "vencer al jefe abre la zona siguiente")
 func contratos(m: Node) -> void:
 	# --- contratos aleatorios: se juegan con el mismo bot y no tocan la campaña ---
 	var done0 := 0; for q in MissionDefs.OPS: if Profile.done(q["id"]): done0 += 1
 	var xp1 := int(Profile.d["xp"]); var okc := 0
 	for sd in [101, 202, 303, 404, 505, 606, 707, 808]:
-		var o := MissionGen.build(sd); var want: Array = []; for q in o["stages"]: want.append(q["k"])
-		var kk := await play(m, "r%d" % sd); if kk == want and m.res_ui != null: okc += 1
+		MissionDefs.zone = okc % MissionDefs.NZ; var o := MissionGen.build(sd, MissionDefs.zone); var want: Array = []; for q in o["stages"]: want.append(q["k"])
+		var kk := await play(m, "r%d" % sd); if kk == want and m.res_ui != null and m.cur_map == "r%d_%d" % [sd, o["zone"]]: okc += 1
 		else: print("   contrato ", sd, " esperado ", want, " jugado ", kk)
 		finish_ui(m)
 	ok(okc == 8, "8 contratos aleatorios completados con sus etapas combinadas (%d/8)" % okc)
@@ -140,9 +154,13 @@ func mazmorras(m: Node) -> void:
 	for d in MissionDefs.DUNGEONS:
 		var kk := await play(m, d["id"]); ok(Profile.done(d["id"]) and kk == ["delve", "boss", "extract"] and m.cur_map == d["id"], "%s %s completada (%s)" % [d["id"], d["name"], str(kk)])
 		ok(int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0)) > 0, "   da su mineral propio: %s ×%d" % [Mats.SRC[d["id"]]["ore"], int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0))]); finish_ui(m)
-	for z in 2:
+	m.load_zone(0); await process_frame; m.open_dungeon("d1"); await process_frame; ok(paused and m.menu is OpsMenu, "el portal abre el menú de la mazmorra con el juego en pausa")
+	m.menu.start.emit("d1", 0); await process_frame; ok(not paused and m.cur_map == "d1" and m.mission.active, "y entra en la mazmorra"); m.load_ship(); await process_frame
+## Jefe final de cada zona abierta: portales, veta, tres sellos, altar, tres fases y botín.
+func jefes(m: Node, zs: Array) -> void:
+	for z in zs:
 		m.load_zone(z); await process_frame; var ev: ZoneEvents = m.events; var p: Player = m.player; p.inv = 1.0e9
-		var por := ev.objs.filter(func(o): return o.kind == "portal").size(); ok(por == 3 and ev.seals_left() == 3 and not ev.altar.act, "zona %d: 3 portales, 3 sellos y altar cerrado" % (z + 1))
+		var por := ev.objs.filter(func(o): return o.kind == "portal").size(); var np := MissionDefs.DUNGEONS.filter(func(d): return int(d["zone"]) == z).size(); ok(por == np and ev.seals_left() == 3 and not ev.altar.act, "zona %d: %d portales, 3 sellos y altar cerrado" % [z + 1, por])
 		var v: MObj = ev.objs.filter(func(o): return o.kind == "vein")[0]; var ore := Mats.ore(); var had := int(Profile.d["mats"].get(ore, 0)); p.world = v.world; ev.hold = true
 		for i in 100: ev.hold = true; await process_frame
 		ok(v.done, "zona %d: veta extraída manteniendo E" % (z + 1)); Pickup.collect_all(self); ok(int(Profile.d["mats"].get(ore, 0)) > had, "   la veta da %s" % ore)
@@ -159,5 +177,3 @@ func mazmorras(m: Node) -> void:
 			ev.boss.take_damage(ev.boss.max_hp * 0.05, Vector2.ZERO); for k in 6: await process_frame
 			ph = maxi(ph, ev.phase)
 		ok(ph == 3, "zona %d: el jefe pasa por sus 3 fases" % (z + 1)); await process_frame; var pk := get_nodes_in_group("pickups").size(); ok(pk >= 3, "zona %d: el jefe suelta botín (%d objetos)" % [z + 1, pk])
-	m.load_zone(0); await process_frame; m.open_dungeon("d1"); await process_frame; ok(paused and m.menu is OpsMenu, "el portal abre el menú de la mazmorra con el juego en pausa")
-	m.menu.start.emit("d1", 0); await process_frame; ok(not paused and m.cur_map == "d1" and m.mission.active, "y entra en la mazmorra"); m.load_ship(); await process_frame

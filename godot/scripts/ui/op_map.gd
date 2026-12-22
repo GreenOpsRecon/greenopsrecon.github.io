@@ -10,7 +10,10 @@ func _draw() -> void:
 	if o.is_empty(): return
 	var f := ThemeDB.fallback_font; var sz := size; draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.08, 0.12, 0.9))
 	var id := MissionDefs.map_of(o); var ix: Dictionary = MissionDefs.maps()[id]; var n := float(ix["size"]); var k := (sz.x - 12.0) / (2.0 * n * Iso.C); var org := Vector2(sz.x / 2.0, (sz.y - 2.0 * n * Iso.C * Iso.T * k) / 2.0)
-	if not _tx.has(id): var g := ShipGrid.new(); g.load_file("res://zones/ops/%s.bin" % id); _tx[id] = MiniMap.grid_tex(g)
+	if not _tx.has(id):
+		var g := MapGen.of(id).grid if id.begins_with("r") else ShipGrid.new()
+		if not id.begins_with("r"): g.load_file("res://zones/ops/%s.bin" % id)
+		_tx[id] = MiniMap.grid_tex(g)
 	var to := func(v: Vector2) -> Vector2: return Vector2((v.x - v.y) * Iso.C, (v.x + v.y) * Iso.C * Iso.T) * k
 	draw_set_transform_matrix(Transform2D(to.call(Vector2(1, 0)), to.call(Vector2(0, 1)), org)); draw_texture(_tx[id], Vector2.ZERO); draw_set_transform_matrix(Transform2D.IDENTITY)
 	if ix.has("route"):

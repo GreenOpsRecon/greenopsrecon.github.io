@@ -1,5 +1,6 @@
 # Un mapa PROPIO por operación (c1-c14, f1-f17) y 6 mazmorras (d1-d6). Mismo formato que mapgen.py: layout JSON + colisión ShipGrid.
 # Reutiliza las baldosas y props de la zona 1 o 2 + el atlas común assets/objs, recoloreados por TEMA (meta.theme, ver world_sprite.gdshader).
+# Planetas 3-6 (zone 2-5): decorados y ambientaciones en KITS (planet_kits.py), estilos `sea` (islas en líquido), `void` (islas flotantes), `ice` (hielo transitable).
 # uso: python3 opgen.py [id,id,...] [--prev DIR]   -> zones/ops/<id>.{json,bin} + index.json
 import sys, os, json, math, re
 import numpy as np
@@ -7,16 +8,17 @@ from scipy import ndimage as ndi
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); ROOT=os.path.abspath(f'{HERE}/../..'); OUT=f'{ROOT}/zones/ops'
 import mapcommon as MC, props_manifest as PM
 from opspecs import SPECS, THEMES
+from planet_kits import KITS, dress as pdress
 CELL=2.0; CG=.25; ISO_S=44.0; C=math.sqrt(.5); T=0.5106251612; PPM=60.33
-ZDIR=['Zone_01_Corruption','Zone_02_Forest']; rd=lambda p:json.load(open(p))['sprites']
-OBJ=rd(f'{ROOT}/assets/objs/objs.json'); ATL=[dict(rd(f'{ROOT}/zones/{z}/Environment/props_atlas.json'),**OBJ) for z in ZDIR]
+ZDIR=['Zone_01_Corruption','Zone_02_Forest','Zone_03_Sahir','Zone_04_Nivara','Zone_05_Pyraxis','Zone_06_Aetheris']; rd=lambda p:json.load(open(p))['sprites']
+OBJ=rd(f'{ROOT}/assets/objs/objs.json'); ATL=[dict(rd(f'{ROOT}/zones/{z}/Environment/props_atlas.json'),**OBJ) for z in ZDIR if os.path.exists(f'{ROOT}/zones/{z}/Environment/props_atlas.json')]
 DEFS=open(f'{ROOT}/scripts/missions/mission_defs.gd').read()
 def spots_of(oid):
     """posiciones con desplazamiento usadas por las etapas de la operación (se reservan libres de obstáculos)"""
     m=re.search(r'\{"id": "%s",(.*?)(?=\n\t\{"id"|\n\]\n)'%oid,DEFS,re.S); return re.findall(r'"([a-z_0-9]+):(-?\d+),(-?\d+)"',m.group(1)) if m else ([('heart','0','9')] if oid[0]=='d' else [])
 class Gen:
     def __init__(s,oid,sp):
-        s.oid,s.sp=oid,sp; s.rng=np.random.RandomState(sp['seed']); s.M=float(sp['size']); s.zone=sp['zone']; s.cave=sp.get('cave',False); s.A=ATL[s.zone]
+        s.oid,s.sp=oid,sp; s.rng=np.random.RandomState(sp['seed']); s.M=float(sp['size']); s.zone=sp['zone']; s.cave=sp.get('cave',False); s.A=ATL[s.zone]; s.K=KITS.get(s.zone); s.sty=sp.get('style',''); s.under=[]; s.brg=[]
         MAN={j['id']:dict(j) for j in PM.J}
         for k,v in s.A.items():
             if not k.endswith('_sh'): MAN.setdefault(k,{})['col']=v.get('col')
@@ -32,22 +34,34 @@ class Gen:
         for n,(x,z,r,k) in s.pois.items(): d=np.minimum(d,np.hypot(s.VX-x,s.VZ-z)-r*(.90+.24*(s.n[1]-.3)))
         for lk in sp['links']:
             a,b,w=lk[0],lk[1],lk[2]; mid=lk[3] if len(lk)>3 else []; p=lambda q:s.pois[q][:2]
+            if isinstance(mid,str):   # puente centrado entre los bordes de los dos puntos: gira a su eje antes de cruzar
+                (x0,z0,r0),(x1,z1,r1)=s.pois[a][:3],s.pois[b][:3]; L=math.hypot(x1-x0,z1-z0); q=(r0+(L-r0-r1)/2)/L; mx,mz=round(x0+(x1-x0)*q),round(z0+(z1-z0)*q); e=(1 if (x1>x0 if mid=='x' else z1>z0) else -1); s.brg.append((mx,mz,mid)); mid=[(mx-e*9,mz),(mx,mz),(mx+e*9,mz)] if mid=='x' else [(mx,mz-e*9),(mx,mz),(mx,mz+e*9)]
             if len(mid)==0:   # curva suave automática
                 (x0,z0),(x1,z1)=p(a),p(b); L=math.hypot(x1-x0,z1-z0); o=s.rng.uniform(-.13,.13)*L; mid=[((x0+x1)/2+(z1-z0)/L*o,(z0+z1)/2-(x1-x0)/L*o)]
             P=MC.smooth([p(a)]+list(mid)+[p(b)],12); s.lines.append((a,b,w,P)); q=MC.dist_poly(s.VX,s.VZ,P); s.linkd=np.minimum(s.linkd,q); d=np.minimum(d,q-w*(.92+.3*(s.n[3]-.5)))
-        s.water=np.zeros((s.V,s.V),bool); s.bridges=sp.get('bridges',[])
+        s.water=np.zeros((s.V,s.V),bool); s.bridges=list(sp.get('bridges',[]))+s.brg
+        for x,z,o in s.brg: q=(np.abs(s.VX-x),np.abs(s.VZ-z)); q=q if o=='x' else q[::-1]; d=np.where((q[0]<5.4)&(q[1]<7.5),9.0,d)   # hueco bajo el puente
         for poly,w in sp.get('rivers',[]): s.water|=MC.dist_poly(s.VX,s.VZ,MC.smooth(poly,10))<w+1.4*(s.n[3]-.5)
         for x,z,r in sp.get('ponds',[]): s.water|=np.hypot(s.VX-x,s.VZ-z)<r*(.8+.4*s.n[1])
         wild=0.0 if s.cave else sp.get('wild',7.0); edge=np.minimum.reduce([s.VX,s.VZ,s.M-s.VX,s.M-s.VZ]); s.dO=d
-        s.walkv=(d<wild*(.6+.8*s.n[0]))&(edge>4); s.rock=~s.walkv&~s.water; s.core=(d<0)
+        s.walkv=(d<wild*(.6+.8*s.n[0]))&(edge>4)
+        for x,z,o in s.brg: q=(np.abs(s.VX-x),np.abs(s.VZ-z)); q=q if o=='x' else q[::-1]; s.walkv&=~((q[0]<4.4)&(q[1]<6.5)&(d>0))
+        if s.sty=='sea': s.water|=~s.walkv
+        s.rock=~s.walkv&~s.water; s.core=(d<0)
         shore=ndi.binary_dilation(s.water,iterations=1)&~s.water&~s.rock; stone=np.zeros_like(s.water)
         for n,(x,z,r,k) in s.pois.items():
             f={'plaza':.72,'temple':.75,'bunker':.8,'landing':.55,'fort':.6,'lab':.72,'outpost':.5,'throne':.45,'prison':.7,'crypt':.8,'forge':.7,'camp':.3}.get(k,0)
             if f: stone|=np.hypot(s.VX-x,s.VZ-z)<r*f+1.6*(s.n[3]-.5)
         stone&=~s.water&~s.rock; path=(s.linkd<sp.get('road',2.0)+(s.n[3]-.5))&~s.water&~s.rock&~stone
         moss=((s.n[2]>.56)|(ndi.binary_dilation(stone,iterations=2)&(s.n[1]>.5)))&~stone&~path&~s.water&~s.rock&~shore; forest=(s.n[0]>.5)&(d>-1.5)&~stone&~path&~s.water&~s.rock&~shore&~moss
-        dirt=np.ones_like(stone) if s.cave else path; order=['dirt','moss','sand','stone','rockg'] if s.cave else ['forest','moss','rockg','sand','dirt','stone']
-        s.lay={'dirt':dirt,'moss':moss,'sand':shore,'stone':stone,'rockg':s.rock,'forest':forest}; s.order=order; s.moss=s.fine(moss); s.stone=s.fine(stone)
+        dirt=np.ones_like(stone) if s.cave and s.zone<2 else path; order=['dirt','moss','sand','stone','rockg'] if s.cave and s.zone<2 else ['forest','moss','rockg','sand','dirt','stone']
+        s.lay={'dirt':dirt,'moss':moss,'sand':shore,'stone':stone,'rockg':s.rock,'forest':forest}; s.order=order
+        if s.zone>=2:
+            for x,z,q in sp.get('ice',[]): ic=(np.hypot(s.VX-x,s.VZ-z)<q*(.84+.32*s.n[1]))&~s.water&~s.rock&~stone; s.lay['moss']=s.lay['moss']|ic; s.lay['forest']&=~ic; s.lay['dirt']&=~ic; s.lay['sand']&=~ic   # lago helado transitable
+            if s.sty=='void':   # islas flotantes: la capa rockg es el césped de la isla, sin base ni roca
+                land=s.walkv&~s.water; inn=ndi.binary_erosion(land,iterations=1); s.lay['rockg']=land; s.order=['rockg','forest','moss','sand','dirt','stone']
+                for k in ('forest','moss','sand','dirt','stone'): s.lay[k]=s.lay[k]&inn
+        moss=s.lay['moss']; s.moss=s.fine(moss); s.stone=s.fine(stone)
         s.walk=s.fine(s.walkv)>.55; s.wf=s.fine(s.water); s.walk&=~(s.wf>.45); s.dF=s.fine(d); s.lF=s.fine(s.linkd)
         for x,z,o in s.bridges: hx,hz=(1.5,6.8) if o=='z' else (6.8,1.5); s.walk|=(np.abs(s.FX-x)<hx)&(np.abs(s.FZ-z)<hz); s.PL.reserve(x,z,3.5)
         s.dryd=ndi.distance_transform_edt(~s.walk)*CG
@@ -75,6 +89,7 @@ class Gen:
         g={'lantern':('glow_warm',1.7,2.6,.6),'torch':('glow_warm',1.3,2.8,.6),'brazier':('glow_warm',1.0,3.2,.6),'flood':('glow_cyan',3.6,3.2,.5),'pylon_cy':('glow_cyan',1.8,3,.5),'pylon_vi':('glow_violet',1.8,3,.5),'pylon_or':('glow_warm',1.8,3,.5),'reactor':('glow_cyan',2,6,.5)}.get(pid)
         if pid.startswith('crystal'): g=('glow_violet' if pid[-1] in '13' else 'glow_cyan',1.2,3.0,.5)
         if pid.startswith('lavarock') or pid.startswith('fpillar') : g=('glow_warm',1.0,3.0,.45)
+        if s.zone>=2: g=s.K['glow'].get(pid,s.K['glow'].get(pid[:-1],g))
         if pid.startswith('sarc'): g=('glow_violet',1.0,2.6,.4)
         if g: s.lights.append({'k':g[0],'x':round(x,2),'z':round(z,2),'h':g[1],'s':g[2],'a':g[3]})
         if pid=='torch': s.fx.append({'k':'flame','x':round(x,2),'z':round(z,2),'h':1.25})
@@ -87,6 +102,7 @@ class Gen:
         for k in range(int(hx/2)): q=-hx+2+4*k; [s.put(wx[s.rng.randint(len(wx))],x+q,z+e*hz,1.0) for e in (-1,1)] if q<hx else 0
         for k in range(int(hz/2)): q=-hz+2+4*k; [s.put(wz[s.rng.randint(len(wz))],x+e*hx,z+q,1.0) for e in (-1,1)] if q<hz else 0
     def dress(s,n,x,z,r,k):
+        if s.zone>=2: return pdress(s,n,x,z,r,k)
         R=s.ring; z1=s.zone==0; hive=['spire0','spire1','spire2','spire3','pods0','pods1','tendril0','tendril1','mound0'] if z1 else ['crystal0','crystal1','roots0','roots1','tree_w0','boulder0']
         WX,WZ=['wallb_x0','wallb_x1','wallb_x2','wall_x'],['wallb_z0','wallb_z1','wallb_z2','wall_z']; col=['col0','colb0','col1','colb1','colb2']
         if k=='landing': R(['crates0','lantern','crates1','flood','barx','tent' if r>8 else 'crates2'],x,z,r*.74,6,.5); s.put('hsign',x-r*.45,z-r*.5)
@@ -134,8 +150,11 @@ class Gen:
         return False
     def walls(s):
         """pared de roca alrededor del suelo: altas al fondo, bajas delante, para no tapar nunca la zona de combate"""
-        big=['mount0','mount1','mount2']; mid=['cliff2','cliffm2','cliffm1','cliff1']; low=['cliff0','cliffm0','rockm2','boulder1']; sm=['rockm0','rockm1','boulder0','rock7_1']; F=np.where(s.walk&(s.dF<(0 if s.cave else 3)),-1.0,1.0); r=s.rng
+        big=['mount0','mount1','mount2']; mid=['cliff2','cliffm2','cliffm1','cliff1']; low=['cliff0','cliffm0','rockm2','boulder1']; sm=['rockm0','rockm1','boulder0','rock7_1']
+        if s.zone>=2: big,mid,low,sm=(s.K[q] for q in ('big','mid','low','sm'))
+        F=np.where(s.walk&(s.dF<(0 if s.cave else 3)),-1.0,1.0); r=s.rng
         s.hid=F
+        if s.sty in('sea','void'): return s.isles(F)
         for ids,dm,dx,rad,n in ((mid,.8,5.5,2.1,9000),(low,.6,6,1.7,9000),(sm,.5,3.5,1.25,9000),(big,5.0,60,4.4,14000),(mid,2.0,30,2.6,9000),(low,2.0,30,2.0,6000)):
             for _ in range(n):
                 x,z=r.uniform(-34,s.M+34,2); q=s.at(s.dryd,x,z); out=max(0,-x,x-s.M,-z,z-s.M)
@@ -145,6 +164,41 @@ class Gen:
                 pid=ids[r.randint(len(ids))]
                 if s.hides(pid,x,z,F): continue
                 s.PL.put(pid,x,z,rad,False)
+    def isles(s,F):
+        """alrededor de las islas: roca colgante bajo el borde (void) y macizos lejanos que nunca tapan suelo"""
+        r=s.rng; land=s.fine(s.walkv)>.5; dl=ndi.distance_transform_edt(~land)*CG; di=ndi.distance_transform_edt(land)*CG; pts=[]
+        if s.sty=='void':
+            g={}
+            for x,z in np.argwhere((di>1.2)&(di<1.9))[:, ::-1]*CG:
+                if s.at(land,x+2.6,z+2.6) and s.at(land,x+3.2,z) and s.at(land,x,z+3.2): continue
+                if any(math.hypot(x-a,z-b)<1.7 for i in (-1,0,1) for j in (-1,0,1) for a,b in g.get((int(x//2)+i,int(z//2)+j),())): continue
+                g.setdefault((int(x//2),int(z//2)),[]).append((x,z)); pts.append((x,z))
+            pts.sort(key=sum); s.under+=[[f'edge{r.randint(4)}',round(float(x),2),round(float(z),2)] for x,z in pts]
+        for ids,dm,rad,n in ((s.K['big'],10,11,int(900*(s.M/100)**2)),(s.K['mid'],5,5,int(500*(s.M/100)**2)) if s.sty=='sea' else ([],0,0,0)):
+            for _ in range(n):
+                x,z=r.uniform(-34,s.M+34,2); out=max(0,-x,x-s.M,-z,z-s.M)
+                if s.at(dl,x,z)+out<dm or not s.PL.free_pt(x,z,rad): continue
+                pid=ids[r.randint(len(ids))]
+                if s.sty=='void': s.PL.reserve(x,z,rad); s.under.insert(0,[pid,round(x,2),round(z,2)]); continue
+                if s.hides(pid,x,z,F) or r.rand()<.55: continue
+                s.PL.put(pid,x,z,rad,False)
+    def pgreen(s):
+        sp=s.sp; K=s.K; k=(s.M/100)**2; dn=sp.get('trees',1.0); vis=lambda x,z:s.at(s.dF,x,z); P=s.PL; ice=s.fine(s.lay['moss']) if sp.get('ice') else None; dry=lambda x,z:ice is None or s.at(ice,x,z)<.3
+        F=np.where(s.walk&(s.lF<.9),-1.0,1.0)
+        for x,z,r in s.keep+[(b[0],b[1],6) for b in s.bridges]: F[np.hypot(s.FX-x,s.FZ-z)<max(2.5,r*.8)]=-1.0
+        if s.cave: s.scatter(K['cave'],int(16*k),lambda x,z:-3.0<vis(x,z)<-.6,1.6)
+        else:
+            for q in range(5): s.scatter(sp.get('species') or K['tree'],int(K['nt']*k*dn),lambda x,z:vis(x,z)>(.8 if s.sty!='void' else -2.5) and dry(x,z),1.5+.35*q,F=F)
+            s.scatter(K['feat'],int(K['nf']*k*sp.get('feat',1)),lambda x,z:vis(x,z)>-.4,2.0,F=F)
+            s.scatter(['bush0','bush1','bush2'],int(K['nb']*k*dn),lambda x,z:vis(x,z)>-1.2 and dry(x,z),1.1); s.scatter(['rock0','rock2','boulder1'],int(22*k),lambda x,z:vis(x,z)>-.8,1.6,F=F)
+        soft=lambda x,z:s.at(s.stone,x,z)<.2 and s.at(s.lF,x,z)>1.5 and dry(x,z)
+        def fl(ids,n,c,r):
+            for x,z in s.rng.uniform(3,s.M-3,(int(n*k*3),2)):
+                if s.at(s.walk,x,z) and s.at(s.wf,x,z)<.02 and c(x,z) and P.free_pt(x,z,r*.5): P.put(ids[s.rng.randint(len(ids))],x,z,r*.5,False)
+        fl(['tuft0','tuft1','tuft2','tuft3'],K['ng'],soft,.9); fl(K['fl'],K['ng']*.4,soft,1.0); fl(['pebble0','pebble1','pebble2'],55,lambda x,z:s.at(s.stone,x,z)<.2,1.0); fl(['debris0','debris1'],10,lambda x,z:s.at(s.stone,x,z)>.6,1.5)
+        for _ in range(420):
+            x,z=s.rng.uniform(3,s.M-3,2); w=s.at(s.wf,x,z)
+            if (.15<w<.42 if s.zone in(2,5) else .5<w<.99) and P.free_pt(x,z,1.2) and all(math.hypot(x-b[0],z-b[1])>8 for b in s.bridges): P.put(['reeds0','reeds1'][s.rng.randint(2)],x,z,1.2,False)
     def scatter(s,ids,n,cond,rad,col=True,link=2.0,F=None):
         g=0   # F: mapa de suelo que no se puede tapar (caminos, puentes y puntos de interés)
         for _ in range(n*30):
@@ -156,6 +210,7 @@ class Gen:
             s.PL.put(pid,x,z,rad,col); g+=1
         return g
     def green(s):
+        if s.zone>=2: return s.pgreen()
         sp=s.sp; k=(s.M/100)**2; dn=sp.get('trees',1.0); z1=s.zone==0; vis=lambda x,z:s.at(s.dF,x,z)
         if not s.cave:
             tr=sp.get('species') or ([f'tree_a{i}' for i in range(5)]+[f'tree_w{i}' for i in range(4)] if z1 else [f'tree_a{i}' for i in range(5)]+[f'tree_g{i}' for i in range(4)]+[f'tree_w{i}' for i in range(4)])
@@ -202,9 +257,9 @@ class Gen:
                 for c in range(sp['foes']+(1 if R>15 else 0)-(1 if k in('none','seal') else 0)):
                     p=spot(x,z,1.5,R*.8,.8)
                     if p: s.enemies.append(list(p))
-        for q in range(int(9*(s.M/100)**2)): x,z=r.uniform(8,s.M-8,2); s.fx.append({'k':'mist' if (s.cave or q%2) else 'shaft','x':round(x,1),'z':round(z,1),'r':8}) if s.at(s.walk,x,z) else 0
+        for q in range(int(9*(s.M/100)**2)): x,z=r.uniform(8,s.M-8,2); s.fx.append({'k':'mist' if (s.cave or q%2 or s.zone>1) else 'shaft','x':round(x,1),'z':round(z,1),'r':8}) if s.at(s.walk,x,z) else 0
         if s.cave:
-            for a,b,w,P in s.lines:
+            for a,b,w,P in (s.lines if s.sty!='void' else []):
                 for q in P[6:-6:9]:
                     for e in (-1,1):
                         X,Z=q[0]+e*(w-.4)*C,q[1]-e*(w-.4)*C
@@ -226,8 +281,9 @@ class Gen:
         meta={'size':M,'cell':CELL,'N':s.N,'zone':s.zone,'spawn_front':[e[0]-1.5,e[1]-1.5],'pois':{k:[v[0],v[1]] for k,v in s.pois.items()},'order':s.order,'mood':th['mood'],'theme':{k:v for k,v in th.items() if k!='mood'},'iso':{'S':ISO_S,'OX':round(OX),'OY':1000.0},'w':round(W),'h':round(1000+2*M*C*T*ISO_S+500)}
         if route: meta['route']=[[round(p[0],2),round(p[1],2)] for p in route[::2]]+[[round(route[-1][0],2),round(route[-1][1],2)]]
         if s.cave: meta['cave']=True
+        if s.sty: meta[s.sty]=True
         dr=lambda o:{k:(round(float(v),2) if isinstance(v,(float,np.floating)) else v) for k,v in o.items()}
-        json.dump({'meta':meta,'layers':{k:MC.hexs(MC.cellmask(s.lay[k])) for k in s.order},'water':MC.hexs(MC.cellmask(s.water)),'props':s.PL.props,'deco':s.deco,'lights':[dr(l) for l in s.lights],'fx':[dr(f) for f in s.fx],'interact':[{**d,'x':s.pois[n][0]+dx,'z':s.pois[n][1]+dz} for n,dx,dz,d in s.sp.get('inter',[])],'enemies':s.enemies,'nodes':s.nodes},open(f'{OUT}/{s.oid}.json','w'),separators=(',',':'))
+        json.dump({'meta':meta,'layers':{k:MC.hexs(MC.cellmask(s.lay[k])) for k in s.order},'water':MC.hexs(MC.cellmask(s.water)),'props':s.PL.props,**({'under':s.under} if s.under else {}),'deco':s.deco,'lights':[dr(l) for l in s.lights],'fx':[dr(f) for f in s.fx],'interact':[{**d,'x':s.pois[n][0]+dx,'z':s.pois[n][1]+dz} for n,dx,dz,d in s.sp.get('inter',[])],'enemies':s.enemies,'nodes':s.nodes},open(f'{OUT}/{s.oid}.json','w'),separators=(',',':'))
         MC.write_collision(f'{OUT}/{s.oid}.bin',s.walk,CG); print('%-4s %3dm props %4d vetas %d transitable %.0f%% (%.0f m²) %s'%(s.oid,M,len(s.PL.props),len(s.nodes),100*s.walk.mean(),s.walk.sum()*CG*CG,'OK' if not d else 'SIN CONEXIÓN '+str(d)),flush=True)
         return {'size':M,'zone':s.zone,'pois':meta['pois'],'theme':s.sp['theme'],'name':s.sp['name'],'cave':s.cave,**({'route':meta['route'][::4]} if route else {})}, not d
 def run(oid):

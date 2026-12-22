@@ -21,7 +21,8 @@ func refresh() -> void:
 			var l := Challenges.list(tab)
 			for i in l.size(): entry(self, _l, tab, i, C if tab != "fac" else Factions.L[l[i][3]["rep"].keys()[0]]["col"])
 		"con":
-			for z in 2:
+			for z in MissionDefs.NZ:
+				if not MissionDefs.zone_open(z): continue
 				head(_l, String(MissionDefs.ZONE_OF[z]).to_upper(), GOLD)
 				for sd in Profile.d["contracts"]: var o := MissionGen.build(int(sd), z); row(_l, "t_ret", o["name"], "%s · nivel %d · %d fases" % [o["mode"], o["rec"], o["stages"].size()], func(): go.emit("nav", "zona:%d" % z), {"c": GOLD, "h": 52.0, "note": "%d créditos ▶" % int(o["reward"]["cr"])})
 		"ach":

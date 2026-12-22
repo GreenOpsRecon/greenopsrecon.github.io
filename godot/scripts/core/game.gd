@@ -229,20 +229,21 @@ func load_ship(first := false) -> void:
 var busy := false
 var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
-## Zona abierta (0 = zona 1, 1 = zona 2) en despliegue libre.
+const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "alien", "golem"], ["alien", "alien", "mech", "alien", "alien", "golem"], ["mech", "alien", "golem", "alien"], ["golem", "mech", "alien", "mech"], ["alien", "mech", "mech", "alien", "golem"]]
+## Zona abierta (0 = zona 1 … 5 = zona 6) en despliegue libre.
 func load_zone(i: int) -> void: load_map("z%d" % (i + 1), true)
 
 ## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
 func load_map(id: String, free := false) -> void:
 	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; hub_btn.visible = false
-	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
+	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Enemy.biome = cur_zone; Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
 	var d := Zone.build(id); map_w = d["w"]; map_h = d["h"]; interact = d["interact"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"]); int_btn.visible = false
 	_spawn(d["grid"], d["map"], d["spawn_w"])
 	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
 	Enemy.on_death = _free_drop; Pickup.sink = Profile.grant
 	if free:
-		dmod = {}; var mix := ["alien", "alien", "mech", "alien", "golem"] if cur_zone == 0 else ["alien", "mech", "alien", "golem"]   # reparto de tipos por posicion (zona 1: Colmena)
+		dmod = {}; var mix: Array = MIX[cur_zone]   # reparto de tipos por posición
 		for k in d["enemies"].size():
 			var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
 	events = ZoneEvents.new(); add_child(events); events.setup(self, d["nodes"], free, dmod)

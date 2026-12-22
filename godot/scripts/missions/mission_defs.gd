@@ -4,14 +4,15 @@ extends RefCounted
 ## Una operacion es una lista de ETAPAS: kill | hack | sabotage | defend | survive | boss | extract. Cada modalidad es una combinacion de etapas,
 ## asi que se pueden crear operaciones nuevas (o modalidades nuevas) solo con datos. Posiciones = puntos de interes del mapa de la operación (zones/ops/<id>.json meta.pois) + desplazamiento.
 ## req = operaciones que deben estar completadas · secret = solo aparece cuando otra la "revela" (reveals) · par = tiempo de rango (s)
-## Mapas: cada operación tiene el suyo (zones/ops/index.json, tools/zonefactory/opgen.py); "z1"/"z2" son las zonas abiertas (también para los contratos).
+## Mapas: cada operación tiene el suyo (zones/ops/index.json, tools/zonefactory/opgen.py); "z1"-"z6" son las zonas abiertas; los contratos generan el suyo a partir de la semilla (MapGen).
 static var _idx: Dictionary = {}
 static var cur_map := "z1"      # mapa cargado: sus puntos de interés resuelven las posiciones de las etapas
 static func maps() -> Dictionary:
 	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://zones/ops/index.json"))
 	return _idx
-static func map_of(o: Dictionary) -> String: return o["id"] if maps().has(o["id"]) else "z%d" % (int(o.get("zone", 1)) + 1)
-const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 1: "ZONA 2 · BOSQUE DE LAS RUINAS"}
+static func map_of(o: Dictionary) -> String: return MapGen.ensure(int(String(o["id"]).substr(1)), int(o["zone"])) if o.get("rnd", false) else o["id"] if maps().has(o["id"]) else "z%d" % (int(o.get("zone", 1)) + 1)
+const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 1: "ZONA 2 · BOSQUE DE LAS RUINAS", 2: "ZONA 3 · SAHIR, MAR DE DUNAS", 3: "ZONA 4 · NIVARA, CAMPOS DE ESCARCHA", 4: "ZONA 5 · PYRAXIS, ARCHIPIÉLAGO ÍGNEO", 5: "ZONA 6 · AETHERIS, JARDÍN SUSPENDIDO"}
+const NZ := 6      # número de zonas
 static var test_all := false     # modo pruebas (game.gd TEST_UNLOCK_ALL): todo abierto
 static var zone := 1                 # zona de la operación en curso / del menú de operaciones
 const TIERS := [
@@ -20,7 +21,8 @@ const TIERS := [
 	{"name": "EXPERTO", "hp": 1.8, "dmg": 1.35, "spd": 1.08, "aggro": 1.25, "cd": 0.8, "count": 1.3, "elite": 0.16, "rew": 1.7, "lvl": 6},
 	{"name": "ÉLITE", "hp": 2.4, "dmg": 1.6, "spd": 1.12, "aggro": 1.4, "cd": 0.7, "count": 1.5, "elite": 0.26, "rew": 2.3, "lvl": 10},
 	{"name": "PESADILLA", "hp": 3.2, "dmg": 2.0, "spd": 1.18, "aggro": 1.6, "cd": 0.55, "count": 1.7, "elite": 0.38, "rew": 3.2, "lvl": 15}]
-const OPS := [
+static var OPS: Array = BASE_OPS + PlanetOps.OPS
+const BASE_OPS := [
 	# ------------------------------------------------ ZONA 1 · PLAZA DEL ECLIPSE (corrupción alienígena)
 	{"id": "c1", "zone": 0, "name": "PRIMER CONTACTO", "mode": "ANIQUILACIÓN", "rec": 1, "par": 220, "req": [], "spots": ["arena"],
 		"desc": "Tu cápsula ha caído junto a la Plaza del Eclipse. Drones de la Colmena merodean entre los monolitos: elimínalos y asegura la zona de aterrizaje.",
@@ -218,7 +220,11 @@ const DUNGEONS := [
 	{"id": "d4", "zone": 0, "name": "FORJA MAGMÁTICA", "req": ["c9"], "rec": 5, "boss": "FUNDIDOR ÍGNEO", "tint": [1.6, 0.75, 0.5], "mix": {"alien": 25, "mech": 40, "golem": 22}, "desc": "Fundición de la Colmena sobre ríos de lava. Gólems recién forjados y centinelas."},
 	{"id": "d3", "zone": 1, "name": "CAVERNA RESONANTE", "req": ["f3"], "rec": 3, "boss": "GÓLEM DE CUARZO", "tint": [0.65, 1.05, 1.45], "mix": {"alien": 45, "mech": 35, "golem": 10}, "desc": "Cuarzo que canta y lagos subterráneos. Combate mixto a corta y larga distancia."},
 	{"id": "d5", "zone": 1, "name": "GLACIAR ENTERRADO", "req": ["f5"], "rec": 5, "boss": "COLOSO DE ESCARCHA", "tint": [0.95, 1.2, 1.5], "mix": {"alien": 50, "mech": 28, "golem": 18}, "desc": "Cámaras de hielo eterno. Los especímenes congelados despiertan a tu paso."},
-	{"id": "d6", "zone": 1, "name": "RAÍCES ANCESTRALES", "req": ["f10"], "rec": 6, "boss": "ENT PROFANADO", "tint": [0.8, 1.3, 0.75], "mix": {"alien": 45, "mech": 15, "golem": 28}, "desc": "Las raíces del bosque filtran savia estelar. Gólems corrompidos por la madera viva."}]
+	{"id": "d6", "zone": 1, "name": "RAÍCES ANCESTRALES", "req": ["f10"], "rec": 6, "boss": "ENT PROFANADO", "tint": [0.8, 1.3, 0.75], "mix": {"alien": 45, "mech": 15, "golem": 28}, "desc": "Las raíces del bosque filtran savia estelar. Gólems corrompidos por la madera viva."},
+	{"id": "d7", "zone": 2, "name": "NECRÓPOLIS DE ARENA", "req": ["s4"], "rec": 8, "boss": "GUARDIÁN DE LA NECRÓPOLIS", "tint": [1.5, 1.2, 0.55], "mix": {"alien": 40, "mech": 42, "golem": 12}, "desc": "Tumbas de reyes que nadie recuerda, con oro en las paredes y centinelas en cada nicho."},
+	{"id": "d8", "zone": 3, "name": "ABISMO DE HIELO", "req": ["n4"], "rec": 10, "boss": "CENTINELA DEL ABISMO", "tint": [0.55, 0.8, 1.7], "mix": {"alien": 55, "mech": 20, "golem": 20}, "desc": "Una sima bajo el lago. Cobalto en las paredes, agua negra en el fondo y ojos por todas partes."},
+	{"id": "d9", "zone": 4, "name": "FUNDICIÓN PRIMORDIAL", "req": ["p4"], "rec": 12, "boss": "MAESTRO DE FUNDICIÓN", "tint": [1.7, 0.65, 0.4], "mix": {"alien": 22, "mech": 45, "golem": 28}, "desc": "La primera forja, todavía encendida. Los gólems salen del molde con ganas de pelea."},
+	{"id": "d10", "zone": 5, "name": "SANTUARIO DEL VACÍO", "req": ["a4"], "rec": 14, "boss": "HERALDO DEL VACÍO", "tint": [1.25, 0.7, 1.7], "mix": {"alien": 48, "mech": 34, "golem": 16}, "desc": "Salas suspendidas en la nada. Aquí se fabricaron las lágrimas que lloran las estrellas."}]
 const DUN_MODS := [
 	{"id": "rica", "name": "VETA RICA", "text": "más vetas activas", "vein": 0.95, "count": 1.0, "chest": 0.6, "elite": 0.08},
 	{"id": "enjambre", "name": "ENJAMBRE", "text": "más enemigos, más botín", "vein": 0.55, "count": 1.45, "chest": 0.75, "elite": 0.05},
@@ -237,6 +243,9 @@ static func dungeon_op(id: String) -> Dictionary:
 		"opt": [{"t": "time", "text": "Completa en menos de 11:00"}, {"t": "veins", "n": 6, "text": "Extrae 6 vetas"}, {"t": "chests", "n": 3, "text": "Abre 3 cofres"}],
 		"reward": {"xp": 260 + 60 * int(d["rec"]), "cr": 500 + 90 * int(d["rec"]), "mats": {src["ore"]: 3, "Cristal de Éter": 1}}})
 	return o
+## Operación final de cada zona: al completarla se abre la siguiente (las dos primeras están abiertas desde el principio).
+const FINAL := ["c12", "f17", "s8", "n8", "p8", "a8"]
+static func zone_open(z: int) -> bool: return z < 2 or test_all or Profile.done(FINAL[z - 1])
 static func zone_ops(z: int) -> Array: return OPS.filter(func(o): return int(o.get("zone", 1)) == z)
 static func get_op(id: String) -> Dictionary:
 	for o in OPS: if o["id"] == id: return o
@@ -252,6 +261,7 @@ static func status(o: Dictionary) -> String:
 	if test_all: return "done" if Profile.done(o["id"]) else "open"
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
 	for r in o["req"]: if not Profile.done(r): return "locked"
+	if o["req"].is_empty() and not zone_open(int(o.get("zone", 1))): return "locked"
 	return "done" if Profile.done(o["id"]) else "open"
 static func tier_ok(o: Dictionary, t: int) -> bool:
 	if test_all: return true

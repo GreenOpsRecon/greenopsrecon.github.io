@@ -40,6 +40,7 @@ var dead := false
 var can_fight := false      # solo en zonas (no en la nave)
 var kills := 0
 var dodge_t := -1.0; var dodge_v := Vector2.ZERO
+var chill_t := 0.0; var burn_t := 0.0; var burn_d := 0.0; var _bk := 0.0   # hielo de Nivara y fuego de Pyraxis (Enemy.touch)
 var inv := 0.0; var flash := 0.0; var stun := 0.0
 var ovl: ColorRect; var _zt: Tween; var _zb := Vector2.ZERO; var recoil := Vector2.ZERO; var _gcd := 0.0; var _half := 0
 var want_ult := false; var want_skill := false; var want_sword := false; var want_attack := false; var want_dodge := false; var want_jump := false      # pulsaciones del HUD tactil
@@ -110,6 +111,7 @@ const DECEL := 34.0
 const STEP_LEN := 1.9       # metros por ciclo completo (dos pasos) al caminar
 
 func _physics_process(dt: float) -> void:
+	_afflict(dt)
 	var k := Input.is_physical_key_pressed
 	var ix: float = (1.0 if (k.call(KEY_D) or k.call(KEY_RIGHT)) else 0.0) - (1.0 if (k.call(KEY_A) or k.call(KEY_LEFT)) else 0.0)
 	var iy: float = (1.0 if (k.call(KEY_W) or k.call(KEY_UP)) else 0.0) - (1.0 if (k.call(KEY_S) or k.call(KEY_DOWN)) else 0.0)
@@ -124,7 +126,7 @@ func _physics_process(dt: float) -> void:
 	if busy: moving = false
 	if moving:
 		var m := Iso.screen_to_world(ix, iy)
-		target = m * (RUN if run else WALK) * mag * move_mult * spd_k
+		target = m * (RUN if run else WALK) * mag * move_mult * spd_k * (0.65 if chill_t > 0.0 else 1.0)
 		dc.steer(m)
 	# aceleracion / frenado suaves
 	var rate := ACCEL if moving else DECEL
@@ -182,11 +184,19 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 		var a := minf(shield, amount); shield -= a; amount -= a; Fx.pop(map.sorter, world, "ESCUDO −%d" % int(a), Color(0.5, 0.85, 1)); flash = 0.08
 		if amount <= 0.0: inv = maxf(inv, 0.12); return
 	var hp0 := hp; var fell := cmb.take_damage(amount, kdir, attacker)
+	if hp < hp0 and is_instance_valid(attacker) and attacker is Enemy and kdir != Vector2.ZERO: attacker.touch(self)
 	if hp < hp0 and ms.has("thorn") and attacker != null and is_instance_valid(attacker) and attacker.is_in_group("enemies") and attacker.world.distance_to(world) < 4.5: attacker.take_damage((hp0 - hp) * float(ms["thorn"]), -kdir, 1.0, 0.0)
 	if fell and ms.has("revive") and not revived:   # mod Segundo Aliento
 		revived = true; hp = maxhp * float(ms["revive"]); inv = 2.5; Fx.pop(map.sorter, world, "¡SEGUNDO ALIENTO!", Color(1, 0.5, 0.9)); screen_flash(0.6, Color(1, 0.6, 0.95), 0.4); fell = false
 	if fell:
 		dead = true; spr.modulate = Color.WHITE; died.emit()
+
+## Efectos de planeta: el hielo ralentiza (se ve la escarcha) y el fuego quita vida poco a poco, sin llegar a matar.
+func _afflict(dt: float) -> void:
+	chill_t = maxf(0.0, chill_t - dt); burn_t = maxf(0.0, burn_t - dt); _bk -= dt
+	if _bk > 0.0 or (chill_t <= 0.0 and burn_t <= 0.0): return
+	_bk = 0.4; Fx.sparks(map.sorter, world, Color(0.6, 0.9, 1) if chill_t > 0.0 else Color(1, 0.55, 0.2), 4)
+	if burn_t > 0.0 and hp > 1.0: var b := minf(burn_d * 0.4, hp - 1.0); hp -= b; Fx.pop(map.sorter, world + Vector2(0, -0.3), "−%d" % int(ceil(b)), Color(1, 0.55, 0.25))
 
 ## Congela (k≈0) o ralentiza el juego `sec` segundos reales; si se solapan varias, manda la última.
 static var _hs := 0

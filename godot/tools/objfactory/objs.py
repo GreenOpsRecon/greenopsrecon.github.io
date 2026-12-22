@@ -2,8 +2,8 @@
 # uso: python3 objs.py OUTDIR [--only a,b] [--part i/n]     (luego pack.py)
 from kit import *
 R=random.Random
-ORE={'icor':(.55,1.0,.25),'fragmento':(.45,1.0,.95),'ambar':(1.0,.62,.12),'obsidiana':(.42,.24,.72),'cuarzo':(.35,.70,1.0),'hierro':(1.0,.40,.12),'escarcha':(.80,.97,1.0),'savia':(.35,1.0,.60)}
-PORT={'d1':(1.0,.62,.15),'d2':(.62,.35,1.0),'d3':(.35,.75,1.0),'d4':(1.0,.38,.12),'d5':(.75,.96,1.0),'d6':(.35,1.0,.55)}
+ORE={'icor':(.55,1.0,.25),'fragmento':(.45,1.0,.95),'ambar':(1.0,.62,.12),'obsidiana':(.42,.24,.72),'cuarzo':(.35,.70,1.0),'hierro':(1.0,.40,.12),'escarcha':(.80,.97,1.0),'savia':(.35,1.0,.60),'vidrio':(1.0,.70,.22),'zafiro':(.25,.50,1.0),'rubi':(1.0,.18,.28),'perla':(.68,.40,1.0),'oro':(1.0,.80,.28),'cobalto':(.16,.36,.95),'acero':(1.0,.48,.14),'lagrima':(.60,.80,1.0)}
+PORT={'d1':(1.0,.62,.15),'d2':(.62,.35,1.0),'d3':(.35,.75,1.0),'d4':(1.0,.38,.12),'d5':(.75,.96,1.0),'d6':(.35,1.0,.55),'d7':(1.0,.80,.30),'d8':(.25,.60,1.0),'d9':(1.0,.30,.10),'d10':(.85,.50,1.0)}
 def bob(f,a=.05): return a*sin(2*pi*f)
 def pul(f): return .5+.5*sin(2*pi*f)
 def legs(r,h,mat,n=4,t=.10,a0=pi/4):
@@ -282,8 +282,8 @@ J={}
 def add(n,fn,fr=1,done=False,w=3.2,h=3.6,dn=1.0,cat='prop',col=None): J[n]=(fn,fr,done,w,h,dn,cat,col)
 for n,fn,fr,w,h in (('terminal',terminal,6,2.4,3.7),('emitter',emitter,6,2.8,3.8),('core',core,8,3.4,3.9),('node',node,6,2.6,2.6),('spawner',spawner,6,3.4,2.8),('captive',captive,6,2.8,3.2),('anomaly',anomaly,8,3.4,3.0),('wp',wp,6,2.0,2.8),('chest',chest,6,2.4,2.8)): add(n,fn,fr,True,w,h,cat='obj')
 for n,fn,fr,w,h in (('supply',supply,6,2.4,3.0),('pad',pad,8,4.8,3.0),('altar',altar,6,3.4,3.6)): add(n,fn,fr,False,w,h,1.4,'obj')
-for o,st,sd in (('icor','org',1),('fragmento','cry',2),('ambar','org',3),('obsidiana','cry',4),('cuarzo','cry',5),('hierro','ore',6),('escarcha','cry',7),('savia','org',8)): add('veta_'+o,veta(ORE[o],sd,st),6,True,2.4,2.4,cat='obj')
-for d,k in (('d1','org'),('d2','stone'),('d3','stone'),('d4','metal'),('d5','ice'),('d6','wood')): add('portal_'+d,portal(PORT[d],k),8,False,4.4,4.4,1.4,'obj')
+for o,st,sd in (('icor','org',1),('fragmento','cry',2),('ambar','org',3),('obsidiana','cry',4),('cuarzo','cry',5),('hierro','ore',6),('escarcha','cry',7),('savia','org',8),('vidrio','cry',9),('zafiro','cry',10),('rubi','cry',11),('perla','org',12),('oro','ore',13),('cobalto','cry',14),('acero','ore',15),('lagrima','cry',16)): add('veta_'+o,veta(ORE[o],sd,st),6,True,2.4,2.4,cat='obj')
+for d,k in (('d1','org'),('d2','stone'),('d3','stone'),('d4','metal'),('d5','ice'),('d6','wood'),('d7','stone'),('d8','ice'),('d9','metal'),('d10','stone')): add('portal_'+d,portal(PORT[d],k),8,False,4.4,4.4,1.4,'obj')
 add('tent',tent,1,w=5,h=4.4,dn=1.8,col=(1.7,)); add('contx',cont((.75,.40,.18),'x'),1,w=5,h=5,dn=2.2,col=('box',2.05,.9)); add('contz',cont((.30,.45,.55),'z'),1,w=5,h=5,dn=2.2,col=('box',.9,2.05))
 for v in range(3): add('crates%d'%v,crates(v),1,w=3,h=3,dn=1.2,col=(.95,))
 add('barx',barrier('x'),1,w=3.4,h=3,dn=1.3,col=('box',1.35,.35)); add('barz',barrier('z'),1,w=3.4,h=3,dn=1.3,col=('box',.35,1.35))

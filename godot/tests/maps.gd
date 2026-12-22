@@ -1,5 +1,5 @@
 extends SceneTree
-## QA de los 39 mapas de zones/ops (zonas abiertas, uno por operación y mazmorras): carga, límites, inicio, colisión de troncos, BFS real (nodos de 0,5 m) hasta
+## QA de los 79 mapas de zones/ops (zonas abiertas, uno por operación y mazmorras): carga, límites, inicio, colisión de troncos, BFS real (nodos de 0,5 m) hasta
 ## cada punto de interés, veta, cofre, portal, sello, enemigo, interactivo y objetivo de misión, ruta del cargamento, espacio de combate y paseo del jugador.
 ## godot --headless --fixed-fps 60 --path . -s tests/maps.gd -- <parte> <partes>   (las partes pueden correr a la vez)
 var fails := 0
@@ -15,7 +15,7 @@ func near(prev: Dictionary, w: Vector2, r := 1) -> bool:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var part := int(a[0]) if a.size() > 0 else 0; var parts := int(a[1]) if a.size() > 1 else 1
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
-	var ids: Array = MissionDefs.maps().keys(); ok(ids.size() == 39, "39 mapas en el índice (%d)" % ids.size())
+	var ids: Array = MissionDefs.maps().keys(); ok(ids.size() == 79, "79 mapas en el índice (%d)" % ids.size())
 	for ii in ids.size():
 		if ii % parts != part: continue
 		var id: String = ids[ii]; var free := id.begins_with("z"); var f0 := fails
@@ -40,7 +40,7 @@ func _init() -> void:
 		for st in o.get("stages", []):
 			for f in ["at", "route", "to", "rooms"]:
 				if st.has(f): for nm in (st[f] if st[f] is Array else [st[f]]): ok(near(prev, MissionDefs.pos(String(nm)), 6), "%s objetivo %s '%s' alcanzable" % [id, st["k"], nm])
-		var area := q.size() * 0.25; ok(area > (900.0 if not free else 20000.0), "%s superficie alcanzable %d m²" % [id, area])
+		var area := q.size() * 0.25; ok(area > (900.0 if not free else (20000.0 if id in ["z1", "z2"] else 12000.0)), "%s superficie alcanzable %d m²" % [id, area])
 		# camina de verdad hasta el punto más lejano (el jugador, no la rejilla)
 		var far := ""; var fd := 0.0
 		for k in ix["pois"]: var w := Vector2(ix["pois"][k][0], ix["pois"][k][1]); if w.distance_to(p.world) > fd and prev.has(Vector2i(w * 2.0)): fd = w.distance_to(p.world); far = k
