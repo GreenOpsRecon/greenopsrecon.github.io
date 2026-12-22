@@ -13,7 +13,7 @@ const STEP := 5
 ## Logros permanentes: [id, nombre, contador (o "@función"), metas, texto, icono]
 const ACH := [["caza", "Exterminador", "kill", [100, 500, 2000, 8000], "enemigos eliminados", "m_dmg"], ["elite", "Cazador de élites", "kill:elite", [10, 60, 250], "unidades de élite derrotadas", "m_exec"], ["jefes", "Matagigantes", "kill:boss", [3, 15, 60], "jefes derrotados", "m_boss"], ["ops", "Operador", "op", [5, 30, 120], "operaciones completadas", "t_nav"],
 	["mazm", "Espeleólogo", "dun", [1, 10, 40], "mazmorras completadas", "obsidiana"], ["perf", "Impecable", "op:S", [1, 10, 40], "rangos S", "m_ult"], ["mina", "Prospector", "vein", [20, 150, 600], "vetas extraídas", "hierro"], ["forja", "Maestro fundidor", "craft", [3, 25, 100], "objetos fabricados", "t_fun"], ["armas", "Maestro de armas", "@mastery", [2, 8, 20], "niveles de maestría", "t_ars"], ["cienc", "Mente brillante", "research", [2, 10, 19], "investigaciones terminadas", "t_lab"],
-	["codex", "Cronista", "@codex", [25, 60, 100], "% del códice", "t_cod"], ["amigos", "Diplomático", "@ranks", [2, 7, 15], "rangos de facción sumados", "t_fac"], ["pesad", "Más allá del miedo", "op:tier4", [1, 5, 20], "operaciones en PESADILLA", "m_fury"]]
+	["codex", "Cronista", "@codex", [25, 60, 100], "% del códice", "t_cod"], ["amigos", "Diplomático", "@ranks", [2, 7, 15], "rangos de facción sumados", "t_fac"], ["mundos", "Viajero estelar", "@worlds", [1, 3, 6], "planetas con su jefe vencido", "t_nav"], ["pesad", "Más allá del miedo", "op:tier4", [1, 5, 20], "operaciones en PESADILLA", "m_fury"]]
 static func _seeded(pool: Array, n: int, sd: int) -> Array:
 	var r := RandomNumberGenerator.new(); r.seed = sd; var p := pool.duplicate(); var o: Array = []
 	for i in n: var k := r.randi() % p.size(); o.append(p[k]); p.remove_at(k)
@@ -57,6 +57,7 @@ static func ach_val(a: Array) -> int:
 	match String(a[2]):
 		"@mastery": return Arsenal.mastery()
 		"@codex": return int(Codex.percent())
+		"@worlds": return MissionDefs.FINAL.filter(func(i): return Profile.done(i)).size()
 		"@ranks": return Factions.L.keys().reduce(func(n, f): return n + Factions.rank(f), 0)
 	return Track.n(a[2])
 static func ach_got(a: Array) -> int: Profile.load_p(); return int(Profile.d["ach"].get(a[0], 0))

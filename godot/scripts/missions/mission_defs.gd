@@ -257,7 +257,7 @@ static func pos(name: String) -> Vector2:
 	return v
 ## Estado: "done" | "open" | "locked" | "hidden" (secreta aun sin revelar)
 static func status(o: Dictionary) -> String:
-	if o.get("rnd", false): return "open"
+	if o.get("rnd", false): return "open" if zone_open(int(o.get("zone", 1))) else "locked"
 	if test_all: return "done" if Profile.done(o["id"]) else "open"
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
 	for r in o["req"]: if not Profile.done(r): return "locked"

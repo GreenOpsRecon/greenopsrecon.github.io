@@ -68,7 +68,7 @@ func _ready() -> void:
 	cur_wid = q["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); MissionDefs.test_all = Profile.test(); _build_touch()
 	load_ship(true)
 	if Profile.d["weapons"].is_empty(): call_deferred("_need_weapon", true)
-	if "--zona2" in OS.get_cmdline_args(): load_zone(1)   # QA: arranca directamente en la zona 2 (web: engine.startGame({args:['--zona2']}))
+	for z in range(1, MissionDefs.NZ): if "--zona%d" % (z + 1) in OS.get_cmdline_args(): load_zone(z)   # QA: arranca directamente en esa zona (web: engine.startGame({args:['--zona2']}))
 
 var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
@@ -231,7 +231,12 @@ var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: V
 
 const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "alien", "golem"], ["alien", "alien", "mech", "alien", "alien", "golem"], ["mech", "alien", "golem", "alien"], ["golem", "mech", "alien", "mech"], ["alien", "mech", "mech", "alien", "golem"]]
 ## Zona abierta (0 = zona 1 … 5 = zona 6) en despliegue libre.
-func load_zone(i: int) -> void: load_map("z%d" % (i + 1), true)
+func load_zone(i: int) -> void:
+	if not Packs.ready_for(i) and not await _travel(i): return
+	load_map("z%d" % (i + 1), true)
+func _travel(z: int) -> bool:   # descarga el planeta la primera vez (web)
+	if busy: return false
+	busy = true; var ok := await Packs.fetch(z, ui); busy = false; return ok
 
 ## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
 func load_map(id: String, free := false) -> void:
@@ -260,6 +265,7 @@ var mission: Mission = null; var res_ui: Control = null
 ## Despliega la operacion en su mapa (propio, mazmorra o zona abierta para los contratos) y arranca el gestor de misiones.
 func start_mission(id: String, tier_i: int) -> void:
 	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id).duplicate(true)
+	if not Packs.ready_for(int(od.get("zone", 1))) and not await _travel(int(od.get("zone", 1))): return
 	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
 	load_map(MissionDefs.map_of(od)); od["dmod"] = dmod

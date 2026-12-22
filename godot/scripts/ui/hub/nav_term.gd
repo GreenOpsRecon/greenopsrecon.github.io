@@ -45,14 +45,15 @@ func refresh() -> void:
 	var e := row(_lst, ev["ic"], ev["name"], "Zona %d · quedan %s" % [int(ev["zone"]) + 1, Foundry.fmt(ev["left"])], pick_zone.bind(int(ev["zone"])), {"c": ev["col"], "h": 50.0, "tip": ev["text"]}); e.set_meta("ev", true)
 	for z in MissionDefs.NZ:
 		var lk := not MissionDefs.zone_open(z)
-		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Vence al jefe de la zona %d" % z, pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
+		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Vence al jefe de la zona %d" % z, pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
 		if z != open_z and z != zone: continue   # la lista solo despliega el planeta elegido
 		var h := btn(_lst, "%s  MAZMORRAS DE LA ZONA %d" % ["▼" if open_z == z else "▶", z + 1], Vector2(0, 40), func(): open_z = -1 if open_z == z else z; refresh(), 2, GOLD); h.alignment = HORIZONTAL_ALIGNMENT_LEFT; h.add_theme_font_size_override("font_size", 13)
 		if open_z == z:
 			for d in _duns(z): var o := MissionDefs.dungeon_op(d["id"]); var s := stat_ic(o); row(_lst, Mats.ore(d["id"]), d["name"], "Nivel %d · %s" % [d["rec"], Mats.ore(d["id"])], pick.bind(o), {"c": GOLD, "pad": 10.0, "h": 48.0, "sel": op.get("id", "") == d["id"], "note": s[0], "note_c": s[1], "dim": MissionDefs.status(o) == "locked"})
 	head(_lst, "CONTRATOS · ZONA %d" % (zone + 1), GOLD)
-	for sd in Profile.d["contracts"]: var o := MissionGen.build(int(sd), zone); row(_lst, "t_ret", o["name"], "%s · nivel %d" % [o["mode"], o["rec"]], pick.bind(o), {"c": GOLD, "h": 46.0, "sel": op.get("id", "") == o["id"]})
-	btn(_lst, "↻ Renovar contratos", Vector2(0, 38), renew, 2)
+	if not MissionDefs.zone_open(zone): lab(_lst, "Se abren al conquistar la zona %d." % zone, 13)
+	else: for sd in Profile.d["contracts"]: var o := MissionGen.build(int(sd), zone); row(_lst, "t_ret", o["name"], "%s · nivel %d" % [o["mode"], o["rec"]], pick.bind(o), {"c": GOLD, "h": 46.0, "sel": op.get("id", "") == o["id"]})
+	if MissionDefs.zone_open(zone): btn(_lst, "↻ Renovar contratos", Vector2(0, 38), renew, 2)
 	if op.is_empty(): _zone_info(ev)
 	else: _op_info(ev)
 	_layout_nodes(); _cv.queue_redraw()
@@ -179,7 +180,7 @@ func _draw_map() -> void:
 			if sth == "done": var rk := String(Profile.op(o["id"])["rank"]); _cv.draw_circle(p + Vector2(r * 0.75, -r * 0.75), 8, Color(0.05, 0.25, 0.14, a)); _txt(fb, p + Vector2(r * 0.75, -r * 0.75 + 4), rk, 11, Color(GOLD if rk == "S" else GOOD, a))
 			_names(o["name"] if sth != "hidden" else "SEÑAL", p + Vector2(0, r + 13), Color(1, 1, 1, a * (1.0 if on or hv else 0.72)), minf((sz.x - 12.0) / float(q["k"]) - 6.0, 150.0))
 	var ttl := "SISTEMA ECLIPSE" if gal else "◀ GALAXIA"; _cv.draw_style_box(UiKit.chamfer(Color(0.02, 0.07, 0.1, 0.85), Color(C, 0.6 if gal else 1.0), 1, 8, 0), _backr()); _cv.draw_string(fb, Vector2(_backr().position.x, 31), ttl, HORIZONTAL_ALIGNMENT_CENTER, _backr().size.x, 14, C.lightened(0.3))
-	if not gal: _cv.draw_string(fb, Vector2(168, 32), String(MissionDefs.ZONE_OF[zone]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, sz.x - 175.0, 15, Color(1, 1, 1, 0.85))
+	if not gal: _cv.draw_string(fb, Vector2(168, 32), String(MissionDefs.ZONE_OF[zone]).split(",")[0].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, sz.x - 175.0, 15, Color(1, 1, 1, 0.85))
 	else: _cv.draw_string(f, Vector2(12, sz.y - 12), "Toca un planeta para ver sus operaciones o una luna para su mazmorra", HORIZONTAL_ALIGNMENT_LEFT, sz.x - 20.0, 12, DIM)
 func _backr() -> Rect2: return Rect2(10, 10, 146, 32)
 func _names(t: String, p: Vector2, c: Color, w: float) -> void:   # nombre en una o dos líneas bajo el nodo

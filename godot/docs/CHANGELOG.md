@@ -284,3 +284,12 @@
 - Perfil v2: migra las partidas anteriores y guarda copia; si el archivo se corrompe recupera la copia. El modo pruebas ya no escribe armas en el perfil y se puede apagar.
 - Pantalla de resultados nueva; barras y avisos de misión sin solapes. Retirados `class_menu`, `craft_menu`, `mod_menu`, `deploy_menu` y sus pruebas.
 - Pruebas: `tests/hub.gd` (nueva), `crafting.gd`, `missions.gd` y `menu_shots.gd` adaptadas.
+## 0.58
+- **Cuatro planetas nuevos** con arte propio (`tools/objfactory/planets.py`, `tools/zonefactory/planet_{pack,kits,specs}.py`): **Sahir** (desierto), **Nivara** (luna helada), **Pyraxis** (islas en un mar de lava) y **Aetheris** (islas flotantes sobre el vacío). Cada uno: zona abierta de 208 m, 8 operaciones con mapa propio (`planet_ops.gd`), una mazmorra (d7-d10), jefe final, 5 materiales, vetas, equipo, códice y un peligro propio. 79 mapas a mano en total; `map_check.py` mide que ninguno se parezca a otro.
+- **Contratos con mapa irrepetible** (`scripts/world/map_gen.gd`): el mapa se genera en el momento a partir de la semilla (10 formas, ríos, charcas, lagos helados, puentes, islas, 45 ambientes, 116 decorados de lugar). `zones/ops/kits.json` sale de `planet_kits.py`.
+- **Jefes** Emperatriz Escorpión, Leviatán Glacial, Coloso de Magma y Serafín del Vacío (`bosses.py`), con ataques descritos por datos en `enemy.gd` (abanico, espiral, rayos, charcos que perduran, excavar, teletransporte) y 3 fases.
+- **Rasgos por planeta** (`PlanetOps.BIOME`): los enemigos se entierran en Sahir, congelan en Nivara (−35 % de velocidad), queman y estallan al morir en Pyraxis y se teletransportan en Aetheris; más vida y daño cuanto más lejos.
+- **Mapa galáctico** de seis mundos giratorios; cada zona se abre al vencer al jefe de la anterior (en modo pruebas están todas abiertas). Se ven también desde las ventanas de la nave.
+- **Web**: los planetas 3-6 van en `p_z3…p_z6.pck` y se descargan la primera vez que se despliega en ellos (`scripts/core/packs.gd`, `window.eclPack` en `index.html`).
+- Pruebas: `tests/contracts_map.gd` (nueva), `maps.gd` (79 mapas), `missions.gd` (partes p2-p5 y bz0-bz2).
+- Texturas base de los suelos y rocas de los planetas: Poly Haven (CC0), en `zone_src/planets/textures`.
