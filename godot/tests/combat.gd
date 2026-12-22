@@ -7,7 +7,7 @@ func _init() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	var pre: String = OS.get_cmdline_user_args()[0]
 	await process_frame; await process_frame
-	m.load_zone(0); for i in 3: await process_frame
+	m.set_class("sword"); m.load_zone(0); for i in 3: await process_frame
 	var en := get_nodes_in_group("enemies"); print("enemigos ", en.size(), " can_fight=", m.player.can_fight)
 	var e: Enemy = en[0]; var p: Player = m.player
 	p.world = e.world + Vector2(3.5, 3.5); p._place(); e.player = p
@@ -24,9 +24,9 @@ func _init() -> void:
 	for o in get_nodes_in_group("enemies"):
 		if o != e: o.queue_free()
 	p.hp = p.maxhp; p.dead = false; m.busy = false
-	e.world = p.world + Vector2(1.5, 1.5); e._set_state(Enemy.St.IDLE)
+	e.world = p.world + Vector2(1.0, 1.0); e._set_state(Enemy.St.IDLE)
 	p.inv = 0.0; var hp0 := e.hp
-	for n in 3:
+	for n in 7:   # la primera pulsación solo desenvaina
 		p.want_attack = true
 		for i in 40: await physics_frame
 		print("golpe ", n + 1, " alien hp ", e.hp)

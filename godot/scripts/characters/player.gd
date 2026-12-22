@@ -134,7 +134,11 @@ func _physics_process(dt: float) -> void:
 	if spd > 0.01:
 		var nx: float = world.x + vel.x * dt; var nz: float = world.y + vel.y * dt
 		var before := world
+		var cs := Vector2.ZERO
 		if _free(nx, nz): world = Vector2(nx, nz)
+		elif moving: cs = _corner(vel / spd, spd * dt)
+		if world != before: pass
+		elif cs != Vector2.ZERO: world += cs
 		elif _free(nx, world.y): world.x = nx; vel.y = 0.0
 		elif _free(world.x, nz): world.y = nz; vel.x = 0.0
 		else: vel = Vector2.ZERO
@@ -153,6 +157,17 @@ func _show(key: String, d: int, i: int) -> void: ac.show(key, d, i)
 
 func _free(x: float, z: float) -> bool:
 	return grid.walkable(x, z) and not map.blocked(x, z, grid.height(x, z), 0.25)
+
+## Rodea obstáculos pequeños (estalagmitas, jambas): si empujas de frente y a menos de 1,25 m hay hueco, se desliza hacia ese lado.
+var _side := 1.0
+func _corner(dir: Vector2, step: float) -> Vector2:
+	if maxf(dir.x * dir.x if _free(world.x + dir.x * step, world.y) else 0.0, dir.y * dir.y if _free(world.x, world.y + dir.y * step) else 0.0) > 0.35: return Vector2.ZERO
+	var perp := Vector2(-dir.y, dir.x)
+	for i in range(1, 6):
+		for s: float in [_side, -_side]:
+			var q := world + perp * s * i * 0.25; var f := q + dir * 0.35; var g := world + perp * s * step
+			if _free(q.x, q.y) and _free(f.x, f.y) and _free(g.x, g.y): _side = s; return perp * s * step
+	return Vector2.ZERO
 
 func _place() -> void:
 	height = grid.height(world.x, world.y)

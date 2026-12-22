@@ -195,6 +195,10 @@ func _move(v: Vector2, dt: float, force := false) -> void:
 	if _free(nx, nz): world = Vector2(nx, nz)
 	elif _free(nx, world.y): world.x = nx
 	elif _free(world.x, nz): world.y = nz
+	else:   # bloqueado de frente: rodea el obstáculo por el mismo lado
+		for s: float in [strafe, -strafe]:
+			var q := world + v.rotated(1.25 * signf(s)) * dt
+			if _free(q.x, q.y): world = q; strafe = s; break
 	if not force:
 		vel = v; stride += v.length() * dt / float(D["run"] if st == St.CHASE else D["walk"])
 		if v.length() > 0.1 and st != St.CHASE: face = v.normalized()
