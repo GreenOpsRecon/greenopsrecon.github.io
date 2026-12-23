@@ -73,7 +73,7 @@ var st := St.IDLE; var t := 0.0; var vel := Vector2.ZERO; var face := Vector2(0,
 var mir := false; var spr: Sprite2D; var base: Node2D; var shadow: Polygon2D; var tele: Telegraph; var hpbar: HpBar
 var stride := 0.0; var flash := 0.0; var wander := Vector2.ZERO; var wt := 0.0; var respawn_t := 0.0; var idle_off := 0.0
 var atk_cd := 0.0; var cds := {}; var cur: Dictionary = {}; var cname := ""; var ct := 0.0; var cdur := 1.0; var ei := 0; var jump := 0.0; var pounce_to := Vector2.ZERO; var jump_from := Vector2.ZERO
-var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var phase := 1; var tint := Color.WHITE; var tp := Vector2.ZERO; var boss := false; var elite := false; var final_boss := false
+var hunt := false; var unit := false; var aggro_k := 1.0; var cd_k := 1.0; var phase := 1; var tint := Color.WHITE; var tp := Vector2.ZERO; var boss := false; var fight: BossFight = null; var expo_t := 0.0; var elite := false; var flee := false; var _fd := Vector2.ZERO; var _ft := 0.0; var final_boss := false
 var slow_t := 0.0; var slow_k := 0.0; var vuln_t := 0.0; var vuln_k := 0.0   # mods Criogenia y Corrosión
 const GRAV := 19.0; const LIFT_MIN := 2.2   # derribo: gravedad (m/s2) y empuje mínimo para despegar
 var hh := 0.0; var vy := 0.0; var kclip := "air"; var k0 := 0.0; var kt := 0.0; var kdur := 1.0; var jug := 0; var firm := 0.0; var bounced := false   # altura (m), clip de vuelo, golpes en el aire y firmeza tras levantarse
@@ -225,6 +225,10 @@ func _physics_process(dt: float) -> void:
 		if hh > 0.0 or vy > 0.0: _fly(dt); _place()
 		if respawn_t <= 0.0: _respawn()
 		_anim(dt); return
+	if expo_t > 0.0:   # punto débil roto: caído y sin defensa (BossFight)
+		expo_t -= dt; t = minf(t, 0.3); dir = Iso.dir8(face.x, face.y); hpbar.f = hp / max_hp; hpbar.queue_redraw(); _anim(0.0); _place()
+		if expo_t <= 0.0: atk_cd = 0.6; _set_state(St.CHASE)
+		return
 	tp = player.world
 	var hunting := false
 	if hunt and not targets.is_empty():
@@ -280,6 +284,7 @@ func _ready_atk(n: String) -> bool: return cds.get(n, 0.0) <= 0.0
 
 ## Decision de ataque / movimiento segun el tipo.
 func _chase(dt: float, to_p: Vector2, d: float) -> void:
+	if flee: _flee(dt, d); return
 	face = to_p.normalized() if d > 0.1 else face
 	if gift == "vacio" and not boss and _bl <= 0.0 and d > 6.0 and d < 14.0 and role != "mech" and randf() < dt * 0.8 and blink_to(tp, 2.6, (tp - world).normalized()): return
 	match kind if not boss else "":
@@ -320,6 +325,18 @@ func _chase_boss(dt: float, d: float) -> void:
 		else: _move(face.rotated(PI / 2.0) * strafe * speed * 0.55, dt)
 		if randf() < dt * 0.25: strafe = -strafe
 	elif d > (2.4 if boss else 1.5): _move(face * speed, dt)
+
+## Ladrón (Surprises): corre hacia donde haya más sitio libre lejos del jugador; no ataca.
+func _flee(dt: float, d: float) -> void:
+	_ft -= dt
+	if _ft <= 0.0 or not _free(world.x + _fd.x * 0.8, world.y + _fd.y * 0.8):
+		_ft = randf_range(0.5, 0.9); var best := -1.0e9; var away := (world - player.world).normalized()
+		for i in 16:
+			var v := Vector2.from_angle(TAU * i / 16.0 + randf() * 0.2); var n := 0.0
+			while n < 7.0 and _free(world.x + v.x * (n + 0.5), world.y + v.y * (n + 0.5)): n += 0.5
+			var s := n + v.dot(away) * 5.0 + v.dot(_fd) * 1.2
+			if s > best and n > 0.4: best = s; _fd = v
+	face = _fd if d < 16.0 else (player.world - world).normalized(); _move(_fd * speed if d < 16.0 else Vector2.ZERO, dt)
 
 func _begin(n: String) -> void:
 	cname = n; cur = D["atk"][n]; ct = 0.0; ei = 0; cdur = _dur(cur["clip"]) * float(cur.get("dur", 1.0)); spin = randf() * TAU; vel = Vector2.ZERO; jump = 0.0; hit_dur = 0.35
@@ -456,12 +473,14 @@ func hit_tag(e: String, weak: bool) -> void: el = e; _tag = " ▲" if weak else 
 func take_damage(amount: float, kdir: Vector2, kb := 5.0, stagger := 0.35, crit := false, up := 0.0) -> void:
 	if st == St.DEAD: return
 	if vuln_t > 0.0: amount *= 1.0 + vuln_k
+	if fight: amount *= fight.mul()
 	hp -= amount; flash = 0.12
 	if crit: Fx.pop(map.sorter, world + Vector2(0, -0.4), "¡CRÍTICO! %d%s" % [int(amount), _tag], Color(1, 0.75, 0.2))
 	else: Fx.pop(map.sorter, world, str(int(amount)) + _tag, _tcol)
 	if hp <= 0.0:
 		if up > 0.0 and st != St.DOWN and st != St.RISE: launch(kdir, kb, maxf(up, 4.5))
 		_die(kdir); return
+	if expo_t > 0.0: return
 	if st == St.AIR: launch(kdir, kb * 0.6, maxf(up, 4.2)); return   # malabares: cualquier golpe lo mantiene en el aire
 	if st == St.DOWN or st == St.RISE: return   # en el suelo solo recibe daño
 	if up > 0.0 and firm <= 0.0 and launch(kdir, kb, up): _set_state(St.AIR); return
@@ -480,9 +499,14 @@ func burn(dps: float, secs: float) -> void:
 func chill(k: float, secs: float) -> void: slow_k = k * (0.5 if boss else 1.0); slow_t = secs
 func corrode(k: float, secs: float) -> void: vuln_k = k; vuln_t = secs
 
+## Los puntos débiles han caído: `secs` segundos aturdido y expuesto.
+func expose(secs: float) -> void:
+	if st == St.DEAD: return
+	tele.on = false; tele.queue_redraw(); jump = 0.0; vel = Vector2.ZERO; chain = 0; expo_t = secs; hit_dur = secs; _set_state(St.HIT)
+
 ## Parada perfecta del jugador: queda aturdido y expuesto.
 func parried() -> void:
-	if st in [St.DEAD, St.AIR, St.DOWN, St.RISE]: return
+	if expo_t > 0.0 or st in [St.DEAD, St.AIR, St.DOWN, St.RISE]: return
 	tele.on = false; tele.queue_redraw(); jump = 0.0; vel = -face * 2.5; hit_dur = 1.4; flash = 0.2; _set_state(St.HIT)
 	Fx.pop(map.sorter, world, "ATURDIDO", Color(1, 0.95, 0.4))
 

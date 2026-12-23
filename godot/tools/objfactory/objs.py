@@ -279,6 +279,78 @@ def pylon(rgb):
         for z in (.7,1.2,1.7): torus((0,0,z),.26,.04,M(rgb,2.5))
         shard((0,0,2.0+bob(f)),.17,.55,M(rgb,3),yaw=f*pi/3)
     return b
+# ------------------------------------------------------------ 0.63: mercader perdido, cofre maldito y puntos débiles de los jefes finales
+def merc(f,d):   # comerciante ambulante: mochila enorme, sombrero ancho y farol
+    b=bob(f,.025); n=(.707,-.707); r=(.707,.707); P=lambda x,y,z:(r[0]*x+n[0]*y,r[1]*x+n[1]*y,z+b); cl=(.92,.42,.14)
+    for s in (-1,1): cyl((r[0]*s*.13,r[1]*s*.13,.18),.09,.36,M((.22,.20,.26)),seg=8)
+    cyl(P(0,0,.66),.36,.72,M(cl),r2=.20,seg=10); torus(P(0,0,.98),.20,.07,M((.98,.80,.30)))
+    sph(P(0,.02,1.20),.20,M((.20,.22,.30))); box(P(0,.17,1.20),(.26,.06,.08),M(CYAN,3.2),(0,0,pi/4),0)
+    cyl(P(0,0,1.36),.46,.05,M((.52,.34,.18)),seg=14); cyl(P(0,0,1.46),.22,.20,M((.52,.34,.18)),r2=.16,seg=10); torus(P(0,0,1.40),.22,.03,M(cl))
+    box(P(0,-.46,.95),(.80,.46,1.0),M((.44,.28,.16)),(0,0,pi/4),.07); box(P(0,-.46,1.52),(.70,.40,.16),M((.30,.45,.40)),(0,0,pi/4),.05)
+    for z,c in ((1.70,(.85,.75,.45)),(1.90,(.35,.55,.75))): cyl(P(0,-.46,z),.12,.86,M(c),seg=10,rot=(0,pi/2,pi/4))
+    for s in (-1,1): box(P(s*.46,-.44,.72),(.16,.30,.36),M((.36,.22,.13)),(0,0,pi/4),.04)
+    shard(P(-.50,-.30,1.14),.07,.30,M((.55,1,.6),2.4),seg=5); shard(P(.52,-.42,1.12),.07,.26,M((1,.45,.8),2.4),seg=5)
+    tube([P(.24,.06,.86),P(.44,.22,.92),P(.50,.34,1.00)],.055,M(cl)); w=.10*sin(2*pi*f); tube([P(.50,.34,1.55),P(.50,.34,.10)],.028,M((.40,.26,.15)),6); tube([P(.50,.34,1.55),P(.66,.44,1.52)],.022,M((.40,.26,.15)),6)
+    cyl(P(.66+w*.3,.44,1.30),.09,.18,M((1,.80,.35),3.6+pul(f)),seg=8); cyl(P(.66+w*.3,.44,1.42),.11,.05,M(DARK),seg=8)
+def cchest(f,d):
+    c=(.70,.10,.16); rd=(1,.16,.22); box((0,0,.34),(1.10,.72,.56),M((.13,.10,.15)),bev=.05)
+    for x in (-.44,0,.44): box((x,0,.34),(.10,.78,.62),M(c,metal=.3),bev=.02)
+    for s in (-1,1):
+        for k in range(3): shard((s*.56,-.28+.28*k,.30),.06,.30,M((.55,.50,.58),metal=.4),(0,s*pi/2),seg=4)
+    if not d:
+        cyl((0,0,.62),.36,1.12,M((.18,.13,.20)),seg=12,rot=(0,pi/2,0))
+        for x in (-.44,0,.44): cyl((x,0,.62),.39,.10,M(c,metal=.3),seg=12,rot=(0,pi/2,0))
+        for k in range(6): shard((-.40+.16*k,-.37,.60),.035,.16,M((.85,.82,.75)),(pi,0),seg=4)
+        sph((0,-.33,.82),.13,M(rd,2.2+2.6*pul(f)),(1,.5,1)); box((0,-.40,.82),(.03,.03,.20),M((.05,.02,.04)),bev=0)
+        for k in range(3): a=2*pi*(k/3+f/3); sph((.72*cos(a),.55*sin(a),.55+.35*((f+k/3)%1)),.045,M(rd,4),sub=1)
+    else: box((0,.42,.86),(1.10,.10,.62),M((.18,.13,.20)),(-.25,0,0)); sph((0,0,.60),.30,M(rd,1.6),(1.5,.9,.45))
+def w_huevo(f,d):
+    g=(1,.35,.85); 
+    for k in range(7): a=2*pi*k/7; tube([(.85*cos(a),.85*sin(a),.04),(.55*cos(a+.3),.55*sin(a+.3),.22),(.30*cos(a+.5),.30*sin(a+.5),.55)],[.05,.11,.07],M((.34,.16,.36)),6)
+    if d:
+        for k in range(6): a=k*1.05; shard((.42*cos(a),.42*sin(a),.28),.20,.60,M((.42,.18,.42)),(.8*sin(a),-.8*cos(a)),seg=5)
+        sph((0,0,.12),.55,M((.75,1,.3),1.2),(1.2,1.2,.2)); return
+    q=1+.05*sin(2*pi*f); sph((0,0,.86),.52*q,M((.46,.20,.48)),(1,1,1.42)); sph((.17,-.17,.98),.40*q,M(g,1.0+1.6*pul(f)),(1,1,1.25)); sph((-.30,-.12,1.12),.24*q,M(g,.8+1.2*pul(f+.3)),(1,1,1.3)); sph((.12,.30,1.12),.24*q,M(g,.8+1.2*pul(f+.6)),(1,1,1.3))
+    for k in range(5): a=2*pi*k/5; tube([(.56*cos(a),.56*sin(a),.55),(.50*cos(a+.2),.50*sin(a+.2),1.05),(.14*cos(a+.5),.14*sin(a+.5),1.60)],[.07,.06,.03],M((.30,.12,.34)),6)
+def w_nudo(f,d):
+    wd=M((.34,.24,.15)); g=(.60,1,.35)
+    for k in range(8): a=2*pi*k/8; r=1.0-.18*(k%2); tube([(r*cos(a),r*sin(a),.03),(.55*cos(a+.25),.55*sin(a+.25),.30),(.22*cos(a+.6),.22*sin(a+.6),.75)],[.06,.15,.13],wd,7)
+    if d:
+        cyl((0,0,.42),.34,.5,M((.24,.18,.13)),r2=.26,seg=9)
+        for k in range(5): a=k*1.25; shard((.3*cos(a),.3*sin(a),.6),.09,.36,M((.55,.42,.25)),(.6*sin(a),-.6*cos(a)),seg=4)
+        return
+    sph((0,0,1.10),.42+.03*pul(f),M(g,1.2+1.8*pul(f)))
+    for k in range(6): a=2*pi*k/6+.3; tube([(.30*cos(a),.30*sin(a),.55),(.52*cos(a+.25),.52*sin(a+.25),1.05),(.24*cos(a+.7),.24*sin(a+.7),1.62),(.05*cos(a),.05*sin(a),1.80)],[.11,.09,.07,.03],wd,7)
+    for k in range(4): a=2*pi*(k/4)+f*pi/2; box((.75*cos(a),.75*sin(a),1.0+bob(f+k/4,.12)),(.14,.08,.02),M((.75,1,.4),2),(.4,.3,a),0)
+def w_faro(f,d):
+    st=M((.80,.62,.36)); g=(1,.70,.22); box((0,0,.12),(1.3,1.3,.24),st,bev=.05); box((0,0,.34),(.95,.95,.22),M((.68,.50,.28)),bev=.04)
+    if d: box((.1,0,.62),(.55,.55,.5),st,(.1,.2,.3),.05); rock((.6,.35,.18),.24,st,3); rock((-.55,-.4,.16),.2,st,5); return
+    cyl((0,0,1.05),.36,1.3,st,r2=.20,seg=4,rot=(0,0,pi/4))
+    for z in (.7,1.05,1.4): box((.20,-.20,z),(.22,.05,.06),M(g,3),(0,0,pi/4),0)
+    torus((0,0,1.86),.36,.05,M((.95,.75,.30),metal=.5),(.3*sin(2*pi*f),.3*cos(2*pi*f),0)); sph((0,0,1.92),.20,M(g,2.5+2.5*pul(f)))
+    for k in range(3): a=2*pi*(k/3+f/3); shard((.62*cos(a),.62*sin(a),1.75+bob(f+k/3,.08)),.06,.24,M(g,2.6),seg=4)
+def w_pilar(f,d):
+    ic=(.62,.90,1.0)
+    for k in range(8): a=k*.8; shard((.62*cos(a),.62*sin(a),.10),.16,.45,M((.80,.95,1),.5),(-.5*sin(a),.5*cos(a)),seg=5)
+    if d: 
+        for k in range(5): a=k*1.3; shard((.3*cos(a),.3*sin(a),.18),.16,.32,M(ic,.6),(.9*sin(a),.9*cos(a)),seg=5)
+        return
+    shard((0,0,.95),.50,1.0,M(ic,.45),yaw=.2); shard((.28,.18,.62),.28,.72,M((.45,.78,1),.6),(.15,.2),.5); shard((-.30,-.12,.55),.26,.62,M((.45,.78,1),.6),(-.1,-.25),.9)
+    sph((.0,0,1.02),.20,M((.75,1,1),3+3*pul(f))); torus((0,0,1.02),.60,.03,M((.6,.95,1),2.8),(.4*cos(2*pi*f),.4*sin(2*pi*f),0))
+def w_valv(f,d):
+    ir=M((.34,.30,.31),metal=.5); g=(1,.50,.14); cyl((0,0,.12),.95,.24,ir,seg=8,bev=.05); cyl((0,0,.70),.42,1.0,M((.44,.36,.34),metal=.4),seg=12)
+    for z in (.36,.78,1.12): torus((0,0,z),.44,.06,M((.62,.40,.22),metal=.5))
+    if d: cyl((0,0,1.25),.40,.12,M(DARK),seg=12); torus((.65,.35,.20),.36,.05,M((.62,.40,.22),metal=.5),(.5,.2,0)); sph((0,0,1.36),.26,M((.8,.95,1),1.0),(1,1,.8)); return
+    for k in range(4): a=2*pi*k/4+.4; box((.43*cos(a),.43*sin(a),.58),(.06,.16,.34),M(g,2+2.6*pul(f+k/4)),(0,0,a),0)
+    a0=2*pi*f/6; cyl((0,0,1.34),.07,.36,ir,seg=8); torus((0,0,1.52),.46,.06,M((.92,.26,.16)))
+    for k in range(3): a=a0+pi*k/3; tube([(.46*cos(a),.46*sin(a),1.52),(-.46*cos(a),-.46*sin(a),1.52)],.035,M((.92,.26,.16)),6)
+    sph((0,0,1.56),.12,M(g,4))
+def w_astro(f,d):
+    go=M((.95,.78,.38),metal=.5); g=(.80,.60,1); cyl((0,0,.10),.60,.20,M(WHITE),seg=10,bev=.04); cyl((0,0,.24),.40,.10,go,seg=10)
+    if d: torus((.2,.1,.36),.55,.05,go,(.5,.2,0)); shard((-.3,-.2,.3),.12,.3,M(g,.8),(.8,.4)); return
+    z=1.35+bob(f,.06); w=2*pi*f; torus((0,0,z),.68,.045,go,(1.2,0,w/2)); torus((0,0,z),.55,.04,M((.55,.95,1),2.4),(.5*cos(w),.5*sin(w),0)); torus((0,0,z),.42,.035,go,(.4,1.1,-w/2))
+    sph((0,0,z),.21,M(g,2.5+2.5*pul(f))); shard((0,0,.48),.09,.30,M(g,2.5),seg=4)
+    for k in range(4): a=w/4+2*pi*k/4; sph((.84*cos(a),.84*sin(a),z+bob(f+k/4,.12)),.05,M((1,1,1),5),sub=1)
 # nombre: (constructor, fotogramas, ¿estado terminado?, ancho m, alto m, margen inferior m, categoría, colisión)
 J={}
 def add(n,fn,fr=1,done=False,w=3.2,h=3.6,dn=1.0,cat='prop',col=None): J[n]=(fn,fr,done,w,h,dn,cat,col)
@@ -296,6 +368,8 @@ for i,(s,z) in enumerate(((1,.8),(2,1.1),(3,1.4))): add('stalag%d'%i,stalag(s,z)
 for i in range(2): add('comb%d'%i,comb(40+i,1.0+.3*i),1,w=4.6,h=4.6,dn=1.6,cat='rock',col=(1.2+.3*i,)); add('sarc%d'%i,sarc(i),1,w=3.6,h=3,dn=1.3,cat='ruin',col=('box',1.2,.6)); add('fpillar%d'%i,fpillar(i),4,w=2.8,h=5,cat='ruin',col=(.75,))
 add('brazier',brazier,6,w=1.8,h=3,col=(.35,)); add('anvil',anvil,1,w=2.8,h=2.4,col=(.75,))
 for n,c in (('cy',(.35,.95,1)),('vi',(.75,.45,1)),('or',(1,.55,.2))): add('pylon_'+n,pylon(c),4,w=1.8,h=3.8,col=(.45,))
+add('merc',merc,6,False,3.4,4.2,1.2,'obj'); add('cchest',cchest,6,True,2.8,2.8,cat='obj')
+for n,fn in (('huevo',w_huevo),('nudo',w_nudo),('faro',w_faro),('pilar',w_pilar),('valv',w_valv),('astro',w_astro)): add('w_'+n,fn,6,True,3.2,3.9,1.1,'obj')
 def main():
     OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True); only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None
     part=[int(v) for v in sys.argv[sys.argv.index('--part')+1].split('/')] if '--part' in sys.argv else (0,1); T=[]

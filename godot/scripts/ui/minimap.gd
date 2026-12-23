@@ -30,10 +30,12 @@ func _draw() -> void:
 			match q.kind:
 				"vein": _dot(q.world, q.col, 2.2)
 				"chest": _dot(q.world, q.col, 3.0)
+				"merc", "cchest": _dot(q.world, q.col, 4.5, true)
 				"portal": _dot(q.world, Color(0.8, 0.55, 1), 4.5)
 				"seal": _dot(q.world, Color(1, 0.45, 0.35), 4.0, true)
 				"altar": _dot(q.world, Color(1, 0.9, 0.4), 5.0, q.act)
 	for e in get_tree().get_nodes_in_group("enemies"): if e.world.distance_to(player.world) < 40.0: _dot(e.world, Color(1, 0.25, 0.25), 4.0 if e.boss else 2.0)
+	if ev and is_instance_valid(ev) and ev.sup.cur == "thief": _dot(ev.sup.at, Color(1, 0.88, 0.3), 4.5, true)
 	if mission and is_instance_valid(mission):
 		var p := 0.5 + 0.5 * sin(_t * 5.0)
 		for q in mission.objs: if is_instance_valid(q) and not q.done and not q.kind in ["spore", "supply"]: _dot(q.world, Color(1, 0.85, 0.3, 0.6 + 0.4 * p), 4.5, true)

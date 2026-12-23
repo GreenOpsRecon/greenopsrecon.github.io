@@ -6,7 +6,7 @@ func ck(n: String, ok: bool) -> void:
 	else: print("OK    ", n)
 func fr(n: int) -> void: for i in n: await physics_frame
 func snap(n: String) -> void:
-	if pre != "": await process_frame; await process_frame; root.get_texture().get_image().save_png("%s_%s.png" % [pre, n])
+	if pre != "": RenderingServer.render_loop_enabled = true; await process_frame; await process_frame; root.get_texture().get_image().save_png("%s_%s.png" % [pre, n]); RenderingServer.render_loop_enabled = false
 func foes(n: int, r := 1.8, hp := 9000.0) -> Array:
 	for e in get_nodes_in_group("enemies"): e.remove_from_group("enemies"); e.queue_free()
 	var l: Array = []
@@ -61,7 +61,7 @@ func t_dagger() -> void:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] != "-": pre = a[0]
 	var W := a.slice(1) if a.size() > 1 else PackedStringArray(WeaponDefs.BASE + ["menu"])
-	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); for i in 4: await process_frame
+	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); RenderingServer.render_loop_enabled = pre in ["", "-"]; for i in 4: await process_frame
 	var src := FileAccess.get_file_as_string("res://scripts/characters/talent_fx.gd") + FileAccess.get_file_as_string("res://scripts/characters/player_combat.gd"); var mis: Array = []; var noic: Array = []
 	for cl in Talents.DEF: for q in Talents.DEF[cl]: for t in q["t"]:
 		if not ("has(\"%s\")" % t[0]) in src: mis.append(t[0])

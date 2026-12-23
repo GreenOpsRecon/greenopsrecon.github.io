@@ -101,7 +101,7 @@ func scene(b: Enemy, name_: String, id: String, end := Callable()) -> void:
 	get_tree().paused = true; g.ui.visible = false; Input.flush_buffered_events(); b.dir = 0; b._set_state(Enemy.St.ALERT)
 	for n: Control in [top, bot, ttl, sub, _skip]: n.visible = true
 	ttl.modulate.a = 0.0; sub.modulate.a = 0.0; _lay(); g.cam.process_mode = Node.PROCESS_MODE_ALWAYS; _cam0 = g.cam.position; Sfx.play(self, "rugido", -2.0, 0.9)
-	_tw = create_tween(); _tw.tween_property(g.cam, "position", b.global_position - g.player.global_position + Vector2(0, -70), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); _tw.tween_property(ttl, "modulate:a", 1.0, 0.25); _tw.parallel().tween_property(sub, "modulate:a", 1.0, 0.4)
+	_tw = create_tween(); _tw.tween_property(g.cam, "position", b.global_position - g.player.global_position + Vector2(0, -70), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); _tw.tween_interval(0.75 if b.fight else 0.01); _tw.tween_property(ttl, "modulate:a", 1.0, 0.25); _tw.parallel().tween_property(sub, "modulate:a", 1.0, 0.4)
 func _press() -> bool:
 	for k: Key in [KEY_SPACE, KEY_E, KEY_J, KEY_ENTER]: if Input.is_physical_key_pressed(k): return true
 	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _skip.is_hovered()
@@ -115,7 +115,7 @@ func _scene(dt: float) -> void:
 	var pr := _press(); var hit := pr and not _was; _was = pr
 	if Input.is_physical_key_pressed(KEY_ESCAPE): _end(); return
 	if si < 0:   # nombre del jefe
-		if _hold > (2.3 if sc.is_empty() else 2.6) or (hit and _hold > 0.9): _adv()
+		if _hold > (2.3 if sc.is_empty() else 2.6) + (1.0 if boss.fight else 0.0) or (hit and _hold > 0.9): _adv()
 		return
 	var n := tx.text.length()
 	if tx.visible_characters < n: tx.visible_characters = n if hit else mini(n, int(_hold * 42.0))

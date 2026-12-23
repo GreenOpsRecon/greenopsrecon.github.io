@@ -57,9 +57,9 @@ func _bar(y: float, w: float, f: float, c: Color) -> void: draw_rect(Rect2(-w / 
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(t * 3.0); var c := col if not done else Color(0.4, 0.45, 0.5)
 	match kind:
-		"terminal", "emitter", "node", "spawner", "captive", "seal", "vein", "chest":
+		"terminal", "emitter", "node", "spawner", "captive", "seal", "vein", "chest", "merc", "cchest":
 			if not done: _ring(rad, Color(c, (0.35 + 0.25 * pulse) if act else 0.15), 2.0)
-			_sprite(Color.WHITE if act else Color(0.6, 0.6, 0.7))
+			_sprite(Color.WHITE if act or kind == "merc" else Color(0.6, 0.6, 0.7))
 			if prog > 0.0 and not done: _ring(rad * 0.8, Color(1, 1, 1, 0.9), 4.0, prog)
 			if max_hp > 1.0 and alive: _bar(-112.0, 64.0, hp / max_hp, Color(0.4, 1, 0.6))
 		"core":

@@ -140,7 +140,7 @@ func _enter(i: int) -> void:
 		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
 		"boss":
 			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
-			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false
+			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false; S["f"] = BossFight.attach(boss, g) if boss.final_boss or BossFight.DEF.has(boss.kind) else null
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
 			S["bn"] = str(stage.get("name", String(boss.D["name"]).to_upper() + " ALFA"))
 			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if boss.kind == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
@@ -443,14 +443,16 @@ func _u_boss(dt: float) -> void:
 		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); g.radio.line(clampi(int(op.get("zone", 1)), 0, 5), "win"); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
 		return
 	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
-	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if boss.final_boss: g.radio.scene(boss, S["bn"], op["id"] if op.get("dun", false) else boss.kind)   # presentación
+	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if S["f"] != null: S["f"].enter(S["bn"], boss.kind if boss.final_boss and boss.role == "" else op["id"])   # presentación
+	var bf: BossFight = S["f"] if S["f"] != null and is_instance_valid(S["f"]) else null; var adds: bool = bf == null or bf.F["adds"]
+	boss_lbl.text = "%s · FASE %d%s" % [S["bn"], S["ph"], bf.status() if bf else ""]
 	var np := ZoneEvents.boss_phase(boss, S["ph"])
 	if np == 2:
-		S["ph"] = 2; Sfx.play(player, "rugido", -2.0, 1.1); boss_lbl.text = S["bn"] + " · FASE 2"; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
-		for j in 2: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
+		S["ph"] = 2; Sfx.play(player, "rugido", -2.0, 1.1); _announce(bf.phase_text(2) if bf else "FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
+		for j in 2 if adds else 0: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
 	elif np == 3:
-		S["ph"] = 3; Sfx.play(player, "rugido", 0.0, 0.95); boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
-		for j in 2: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
+		S["ph"] = 3; Sfx.play(player, "rugido", 0.0, 0.95); _announce(bf.phase_text(3) if bf else "FASE 3 · FURIA", Color(1, 0.35, 0.3))
+		for j in 2 if adds else 0: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
 
 func _u_extract(dt: float) -> void:
 	var pad: MObj = S["pad"]; var inside := player.world.distance_to(pad.world) < pad.rad
@@ -542,7 +544,7 @@ func _build_hud() -> void:
 	UiKit.fsz(l_guide, 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide); UiKit.pin(l_guide, 0.5)
 	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 100); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar); UiKit.pin(boss_bar, 0.5)
-	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
+	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_outline_color", Color.BLACK); boss_lbl.add_theme_constant_override("outline_size", 6); boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
 	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); UiKit.fsz(alarm_lbl, 22); g.ui.add_child(alarm_lbl); UiKit.pin(alarm_lbl, 0.5)
 	act_btn = Button.new(); act_btn.text = "ACTIVAR (mantener)"; act_btn.position = Vector2(500, 540); act_btn.custom_minimum_size = Vector2(280, 52); act_btn.visible = false
 	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn); UiKit.pin(act_btn, 0.5, 1.0)
