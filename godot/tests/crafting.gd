@@ -95,7 +95,7 @@ func _init() -> void:
 	m.load_ship(); await process_frame
 	# --- arma base bloqueada y variantes (los terminales se prueban en hub.gd) ---
 	Profile.d["weapons"] = {"pistol": true}; Profile.d["bps"] = []; var sw := Crafting.get_r("sword"); give("sword", false); ok(not Crafting.can_craft(sw), "arma bloqueada: sin plano no se fabrica"); Profile.grant({"bps": [sw["bp"]]})
-	Profile.d["cr"] = 99999; Profile.d["xp"] = 60 * 900; ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful(sw["bp"]), "con plano y materiales se fabrica la espada y su plano deja de caer")
+	Profile.d["cr"] = 99999; Profile.d["xp"] = 220 * 900; ok(Crafting.craft(sw) and Profile.d["weapons"].has("sword") and not Crafting.bp_useful(sw["bp"]), "con plano y materiales se fabrica la espada y su plano deja de caer")
 	var vs := Crafting.get_r("sword_solar"); give("sword_solar"); ok(Crafting.can_craft(vs), "variante con plano, materiales y arma base: se puede fabricar")
 	var vp := Crafting.get_r("pistol_arc"); give("pistol_arc"); Profile.d["weapons"].erase("pistol"); ok(not Crafting.can_craft(vp), "variante sin su arma base: bloqueada aunque tengas plano y materiales"); Profile.d["weapons"]["pistol"] = true
 	Crafting.craft(vs); Arsenal.equip("prim", "sword_solar"); m.set_class("sword_solar"); ok(m.cur_wid == "sword_solar" and m.cur_class == "sword" and m.player.wv.has("burn"), "variante equipada: usa la clase base y aplica su efecto")

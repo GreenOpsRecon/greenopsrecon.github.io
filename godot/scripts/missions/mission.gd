@@ -151,6 +151,7 @@ func _enter(i: int) -> void:
 			if S["limit"] > 0.0: _announce("¡SOBRECARGA! Llega a la extracción · %d s" % int(S["limit"]), Color(1, 0.5, 0.3)); Enemy.alarm_k = 1.6
 			else: _announce("OBJETIVO COMPLETADO\nDirígete a la extracción")
 	if stage["k"] != "boss": boss_bar.visible = false; boss_lbl.visible = false
+	g.radio.stage(self)
 
 func _next() -> void:
 	if si + 1 < op["stages"].size(): _enter(si + 1)
@@ -374,7 +375,8 @@ func _u_anom(dt: float) -> void:
 		objs[int(S["i"])].act = true; _announce("ANOMALÍA ESTABILIZADA · siguiente señal detectada")
 
 func _raise_alarm() -> void:
-	S["alarm"] = true; alarm_ever = true; Enemy.alarm_k = 2.2; alarm_lbl.visible = true
+	S["alarm"] = true; if not alarm_ever: g.radio.alarm(clampi(int(op.get("zone", 1)), 0, 5))
+	alarm_ever = true; Enemy.alarm_k = 2.2; alarm_lbl.visible = true
 	Sfx.play(player, "alarma", -8.0); _announce("¡ALARMA! Refuerzos en camino", Color(1, 0.35, 0.3))
 	for j in 3 + tier: _spawn(_kind(0.4), _ring(player.world, 15.0, 20.0), {"chase": true, "aggro": 2.0})
 
@@ -427,9 +429,10 @@ func _u_survive(dt: float) -> void:
 
 func _u_boss(dt: float) -> void:
 	if not is_instance_valid(boss) or boss.st == Enemy.St.DEAD:
-		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
+		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); g.radio.line(clampi(int(op.get("zone", 1)), 0, 5), "win"); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
 		return
 	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
+	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if boss.final_boss: g.radio.scene(boss, S["bn"], op["id"] if op.get("dun", false) else boss.kind)   # presentación
 	var np := ZoneEvents.boss_phase(boss, S["ph"])
 	if np == 2:
 		S["ph"] = 2; Sfx.play(player, "rugido", -2.0, 1.1); boss_lbl.text = S["bn"] + " · FASE 2"; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))

@@ -2,7 +2,7 @@ class_name Sfx
 ## Efectos de sonido (assets/sfx, generados con tools/audio/sfx.py). play() = sonido del jugador o de la interfaz; at() = sonido situado en el mundo (se atenúa con la distancia).
 const DIR := "res://assets/sfx/%s.wav"
 const VOZ := {"alien": "insecto", "mech": "maquina", "golem": "bestia", "mantis": "insecto", "mush": "hongo", "boar": "bestia", "worm": "bestia", "anub": "piedra", "scarab": "insecto", "wolf": "bestia", "wisp": "espiritu", "yeti": "bestia",
-	"salam": "bestia", "boiler": "maquina", "tort": "piedra", "manta": "espiritu", "eye": "espiritu", "astro": "piedra"}
+	"salam": "bestia", "boiler": "maquina", "tort": "piedra", "manta": "espiritu", "eye": "espiritu", "astro": "piedra", "fund": "maquina", "ent": "bestia", "rey": "espiritu", "campa": "piedra", "molde": "maquina", "reloj": "maquina"}
 static var suelo := "metal"
 const SUELO := ["stone", "grass", "sand", "snow", "stone", "stone"]   # pisadas por zona (la nave es "metal")
 const MAX := 20

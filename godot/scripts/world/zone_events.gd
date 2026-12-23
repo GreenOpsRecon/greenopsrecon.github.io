@@ -84,7 +84,7 @@ func _summon() -> void:
 	altar.done = true; altar.act = false; hold = false; phase = 1; var b: Array = BOSS[src]
 	boss = Enemy.new(); boss.kind = b[0]; boss.unit = true; boss.final_boss = true; map.sorter.add_child(boss); boss.setup(player.grid, map, player, boss_at)
 	boss.max_hp *= 4.5; boss.hp = boss.max_hp; boss.aggro_k = 3.0; boss.make_boss(1.0); boss._set_state(Enemy.St.ALERT)
-	Sfx.play(player, "rugido", 0.0); Fx.sparks(map.sorter, boss_at, b[2], 40); player.cmb.shake(5.0, 0.6); g.say("%s DESPIERTA" % b[1], b[2])
+	Sfx.play(player, "rugido", 0.0); Fx.sparks(map.sorter, boss_at, b[2], 40); player.cmb.shake(5.0, 0.6); g.radio.scene(boss, b[1], b[0])
 
 ## Fases del jefe final (compartidas con Mission): 2 = más ataques, 3 = furia. Devuelve la fase nueva o 0 si no cambia.
 static func boss_phase(e: Enemy, ph: int) -> int:

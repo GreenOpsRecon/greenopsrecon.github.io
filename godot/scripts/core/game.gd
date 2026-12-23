@@ -16,7 +16,7 @@ const MODTABLE := Vector3(-14.95, 16.85, 1.4)   # mesa de mods (sala de fabricac
 ## Estaciones de la nave (todo objeto que abre un menú): posición, radio, texto del botón, función, color, icono y altura del marcador (px).
 var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
-var hub_btn: Button; var first_btn: Button; var gear: Button; var pad: Pad; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
+var radio: Radio; var hub_btn: Button; var first_btn: Button; var gear: Button; var pad: Pad; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
 var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
 var ult_bar: ProgressBar; var ult_lbl: Label; var sk_bar: ProgressBar; var sk_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	first_btn = Button.new(); first_btn.text = "▶ PRIMERA MISIÓN GUIADA"; first_btn.position = Vector2(12, 66); first_btn.custom_minimum_size = Vector2(230, 46); first_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(first_btn, Color(1, 0.85, 0.4)); first_btn.pressed.connect(func(): start_mission("c1", 0)); ui.add_child(first_btn)
 	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1008, 14); back.custom_minimum_size = Vector2(200, 44); UiKit.style(back)
 	back.pressed.connect(load_ship); ui.add_child(back); UiKit.pin(back, 1.0)
-	gear = SettingsMenu.gear(open_settings); gear.position = Vector2(1216, 14); ui.add_child(gear); UiKit.pin(gear, 1.0); pad = Pad.new(); pad.g = self; add_child(pad)
+	gear = SettingsMenu.gear(open_settings); gear.position = Vector2(1216, 14); ui.add_child(gear); UiKit.pin(gear, 1.0); pad = Pad.new(); pad.g = self; add_child(pad); radio = Radio.new(self); add_child(radio)
 	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
 	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
@@ -143,6 +143,7 @@ func _input(e: InputEvent) -> void:
 			if tb.get_meta("hold"): player.set(tb.get_meta("prop"), false)
 
 func _clear() -> void:
+	radio.clear()
 	Pickup.collect_all(get_tree())   # lo que quede en el suelo nunca se pierde
 	if mission and is_instance_valid(mission) and mode == "zone": end_mission()
 	if events: events.queue_free(); events = null
@@ -229,7 +230,7 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func load_ship(first := false) -> void:
-	_clear(); cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
+	_clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
 	var map := ShipMap.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
@@ -263,7 +264,7 @@ const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "a
 ## Zona abierta (0 = zona 1 … 5 = zona 6) en despliegue libre.
 func load_zone(i: int) -> void:
 	if not await _travel(Packs.open_zone(i), i): return
-	load_map("z%d" % (i + 1), true)
+	Profile.sync = [3, 5, 8, 10, 12, 14][i] + 4; load_map("z%d" % (i + 1), true)
 ## Descarga lo que falte para desplegar (web): zona, enemigos y armas equipadas. Sin nada pendiente responde en el acto.
 func _travel(l: Array, z: int) -> bool:
 	if busy: return false
@@ -302,7 +303,7 @@ func start_mission(id: String, tier_i: int) -> void:
 	if id == "c1" and not Profile.d["tut"]: od["stages"].push_front({"k": "tut"})
 	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
-	load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
+	Profile.sync = int(od.get("rec", [3, 5, 8, 10, 12, 14][clampi(MissionDefs.zone, 0, 5)])) + 4; load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
 	mission = Mission.new(); add_child(mission); mini_map.mission = mission; mission.start(self, od, tier_i)
 
 ## Portal de una zona abierta: el mapa se detiene mientras eliges dificultad.

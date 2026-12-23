@@ -288,13 +288,13 @@ def portrait(k):
     """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
     d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=Image.open(d+'/idle.png').convert('RGBA').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255
     f=lambda v:np.asarray(Image.fromarray(v.astype(np.float32)).resize((max(1,round(im.width*z)),max(1,round(im.height*z))),Image.BOX)); al=f(a[...,0]); o=np.stack([f(q[...,i]*a[...,0])/np.maximum(al,1e-3) for i in range(3)]+[np.where(al>.45,255,0)],-1); return Image.fromarray(o.clip(0,255).astype(np.uint8),'RGBA')
-MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro']
+MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro','fund','ent','rey','campa','molde','reloj']
 def atlas(ims,n,cols,path):
     o=Image.new('RGBA',(cols*n,((len(ims)+cols-1)//cols)*n)); 
     for i,im in enumerate(ims): o.paste(im,((i%cols)*n+(n-im.width)//2,(i//cols)*n+(n-im.height)//2))
     o.save(path,optimize=True)
 if __name__=='__main__':
-    sp.loader.exec_module(W); WIDS=['sword','sword_solar','sword_umbra','sword_nebula','pistol','pistol_arc','pistol_inc','scythe','scythe_blood','scythe_void','spear','spear_storm','spear_thorn','whip','whip_venom','whip_aurora','dagger','dagger_umbra','dagger_ember','dagger_frost']+[k for k in W.DESIGN if k in ('dagger_queen','scythe_root','whip_scorp','spear_levi','pistol_magma','sword_seraph')]+list(W.RECOLOR)
+    sp.loader.exec_module(W); WIDS=['sword','sword_solar','sword_umbra','sword_nebula','pistol','pistol_arc','pistol_inc','scythe','scythe_blood','scythe_void','spear','spear_storm','spear_thorn','whip','whip_venom','whip_aurora','dagger','dagger_umbra','dagger_ember','dagger_frost']+[k for k in W.DESIGN if k in ('dagger_queen','scythe_root','whip_scorp','spear_levi','pistol_magma','sword_seraph')]+list(W.RECOLOR); WIDS+=[k for k in W.DESIGN if k not in WIDS]
     IT=items(); IT.update(items2()); IT.update(items3()); redo='--pack' not in sys.argv; only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None   # --only a,b: vuelve a renderizar solo esos (el resto sale de RAWDIR)
     if redo:
         for w in WIDS:

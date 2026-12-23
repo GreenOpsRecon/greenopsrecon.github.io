@@ -350,12 +350,74 @@ def sword_seraph():
     for y in (-.07,-.01,.05): P.append(cyl(.024,.012,(0,y,0),'gold'))
     P.append(prism([(0,-.10),(.035,-.15),(0,-.235),(-.035,-.15)],.04,'gold',bevel=0.002))
     return _join(P,'Weapon_sword_seraph')
+# --- armas de mazmorra de los planetas 3-6: geometría propia ---
+def spear_topaz():
+    """Lanza de Topacio: la punta creció sola en el hormiguero: racimo de cristales hexagonales sobre un asta de vidrio con celdas y un sol abierto en la base."""
+    P=[cyl(.021,1.95,(0,.43,0),'brown',seg=6)]
+    for i,y in enumerate((-.42,-.34,-.26,.02,.10,.18)): P.append(cyl(.030,.045,(0,y,0),'amber' if i%2 else 'sand',seg=6))
+    for i in range(5): y=.62+i*.13; q=1 if i%2 else -1; P.append(cyl(.038+.006*i,.06,(q*.012,y,0),'sand',seg=6)); P.append(cyl(.022+.006*i,.068,(q*.012,y,0),'amber',seg=6))
+    P.append(prism([(-.07,1.24),(.07,1.24),(.115,1.50),(.075,1.92),(0,2.20),(-.075,1.92),(-.115,1.50)],.060,'amber',bevel=.018)); P.append(prism([(-.022,1.28),(.022,1.28),(.040,1.54),(.020,1.90),(0,2.08),(-.020,1.90),(-.040,1.54)],.078,'yellow',bevel=.004))
+    for q in (-1,1):
+        P.append(prism([(q*.05,1.26),(q*.11,1.24),(q*.24,1.56),(q*.27,1.74),(q*.17,1.62)],.045,'gold',bevel=.010)); P.append(prism([(q*.06,1.20),(q*.10,1.14),(q*.26,1.32),(q*.33,1.45),(q*.20,1.38)],.040,'amber',bevel=.008)); P.append(prism([(q*.05,1.14),(q*.09,1.06),(q*.22,1.10),(q*.31,1.18),(q*.18,1.18)],.032,'orange',bevel=.006))
+        P.append(prism([(q*.012,1.30),(q*.05,1.30),(q*.055,1.62),(q*.02,1.78)],.10,'gold',bevel=.012))
+    for a in range(8): t=a*math.pi/4; P.append(prism([(math.cos(t-.22)*.055,1.18+math.sin(t-.22)*.055),(math.cos(t)*(.17 if a%2 else .13),1.18+math.sin(t)*(.17 if a%2 else .13)),(math.cos(t+.22)*.055,1.18+math.sin(t+.22)*.055)],.018,'yellow',bevel=0,z=.05))
+    P.append(sph(.06,(0,1.18,.04),'orange')); P.append(prism([(-.03,-.54),(.03,-.54),(0,-.74)],.04,'amber'))
+    return _scale(_join(P,'Weapon_spear_topaz'),.78)
+def pistol_king():
+    """Pistolas Reales: ánfora de turquesa con boca de corona dorada, asas curvas, cobra por punto de mira y empuñadura de lapislázuli."""
+    P=[cyl(.050,.10,(0,.02,.02),'gold',seg=12)]
+    for y,r,k in ((.08,.066,'teal'),(.13,.076,'teal'),(.18,.070,'teal'),(.23,.054,'teal'),(.105,.074,'gold'),(.205,.066,'gold')): P.append(cyl(r,.05 if k=='teal' else .014,(0,y,.02),k,seg=12))
+    P.append(cyl(.038,.18,(0,.33,.02),'gold',seg=10)); P.append(cyl(.050,.03,(0,.30,.02),'teal',seg=10)); P.append(cyl(.058,.035,(0,.425,.02),'gold',seg=12)); P.append(cyl(.036,.045,(0,.43,.02),'cyan',seg=10))
+    for a in range(6): t=a*math.pi/3+.26; P.append(box(.022,.075,.022,(math.cos(t)*.056,.465,.02+math.sin(t)*.056),'gold',bevel=0)); P.append(sph(.013,(math.cos(t)*.056,.508,.02+math.sin(t)*.056),'cyan' if a%2 else 'crimson'))
+    for q in (-1,1): P.append(prism([(q*.045,.23),(q*.12,.25),(q*.14,.18),(q*.12,.08),(q*.06,.06),(q*.06,.085),(q*.10,.10),(q*.115,.18),(q*.10,.225),(q*.05,.21)],.020,'gold',z=.02))
+    P.append(box(.024,.10,.05,(0,.20,.105),'gold',rot=(.35,0,0))); P.append(sph(.028,(0,.255,.135),'teal')); P.append(prism([(-.045,.19),(.045,.19),(.03,.24),(-.03,.24)],.02,'gold',z=.13)); P.append(sph(.010,(.014,.278,.142),'crimson')); P.append(sph(.010,(-.014,.278,.142),'crimson'))
+    P.append(box(.052,.068,.17,(0,-.035,-.075),'navy',rot=(math.radians(-16),0,0),bevel=.012)); [P.append(box(.057,.072,.014,(0,-.030-.012*k,-.03-.045*k),'gold',rot=(math.radians(-16),0,0),bevel=0)) for k in range(3)]; P.append(sph(.036,(0,-.065,-.165),'gold')); P.append(sph(.020,(0,-.082,-.180),'cyan'))
+    return _join(P,'Weapon_pistol_king')
+def dagger_bell():
+    """Dagas del Campanero: esquirla del badajo como hoja, campanilla de bronce por guarda y carámbanos en el borde."""
+    P=[prism([(-.030,.17),(.034,.17),(.052,.30),(.036,.44),(.062,.52),(.0,.74),(-.040,.54),(-.022,.42),(-.048,.30)],.022,'ice'),prism([(-.008,.18),(.012,.18),(.020,.32),(.008,.44),(.016,.54),(0,.66),(-.014,.52),(-.004,.42),(-.016,.30)],.034,'teal',bevel=.002)]
+    for y,r,k in ((.075,.082,'gold'),(.095,.074,'steel'),(.118,.060,'steel'),(.142,.046,'steel'),(.165,.032,'gold')): P.append(cyl(r,.026,(0,y,0),k,seg=14))
+    for a in range(6): t=a*math.pi/3; P.append(prism([(math.cos(t)*.072-.010,.066),(math.cos(t)*.072+.010,.066),(math.cos(t)*.072,.022)],.014,'ice',z=math.sin(t)*.072,bevel=0))
+    P.append(sph(.020,(0,.055,0),'gold')); P.append(cyl(.015,.15,(0,-.02,0),'navy',seg=8)); [P.append(cyl(.019,.012,(0,y,0),'teal',seg=8)) for y in (-.055,-.015,.02)]
+    for a in range(8): t=a*math.pi/4; P.append(box(.016,.030,.016,(math.cos(t)*.034,-.13+math.sin(t)*.034,0),'gold',rot=(0,0,t),bevel=0))
+    return _join(P,'Weapon_dagger_bell')
+def scythe_halo():
+    """Guadaña del Halo: la hoja es medio halo de luz con rayos por fuera; asta de mármol, alas en el cabezal y perla del vacío."""
+    P=[cyl(.022,1.9,(0,.45,0),'white',seg=8)]
+    for y in (-.38,-.30,.0,.08,.16,.80,.88): P.append(cyl(.029,.030,(0,y,0),'gold',seg=8))
+    cx,cy=.56,1.06; A=[math.radians(172-9.5*i) for i in range(20)]; f=lambda t,r:(cx+r*1.12*math.cos(t),cy+r*math.sin(t)); n=len(A); w=lambda i:.20*math.sin(math.pi*min(1,(i+3)/(n+2)))**.6
+    P.append(prism([f(t,.62+w(i)*.55) for i,t in enumerate(A)]+[f(t,.62-w(i)*.75) for i,t in list(enumerate(A))[::-1]],.026,'gold',bevel=.003)); P.append(prism([f(t,.60+w(i)*.10) for i,t in enumerate(A)]+[f(t,.60-w(i)*.70) for i,t in list(enumerate(A))[::-1]],.036,'yellow',bevel=0))
+    for i in range(1,17,2): t=A[i]; l=.20+.10*(i%4==1); P.append(prism([f(t-.055,.68),f(t,.68+l),f(t+.055,.68)],.018,'white' if i%4==1 else 'gold',bevel=0))
+    for i in range(20): t=2*math.pi*i/20; P.append(box(.018,.062,.018,(.17*math.cos(t),1.42+.17*math.sin(t),0),'violet',rot=(0,0,t),bevel=0))
+    P.append(sph(.075,(0,1.42,0),'violet')); P.append(sph(.045,(0,1.42,.05),'pink'))
+    for k,(l,a) in enumerate(((.40,2.55),(.33,2.95),(.25,3.35))): c,z=math.cos(a),math.sin(a); g=lambda u,v:(c*u-z*v,1.40+z*u+c*v); P.append(prism([g(.05,-.025),g(l*.6,-.045),g(l,.015),g(l*.5,.035),g(.05,.025)],.020+.006*k,'white',bevel=.002))
+    P.append(prism([(-.03,-.50),(.03,-.50),(.045,-.58),(0,-.70),(-.045,-.58)],.04,'violet'))
+    return _scale(_join(P,'Weapon_scythe_halo'),.75)
+def whip_lava():
+    """Látigo de Lava: volcán en miniatura por mango, con grietas y cráter encendido; la cuerda son eslabones de roca al rojo."""
+    P=[cyl(.026,.24,(0,.03,0),'rock',seg=7)]
+    for i,y in enumerate((-.06,.0,.06)): P.append(cyl(.034,.022,(0,y,0),'black' if i%2 else 'crimson',seg=7))
+    for y,r,k in ((.13,.092,'rock'),(.165,.080,'rock'),(.20,.068,'black'),(.235,.056,'rock'),(.262,.044,'magma')): P.append(cyl(r,.040,(0,y,0),k,seg=7))
+    for a in range(5): t=a*2*math.pi/5+.3; P.append(box(.016,.14,.016,(math.cos(t)*.074,.185,math.sin(t)*.074),'magma' if a%2 else 'yellow',rot=(-.22*math.sin(t),0,.22*math.cos(t)),bevel=0))
+    for a in range(5): t=a*2*math.pi/5+.9; x,z=math.cos(t),math.sin(t); P.append(prism([(x*.085-.018,.13),(x*.085+.018,.13),(x*.14,.05)],.03,'black',z=z*.085))
+    P.append(sph(.030,(0,.285,0),'yellow')); P.append(prism([(-.045,-.08),(.045,-.08),(.03,-.14),(0,-.19),(-.03,-.14)],.05,'magma')); P.append(box(.07,.03,.07,(0,-.085,0),'black'))
+    return _join(P,'Weapon_whip_lava')
+def dagger_chrono():
+    """Dagas del Relojero: manecillas de reloj por hoja, esfera con números en la guarda, corona dentada y cuerda en el pomo."""
+    P=[prism([(-.016,.16),(.016,.16),(.013,.36),(-.013,.36)],.020,'gold'),prism([(0,.34),(.058,.42),(.050,.48),(.012,.54),(0,.78),(-.012,.54),(-.050,.48),(-.058,.42)],.020,'ice'),prism([(0,.38),(.026,.43),(.022,.47),(0,.64),(-.022,.47),(-.026,.43)],.032,'violet',bevel=.002)]
+    for q in (-1,1): P.append(prism([(q*.014,.24),(q*.052,.27),(q*.060,.31),(q*.040,.34),(q*.044,.30),(q*.014,.28)],.018,'gold',bevel=0))
+    P.append(cyl(.086,.030,(0,.10,0),'gold',rot=(0,0,0),seg=20)); P.append(cyl(.070,.040,(0,.10,0),'white',rot=(0,0,0),seg=20))
+    for a in range(12): t=a*math.pi/6; P.append(box(.022,.022,.028,(math.cos(t)*.092,.10+math.sin(t)*.092,0),'gold',rot=(0,0,t),bevel=0)); (P.append(box(.016,.007,.046,(math.cos(t)*.055,.10+math.sin(t)*.055,0),'navy',rot=(0,0,t),bevel=0)) if a%3==0 else None)
+    P.append(box(.010,.055,.050,(.0,.124,0),'pink',bevel=0)); P.append(box(.036,.010,.050,(.016,.10,0),'navy',bevel=0)); P.append(cyl(.015,.14,(0,-.045,0),'navy',seg=8)); [P.append(cyl(.020,.010,(0,y,0),'gold',seg=8)) for y in (-.09,-.05,-.01)]
+    for q in (-1,1): P.append(prism([(0,-.125),(q*.045,-.115),(q*.055,-.145),(q*.040,-.170),(0,-.155)],.018,'gold',bevel=.002))
+    return _join(P,'Weapon_dagger_chrono')
 # id -> (clase base, constructor, colores de la cuerda si es látigo)
 DESIGN={'dagger_queen':('dagger',dagger_queen),'scythe_root':('scythe',scythe_root),'whip_scorp':('whip',whip_scorp),'spear_levi':('spear',spear_levi),'pistol_magma':('pistol',pistol_magma),'sword_seraph':('sword',sword_seraph),
         'dagger_umbra':('dagger',dagger_umbra),'dagger_ember':('dagger',dagger_ember),'dagger_frost':('dagger',dagger_frost),'sword_solar':('sword',sword_solar),'sword_umbra':('sword',sword_umbra),'sword_nebula':('sword',sword_nebula),'pistol_arc':('pistol',pistol_arc),'pistol_inc':('pistol',pistol_inc),
         'scythe_blood':('scythe',scythe_blood),'scythe_void':('scythe',scythe_void),'spear_storm':('spear',spear_storm),'spear_thorn':('spear',spear_thorn),
-        'whip_venom':('whip',whip_venom),'whip_aurora':('whip',whip_aurora)}
-CORD={'whip_scorp':('sand','crimson','cola'),'whip_venom':('green','lime'),'whip_aurora':('pink','violet')}
+        'whip_venom':('whip',whip_venom),'whip_aurora':('whip',whip_aurora),
+        'spear_topaz':('spear',spear_topaz),'pistol_king':('pistol',pistol_king),'dagger_bell':('dagger',dagger_bell),'scythe_halo':('scythe',scythe_halo),'whip_lava':('whip',whip_lava),'dagger_chrono':('dagger',dagger_chrono)}
+CORD={'whip_scorp':('sand','crimson','cola'),'whip_venom':('green','lime'),'whip_aurora':('pink','violet'),'whip_lava':('magma','yellow','cola')}
 # ---------------- FAMILIAS DE PLANETA: misma geometría que otra arma con aleaciones propias (recolor.py cambia la paleta; no ocupan atlas nuevos) ----------------
 # id -> (aspecto de origen, {material: color nuevo})
 RECOLOR={
@@ -363,24 +425,18 @@ RECOLOR={
  'sword_dune':('sword_solar',{'gold':'ffb454','flame':'19c8b4','orange':'c9853c','brown':'5a3524'}),
  'dagger_nomad':('dagger_ember',{'crimson':'d8a860','flame':'f4f0dc','gold':'3f7f86','brown':'6a4630','yellow':'ff9030'}),
  'scythe_tomb':('scythe_blood',{'crimson':'e0b040','black':'1c2a4a','bone':'f0e4c4','flame':'2ee0c8','dark':'16203c'}),
- 'spear_topaz':('spear',{'white':'ffc840','steel':'8a6a48','cyan':'ff7a1c','orange':'7a3c1c'}),
- 'pistol_king':('pistol_inc',{'crimson':'1fb0a4','dark':'2c3850','flame':'ffd060','gold':'e8a020','yellow':'fff0a0','brown':'4a3428'}),
  # Nivara: hielo azul, titanio y aurora verde
  'sword_boreal':('sword_nebula',{'ice':'e8fbff','purple':'2a62c8','pink':'5cf0d0','violet':'3c8cf0','gold':'a8bcd4','cyan':'5cf0d0','dark':'1c2c50'}),
  'whip_frost':('whip_aurora',{'pink':'8ee8ff','violet':'4a86ff','ice':'ffffff','white':'c8dcf0'}),
  'scythe_abyss':('scythe_void',{'purple':'1c4fa0','violet':'4fe8ff','black':'0c1630'}),
  'pistol_titan':('pistol_arc',{'white':'98a8bc','yellow':'36e0ff','ice':'e4f4ff','steel':'56667e','dark':'202c40'}),
- 'dagger_bell':('dagger_frost',{'ice':'54f0bc','white':'f0fff8','steel':'d8b050'}),
  # Pyraxis: obsidiana, rubí y metal al rojo
  'sword_forge':('sword_umbra',{'black':'3a3034','violet':'ff6a18','purple':'a83020','dark':'2a2024'}),
  'spear_slag':('spear_storm',{'yellow':'ff5a1c','cyan':'ffd84a','ice':'5a4a50','steel':'342a30'}),
  'scythe_anvil':('scythe',{'white':'6a5e64','cyan':'ff8420','orange':'c03018','dark':'241c20'}),
- 'whip_lava':('whip',{'cyan':'ff6a18','white':'ffd850','orange':'c02c18','brown':'2c2024','steel':'5a4a4c'}),
  'dagger_mold':('dagger',{'white':'e49ac0','cyan':'ff4a5c','orange':'8a3c5c','brown':'30242c'}),
  # Aetheris: mármol blanco, oro de halo y vacío violeta
  'spear_wing':('spear_thorn',{'brown':'e8e4f4','green':'b890ff','lime':'ffe27a'}),
  'pistol_prism':('pistol',{'white':'f6f0ff','dark':'5a3c9c','cyan':'ff8ae0','steel':'c0b4e0','orange':'ffd45a','brown':'6a5490'}),
- 'scythe_halo':('scythe_void',{'purple':'fff4d8','violet':'ffc83c','black':'8a5cf0'}),
  'whip_spore':('whip_venom',{'green':'4affc0','lime':'d8a0ff','dark':'38406a','steel':'9aa0c8','bone':'fff0ff'}),
- 'dagger_chrono':('dagger_umbra',{'dark':'e8dcff','violet':'ffd040','purple':'9a70e0'}),
 }

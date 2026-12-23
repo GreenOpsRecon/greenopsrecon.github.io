@@ -1,13 +1,14 @@
 class_name PlanetOps
 ## DATOS de los planetas 3-6: 14 operaciones por planeta (mismo formato que MissionDefs.OPS), cada una en su propio mapa (tools/zonefactory/planet_specs.py),
 ## y los rasgos de sus enemigos: tint = color, spd/hp = multiplicadores, trait = comportamiento propio (Enemy._trait).
+## hp/dmg = enemigos corrientes · obj = daño a objetos de misión · boss = [vida, daño] de guardianes y jefes. Ajustado con tests/balance.gd (bot con el equipo que se tiene al llegar).
 const BIOME := {
-	0: {"name": "PLAZA DEL ECLIPSE", "tint": [1, 1, 1], "spd": 1, "hp": 1, "dmg": 1, "trait": "", "text": "Colmena corrupta"},
-	1: {"name": "BOSQUE DE LAS RUINAS", "tint": [1, 1, 1], "spd": 1, "hp": 1, "dmg": 1, "trait": "", "text": "Colmena del bosque"},
-	2: {"name": "SAHIR", "tint": [1.25, 1.0, 0.68], "spd": 1.1, "hp": 1.25, "dmg": 1.12, "trait": "arena", "text": "Bucean bajo la arena y salen a tus pies"},
-	3: {"name": "NIVARA", "tint": [0.78, 1.0, 1.35], "spd": 0.95, "hp": 1.45, "dmg": 1.22, "trait": "hielo", "text": "Sus golpes te congelan: −35 % de velocidad"},
-	4: {"name": "PYRAXIS", "tint": [1.4, 0.8, 0.66], "spd": 1.0, "hp": 1.65, "dmg": 1.32, "trait": "fuego", "text": "Sus golpes queman y estallan al morir"},
-	5: {"name": "AETHERIS", "tint": [1.05, 0.95, 1.4], "spd": 1.05, "hp": 1.85, "dmg": 1.42, "trait": "vacio", "text": "Se teletransportan al recibir golpes o para alcanzarte"},
+	0: {"name": "PLAZA DEL ECLIPSE", "tint": [1, 1, 1], "spd": 1, "hp": 1, "dmg": 1, "obj": 1.0, "boss": [1.3, 0.9], "trait": "", "text": "Colmena corrupta"},
+	1: {"name": "BOSQUE DE LAS RUINAS", "tint": [1, 1, 1], "spd": 1, "hp": 1.5, "dmg": 1.3, "obj": 0.769, "boss": [2.4, 1.7], "trait": "", "text": "Colmena del bosque"},
+	2: {"name": "SAHIR", "tint": [1.25, 1.0, 0.68], "spd": 1.1, "hp": 2.0, "dmg": 1.75, "obj": 0.64, "boss": [2.5, 1.3], "trait": "arena", "text": "Bucean bajo la arena y salen a tus pies"},
+	3: {"name": "NIVARA", "tint": [0.78, 1.0, 1.35], "spd": 0.95, "hp": 3.1, "dmg": 2.6, "obj": 0.469, "boss": [3.4, 1.8], "trait": "hielo", "text": "Sus golpes te congelan: −35 % de velocidad"},
+	4: {"name": "PYRAXIS", "tint": [1.4, 0.8, 0.66], "spd": 1.0, "hp": 3.2, "dmg": 2.6, "obj": 0.508, "boss": [5.0, 1.4], "trait": "fuego", "text": "Sus golpes queman y estallan al morir"},
+	5: {"name": "AETHERIS", "tint": [1.05, 0.95, 1.4], "spd": 1.05, "hp": 3.8, "dmg": 2.8, "obj": 0.507, "boss": [5.0, 1.45], "trait": "vacio", "text": "Se teletransportan al recibir golpes o para alcanzarte"},
 }
 const OPS := [
 	# ------------------------------------------------ ZONA 3 · SAHIR (desierto)

@@ -1,38 +1,63 @@
 {
- "frame_w": 393,
- "frame_h": 380,
- "pivot": [
-  196.0,
-  292
- ],
+ "mirror": true,
  "px_per_m": 54.0,
  "clips": {
   "idle": {
    "frames": 8,
    "fps": 7,
-   "loop": true
+   "loop": true,
+   "fw": 220,
+   "fh": 240,
+   "pv": [
+    110.0,
+    211
+   ]
   },
   "walk": {
    "frames": 10,
    "fps": 10,
-   "loop": true
+   "loop": true,
+   "fw": 230,
+   "fh": 250,
+   "pv": [
+    115.0,
+    213
+   ]
   },
   "alert": {
    "frames": 10,
    "fps": 10,
-   "loop": false
+   "loop": false,
+   "fw": 222,
+   "fh": 241,
+   "pv": [
+    111.0,
+    212
+   ]
   },
   "swipe": {
    "frames": 12,
    "fps": 13,
    "loop": false,
-   "hit": 0.5
+   "hit": 0.5,
+   "fw": 293,
+   "fh": 306,
+   "pv": [
+    130.0,
+    242
+   ]
   },
   "smash": {
    "frames": 14,
    "fps": 13,
    "loop": false,
-   "hit": 0.6
+   "hit": 0.6,
+   "fw": 307,
+   "fh": 379,
+   "pv": [
+    111.0,
+    291
+   ]
   },
   "cast": {
    "frames": 12,
@@ -40,17 +65,35 @@
    "loop": false,
    "fire": [
     0.5
+   ],
+   "fw": 222,
+   "fh": 269,
+   "pv": [
+    111.0,
+    240
    ]
   },
   "hit": {
    "frames": 3,
    "fps": 10,
-   "loop": false
+   "loop": false,
+   "fw": 220,
+   "fh": 239,
+   "pv": [
+    110.0,
+    210
+   ]
   },
   "death": {
    "frames": 12,
    "fps": 9,
-   "loop": false
+   "loop": false,
+   "fw": 244,
+   "fh": 271,
+   "pv": [
+    110.0,
+    207
+   ]
   }
  }
 }

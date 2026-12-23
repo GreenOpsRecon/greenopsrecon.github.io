@@ -47,7 +47,7 @@ func datos() -> void:
 	ok(labs.size() == Research.L.size() and made.size() == Crafting.RECIPES.size(), "toda la investigación (%d/%d) y toda receta (%d/%d) se puede completar" % [labs.size(), Research.L.size(), made.size(), Crafting.RECIPES.size()])
 	# --- arma avanzada de principio a fin: Espada Nebular ---
 	var n := Crafting.get_r("sword_nebula"); ok(not Foundry.why(n).is_empty() and Foundry.start(n) == "", "sin requisitos no se fabrica: %s" % [Foundry.why(n)])
-	rich(); Profile.d["xp"] = 60 * 900; ok(not Foundry.why(n).is_empty(), "con materiales pero sin plano ni investigación, tampoco"); Profile.grant({"bps": [n["bp"]]}); Profile.d["weapons"]["sword"] = true
+	rich(); Profile.d["xp"] = 220 * 900; ok(not Foundry.why(n).is_empty(), "con materiales pero sin plano ni investigación, tampoco"); Profile.grant({"bps": [n["bp"]]}); Profile.d["weapons"]["sword"] = true
 	var chain: Array = [n["lab"]]; var i0 := 0
 	while i0 < chain.size(): chain.append_array(Research.L[chain[i0]]["req"]); i0 += 1
 	chain.reverse(); var c0 := mat(Research.L[chain[0]]["cost"].keys()[0])

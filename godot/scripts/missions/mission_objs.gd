@@ -15,6 +15,7 @@ static func make(map: ShipMap, k: String, w: Vector2, r: float, c: Color, s := "
 	var o := MObj.new(); o.kind = k; o.world = w; o.rad = r; o.col = c; o.spr = s if s != "" else {"seal": "spawner"}.get(k, k); o.position = Iso.to_px(w.x, w.y, 0.0); map.sorter.add_child(o); return o
 
 func hurt(a: float) -> void:   # el escudo absorbe primero y se regenera tras 6 s sin recibir daño
+	a *= float(PlanetOps.BIOME[Enemy.biome]["obj"])
 	if not alive: return
 	since_hit = 0.0
 	if sh > 0.0:

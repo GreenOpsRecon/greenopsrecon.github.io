@@ -3,7 +3,7 @@ extends RefCounted
 ## Perfil persistente del jugador (user://eclipse_profile.json): progresión, inventario, equipo, colas de fabricación/investigación, facciones, desafíos…
 ## Escritura atómica (temporal + renombrado) con copia `.bak` de la última versión buena; `v` = versión del formato (migrate() adapta partidas antiguas sin perder nada).
 const PATH := "user://eclipse_profile.json"
-const V := 2
+const V := 3
 const TEST_DEFAULT := true     # modo pruebas activo de serie (se cambia en la nave: botón PRUEBAS); poner a false para la versión final
 static var d: Dictionary = {}
 static var clock := 0.0        # desfase del reloj (solo pruebas automáticas)
@@ -40,9 +40,10 @@ static func load_p() -> void:
 
 ## v1 (hasta 0.56) -> v2: el equipo pasa a ranuras (se coloca lo mejor que tuvieras) y el modo pruebas deja de escribir armas en el perfil.
 static func migrate(from: int) -> void:
+	d["v"] = V; d["xp"] = int(ceil(float(d["xp"]) * XPK / 60.0))   # v3: curva nueva, mismo nivel
 	if from < 2:
 		if FileAccess.file_exists(PATH): DirAccess.copy_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".v1"))
-		d["eq"] = Arsenal.fresh(); d["v"] = V; var cf := ConfigFile.new(); var w := ""
+		d["eq"] = Arsenal.fresh(); var cf := ConfigFile.new(); var w := ""
 		if cf.load("user://eclipse.cfg") == OK: w = str(cf.get_value("p", "class", ""))
 		if WeaponDefs.V1.all(func(x): return bool(d["weapons"].get(x, false))):   # las 19 a la vez = modo pruebas antiguo: se conservan la equipada y las que tienen su plano
 			d["weapons"] = {}
@@ -63,12 +64,16 @@ static func touch() -> void: _dirty = true
 static func flush(force := false) -> void:
 	if _dirty and (force or Time.get_ticks_msec() - _last > 4000): save()
 
-static func level() -> int: load_p(); return mini(30, 1 + int(sqrt(float(d["xp"]) / 60.0)))
+const XPK := 220.0   # curva de nivel: haciéndolo todo una vez se llega a cada planeta un par de niveles por encima de lo que pide (tests/economy.gd)
+static func level() -> int: load_p(); return mini(30, 1 + int(sqrt(float(d["xp"]) / XPK)))
 static func xp_span() -> Array:   # [xp en el nivel, xp que falta para el siguiente nivel]
-	var l := level(); var a := 60.0 * (l - 1) * (l - 1); var b := 60.0 * l * l
+	var l := level(); var a := XPK * (l - 1) * (l - 1); var b := XPK * l * l
 	return [float(d["xp"]) - a, b - a]
-static func hp_mul() -> float: return 1.0 + 0.06 * (level() - 1)
-static func power() -> float: return 1.0 + 0.04 * (level() - 1)
+## Modo pruebas: en cada zona se pelea como mínimo con el nivel que pide (más 4 por el equipo que falte). Lo fija Game al desplegar; 0 = nivel real.
+static var sync := 0
+static func plvl() -> int: return maxi(level(), sync) if test() else level()
+static func hp_mul() -> float: return 1.0 + 0.06 * (plvl() - 1)
+static func power() -> float: return 1.0 + 0.04 * (plvl() - 1)
 
 static func op(id: String) -> Dictionary:
 	load_p()

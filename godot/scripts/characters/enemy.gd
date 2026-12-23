@@ -153,7 +153,7 @@ func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 	grid = g; map = m; player = p; world = w; home = w
 	if kind.begins_with("="): kind = kind.substr(1)   # "=mech": el tipo original aunque la zona tenga especie propia
 	else: kind = Mobs.pick(kind, biome)
-	role = Mobs.role_of(kind); D = Mobs.def(kind) if Mobs.has(kind) else DEF[kind]; max_hp = D["hp"]; speed = D["speed"]; aggro = D["aggro"]; dmg = D["dmg"]; hp = max_hp; idle_off = randf() * 8.0; strafe = 1.0 if randf() < 0.5 else -1.0
+	role = Mobs.role_of(kind); D = Mobs.def(kind) if Mobs.has(kind) else Mobs.GK.get(kind, DEF.get(kind)); max_hp = D["hp"]; speed = D["speed"]; aggro = D["aggro"]; dmg = D["dmg"]; hp = max_hp; idle_off = randf() * 8.0; strafe = 1.0 if randf() < 0.5 else -1.0
 	for k in 60:   # si cae fuera del suelo, busca el punto caminable mas cercano
 		var ok := false
 		for an in 16:
@@ -551,8 +551,10 @@ func _hit_targets(c: Vector2, r: float, m: float) -> void:
 		if tg.alive and tg.world.distance_to(c) < r + tg.rad: tg.hurt(dmg * m)
 
 ## Jefe: mas grande (sprite, sombra, barra de vida) y con nombre para la barra superior.
+const GROW := [1.0, 1.05, 1.2, 1.4, 1.55, 1.75]   # los guardianes de especie crecen por zona como los que tienen ficha propia
 func make_boss(scale_mul: float) -> void:
-	boss = true
+	boss = true; var B: Dictionary = PlanetOps.BIOME[biome]
 	if role != "":   # guardián: vida y golpe de jefe sea cual sea la especie, más los ataques de Mobs.GUARD
-		max_hp *= 280.0 / float(D["hp"]); hp = max_hp; dmg *= 20.0 / float(D["dmg"]); D = Mobs.guardian(D, role)
+		max_hp *= GROW[biome] * 280.0 / (float(D["hp"]) * float(B["hp"])); dmg *= GROW[biome] * 20.0 / (float(D["dmg"]) * float(B["dmg"])); D = Mobs.guardian(D, role)
+	max_hp *= float(B["boss"][0]); hp = max_hp; dmg *= float(B["boss"][1])
 	spr.scale *= scale_mul; ssc *= scale_mul; hpy *= scale_mul

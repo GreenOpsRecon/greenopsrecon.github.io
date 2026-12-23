@@ -39,6 +39,7 @@ const TREE := {
 }
 
 ## Pistolas de plasma: "gun" = {n proyectiles, spread (rad, TAU = radial), lat (separacion lateral), spd, beam}. Mismo formato que ATK para reutilizar la maquina de estados.
+const GUN_K := 1.25   # las pistolas quedaban muy por detrás en los combates largos (tests/balance.gd)
 const GUN := {   # dmg = daño de cada proyectil por golpe del clip (los tiempos salen de la animación)
 	"p1": {"name": "Disparo", "dmg": [10.0], "gun": {"n": 1}, "kb": 1.5, "stg": 0.12, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 0.6, "stop": 0.0, "col": Color(0.5, 0.95, 1)},
 	"p2": {"name": "Disparo cruzado", "dmg": [10.0], "gun": {"n": 1}, "kb": 1.5, "stg": 0.12, "shape": "line", "r": 14.0, "arc": 0.0, "shake": 0.6, "stop": 0.0, "col": Color(0.5, 0.95, 1)},
@@ -82,7 +83,7 @@ static func atk(cls: String, id: String) -> Dictionary:
 	if _vc.has(key): return _vc[key]
 	var a: Dictionary
 	if id == "skill": a = SKILL.get(cls, SKILL["sword"]).duplicate(true)
-	elif GUN.has(id): a = GUN[id].duplicate(true)
+	elif GUN.has(id): a = GUN[id].duplicate(true); a["dmg"] = a["dmg"].map(func(x): return x * GUN_K)
 	elif ULT.has(id): a = ULT[id].duplicate(true)
 	else:
 		a = ATK[id].duplicate(true)

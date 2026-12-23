@@ -1,5 +1,6 @@
 # Criaturas propias de las zonas 2-6 (bpy procedural), 3 por zona: cuerpo a cuerpo (rol alien), tirador (rol mech) y pesado (rol golem).
 #   2 bosque: mantis, mush, boar · 3 Sahir: worm, anub, scarab · 4 Nivara: wolf, wisp, yeti · 5 Pyraxis: salam, boiler, tort · 6 Aetheris: manta, eye, astro
+# Guardianes de mazmorra: fund (d4), ent (d6), rey (d12), campa (d14), molde (d16), reloj (d18).
 # Cada función monta el modelo en la pose `p` (ver pose()); los clips de derribo (air, land, rise) y la muerte giran el cuerpo entero alrededor de su centro (LAY).
 # Se renderizan 5 direcciones (S SE E NE N); el juego refleja las otras 3 (meta "mirror").
 # uso: python3 mobs.py ID[,ID] RAWDIR [--part i/n] [--only clip,...] [--dirs S,E] [--frames 0,4]   luego: python3 ../enemyfactory/pack.py ID RAWDIR/ID --mirror
@@ -8,8 +9,8 @@ from kit import _new
 import json
 import numpy as np
 BASE={'idle':(6,7,1),'walk':(8,10,1),'alert':(8,9,0),'hit':(3,10,0),'death':(10,10,0),'air':(6,12,0),'land':(5,12,0),'rise':(8,12,0)}
-ROLE={'alien':{'claw':(9,14,0),'claw2':(9,15,0),'pounce':(12,13,0)},'mech':{'shoot':(12,12,0),'punch':(9,13,0)},'golem':{'swipe':(11,12,0),'smash':(13,12,0),'cannon':(12,11,0)}}
-SIZE=320; PPM=62.0; PIVY=228
+ROLE={'alien':{'claw':(9,14,0),'claw2':(9,15,0),'pounce':(12,13,0)},'mech':{'shoot':(12,12,0),'punch':(9,13,0)},'golem':{'swipe':(11,12,0),'smash':(13,12,0),'cannon':(12,11,0)},'guard':{'swipe':(12,13,0),'smash':(14,13,0),'cannon':(12,11,0)}}
+SIZE=int(os.environ.get("MOB_SIZE",320)); PPM=62.0; PIVY=228+(SIZE-320)//2   # MOB_SIZE=400 para los que levantan armas largas
 def ease(a,b,t): t=max(0,min(1,(t-a)/(b-a))); return t*t*(3-2*t)
 def bump(t,a,b,c): return ease(a,b,t)*(1-ease(b,c,t))
 class Pose: pass
@@ -213,12 +214,106 @@ def astro(p):
         u=max(p.bu,p.u if s>0 else 0,.5*p.op); d=max(p.bd,p.d if s>0 else 0); g=p.gl if s>0 else 0; st,_=step(p,pi if s>0 else 0,.20,0); sh=T(s*(.76+sc*.2),0,1.02); box(sh,(.38,.42,.36),MB2,(0,s*.25,-tw),.09); box(sh+V(0,0,.20),(.26,.30,.06),GD,(0,s*.25,-tw),.02)
         ha=sh+V(s*(.18-.42*d-.05*u),-.20-.72*d-.80*g+.15*p.rc+.10*u+st,-.66+1.30*u+.20*d+.55*g); ha.z=max(.30,ha.z); m=sh.lerp(ha,.55)+V(s*.10,0,0); box(m,(.24,.24,.28),MB,(.4*u,0,0),.06); sph(sh.lerp(m,.5),.075,LT,sub=2); sph(m.lerp(ha,.45),.075,LT,sub=2); box(ha,(.46,.50,.44),MB,(-.6*g,0,0),.10); box(ha+V(0,-.24,.02),(.34,.08,.12),GD,bev=.02); (sph(ha+V(0,-.34,0),.13+.10*g,PK,sub=2) if g>.1 else sph(ha+V(0,-.27,.12),.05,PK,sub=1))
     for k in range(4): a=p.w*(.25 if p.c=='idle' else .5)+k*pi/2; rock(T(.98*cos(a),.80*sin(a),.40+.18*sin(p.w+k)),.09,VO if k%2 else MB2,k)
+# ---------------------------------------------------------------- GUARDIANES de la última mazmorra de cada planeta (rol 'guard': jefes, sin clips de derribo)
+def arms(p,s,both=True):
+    """(subido, abajo, balanceo) del brazo s: el derecho hace el barrido (a), los dos el mazazo (b)"""
+    return max(p.bu,p.u if s>0 or both else 0,.45*p.op),max(p.bd,p.d if s>0 or both else 0),step(p,pi if s>0 else 0,.24,0)[0]
+def tors(p,H,k=.30):
+    ln=k*p.bd-.26*p.bu+.12*p.d-.14*p.op-.06*p.gl+.06*p.rc; tw=.42*(p.d-p.u); return lambda x,y,z:V(x*cos(tw)-y*sin(tw),y*cos(tw)+x*sin(tw)-ln*z,H+z)
+def fund(p):   # d4 Fundidor Ígneo: alto horno con patas, martillo pilón y cucharón de colada
+    IR=M((.24,.21,.25)); IR2=M((.38,.34,.38)); BR=M((.80,.50,.24)); HT=M((1,.52,.12),(2.2+2.2*p.gl)*(1-p.dead)); YL=M((1,.85,.35),(2.4+2*p.gl)*(1-p.dead)); CH=M((.46,.26,.44)); H=.92+.03*p.br-.24*p.cr; T=tors(p,H)
+    for s in(-1,1): st,up=step(p,0 if s>0 else pi,.26,.20); leg(V(s*.34,.06,H),V(s*.62,-.10+st*.5,H*.62+up*.6),V(s*.56,st,.16+up),[.22,.18,.20],CH,BR); box((s*.56,st-.08,.10+up),(.42,.58,.20),IR,(0,0,s*.08),.05); [fang(V(s*.56+j*.13,st-.34,.10+up),(j*.04,-.16,-.04),.05,BR,5) for j in(-1,0,1)]
+    cyl(T(0,.02,.16),.52,.34,IR2,r2=.66,seg=14); cyl(T(0,.02,.62),.70,.62,IR,r2=.60,seg=14,bev=.04); [torus(T(0,.02,z),r,.05,BR,seg=20,sides=6) for z,r in((.34,.69),(.92,.62))]; cyl(T(0,.02,1.08),.58,.24,IR2,r2=.40,seg=14)
+    [sph(T(.70*cos(a),.02+.70*sin(a),.62),.05,BR,sub=1) for a in(2*pi*k/10 for k in range(10))]; box(T(0,-.63,.58),(.62,.14,.50),IR2,bev=.05); sph(T(0,-.68,.58),.25+.05*p.gl,HT,(1,.35,.80+.2*p.op),2); [box(T((k-1.5)*.13,-.77,.58),(.035,.05,.44),IR,bev=0) for k in range(4)]
+    for s in(-1,1): cyl(T(s*.30,.34,1.36),.13,.72,IR,r2=.11,seg=10); torus(T(s*.30,.34,1.70),.13,.035,BR,seg=14,sides=5); sph(T(s*.30,.34,1.78+.05*sin(p.w*2+s)),.10+.08*max(p.gl,p.op),HT,(1,1,1.5+p.gl),2)
+    hd=T(0,-.36,1.18); sph(hd,.25,IR2,(1.05,1,.85),2); box(hd+V(0,-.20,-.09),(.32,.14,.16),IR,bev=.03); [sph(hd+V(s*.10,-.23,.05),.05,YL,(1.4,.6,.8),1) for s in(-1,1)]; [box(hd+V((k-1)*.09,-.28,-.09),(.03,.03,.10),HT,bev=0) for k in range(3)]; [tube([hd+V(s*.20,0,.08),hd+V(s*.42,-.02,.20),hd+V(s*.44,-.16,.40)],[.08,.06,.008],CH,6) for s in(-1,1)]
+    for s in(-1,1):
+        u,d,st=arms(p,s,False); g=p.gl if s<0 else 0; sh=T(s*.82,0,.86); sph(sh,.27,IR2,sub=2); torus(sh,.25,.04,BR,(0,pi/2,0),16,5); el=sh+V(s*(.26-.30*d),-.16-.34*d-.12*g+st*.4,-.34+.62*u+.12*d+.10*g); ha=el+V(s*(-.04-.26*d),-.28-.40*d-.30*g+.05*u,-.26+.72*u-.16*d+.24*g); ha.z=max(.36,ha.z); leg(sh,el,ha,[.17,.15,.14],CH,BR)
+        if s>0:   # martillo pilón
+            v=V(-.10-.5*p.d,-.45-.55*d+.2*u,.25+.95*u-.75*d).normalized(); a=ha-v*.30; b=ha+v*.78; b.z=max(.30,b.z); tube([a,b],.055,BR,7); w=v.cross(V(1,0,0)).normalized(); rx=math.atan2(-v.y,v.z); box(b,(.40,.72,.42),IR,(rx,0,0),.06); [box(b+Matrix.Rotation(rx,3,'X')@V(0,y,0),(.44,.08,.46),HT if y<0 else BR,(rx,0,0),.03) for y in(-.38,.30)]
+        else:   # cucharón de colada
+            sph(ha,.16,IR2,sub=2); c=ha+V(-.02,-.20-.16*g,-.02+.10*g); cyl(c,.17,.26,IR,r2=.25,seg=12); torus(c+V(0,0,.13),.24,.035,BR,seg=16,sides=5); sph(c+V(0,0,.12),.21,YL if p.gl>.3 else HT,(1,1,.35+.9*p.gl),2); (sph(c+V(0,-.12-.35*p.gl,.30+.25*p.gl),.10+.08*p.gl,YL,sub=2) if p.gl>.2 else 0)
+def ent(p):   # d6 Ent Profanado: tronco hueco, copa violácea y raíces que andan
+    BK=M((.34,.24,.20)); BK2=M((.48,.35,.26)); IN=M((.62,1,.36),(1.9+2.4*p.gl)*(1-p.dead)); LV=M((.30,.46,.22)); LV2=M((.52,.30,.60)); LV3=M((.70,.44,.76)); FU=M((.90,.78,.42)); H=.80+.03*p.br-.22*p.cr; T=tors(p,H,.26)
+    for k in range(6): a=2*pi*k/6+.3; st,up=step(p,k*2.1,.20,.16); x,y=cos(a),sin(a); tube([V(x*.20,y*.20,H+.10),V(x*.50,y*.46+st*.5,H*.70+up*.6),V(x*.72,y*.66+st,.20+up),V(x*1.02,y*.92+st,.05+up*.5)],[.24,.18,.12,.02],BK if k%2 else BK2,7)
+    tube([T(0,.03,-.10),T(.03,.03,.34),T(-.03,.02,.80),T(.02,.04,1.24),T(0,.06,1.50)],[.42,.36,.42,.36,.20],BK,11); [tube([T(.36*cos(a),.36*sin(a),-.12),T(.36*cos(a+.35),.35*sin(a+.35),.45),T(.37*cos(a+.8),.36*sin(a+.8),1.05),T(.22*cos(a+1.1),.22*sin(a+1.1),1.45)],[.09,.07,.08,.03],BK2,6) for a in(2*pi*k/7 for k in range(7))]
+    mo=.10+.20*max(p.op,p.gl)-.06*p.rc; [sph(T(s*.16,-.34,1.10),.085,IN,(1.3,.6,.7+.3*p.op),2) for s in(-1,1)]; sph(T(0,-.35,.82),.13+mo*.4,IN,(1.1,.5,.45+mo*3.2),2); sph(T(0,-.33,.40),.09,IN,(.8,.5,1.8),2); [fang(T((k-1.5)*.10,-.44,.80+(.10+mo*.4)*(1 if k%2 else -1)),(0,-.02,-.11 if k%2 else .11),.035,BK2,4) for k in range(4)]; tube([T(-.30,-.34,1.26),T(0,-.44,1.16),T(.30,-.34,1.28)],[.05,.09,.05],BK2,6)
+    [sph(T(s*.40,.02-.1*k,.55+.28*k),.13-.02*k,FU,(1.4,1,.35),2) for s,k in((1,0),(1,1),(-1,1))]
+    L=random.Random(4)
+    for k in range(17): a=2*pi*k/17*2.6; r=.18+.50*(k/17); z=1.98-.55*(k/17)+.03*sin(p.w+k); c=T(r*cos(a),r*sin(a)+.06,z); sph(c,L.uniform(.24,.33),(LV,LV2,LV,LV3)[k%4],(1,1,.80),2,.16,k,smooth=False)
+    [tube([T(.50*cos(a),.50*sin(a),1.50),T(.56*cos(a),.56*sin(a)+.03*sin(p.w+k),1.22),T(.55*cos(a),.55*sin(a)+.05*sin(p.w+k),1.0-.1*(k%2))],[.035,.04,.006],LV3,5) for k,a in enumerate(2*pi*k/7+.4 for k in range(7))]
+    for s in(-1,1):
+        u,d,st=arms(p,s); g=p.gl; sh=T(s*.40,0,1.12); el=sh+V(s*(.46-.34*d-.10*u),-.14-.40*d+st*.5-.10*g,-.18+.66*u+.05*d+.22*g); ha=el+V(s*(.12-.40*d+.06*u),-.26-.46*d+.06*u-.08*g,-.48+1.06*u-.10*d+.50*g); ha.z=max(.28,ha.z); tube([sh,sh.lerp(el,.5)+V(0,.05,.05),el,ha],[.20,.15,.17,.16],BK,8); sph(el,.18,LV2 if s<0 else LV,(1,1,.9),2,.16,3,smooth=False); n=(ha-el).normalized()
+        for k in range(4): a=(k-1.5)*.55; q=ha+V(a*.30,-.04,0)+n*.05; tube([q,q+n*.22+V(a*.26,-.05,0),q+n*.46+V(a*.18,-.14,0)],[.07,.055,.006],BK2,5)
+        (sph(ha+n*.34,.10+.10*g,IN,sub=2) if g>.25 else 0)
+def rey(p):   # d12 Señor de las Aguas: rey ahogado, manto líquido, máscara de oro y tridente
+    GD=M((1,.78,.32)); TQ=M((.16,.62,.66)); TQ2=M((.30,.86,.84),.25); WA=M((.45,.95,1),(1.4+2.2*p.gl)*(1-p.dead)); DK=M((.10,.22,.32)); SK=M((.46,.66,.62)); ST=M((.86,.80,.66)); h=.06*sin(p.w)*(p.c in('idle','walk')); H=1.02+h-.30*p.cr; T=tors(p,H,.24)
+    for r in range(3): R0=.36+.20*r; z=.10-.28*r; n=12; [tube([T(R0*cos(a)*.92,.04+R0*sin(a)*.80,z+.20),T((R0+.13)*cos(a),.06+(R0+.11)*sin(a)*.85+.04*p.stp,z-.08),V((R0+.22)*cos(a),.10+(R0+.17)*sin(a)*.9+.10*p.stp+.05*sin(p.w+k),max(.04,H+z-.34+.04*sin(p.w+k*1.3)))],[.15,.16,.02],(TQ,TQ2,DK)[(k+r)%3],6) for k,a in((k,2*pi*k/n+.25*r) for k in range(n))]
+    [sph(V(.86*cos(a),.12+.80*sin(a),.10+.05*sin(p.w*2+k)),.10,WA,(1.2,1.2,.6),2) for k,a in enumerate(2*pi*k/9+p.w*.111 for k in range(9))]
+    tube([T(0,.02,.02),T(0,.02,.36),T(0,.02,.70),T(0,.02,.86)],[.34,.32,.44,.18],SK,11); poly([(-.40,-.10),(.40,-.10),(.30,.42),(0,.56),(-.30,.42)],.10,GD,rot=(pi/2,0,0),c=T(0,-.30,.26),bev=.03); sph(T(0,-.42,.52),.12+.04*p.gl,WA,(1,.5,1.2),2); torus(T(0,.02,.06),.36,.065,GD,seg=22,sides=6)
+    for s in(-1,1): cyl(T(s*.56,.02,.80),.12,.34,ST,r2=.24,seg=10,rot=(0,s*.55,0)); torus(T(s*.64,.02,.95),.24,.035,GD,(0,s*.55,0),16,5); sph(T(s*.65,.02,.96),.19,WA,(1,1,.5),2); tube([T(s*.72,.02,.92),T(s*.84,-.04,.62),T(s*.82,-.02,.34+.05*sin(p.w))],[.06,.05,.02],WA,6)
+    hd=T(0,-.10,1.12+.02*sin(p.w)); sph(hd,.25,DK,(.95,1,1.1),2); poly([(-.19,-.20),(0,-.30),(.19,-.20),(.21,.12),(0,.20),(-.21,.12)],.09,GD,rot=(pi/2,0,0),c=hd+V(0,-.17,0),bev=.03); [sph(hd+V(s*.09,-.28,.02),.04,WA,(1.6,.6,.8),1) for s in(-1,1)]
+    torus(hd+V(0,.0,.18),.24,.05,GD,seg=20,sides=6); [shard(hd+V(.24*cos(a),.24*sin(a),.18),.055,.30+.14*(k%2),GD if k%2 else TQ2,(0,0),a,5) for k,a in enumerate(2*pi*k/8-pi/2 for k in range(8))]
+    for k in range(7): x=(k-3)*.075; tube([hd+V(x,-.22,-.22),hd+V(x*1.4,-.32,-.44),hd+V(x*1.7+.04*sin(p.w+k),-.28,-.66-.06*(k%2)),hd+V(x*1.6+.09*sin(p.w+k*1.4),-.36,-.86+.05*abs(k-3))],[.06,.055,.045,.008],TQ2 if k%2 else TQ,6)
+    for s in(-1,1):
+        u,d,st=arms(p,s,False); g=p.gl; sh=T(s*.50,0,.66); el=sh+V(s*(.24-.28*d),-.14-.34*d+st*.3-.12*g,-.26+.55*u+.10*d+.16*g*(s<0)); ha=el+V(s*(0-.22*d),-.26-.42*d-.10*g,-.18+.70*u-.05*d+.60*g*(s<0)); ha.z=max(.42,ha.z); leg(sh,el,ha,[.12,.10,.09],SK,GD); torus(ha.lerp(el,.35),.115,.04,GD,(pi/2,0,0),14,6)
+        if s>0:   # tridente
+            v=V(-.06-.4*p.d,-.12-1.1*d+.35*u,1.0+.1*u-.80*d).normalized(); a=ha-v*(.95-.35*d); b=ha+v*.80; a.z=max(.05,a.z); tube([a,b],.042,GD,7); x=v.cross(V(0,0,1)); x=(x if x.length>.2 else V(1,0,0)).normalized() if d>.3 else V(1,0,0); tube([b-x*.24+v*.10,b-x*.16,b,b+x*.16,b+x*.24+v*.10],.045,GD,6); [tube([b+x*q,b+x*q*1.05+v*.26,b+x*q+v*(.50 if q==0 else .40)],[.045,.065,.006],WA if q==0 else GD,6) for q in(-.24,0,.24)]
+        else: sph(ha,.09,SK,sub=2); (sph(ha+V(0,0,.26),.12+.22*g,WA,(1,1,1+.12*sin(p.w)),3) if g>.05 or p.op>.2 else 0); (torus(ha+V(0,0,.26),.26+.14*g,.03,TQ2,(.5,.3,0),18,5) if g>.2 else 0)
+def campa(p):   # d14 Campanero de Hielo: monje gigante con una campana por cuerpo y un badajo por maza
+    IC=M((.62,.90,1),.35); IC2=M((.80,.97,1),.8); BZ=M((.34,.52,.56)); BZ2=M((.52,.74,.74)); GD=M((.92,.82,.52)); CL=M((.24,.30,.48)); CL2=M((.36,.44,.64)); EY=M((.45,1,.85),2.6*(1-p.dead)); AU=M((.45,1,.75),(1.2+2*p.gl)*(1-p.dead)); H=.70+.03*p.br-.20*p.cr; T=tors(p,H,.24); sw=.10*sin(p.w)*(p.c in('idle','walk'))+.30*p.gl*sin(p.f*26)+.25*(p.d-p.u)
+    for s in(-1,1): st,up=step(p,0 if s>0 else pi,.26,.18); leg(V(s*.24,.04,H+.1),V(s*.30,-.10+st*.5,H*.6+up*.6),V(s*.30,st,.12+up),[.20,.17,.16],CL,None); box((s*.30,st-.08,.08+up),(.32,.48,.16),BZ,bev=.05)
+    pr=[(.0,.78),(.08,.80),(.20,.68),(.50,.56),(.80,.50),(1.00,.38),(1.08,.12)]; bm=bmesh.new(); rg=[[bm.verts.new(T(r*cos(2*pi*k/20)+sw*(1-z)*.35,r*sin(2*pi*k/20),z-.04)) for k in range(20)] for z,r in pr]
+    for a,b in zip(rg[:-1],rg[1:]): [bm.faces.new((a[k],a[(k+1)%20],b[(k+1)%20],b[k])) for k in range(20)]
+    bm.faces.new(rg[-1]); _new(bm,BZ,True); [torus(T(sw*(1-z)*.35,0,z-.04),r+.01,w,m,seg=26,sides=6) for z,r,w,m in((.04,.80,.05,GD),(.30,.64,.03,BZ2),(.62,.54,.03,BZ2),(.92,.44,.04,GD))]; [box(T(.60*cos(a)+sw*.2,.60*sin(a),.44),(.10,.03,.20),AU,(0,0,a+pi/2),0) for a in(2*pi*k/8+.39 for k in range(8))]; sph(T(sw*1.4,0,-.10),.17,GD,sub=2)
+    for k in range(9): a=2*pi*k/9; q=T(.80*cos(a),.80*sin(a),.0); fang(q,(.02,0,-.20-.10*(k%2)),.05,IC2,5)
+    sph(T(0,.06,1.12),.46,CL,(1.15,.85,.60),3); hd=T(0,-.16,1.34); sph(hd+V(0,.06,.04),.32,CL2,(1,1,1.15),3); torus(hd+V(0,-.14,.0),.24,.06,CL,(pi/2-.1,0,0),20,6,(.9,1,1.15)); sph(hd+V(0,-.16,-.01),.20,M((.05,.07,.12)),(1,.5,1.1),2); [sph(hd+V(s*.075,-.26,.02),.034,EY,(1.3,.6,.8),1) for s in(-1,1)]; [fang(hd+V((k-1.5)*.07,-.22,-.16),(0,-.02,-.26-.08*(k%2)),.045,IC2,5) for k in range(4)]; fang(hd+V(0,.14,.30),(0,.22,.18),.12,CL2,7)
+    for s in(-1,1): [shard(T(s*(.50+.10*k),.10-.08*k,1.14),.09,.52-.12*k+.10*p.gl,IC if k%2 else IC2,(0,s*(.35+.35*k)),k,6) for k in range(3)]
+    for s in(-1,1):
+        u,d,st=arms(p,s,False); g=p.gl; sh=T(s*.54,-.02,1.04); el=sh+V(s*(.36-.36*d),-.14-.30*d+st*.4,-.30+.66*u+.06*d+.30*g); ha=el+V(s*(-.02-.28*d),-.26-.40*d,-.24+.74*u-.12*d+.44*g); ha.z=max(.36,ha.z); tube([sh,el,ha],[.20,.20,.15],CL2 if s>0 else CL,9); sph(ha,.12,IC,sub=2)
+        if s>0:   # maza-badajo
+            v=V(-.08-.6*p.d,-.35-.7*d+.3*u+.1*g,.35+.9*u-.75*d+.5*g).normalized(); a=ha-v*.26; b=ha+v*.86; b.z=max(.30,b.z); tube([a,b],.05,GD,7); sph(b,.27,BZ2,sub=3); torus(b,.27,.045,GD,(math.atan2(-v.y,v.z),0,0),20,6); [shard(b,.08,.44,IC2,(t,r),0,5) for t,r in((1.57,0),(-1.57,0),(0,1.57),(0,-1.57),(0,0))]
+        elif g>.15: [torus(ha+V(0,-.05,.12),.18+.16*k*g,.025,AU,(.9,.2,0),20,5) for k in(1,2)]
+    for k in range(7): a=pi*(k+.5)/7; o=.06*sin(p.w+k)+.18*g; tube([T(.44*cos(a),.40,.90),T(.70*cos(a),.56+o*.3,1.22+.10*sin(a)),T(.92*cos(a),.66+o,1.52+.42*sin(a)+.3*g)],[.05,.10,.008],AU if k%2 else IC,5)   # corona de aurora
+def molde(p):   # d16 Molde 0003: colada viva a medio salir de su molde de hierro, con una espada sin terminar
+    IR=M((.22,.21,.27)); IR2=M((.36,.35,.43)); HT=M((1,.46,.12),(1.5+1.6*p.gl)*(1-.85*p.dead)); YL=M((1,.84,.36),(2.4+1.8*p.gl)*(1-p.dead)); BR=M((.74,.52,.30)); SL=M((.46,.16,.12)); H=1.00+.03*p.br-.28*p.cr; T=tors(p,H,.30); ex=.10*p.op+.12*p.gl
+    for s in(-1,1): st,up=step(p,0 if s>0 else pi,.34,.24); k_=V(s*.27,-.12+st*.5,H*.54+up*.7); f=V(s*.28,st,.10+up); leg(V(s*.19,.02,H),k_,f,[.17,.14,.11],HT,YL); box(k_.lerp(f,.45)+V(s*.06,-.05,0),(.24,.24,.40),IR,(st*.5,0,0),.05); box(V(s*.28,st-.08,.08+up),(.28,.46,.16),IR2,bev=.05); box(V(s*.27,-.08+st*.25,H*.80+up*.3),(.26,.26,.24),IR if s>0 else SL,(st*.4,0,0),.05)
+    tube([T(0,.02,-.04),T(0,.02,.24),T(0,.01,.56),T(0,.02,.80),T(0,.02,.90)],[.25,.21,.36,.32,.12],HT,11); [tube([T((k-1.5)*.12,-.32,.62-.05*k),T((k-1.5)*.15,-.30,.36),T((k-1.5)*.13,-.24,.10-.05*(k%2))],[.02,.045,.02],YL,5) for k in range(4)]
+    for s in(-1,1):   # las dos mitades del molde, abiertas a la espalda como un ataúd
+        pts=[(0,-.70),(.40,-.62),(.46,.10),(.56,.42),(.50,.86),(.26,1.02),(.24,1.44),(0,1.52)]; o=poly([(s*x*.98,y) for x,y in pts][::s],.17,IR if s>0 else IR2,rot=(pi/2,0,s*(-.62-1.2*ex)),c=T(s*.06,.46+.10*ex,.10),bev=.04)
+        for z in(-.40,.20,.72): R=Matrix.Rotation(s*(-.62-1.2*ex),3,'Z'); box(T(s*.06,.46+.10*ex,.10+z)+R@V(s*.44,-.09,0),(.12,.26,.10),BR,(0,0,s*(-.62-1.2*ex)),.02)
+        tube([T(s*.10,.30,.10),T(s*.13,.30,.60),T(s*.09,.30,1.10)],[.05,.07,.03],YL,6)
+    box(T(-.18,-.24,.58),(.36,.20,.40),IR,(.1,0,.18),.05); box(T(.03,-.02,-.02),(.50,.42,.18),IR2,bev=.05); [cyl(T(-.18+.10*x,-.355,.60+.10*y),.02,.03,YL,seg=6,rot=(pi/2,0,0)) for x,y in((-1,1),(1,1),(0,-1))]
+    hd=T(0,-.06,1.10); sph(hd,.21,HT,(.92,1,1.15),3); box(hd+V(-.10,-.05,.06),(.22,.36,.30),IR,(0,.06,0),.06); sph(hd+V(.09,-.19,.03),.045,YL,(1.5,.6,.7),1); box(hd+V(-.10,-.235,.03),(.12,.02,.03),YL,bev=0); tube([hd+V(.02,-.20,-.10),hd+V(.07,-.21,-.14-.07*p.op),hd+V(.13,-.17,-.10)],.018,YL,5); [sph(hd+V(.10*sin(k*2.1),.02,.22+.10*k+.04*sin(p.w+k)),.07-.018*k,YL,sub=1) for k in range(3)]
+    for s in(-1,1):
+        u,d,st=arms(p,s,False); g=p.gl; sh=T(s*.44,0,.76); sph(sh,.19,HT,sub=2); (box(sh+V(s*.05,0,.08),(.40,.42,.26),IR,(0,s*.3,0),.07) if s>0 else 0); el=sh+V(s*(.28-.30*d),-.12-.34*d+st*.4-.06*g,-.26+.60*u+.08*d+.10*g); ha=el+V(s*(.02-.30*d),-.22-.44*d-.24*g,-.24+.74*u-.10*d+.36*g); ha.z=max(.34,ha.z); leg(sh,el,ha,[.13,.11,.11],HT,SL if s>0 else YL)
+        if s>0:   # espada a medio colar: mitad hierro, mitad fuego
+            v=V(.10-.9*p.d+.5*p.u,-.35-.9*d+.35*u,.55+.75*u-.85*d+.2*g).normalized(); a=ha-v*.22; tube([a,ha+v*.16],.05,BR,6); b=ha+v*.18; w=v.cross(V(0,1,.2)).normalized(); n=v.cross(w).normalized(); L_=1.30
+            for q,(m,x0,x1) in enumerate(((IR2,-.15,.02),(HT,.0,.13))): bm=bmesh.new(); P=[b+w*x0,b+w*x1,b+w*x1*.95+v*L_*(.82 if q else .74),b+w*x0*.25+v*L_*(1 if q else .86),b+w*x0+v*L_*.62]; A=[bm.verts.new(z+n*.05) for z in P]; B=[bm.verts.new(z-n*.05) for z in P]; bm.faces.new(A); bm.faces.new(B[::-1]); [bm.faces.new((A[i],B[i],B[(i+1)%5],A[(i+1)%5])) for i in range(5)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces); _new(bm,m)
+            tube([b-w*.26,b+w*.26],.05,BR,6)
+        else: sph(ha,.12+.06*g,YL if g>.2 else HT,sub=2); [tube([ha+V((k-1)*.06,-.04,0),ha+V((k-1)*.10,-.10,-.14),ha+V((k-1)*.09,-.06,-.26)],[.045,.035,.006],HT,5) for k in range(3)]; (sph(ha+V(0,-.18,.10),.10+.16*g,YL,sub=2) if g>.2 else 0)
+def reloj(p):   # d18 Relojero Ciego: esfera de reloj con venda, péndulo por cuerpo y cuatro brazos con manecillas
+    GD=M((1,.80,.38)); BZ=M((.62,.44,.28)); IV=M((.95,.92,.86)); VO=M((.30,.24,.52)); VO2=M((.44,.36,.70)); LT=M((.62,.72,1),(1.8+2.4*p.gl)*(1-p.dead)); PK=M((1,.55,.85),(1.8+2*p.gl)*(1-p.dead)); h=.07*sin(p.w)*(p.c in('idle','walk')); H=1.18+h-.34*p.cr-.0*p.op; T=tors(p,H,.26); sw=.34*sin(p.w)*(1 if p.c in('idle','walk') else 0)+.5*(p.d-p.u)+.35*p.gl*sin(p.f*24)
+    tube([T(0,0,0),T(0,0,.0)+V(sw*.35,.02,-.45),T(0,0,0)+V(sw*.75,.02,-.82)],.045,GD,7); q=T(0,0,0)+V(sw*.80,.02,-.90); q.z=max(.24,q.z); cyl(q,.24,.09,GD,seg=22,rot=(pi/2,0,0),bev=.02); cyl(q+V(0,-.05,0),.15,.03,PK,seg=18,rot=(pi/2,0,0))
+    def gear(c,r,m,n,rot,a0,t=.07):
+        E=Euler(rot).to_matrix(); torus(c,r,.05,m,rot,24,6); [box(c+E@V((r+.06)*cos(a),(r+.06)*sin(a),0),(.10,.09,t),m,(rot[0],rot[1],rot[2]) if 0 else tuple((E@Matrix.Rotation(a,3,'Z')).to_euler()),.01) for a in(a0+2*pi*k/n for k in range(n))]
+    k0=p.w*(1/6 if p.c in('idle','walk') else .5); gear(T(0,.26,.62),.86+.06*p.op+.06*p.gl,GD,12,(pi/2,0,0),k0*1.0,.08); gear(T(-.52,.36,1.16),.24,BZ,8,(pi/2,0,0),-k0*1.5); gear(T(.56,.36,.20),.28,BZ,8,(pi/2,0,0),k0*1.5)
+    [poly([(-.30+.07*j,-.05),(.30-.07*j,-.05),(.36,.5),(-.36,.5)],.05,VO if j else VO2,rot=(pi/2+.16*(1-2*j),0,0),c=T(0,.18-.34*j,-.42),bev=.02) for j in(0,1)]
+    sph(T(0,0,.60),.52,VO,(1,.72,1),3); cyl(T(0,-.30,.60),.46,.12,GD,seg=28,rot=(pi/2,0,0),bev=.03); cyl(T(0,-.35,.60),.40,.06,IV,seg=28,rot=(pi/2,0,0)); [box(T(.33*cos(a),-.385,.60+.33*sin(a)),(.07 if k%3==0 else .04,.02,.025),VO,(0,-a,0),0) for k,a in enumerate(2*pi*k/12 for k in range(12))]
+    for a,l,m in((p.w/3 if p.c in('idle','walk') else p.f*14,.28,PK),(-p.w/12+1 if p.c in('idle','walk') else -p.f*5,.18,VO)): tube([T(0,-.40,.60),T(l*sin(a),-.40,.60+l*cos(a))],[.028,.010],m,5)
+    sph(T(0,-.40,.60),.045,GD,sub=1); torus(T(0,.02,1.04),.26,.07,VO2,(.1,0,0),20,6)
+    hd=T(0,-.10,1.26+.02*sin(p.w)); sph(hd,.22,IV,(.88,1,1.15),3); torus(hd+V(0,.0,.05),.215,.065,VO,(.06,0,0),20,6,(.9,1.02,1)); [web([hd+V(s*.05,.20,.05),hd+V(s*.02,.20,-.04),hd+V(s*.28,.46+.05*sin(p.w),-.22),hd+V(s*.34,.44+.05*sin(p.w),-.10)],VO2) for s in(-1,1)]; tube([hd+V(-.06,-.21,-.12),hd+V(0,-.225,-.13-.05*p.op),hd+V(.06,-.21,-.12)],.013,VO,5); cyl(hd+V(0,.02,.32),.17,.26,VO,r2=.19,seg=14); cyl(hd+V(0,.02,.20),.30,.035,VO2,seg=18); torus(hd+V(0,.02,.245),.18,.025,GD,seg=18,sides=5); box(hd+V(0,.02,.50),(.05,.05,.12),GD); torus(hd+V(0,.02,.60),.08,.025,GD,(pi/2,0,.0),14,5)
+    for s in(-1,1):
+        for j in(0,1):   # brazo de arriba (minutero) y de abajo (segundero)
+            u,d,st=arms(p,s,j==1); g=p.gl; sh=T(s*(.44-.04*j),.04,.88-.40*j); el=sh+V(s*(.42-.30*d-.04*j),-.10-.26*d+st*.2,(.10-.34*j)+.42*u-.05*d+.20*g); ha=el+V(s*(.10-.34*d+.10*g),-.26-.34*d,-.10-.10*j+.56*u-.18*d+.24*g); ha.z=max(.30,ha.z); leg(sh,el,ha,[.07,.055,.05],BZ,GD); L=.92 if j==0 else .62
+            v=V(s*(.25-.6*d+.4*g),-.55-.8*d+.6*u+.2*g,.30+.85*u-.70*d+.5*g-.35*j*(1-u)).normalized(); w=v.cross(V(0,1,.1)); w=(w if w.length>.1 else V(1,0,0)).normalized(); a=ha-v*.12; tube([a,ha+v*.16],.04,GD,6); torus(ha+v*.22,.075,.022,GD,tuple(v.to_track_quat('X','Z').to_euler()),12,5); m=LT if j==0 else PK; bm=bmesh.new(); n=v.cross(w); P=[ha+v*.28,ha+v*(.28+L*.30)+w*.095,ha+v*(.28+L),ha+v*(.28+L*.30)-w*.095]; A=[bm.verts.new(z+n*.022) for z in P]; B=[bm.verts.new(z-n*.022) for z in P]; bm.faces.new(A); bm.faces.new(B[::-1]); [bm.faces.new((A[i],B[i],B[(i+1)%4],A[(i+1)%4])) for i in range(4)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces); _new(bm,m)
 # id: (función, rol, eje de volteo [x = de espaldas, y = panza arriba], ángulo, altura del centro en pie, altura del centro tendido)
 MOBS={'mantis':(mantis,'alien','y',1.75,.75,.36),'mush':(mush,'mech','x',-1.5,.70,.42),'boar':(boar,'golem','y',1.62,.95,.72),'worm':(worm,'alien','y',1.7,.45,.42),'anub':(anub,'mech','x',-1.52,.95,.26),'scarab':(scarab,'golem','y',2.8,.75,.80),
  'wolf':(wolf,'alien','y',1.62,.62,.32),'wisp':(wisp,'mech','x',-1.2,1.0,.42),'yeti':(yeti,'golem','x',-1.45,1.05,.62),'salam':(salam,'alien','y',2.75,.36,.36),'boiler':(boiler,'mech','x',-1.5,.95,.52),'tort':(tort,'golem','y',2.75,.70,.88),
- 'manta':(manta,'alien','y',2.7,.92,.22),'eye':(eye,'mech','x',-.9,1.10,.42),'astro':(astro,'golem','x',-1.45,1.0,.42)}
+ 'manta':(manta,'alien','y',2.7,.92,.22),'eye':(eye,'mech','x',-.9,1.10,.42),'astro':(astro,'golem','x',-1.45,1.0,.42),
+ 'fund':(fund,'guard','x',-1.35,1.1,.72),'ent':(ent,'guard','y',1.45,1.2,.62),'rey':(rey,'guard','x',-1.4,1.1,.50),'campa':(campa,'guard','x',-1.4,1.0,.80),'molde':(molde,'guard','x',-1.42,1.1,.50),'reloj':(reloj,'guard','y',1.4,1.2,.50)}
 DIRS=['S','SE','E','NE','N']
-def clips(i): return {**BASE,**ROLE[MOBS[i][1]]}
+def clips(i): r=MOBS[i][1]; return {**{c:v for c,v in BASE.items() if r!='guard' or c not in('air','land','rise')},**ROLE[r]}
 def place(i,p):
     """giro del cuerpo entero (derribo, muerte e inclinación del ataque) alrededor de su centro"""
     _,_,ax,an,hc,hl=MOBS[i]; R=Matrix.Rotation(an*p.lay,4,'X' if ax=='x' else 'Y')@Matrix.Rotation(p.pitch,4,'X'); return Matrix.Translation((0,0,hc+(hl-hc)*p.lay))@R@Matrix.Translation((0,0,-hc))
