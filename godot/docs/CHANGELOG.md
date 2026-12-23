@@ -317,3 +317,4 @@
 - **Curva de nivel** (`tests/economy.gd`): se llegaba al tope de 30 a mitad de partida; ahora se llega a cada planeta un par de niveles por encima de lo que pide y se acaba en 21. Las partidas guardadas conservan su nivel (formato 3). La Coraza de Corteza ya se puede fabricar en la zona 1.
 - **Modo pruebas**: al desplegar se pelea como mínimo con el nivel de la misión (+4), para poder probar cualquier planeta.
 - Hojas de los jefes finales con 5 direcciones y reflejo (`tools/enemyfactory/mirror.py`): 40 % menos.
+- Paleta común de 96 colores en las hojas de los jefes finales (`tools/enemyfactory/palette.py`): 7 MiB menos de descarga.

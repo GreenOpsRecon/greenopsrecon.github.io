@@ -26,6 +26,8 @@ for f in glob.glob(f'{MOVES}/*/*.bin'):
     c,b=f.split('/')[-2:]; sk=b.rsplit('_',1)[0]; P.setdefault('w_'+(c if sk=='body' else sk),[]).append(f)
 for d in glob.glob('assets/enemies/*/'): P['e_'+d.split('/')[2]]=glob.glob(d+'*.png')
 for d in glob.glob('zones/Zone_0*/'): P['p_z'+d[12]]=[f for x in ('png','jpg') for f in glob.glob(d+f'**/*.{x}',recursive=True)]
+for d in glob.glob('zones/Zone_0*/'):   # sin efectos propios usan los del bosque (forest.gd: vdir); son 60 KB
+    if not os.path.isdir(d+'VFX'): P['p_z'+d[12]]+=glob.glob('zones/Zone_02_Forest/VFX/*.png')
 def pck(path,files):
     """Paquete .pck de Godot 4 (formato 2): los recursos importados van como su .import recortado + el archivo de .godot/imported."""
     L=[]
