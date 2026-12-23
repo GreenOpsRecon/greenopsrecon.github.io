@@ -1,6 +1,6 @@
 extends SceneTree
 ## QA de las operaciones: cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, mapa propio, fracaso, contratos, mazmorras, jefes finales y perfil.
-## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | p2 | p3 | p4 | p5 (planetas) | dun | bz0 | bz1 | bz2 (jefes de zona) | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
+## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | p2 | p3 | p4 | p5 (planetas) | dun | bz0 | bz1 | bz2 (jefes de zona) | ll0…ll3 (nada ataca un objetivo antes de llegar) | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
 var fails := 0
 func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
@@ -24,7 +24,7 @@ func play(m: Node, id: String, tier := 0) -> Array:
 				kill_all(); ms.hold = true
 				if ms.S["state"] == "free": for o in ms.objs: if not o.done: p.world = o.world + Vector2(0.5, 0.5); break
 				else: p.world = ms.objs[0].world
-			"terms": kill_all(); if ms.S["t"] > 3.0: ms.S["t"] = float(ms.stage["secs"])
+			"terms": p.world = ms.objs[0].world + Vector2(0.5, 0.5); kill_all(); if ms.S["t"] > 3.0: ms.S["t"] = float(ms.stage["secs"])
 			"capture":
 				kill_all()
 				if not ms.S["frozen"]: ms.boss.take_damage(ms.boss.max_hp * 0.75, Vector2.ZERO)
@@ -57,6 +57,7 @@ func _init() -> void:
 	if part in ["z1", "todo"]: await zona1(m)
 	for z in range(2, MissionDefs.NZ): if part in ["p%d" % z, "todo"]: await planeta(m, z)
 	if part in ["dun", "todo"]: await mazmorras(m)
+	for q in 4: if part in ["ll%d" % q, "todo"]: await llegada(m, q)
 	for q in 3: if part in ["bz%d" % q, "todo"]: await jefes(m, [q * 2, q * 2 + 1])
 	if part in ["rnd", "todo"]: await contratos(m)
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
@@ -96,7 +97,7 @@ func zona2(m: Node) -> void:
 	for id in ["f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16", "f17"]:
 		var kk := await play(m, id); ok(Profile.done(id) and kk == NEW[id] and m.cur_map == id, "%s %s completada (%s)" % [id, MissionDefs.get_op(id)["mode"], str(kk)]); finish_ui(m)
 	# --- fracaso por perder el objetivo ---
-	m.start_mission("f10", 0); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
+	m.start_mission("f10", 0); await process_frame; m.player.world = m.mission.objs[0].world + Vector2(0.5, 0.5); await process_frame; m.mission.objs[0].hurt(1.0e6); for i in 5: await process_frame
 	ok(m.res_ui != null and not m.mission.active if is_instance_valid(m.mission) else m.res_ui != null, "perder un terminal = fracaso"); finish_ui(m)
 	# --- dificultad alta ---
 	var k8 := await play(m, "f1", 1); ok(Profile.op("f1")["best"] == 1 and Profile.op("f1")["n"] == 2, "f1 repetida en DIFÍCIL (repetible, mejor dificultad guardada)"); finish_ui(m)
@@ -106,6 +107,25 @@ func zona2(m: Node) -> void:
 	# --- interfaz ---
 	m.load_ship(); await process_frame
 	m.open_ops(); await process_frame; ok(m.menu is NavTerm, "menú de operaciones se abre"); m.menu.queue_free(); m.menu = null
+
+## Defensas (terminales, núcleo, cargamento): lejos no pasa nada; al llegar empieza el ataque. Imprime cuánto aguanta el objetivo sin defenderlo.
+func llegada(m: Node, q: int) -> void:
+	MissionDefs.test_all = true; var n := -1
+	for od in MissionDefs.OPS:
+		for i in od["stages"].size():
+			if not Mission.GUARD.has(od["stages"][i]["k"]): continue
+			n += 1; if n % 4 != q: continue
+			Profile.d["radio"] = {}; await m.start_mission(od["id"], 0); await process_frame
+			var ms: Mission = m.mission; var p: Player = m.player; ms._enter(i); m.radio.clear(); paused = false; var w: Array = ms.objs.filter(func(o): return o.max_hp > 1.0); var far: float = p.world.distance_to(w[0].world); var here := false; var hurt := false; var id := "%s %s" % [od["id"], od["stages"][i]["k"]]
+			for f in 900:
+				p.hp = p.maxhp; await process_frame
+				if not ms.S.has("wait"): here = true; break
+				if w.any(func(o): return o.hp < o.max_hp): hurt = true
+			ok(not hurt and (here or ms.S["t"] == 0.0) and (not here or far < 20.0), "%s: sin llegar no hay ataque (sales a %d m)" % [id, int(far)])
+			p.world = w[0].world + Vector2(1, 1); await process_frame; await process_frame; ok(not ms.S.has("wait"), "%s: al llegar empieza" % id); var f0 := 0
+			while is_instance_valid(ms) and ms.active and f0 < 3600 and ms.stage["k"] == od["stages"][i]["k"]: f0 += 1; p.hp = p.maxhp; await process_frame
+			print("      sin defenderlo aguanta %d s%s" % [f0 / 60, " (sin caer)" if is_instance_valid(ms) and ms.active else ""]); finish_ui(m)
+	MissionDefs.test_all = false
 
 func zona1(m: Node) -> void:
 	# --- campaña de la ZONA 1 (corrupción alienígena) ---

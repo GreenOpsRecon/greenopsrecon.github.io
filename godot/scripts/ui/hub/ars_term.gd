@@ -4,12 +4,13 @@ extends Term
 const SL := [["prim", 0], ["sec", 0], ["mel", 0], ["traje", 0], ["coraza", 0], ["arma", 0], ["acc", 0], ["acc", 1], ["acc", 2], ["dron", 0], ["look", 0]]
 const ROWS := [["Vida", "hp", "%d", 1.0], ["Reducción de daño", "dr", "%d %%", 100.0], ["Regeneración", "regen", "%.1f PV/s", 1.0], ["Velocidad", "spd", "%d %%", 100.0], ["Prob. de crítico", "crit", "%d %%", 100.0]]
 var slot := "prim"; var ai := 0; var sel := ""; var conf := false; var pset := 0
-var _sl: VBoxContainer; var _pv: TextureRect; var _gl: Control; var _cand: Container; var _chead: Label; var _inf: VBoxContainer; var _pre: HBoxContainer; var _hs: HeroSprites; var _d := 1; var _spin := true
+var _sl: VBoxContainer; var _pv: TextureRect; var _gl: Control; var _cand: Container; var _chead: Label; var _inf: VBoxContainer; var _pre: HBoxContainer; var _hs: HeroSprites; var _d := 1; var _spin := true; var _ld: Label; var _key := ""; var _t0 := 0.0
 func _build() -> void:
 	_sl = panel(body, "", 250.0); var m := panel(body)
-	var top := Control.new(); top.custom_minimum_size = Vector2(0, 250); top.clip_contents = true; m.add_child(top)
+	var top := Control.new(); top.custom_minimum_size = Vector2(0, 270); top.clip_contents = true; m.add_child(top)
 	_gl = Control.new(); _gl.set_anchors_preset(Control.PRESET_FULL_RECT); _gl.mouse_filter = Control.MOUSE_FILTER_IGNORE; _gl.draw.connect(_draw_pad); top.add_child(_gl)
-	_pv = TextureRect.new(); _pv.set_anchors_preset(Control.PRESET_FULL_RECT); _pv.offset_top = -162.0; _pv.offset_bottom = 16.0; _pv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _pv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _pv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _pv.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(_pv)
+	_pv = TextureRect.new(); _pv.set_anchors_preset(Control.PRESET_FULL_RECT); _pv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _pv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; _pv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _pv.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(_pv)
+	_ld = lab(top, "CARGANDO ARMA…", 14, C, true); _ld.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); _ld.offset_top = 8.0; _ld.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _ld.visible = false
 	var bl := btn(top, "↻", Vector2(44, 40), func(): _spin = false; _d = (_d + 1) % 8, 2); bl.position = Vector2(4, 4); bl.tooltip_text = "Girar"
 	_chead = head(m, ""); _cand = scroll(m, true); _pre = HBoxContainer.new(); _pre.add_theme_constant_override("separation", 6); m.add_child(_pre); _inf = panel(body, "", 388.0)
 	_open("prim")
@@ -110,9 +111,13 @@ func _draw_pad() -> void:
 	_gl.draw_colored_polygon(PackedVector2Array([c + Vector2(-70, 0), c + Vector2(70, 0), c + Vector2(118, -230), c + Vector2(-118, -230)]), Color(C, 0.035 + 0.01 * sin(_tt * 3.0)))
 ## El héroe con el arma y el aspecto que se están probando.
 func _show() -> void: _pv.material = HeroLook.material(Arsenal.look(trial()))
+const TOP := {"sword": 24, "scythe": 32, "dagger": 51, "spear": 64}   # fila más alta que ocupa el arma en su hoja (224 px, pies en la 213): el tamaño se ajusta para que quepa entera
 func _process(dt: float) -> void:
 	super(dt); _gl.queue_redraw(); if _hs == null: _hs = HeroSprites.new()
-	var w := sel if slot in Arsenal.WSLOTS and sel != "" else _wid(Arsenal.eq()); var key := HeroSprites.skin_of(w) + "_combat_idle" if w != "" else "relaxed_idle"
-	var ip := "i_" + WeaponDefs.cls_of(w)
-	if w != "" and not Packs.has(ip): Packs.bg([ip]); return
-	if _hs.ensure(key): var fi := _hs.frame_at(key, (int(_tt / 1.2) + 1) % 8 if _spin else _d, int(_tt * float(_hs.info(key)["fps"]))); _pv.texture = _hs.frames.get_frame_texture(fi[0], fi[1])
+	var w := sel if slot in Arsenal.WSLOTS and sel != "" else _wid(Arsenal.eq()); var sk := HeroSprites.skin_of(w) if w != "" else ""; var rdy := w == "" or Packs.now("i_" + sk)
+	var key := sk + "_combat_idle" if w != "" and rdy else "relaxed_idle"; _ld.visible = not rdy   # mientras llega su figura, desarmado (nunca con otra arma)
+	if not _hs.ensure(key) or _gl.size.y < 50.0: return
+	if key != _key:   # cada arma empieza de tres cuartos, que es donde mejor se ve
+		_key = key; _t0 = _tt; var k := minf(1.9, (_gl.size.y - 10.0) / (213.0 - float(TOP.get(WeaponDefs.cls_of(w) if w != "" else "", 72))))
+		_pv.offset_bottom = 11.0 * k - 5.0; _pv.offset_top = _gl.size.y + _pv.offset_bottom - 224.0 * k
+	var fi := _hs.frame_at(key, (int((_tt - _t0) / 1.2) + 1) % 8 if _spin else _d, int(_tt * float(_hs.info(key)["fps"]))); _pv.texture = _hs.frames.get_frame_texture(fi[0], fi[1])

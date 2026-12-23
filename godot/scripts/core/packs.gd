@@ -1,10 +1,11 @@
 class_name Packs
-## Paquetes de recursos que no viajan en el principal (tools/build_web.py): `w_<arma>` (atlas de combate), `i_<clase>` (figuras del Arsenal), `p_z1`…`p_z6` (arte de cada zona),
+## Paquetes de recursos que no viajan en el principal (tools/build_web.py): `w_<arma>` (atlas de combate), `i_<arma>` (figura del Arsenal), `p_z1`…`p_z6` (arte de cada zona),
 ## `e_<especie>` (enemigos y jefes). En la web se descargan cuando hacen falta (window.eclPack de index.html); en escritorio van junto al ejecutable
 ## y en el editor los recursos ya están en res://.
 static var _in := {}                 # paquetes disponibles
 static var _bg: Array = []           # cola de descarga en segundo plano
 static var _tick := 0.0
+static var _now := {}                # próxima comprobación de cada paquete urgente (ms)
 
 ## Archivo que demuestra que un paquete está montado.
 static func _mark(n: String) -> String:
@@ -50,6 +51,15 @@ static func _ask(n: String) -> void: JavaScriptBridge.eval("window.eclPack && wi
 ## Pide paquetes sin interrumpir la partida (de uno en uno).
 static func bg(l: Array) -> void:
 	if OS.has_feature("web"): for n in l: if not n in _bg and not has(n): _bg.append(n)
+## Lo necesita ya la pantalla: se descarga aunque haya otros en la cola. true cuando está listo; se puede llamar en cada fotograma.
+static func now(n: String) -> bool:
+	if _in.has(n): return true
+	var ms := Time.get_ticks_msec()
+	if ms < int(_now.get(n, 0)): return false
+	if has(n): return true
+	var bad := OS.has_feature("web") and _js(n) < 0.0
+	if bad: _ask(n)
+	_now[n] = ms + (1500 if bad else 100); return false
 ## Avanza la cola; devuelve el paquete que acaba de quedar listo ("" si ninguno).
 static func poll(dt: float) -> String:
 	if _bg.is_empty(): return ""

@@ -1,4 +1,4 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.60)
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.61)
 Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
 ## Contenido
 - **Nave** con ocho terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.

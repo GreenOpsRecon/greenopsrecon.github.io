@@ -116,8 +116,8 @@ func _enter(i: int) -> void:
 			S["left"] = S["rooms"].size()
 		"terms":
 			for n in stage["at"]:
-				var o := MObj.make(map, "terminal", _pos(n), 2.0, CY); o.hp = float(stage["hp"]); o.max_hp = o.hp; objs.append(o); Enemy.targets.append(o)
-			S["sp"] = 4.0
+				var o := MObj.make(map, "terminal", _pos(n), 2.0, CY); o.hp = float(stage["hp"]); o.max_hp = o.hp; o.act = false; objs.append(o)
+			S["sp"] = 4.0; S["wait"] = objs.duplicate()
 		"capture":
 			var p := _pos(stage["at"]); boss = _spawn("golem", p, {"aggro": 2.0}); boss.max_hp *= 2.2; boss.hp = boss.max_hp; boss.elite = true; boss.modulate = Color(1.3, 1.1, 0.6)
 			for j in 2: _spawn(_kind(0.3), _ring(p, 4.0, 8.0), {"aggro": 1.2})
@@ -125,7 +125,7 @@ func _enter(i: int) -> void:
 		"zone":
 			var z := MObj.make(map, "zone", _pos(stage["at"]), float(stage.get("r", 9.0)), Color(1, 0.8, 0.3)); objs.append(z); S["z"] = z; S["acc"] = 0.0; S["sp"] = 3.0; S["cont"] = false
 		"evac":
-			var c := MObj.make(map, "convoy", _pos(stage["at"]), 2.2, Color(0.5, 0.95, 1)); c.hp = float(stage.get("hp", 500)); c.max_hp = c.hp; objs.append(c); Enemy.targets.append(c); S["conv"] = c; S["route"] = _route(stage); S["ri"] = 1; S["len"] = _rlen(c.world, 1); S["amb"] = 0; c.rad = 8.0; c.move_to(_snap(S["route"][0]))
+			var c := MObj.make(map, "convoy", _pos(stage["at"]), 2.2, Color(0.5, 0.95, 1)); c.hp = float(stage.get("hp", 500)); c.max_hp = c.hp; objs.append(c); S["wait"] = [c]; S["conv"] = c; S["route"] = _route(stage); S["ri"] = 1; S["len"] = _rlen(c.world, 1); S["amb"] = 0; c.rad = 8.0; c.move_to(_snap(S["route"][0]))
 			var d := MObj.make(map, "pad", S["route"][-1], 4.0, Color(0.5, 1, 0.5)); objs.append(d); S["dest"] = d; S["sp"] = 6.0
 			for j in int(stage.get("guards", 2)): _spawn(_kind(0.3), _ring(c.world, 5.0, 9.0), {"aggro": 1.0})
 		"expedition":
@@ -136,7 +136,7 @@ func _enter(i: int) -> void:
 			objs[0].act = true; S["i"] = 0; S["pt"] = 4.0; S["et"] = 8.0; S["pl"] = []
 		"defend":
 			var p := _pos(stage["at"]); var c := MObj.make(map, "core", p, 2.2, Color(0.4, 1, 0.6)); c.hp = float(stage["hp"]); c.max_hp = c.hp; c.sh = c.hp * 0.5; c.max_sh = c.sh
-			objs.append(c); Enemy.targets.append(c); S["core"] = c; S["wave"] = 0; S["rest"] = 9.0; S["queue"] = 0; S["state"] = "rest"; S["sp"] = 0.0
+			objs.append(c); S["wait"] = [c]; S["core"] = c; S["wave"] = 0; S["rest"] = 9.0; S["queue"] = 0; S["state"] = "rest"; S["sp"] = 0.0
 		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
 		"boss":
 			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
@@ -160,7 +160,9 @@ func _next() -> void:
 func _process(dt: float) -> void:
 	if not active: return
 	if player.dead or player.hp <= 0.0: return
-	t_run += dt; S["t"] = float(S["t"]) + dt
+	t_run += dt
+	if S.has("wait") and not _arrived(): _hud(dt); return
+	S["t"] = float(S["t"]) + dt
 	match stage["k"]:
 		"tut": _u_tut(dt)
 		"kill": _u_kill(dt)
@@ -178,6 +180,15 @@ func _process(dt: float) -> void:
 		"boss": _u_boss(dt)
 		"extract": _u_extract(dt)
 	_hud(dt)
+
+## Terminales, núcleo y cargamento: el cronómetro, las oleadas y el daño no empiezan hasta que el jugador llega (ARRIVE m).
+const ARRIVE := 14.0
+const GUARD := {"terms": "los terminales", "evac": "el cargamento", "defend": "el núcleo"}
+func _arrived() -> bool:
+	var w: Array = S["wait"]
+	if not w.any(func(o): return player.world.distance_to(o.world) < ARRIVE): return false
+	for o in w: o.act = true
+	Enemy.targets.append_array(w); S.erase("wait"); _announce("¡DEFIENDE %s!" % String(GUARD[stage["k"]]).to_upper(), Color(1, 0.7, 0.4)); return true
 
 func _u_tut(dt: float) -> void:
 	t_run = 0.0   # el adiestramiento no cuenta para el tiempo ni para las bajas
@@ -588,6 +599,7 @@ func _hud(dt: float) -> void:
 			var pad: MObj = S["pad"]; tgt = pad.world; pv = pad.prog; obj = "Llega a la extracción"
 			x = "Mantente en la zona (%d %%)" % int(pad.prog * 100.0) if player.world.distance_to(pad.world) < pad.rad else "Ve al punto de extracción"
 			if S["limit"] > 0.0: x += " · ◷ %d s" % int(S["limit"])
+	if S.has("wait"): obj = "Llega hasta " + String(GUARD[k]); x = "El ataque empezará cuando llegues"
 	l_obj.text = obj; l_x.text = x; l_bar.value = pv * 100.0
 	var ol := ""; for o in op["opt"]: ol += "%s %s\n" % [("◷" if _opt_done(o) else "✘") if o["t"] == "time" else ("✔" if _opt_done(o) else "◇"), o["text"]]
 	l_opt.text = "Opcionales:\n" + ol.strip_edges()

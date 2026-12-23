@@ -318,3 +318,6 @@
 - **Modo pruebas**: al desplegar se pelea como mínimo con el nivel de la misión (+4), para poder probar cualquier planeta.
 - Hojas de los jefes finales con 5 direcciones y reflejo (`tools/enemyfactory/mirror.py`): 40 % menos.
 - Paleta común de 96 colores en las hojas de los jefes finales (`tools/enemyfactory/palette.py`): 7 MiB menos de descarga.
+## 0.61
+- **Defensas justas** (`Mission.GUARD`, `_arrived`): en las fases de terminales, núcleo y cargamento, el cronómetro, las oleadas y el daño al objetivo no empiezan hasta que el jugador llega a 14 m. Prueba: `missions.gd` partes `ll0`…`ll3`.
+- **Arsenal**: la figura con cada arma es ahora un paquete propio (`i_<arma>`, ~0,3 MB en vez de 2,5) y se descarga sin esperar a la cola (`Packs.now`); mientras llega, el héroe sale desarmado con el aviso «CARGANDO ARMA…» en lugar de seguir con la anterior. La figura cabe entera en su recuadro (espadas y guadañas salían cortadas por arriba) y empieza siempre de tres cuartos.
