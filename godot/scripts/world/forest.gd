@@ -51,6 +51,7 @@ class ForestMap extends ShipMap:
 	var P: Dictionary = {}       # info de sprites
 	var mats: Dictionary = {}
 	var ground: Node2D; var deco: Node2D; var water_n: Node2D; var inter_n: Node2D; var fx_n: Node2D; var fore: Node2D
+	var hot := Color(0, 0, 0, 0)   # color del líquido que recorre decorados y grietas (lava, icor)
 	var cmod: CanvasModulate; var light: Lighting; var fogm: ShaderMaterial; var shn: Node2D   # shn = sombras horneadas de los decorados: siguen al sol
 	var glows: Array = []; var flames: Array = []; var shafts: Array = []; var runes: Array = []; var marks: Array = []
 	var follow: Array = []; var anims: Array = []   # props animados del atlas común: [sprite, id, fotogramas, fase]
@@ -68,6 +69,7 @@ class ForestMap extends ShipMap:
 		var sm := ShaderMaterial.new(); sm.shader = preload("res://scripts/world/world_sprite.gdshader")
 		if grp != "":
 			var q: Array = theme[grp]; sm.set_shader_parameter("duo_lo", Color(q[0], q[1], q[2])); sm.set_shader_parameter("duo_hi", Color(q[3], q[4], q[5])); sm.set_shader_parameter("duo", q[6])
+		if hot.a > 0.0: sm.set_shader_parameter("hot", Vector4(hot.r, hot.g, hot.b, 1.0))
 		sm.set_shader_parameter("sway", sway); sm.set_shader_parameter("fade", fade); sm.set_shader_parameter("hscale", hs)
 		mats[key] = sm; return sm
 
@@ -113,15 +115,18 @@ class ForestMap extends ShipMap:
 			var un := Node2D.new(); un.name = "Under"; un.z_index = -4; add_child(un)
 			for p in L["under"]: _sprite(p[0], p[1], p[2], un, _mat(0.0, 0.0, 300.0, "rock"))
 		var base := _layer(ground, tsT); base.name = "Base"; base.visible = not void_m
-		if theme.has("ground"): base.material = _mat(0.0, 0.0, 300.0, "ground")
+		var hz := int(L["meta"].get("zone", 1))
+		if hz == 0: hot = Color(0.42, 0.85, 0.22)
+		elif hz == 4: hot = Color(1.0, 0.50, 0.14)
+		if theme.has("ground") or hz in [0, 4]: base.material = _mat(0.0, 0.0, 300.0, "ground")
 		var lay := {}
 		var order: Array = L["meta"].get("order", Forest.GROUND_ORDER)
 		for n in order:
 			var l := _layer(ground, tsT); l.name = n.capitalize(); lay[n] = l
 			var tg: String = n if theme.has(n) else "ground"
-			if theme.has(tg): l.material = _mat(0.0, 0.0, 300.0, tg)
+			if theme.has(tg) or hz in [0, 4]: l.material = _mat(0.0, 0.0, 300.0, tg)
 		var wl := _layer(water_n, tsW); wl.name = "River"
-		if theme.has("water"): wl.material = _mat(0.0, 0.0, 300.0, "water")
+		wl.material = Liquid.material(L, load("res://assets/fx2/liquid.png"))
 		for j in N:
 			for i in N:
 				var k := (i % 2) + 2 * (j % 2)
@@ -166,6 +171,7 @@ class ForestMap extends ShipMap:
 				"cave": mat = null
 			if id.begins_with("reeds") or id.begins_with("lily"): mat = _mat(3.0, 0.0, 90.0)
 			if id.begins_with("bridge"): flat = true
+			if mat == null and hz in [0, 4]: mat = _mat(0.0, 0.0, 300.0)   # vetas de lava y de icor que laten
 			var sp := _sprite(id, p[1], p[2], deco if flat else sorter, mat)
 			if int(d.get("fr", 1)) > 1: anims.append([sp, id, int(d["fr"]), randi() % 8])
 		# --- luces falsas (sprites aditivos) ---

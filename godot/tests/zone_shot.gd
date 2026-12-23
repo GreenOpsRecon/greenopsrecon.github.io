@@ -17,4 +17,7 @@ func _init() -> void:
 		if OS.get_environment("TOD") != "": Lighting.cur.tod = float(OS.get_environment("TOD"))   # hora del día (0-1)
 		for k in 30: await process_frame
 		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [pre, id, i])
+		if OS.get_environment("SEQ") != "":   # segunda captura N fotogramas después (movimiento de líquidos y luces)
+			for k in int(OS.get_environment("SEQ")): await process_frame
+			root.get_viewport().get_texture().get_image().save_png("%s_%s_%d_b.png" % [pre, id, i])
 	quit()

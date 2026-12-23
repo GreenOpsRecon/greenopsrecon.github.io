@@ -117,7 +117,7 @@ func _setup(L: Dictionary, noise: Texture2D) -> void:
 			walls[bk].append(Vector3(w.x, w.y, rad))
 	# --- líquidos que brillan: una luz por cada bloque de 3x3 baldosas ---
 	var th: Array = meta.get("theme", {}).get("water", []); var lc: Variant = LIQ.get(zone)
-	if th.size() >= 7 and lc != null: lc = Color(th[3], th[4], th[5]) if float(th[0]) <= 0.3 else Color(1.0, 0.44, 0.12)
+	if th.size() >= 7 and lc != null: lc = Color(1.0, 0.44, 0.12) if Liquid.is_lava(zone, th) else Color(th[3], th[4], th[5])
 	if lc != null:
 		var N := int(meta["N"]); var W: Variant = L["water"]
 		for j in range(0, N, 3):
