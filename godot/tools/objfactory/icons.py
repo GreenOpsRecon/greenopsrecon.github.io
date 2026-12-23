@@ -3,6 +3,7 @@
 from kit import *
 import json, importlib.util
 import numpy as np
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','enemyfactory')); import bins   # hojas de enemigos
 from PIL import Image, ImageDraw
 RAW=sys.argv[1]; os.makedirs(RAW,exist_ok=True); ROOT=os.path.abspath(os.path.join(HERE,'..','..')); OUT=f'{ROOT}/assets/icons'; os.makedirs(OUT,exist_ok=True)
 sp=importlib.util.spec_from_file_location('weapons',os.path.join(HERE,'..','charfactory','stages','weapons.py')); W=importlib.util.module_from_spec(sp)
@@ -286,7 +287,7 @@ def glyph2(k):
 G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test']
 def portrait(k):
     """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
-    d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=Image.open(d+'/idle.png').convert('RGBA').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255
+    d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=bins.read(k,'idle').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255
     f=lambda v:np.asarray(Image.fromarray(v.astype(np.float32)).resize((max(1,round(im.width*z)),max(1,round(im.height*z))),Image.BOX)); al=f(a[...,0]); o=np.stack([f(q[...,i]*a[...,0])/np.maximum(al,1e-3) for i in range(3)]+[np.where(al>.45,255,0)],-1); return Image.fromarray(o.clip(0,255).astype(np.uint8),'RGBA')
 MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro','fund','ent','rey','campa','molde','reloj']
 def atlas(ims,n,cols,path):

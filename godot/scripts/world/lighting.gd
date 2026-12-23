@@ -43,7 +43,7 @@ var t := 0.0; var pulse := 0.0; var pulse_c := Color.WHITE; var _ev := 8.0
 var lamps := {}; var walls := {}          # cubos espaciales: Vector2i -> Array
 var vis: Array = []; var tmp: Array = []; var fol: Array = []; var act := {}
 var vp: SubViewport; var bg: ColorRect; var cv: Node2D; var ov: ColorRect; var ad: ColorRect; var sh: Node2D
-var mm: ShaderMaterial; var ma: ShaderMaterial
+var mm: ShaderMaterial; var ma: ShaderMaterial; var la := 1.0   # la = alfa de las luces (0 en la nave: no iluminan el vacío)
 var tex: Texture2D; var uv0 := PackedVector2Array(); var ix := PackedInt32Array(); var dirs := PackedVector2Array()
 const BK := 640.0          # lado de cubo de lámparas (px)
 const WK := 8.0            # lado de cubo de obstáculos (m)
@@ -56,7 +56,7 @@ uniform vec2 cam; uniform vec2 sz;
 uniform float cloud = 0.0;
 uniform vec4 aur = vec4(0.0);
 void fragment() {
-	vec3 L = texture(lm, SCREEN_UV).rgb * 2.0; vec2 w = cam + SCREEN_UV * sz;
+	vec4 l0 = texture(lm, SCREEN_UV); vec3 L = l0.rgb * 2.0 + vec3(1.0 - l0.a); vec2 w = cam + SCREEN_UV * sz;
 	if (cloud > 0.0) { L *= 1.0 - cloud * smoothstep(0.40, 0.62, texture(noise, w * vec2(0.00026, 0.00045) + TIME * vec2(0.006, 0.0035)).r); }
 	if (aur.a > 0.0) {
 		float n = texture(noise, w * vec2(0.00022, 0.0001) + TIME * vec2(0.004, 0.002)).r;
@@ -84,17 +84,11 @@ static func _w(p: Vector2) -> Vector2:   # inversa de Iso.to_px en el suelo
 static func _v(d: Vector2) -> Vector2: return Vector2((d.x - d.y) * Iso.C * Iso.S, (d.x + d.y) * Iso.C * Iso.T * Iso.S)
 
 func _setup(L: Dictionary, noise: Texture2D) -> void:
+	_base(noise)
 	var meta: Dictionary = L["meta"]; zone = clampi(int(meta.get("zone", 1)), 0, 5); var id := MissionDefs.cur_map; cave = id.begins_with("d")
 	var md: Array = meta.get("mood", {}).get("mod", [0.94, 0.98, 1.0]); mod = Color(md[0], md[1], md[2])
 	if id.begins_with("z"): tod = fposmod(Time.get_unix_time_from_system() / DAY + zone * 0.37, 1.0)   # zonas abiertas: el planeta sigue girando aunque no estés
 	else: tod = HOUR_FIX.get(id, fposmod(absi(hash(id)) * 0.6180339, 1.0))   # cada operación, a su hora
-	# --- textura de caída y abanico ---
-	var im := Image.create(96, 96, false, Image.FORMAT_RGBA8)
-	for y in 96:
-		for x in 96:
-			var d := Vector2(x - 47.5, y - 47.5).length() / 47.0; var q := clampf(1.0 - d * d, 0.0, 1.0); var a := q * q * (0.75 + 0.25 * q); im.set_pixel(x, y, Color(a, a, a, 1.0))
-	tex = ImageTexture.create_from_image(im); uv0.append(Vector2(0.5, 0.5))
-	for i in RAYS: dirs.append(Vector2.from_angle(TAU * i / RAYS)); ix.append_array([0, i + 1, (i + 1) % RAYS + 1])
 	# --- luces del mapa ---
 	for q in L["lights"]: _lamp(Vector2(q["x"], q["z"]), float(q["h"]), GLOW.get(q["k"], Color.WHITE), float(q["s"]) * 2.1, 0.75 + float(q["a"]) * 0.6, 0)
 	for f in L["fx"]:
@@ -128,13 +122,22 @@ func _setup(L: Dictionary, noise: Texture2D) -> void:
 					for a in 3:
 						if i + a < N and j + b < N and String(W[(j + b) * N + i + a]) != "0": n += 1
 				if n >= 3: _lamp(Vector2(i + 1.5, j + 1.5) * Forest.CELL, 0.0, lc, 7.5, 0.30 + 0.04 * n, 2)
-	# --- lienzo de luz ---
+	_hour(0.0)
+
+## Textura de caída, abanico de rayos y lienzo donde se acumula la luz.
+func _base(noise: Texture2D) -> void:
+	var im := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	for y in 96:
+		for x in 96:
+			var d := Vector2(x - 47.5, y - 47.5).length() / 47.0; var q := clampf(1.0 - d * d, 0.0, 1.0); var a := q * q * (0.75 + 0.25 * q); im.set_pixel(x, y, Color(a, a, a, 1.0))
+	tex = ImageTexture.create_from_image(im); uv0.append(Vector2(0.5, 0.5))
+	for i in RAYS: dirs.append(Vector2.from_angle(TAU * i / RAYS)); ix.append_array([0, i + 1, (i + 1) % RAYS + 1])
 	vp = SubViewport.new(); vp.disable_3d = true; vp.size = Vector2i(320, 180); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.gui_disable_input = true; add_child(vp)
 	var bl := CanvasLayer.new(); bl.layer = -1; vp.add_child(bl); bg = ColorRect.new(); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bl.add_child(bg)
 	cv = Node2D.new(); var am := CanvasItemMaterial.new(); am.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; cv.material = am; cv.draw.connect(_draw_lamps); vp.add_child(cv)
 	mm = _mat("blend_mul", "min(L, vec3(1.0))", noise); ma = _mat("blend_add", "max(L - vec3(1.0), vec3(0.0)) * 0.42", noise)
 	ov = _rect(mm); ad = _rect(ma)
-	sh = Node2D.new(); sh.z_index = 5; sh.draw.connect(_draw_shadows); add_child(sh); _hour(0.0)
+	sh = Node2D.new(); sh.z_index = 5; var ss := Shader.new(); ss.code = SILO; var sm := ShaderMaterial.new(); sm.shader = ss; sh.material = sm; sh.draw.connect(_draw_shadows); add_child(sh)
 
 func _mat(mode: String, out: String, noise: Texture2D) -> ShaderMaterial:
 	var s := Shader.new(); s.code = SHADER % [mode, out]; var m := ShaderMaterial.new(); m.shader = s
@@ -201,7 +204,7 @@ func _hour(dt: float) -> void:
 func _process(dt: float) -> void:
 	var on := int(Opt.v("luz")); var gfx := int(Opt.v("gfx")); t += dt; _hour(dt); var cm: CanvasModulate = map.get("cmod"); var full := on > 0 and gfx > 0
 	ov.visible = full; ad.visible = full and gfx > 1; sh.visible = on > 0; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if full else SubViewport.UPDATE_DISABLED
-	cm.color = Color.WHITE if full else (amb.lerp(mod, 0.35) if on > 0 else mod)
+	if cm != null: cm.color = Color.WHITE if full else (amb.lerp(mod, 0.35) if on > 0 else mod)
 	if on == 0: day = 1.0; dark = 0.1; amb = mod
 	for i in range(tmp.size() - 1, -1, -1):
 		tmp[i][3] -= dt
@@ -234,6 +237,7 @@ func _collect(view: Rect2, gfx: int) -> void:
 				var k := l.k * base
 				match l.kind:
 					0: k *= 0.94 + 0.06 * sin(t * 2.3 + l.ph)
+					3: k *= 0.72 + 0.34 * pow(0.5 + 0.5 * sin(t * 1.3 - l.ph * 2.0), 3.0)   # tiras de la nave: un pulso las recorre
 					1: k *= 0.84 + 0.10 * sin(t * 9.0 + l.ph) + 0.07 * sin(t * 23.0 + l.ph * 3.0)
 					2:
 						if zone == 0: var h := fposmod(t * 0.42 - l.ph * 0.35, 1.0); k *= 0.72 + 0.55 * exp(-h * 5.0) + 0.3 * exp(-absf(h - 0.28) * 14.0)   # el icor late
@@ -259,11 +263,11 @@ func _draw_lamps() -> void:
 	var ci := cv.get_canvas_item(); var tr := tex.get_rid()
 	for l in vis:
 		var R: float = l[2] * Iso.S; var c: Color = l[3]; var k: float = l[4] * 0.5
-		if l[5] == null: cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * k, c.g * k, c.b * k)); continue
-		var a := k * 0.34; cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * a, c.g * a, c.b * a))   # penumbra: lo que rebota
+		if l[5] == null: cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * k, c.g * k, c.b * k, la)); continue
+		var a := k * 0.34; cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * a, c.g * a, c.b * a, la))   # penumbra: lo que rebota
 		var b := k * 0.78; var fan: PackedVector2Array = l[5]; var pts := PackedVector2Array(); var uv := PackedVector2Array(); var o: Vector2 = l[0]
 		for q in fan: pts.append(o + Vector2((q.x - q.y) * Iso.C, (q.x + q.y) * Iso.C * 0.62) * R); uv.append(Vector2(0.5, 0.5) + q * 0.5)
-		RenderingServer.canvas_item_add_triangle_array(ci, ix, pts, PackedColorArray([Color(c.r * b, c.g * b, c.b * b)]), uv, PackedInt32Array(), PackedFloat32Array(), tr)
+		RenderingServer.canvas_item_add_triangle_array(ci, ix, pts, PackedColorArray([Color(c.r * b, c.g * b, c.b * b, la)]), uv, PackedInt32Array(), PackedFloat32Array(), tr)
 
 ## Sombra de cada personaje: se aleja de la luz que más le da (suavizada para que no salte al cambiar de luz).
 func _actors(dt: float) -> void:
@@ -299,6 +303,8 @@ func _draw_shadows() -> void:
 		if day > 0.05: _sil(a.position, lay, SUN * 0.75, 0.30 * day * o, lift)
 		elif not cave: _sil(a.position, lay, SUN * 0.6, 0.12 * o, lift)   # luna
 		if s[1] > 0.03: _sil(a.position, lay, s[0], s[1] * o, lift)
+## Silueta: en las hojas de índices el 0 es transparente.
+const SILO := "shader_type canvas_item; varying vec4 m; void vertex(){ m = COLOR; } void fragment(){ vec4 t = texture(TEXTURE, UV); COLOR = vec4(m.rgb, m.a * t.a * step(0.002, t.r + t.g + t.b)); }"
 func _sil(at: Vector2, lay: Array, d: Vector2, al: float, lift: float) -> void:
 	var u := d.normalized(); var x := _v(Vector2(-u.y, u.x)) / Iso.S
 	if x.x < 0.0: x = -x

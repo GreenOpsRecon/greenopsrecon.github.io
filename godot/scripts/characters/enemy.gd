@@ -58,7 +58,7 @@ const DEF := {
 		"spiral": {"clip": "cast", "dur": 2.2, "ev": [{"t": 0.28, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.33, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.39, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.44, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.49, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.55, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.60, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.65, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.71, "k": "spiral", "n": 3, "m": 0.5}, {"t": 0.76, "k": "spiral", "n": 3, "m": 0.5}], "far": 17.0, "w": 0.25, "cd": 8.0, "track": 0.2, "col": Color(0.75, 0.6, 1), "bsize": 1.6, "bspd": 7.5},
 		"beams": {"clip": "cast", "ev": [{"t": 0.45, "k": "beams", "n": 8, "len": 13.0, "m": 1.1}], "far": 16.0, "ph": 2, "cd": 7.0, "track": 0.3, "col": Color(0.5, 0.95, 1)}}},
 }
-static var META := {}; static var TEX := {}
+static var META := {}; static var TEX := {}; static var MAT := {}
 ## Sistema de operaciones (scripts/missions): objetivos danables (nucleos) a los que atacan los enemigos `hunt`, alarma global y callback de muerte.
 var burn_t := 0.0; var burn_dps := 0.0; var _bt := 0.0   # quemadura/veneno de las variantes de arma
 static var biome := 0; var gift := ""; var bio := Color.WHITE; var _bl := 0.0   # planeta (PlanetOps.BIOME), rasgo de sus enemigos y tinte propio
@@ -146,8 +146,10 @@ static func _load_kind(k: String) -> void:
 	if not FileAccess.file_exists(p): print("enemigo sin hojas: ", k); return
 	META[k] = JSON.parse_string(FileAccess.get_file_as_string(p))
 	for c in META[k]["clips"]:
-		var tx := load(ROOT + k + "/" + c + ".png") as Texture2D
-		if tx: TEX[k][c] = tx
+		var b := FileAccess.get_file_as_bytes(ROOT + k + "/" + c + ".bin")   # tools/enemyfactory/bins.py: ancho, alto, colores, paleta y brotli de índices
+		if b.size() < 12: continue
+		var w := b.decode_u32(0); var h := b.decode_u32(4); var e := 12 + b.decode_u32(8) * 3
+		TEX[k][c] = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, b.slice(e).decompress(w * h, 4))); MAT[k + c] = HeroMoves.material(b.slice(12, e).hex_encode(), HeroMoves.CODE)
 
 func setup(g: ShipGrid, m: ShipMap, p: Player, w: Vector2) -> void:
 	grid = g; map = m; player = p; world = w; home = w
@@ -207,7 +209,7 @@ func _show(c: String, f: int) -> void:
 	if not TEX[kind].has(c): return
 	var m: Dictionary = M["clips"][c]; var w: int = int(m.get("fw", fw)); var h: int = int(m.get("fh", fh)); var pv := Vector2(m["pv"][0], m["pv"][1]) if m.has("pv") else pivot   # los clips de derribo tienen su propio recorte
 	var fl := mir and dir > 4   # las especies nuevas solo traen 5 direcciones: las del oeste son el reflejo
-	spr.texture = TEX[kind][c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * w, (8 - dir if fl else dir) * h, w, h); spr.flip_h = fl; spr.offset = Vector2(pv.x - w / 2.0 if fl else w / 2.0 - pv.x, h / 2.0 - pv.y)
+	spr.texture = TEX[kind][c]; spr.material = MAT[kind + c]; spr.region_rect = Rect2(clampi(f, 0, _n(c) - 1) * w, (8 - dir if fl else dir) * h, w, h); spr.flip_h = fl; spr.offset = Vector2(pv.x - w / 2.0 if fl else w / 2.0 - pv.x, h / 2.0 - pv.y)
 func _frac_frame(c: String, k: float) -> int: return clampi(int(k * _n(c)), 0, _n(c) - 1)
 
 func _physics_process(dt: float) -> void:

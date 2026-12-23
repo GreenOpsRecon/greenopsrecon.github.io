@@ -107,7 +107,7 @@ static func _styled(cls: String, id: String, wid: String) -> Dictionary:
 	if id.substr(1).is_valid_int(): T = rate(cls) * can * (1.12 if a["fin"] else 1.0)
 	elif id in ["h_horiz", "h_over"]: T = maxf(bt / bc, rate(cls)) * can * (1.05 if id == "h_horiz" else 1.2)
 	elif id in ["h_charged", "dash_atk", "counter"]: T = bt * clampf(can / bc, 0.8, 1.5)
-	elif id == "skill": T = bt * float(D["sk"][1]) / float(b.get("cd", 6.0))
+	elif id == "skill": T = (bt if cls != "pistol" else 190.0) * float(D["sk"][1]) / float(b.get("cd", 6.0))   # p360 reparte balas en círculo: a un solo enemigo le llega una parte
 	T *= float(Styles.BAL.get(wid, 1.0)); var n: int = a["hits"].size(); var gr := 0; var sum := float(P["k"])
 	for m in a["marks"]: gr += 1 if String(m).begins_with("ground") else 0
 	for o in P["ops"]: sum += Styles.cost(o, n, gr)

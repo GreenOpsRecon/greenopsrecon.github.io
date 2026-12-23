@@ -43,12 +43,13 @@ func build() -> void:
 		var dp := Sprite2D.new(); dp.texture = fr[0]; dp.centered = false; dp.scale = Vector2(px, px)
 		dp.position = Vector2(s0["p"][0], s0["p"][1]); dp.offset = (Vector2(s0["tl"][0], s0["tl"][1]) - dp.position) / px
 		sorter.add_child(dp)
-		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "h": float(d["h"]), "f": 0.0, "on": false})
+		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "t": Vector2(d["t"][0], d["t"][1]), "h": float(d["h"]), "f": 0.0, "on": false})
 	_add_pieces()
 	_add_anim()
 	for h in sj.get("holos", []):   # proyecciones holograficas de los muebles (pedestal de la armeria, mesas del laboratorio)
 		var hol := HoloTable.new(); hol.style = h["k"]; hol.lift = Iso.to_px(h["x"], h["z"], 0.0).y - Iso.to_px(h["x"], h["z"], h["y"]).y
-		hol.position = Iso.to_px(h["x"], h["z"], 0.0) + Vector2(0, 2); sorter.add_child(hol)
+		hol.position = Iso.to_px(h["x"], h["z"], 0.0) + Vector2(0, 2); sorter.add_child(hol); hol.z_index = 6   # por encima de la luz: brilla sola
+	ShipLight.on_ship(self, sj, atlas, fl)
 
 ## Sprite de un módulo del atlas: origen = punto de orden (base del módulo), la textura se desplaza a su esquina en pantalla.
 func _piece(atlas: Texture2D, s: Dictionary, px: float) -> Sprite2D:

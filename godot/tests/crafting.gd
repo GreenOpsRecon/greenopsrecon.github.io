@@ -108,9 +108,9 @@ func _init() -> void:
 	m.player.wv = WeaponDefs.def("scythe_blood"); m.player.hp = 10.0; m.player.maxhp = 100.0; m.player.weapon_hit(Enemy.new(), 50.0); ok(absf(m.player.hp - 15.0) < 0.01, "guadaña sanguina: roba el 10 % del daño como vida")
 	m.apply_gear()
 	var bpv := 0; for r in Crafting.RECIPES: if r.has("variant") and r["bp"] in all: bpv += 1
-	ok(bpv == 40, "los 40 planos de variantes tienen fuente de botín")
+	ok(bpv == 49, "los 49 planos de variantes tienen fuente de botín")
 	var wp := 0; for r in Crafting.RECIPES: if r["kind"] == "weapon" and Crafting.get_r(r["id"])["bp"] in all: wp += 1
-	ok(wp == 46, "los 46 planos de arma tienen fuente de botín")
+	ok(wp == 55, "los 55 planos de arma tienen fuente de botín")
 	# --- clasificación por zona y fuente: dentro de cada zona manda la fuente y cada planeta supera al anterior; las de planeta piden material de su propia zona ---
 	var mx := {}; var bad_w := []
 	for w in WeaponDefs.VARIANTS:

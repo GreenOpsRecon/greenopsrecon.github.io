@@ -6,7 +6,6 @@ uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (--pub deja la p
 import os, sys, glob, gzip, re, shutil, struct, subprocess, hashlib, json
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 SHEETS='assets/characters/Eclipse/Spritesheets'; MOVES='assets/characters/Eclipse/Moves'
-LOSSY=['alien','mech','golem']   # enemigos con textura fotográfica; el arte plano sin pérdida ocupa menos y se ve nítido
 SOBRA='Abilities/*,Combat/air_attack*,Combat/block*,Combat/charged*,Combat/heavy*,Combat/knock*,Combat/melee*,Combat/ranged*,Combat/reload*,Combat/run_attack*,Combat/victory*,Dodge/air*,Dodge/get_up*,Idle/combat_idle*,Jump/double*,Jump/landing*,Run/run.*,Run/slide*,Walk/st*,Walk/turn*,Walk/walk_back*'.split(',')   # clips sin arma que el juego no usa
 def run(*a):
     r=subprocess.run([G,'--headless','--path','.',*a],capture_output=True,text=True)
@@ -17,14 +16,14 @@ def mode(files,m,q=0.7):
         t=open(f).read(); u=re.sub(r'^compress/lossy_quality=.*',f'compress/lossy_quality={q}',re.sub(r'^compress/mode=\d',f'compress/mode={m}',t,flags=re.M),flags=re.M)
         if u!=t: open(f,'w').write(u); n+=1
     return n
-run('--import'); en=glob.glob('assets/enemies/*/*.png.import'); lo=[f for f in en if f.split('/')[2] in LOSSY]
-if mode([f for f in en if f not in lo],0)+mode(glob.glob(f'{SHEETS}/*/*.png.import')+lo,1,0.9)+mode(glob.glob('assets/*.jpg.import')+glob.glob('assets/previews/*.import'),1,0.8): run('--import')
+run('--import')
+if mode(glob.glob(f'{SHEETS}/*/*.png.import'),1,0.9)+mode(glob.glob('assets/*.jpg.import')+glob.glob('assets/previews/*.import'),1,0.8): run('--import')
 P={}
 for f in glob.glob(f'{SHEETS}/Idle/*_*_idle.png'):
     if os.path.basename(f) not in ('relaxed_idle.png','combat_idle.png'): P['i_'+os.path.basename(f)[:-len('_combat_idle.png')]]=[f]
 for f in glob.glob(f'{MOVES}/*/*.bin'):
     c,b=f.split('/')[-2:]; sk=b.rsplit('_',1)[0]; P.setdefault('m_'+sk if c=='own' else 'w_'+(c if sk=='body' else sk),[]).append(f)
-for d in glob.glob('assets/enemies/*/'): P['e_'+d.split('/')[2]]=glob.glob(d+'*.png')
+for d in glob.glob('assets/enemies/*/'): P['e_'+d.split('/')[2]]=glob.glob(d+'*.bin')
 for d in glob.glob('zones/Zone_0*/'): P['p_z'+d[12]]=[f for x in ('png','jpg') for f in glob.glob(d+f'**/*.{x}',recursive=True)]
 for d in glob.glob('zones/Zone_0*/'):   # sin efectos propios usan los del bosque (forest.gd: vdir); son 60 KB
     if not os.path.isdir(d+'VFX'): P['p_z'+d[12]]+=glob.glob('zones/Zone_02_Forest/VFX/*.png')
@@ -41,7 +40,7 @@ def pck(path,files):
         o.write(struct.pack('<4sIIIIIQ',b'GDPC',2,4,3,0,0,base)+b'\0'*64+struct.pack('<I',len(L))+d); o.write(b'\0'*(base-o.tell()))
         for n,b in L: o.write(b+b'\0'*(-len(b)%16))
 opts=open('export_presets.cfg').read().split('[preset.0.options]')[1].split('[preset.1]')[0]
-excl=f'tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,{SHEETS}/Idle/*_combat_idle.png,{MOVES}/*/*.bin,assets/enemies/*/*.png,assets/music/*,zones/*.png,zones/*.jpg,'+','.join(f'{SHEETS}/{x}' for x in SOBRA)
+excl=f'tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,{SHEETS}/Idle/*_combat_idle.png,{MOVES}/*/*.bin,assets/enemies/*/*.bin,assets/music/*,zones/*.png,zones/*.jpg,'+','.join(f'{SHEETS}/{x}' for x in SOBRA)
 open('export_presets.cfg','w').write(f'''[preset.0]
 
 name="Web"

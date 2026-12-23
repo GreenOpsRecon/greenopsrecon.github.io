@@ -27,10 +27,10 @@ func update(dt: float) -> void:
 	if p.map == null or c.cls == "": return
 	if not is_instance_valid(aura) or aura.get_parent() != par(): aura = Aura.new(); aura.x = self; aura.z_index = 7; par().add_child(aura)
 	_rg -= dt; _gh -= dt; _pt -= dt
-	if v("regen") > 0.0 and p.hp < p.maxhp and _rg <= 0.0: _rg = 2.6; Fx2.shock(par(), p.world, 1.1, Color(0.45, 1, 0.6)); Pix.ring(par(), p.world, 6, 60.0, [Color(0.45, 1, 0.6), Color(0.8, 1, 0.85)])
+	if v("regen") > 0.0 and p.hp < p.maxhp and _rg <= 0.0: _rg = 2.6; used["regen"] = 1; Fx2.shock(par(), p.world, 1.1, Color(0.45, 1, 0.6)); Pix.ring(par(), p.world, 6, 60.0, [Color(0.45, 1, 0.6), Color(0.8, 1, 0.85)])
 	var run := p.vel.length()
-	if _gh <= 0.0 and ((v("aspd") + c.tal.aspd() >= 0.12 and c.cur != "" and c.cls != "pistol") or (v("spd") >= 0.08 and run > 3.5) or (p.dodge_t >= 0.0 and v("phase") + v("dodge") > 0.0)): _gh = 0.1; p.ghost()
-	if _pt <= 0.0 and v("spd") > 0.0 and run > 2.5: _pt = 0.06; Pix.burst(par(), p.world, 0.12, -p.vel.normalized(), 2, 90.0, 0.5, [Color(0.5, 0.95, 1), Color(0.85, 1, 1)], 0.3, 3.0)
+	if _gh <= 0.0 and ((v("aspd") + c.tal.aspd() >= 0.12 and c.cur != "" and c.cls != "pistol") or (v("spd") >= 0.08 and run > 3.5) or (p.dodge_t >= 0.0 and v("phase") + v("dodge") > 0.0)): _gh = 0.1; used["ghost"] = 1; p.ghost()
+	if _pt <= 0.0 and v("spd") > 0.0 and run > 2.5: _pt = 0.06; used["spd"] = 1; Pix.burst(par(), p.world, 0.12, -p.vel.normalized(), 2, 90.0, 0.5, [Color(0.5, 0.95, 1), Color(0.85, 1, 1)], 0.3, 3.0)
 	if c.cur == "" and c.armed and _pt <= -0.05 and not lv.is_empty(): _pt = 0.0; _idle()
 ## Brasas, chispas o escarcha que suelta el arma en la mano.
 func _idle() -> void:
@@ -44,6 +44,7 @@ func _motes(tip: Vector2, base: Vector2, n: int) -> void:
 func trail(r: Ribbon, tip: Vector2, base: Vector2, _i: int) -> Vector2:
 	r.life += minf(0.1, v("dmg") * 0.12)
 	if _i % 2 == 0 and not lv.is_empty(): _motes(tip, base, 1)
+	if v("reach") > 0.0: used["reach"] = 1
 	return tip + (tip - base) * v("reach") * 1.6
 ## Color de la estela: tira hacia el elemento más fuerte.
 func tint(co: Color) -> Color:
@@ -59,12 +60,12 @@ func hit(a: Dictionary, i: int, n: int) -> void:
 	var id := c.cur; var T := float(a["T"]) if a.has("T") else float(a.get("dmg", [10.0]).reduce(func(x, y): return x + y, 0.0)); T = minf(T, 160.0) * p.power
 	if not (id.begins_with("h_") or id.begins_with("u_") or id in ["l5", "p5", "pmega", "skill", "p360", "counter", "pcounter", "dash_atk", "air_slam"] or a.get("fin", false)): return
 	if n <= 0 and sty.foes(p.world, 7.0).is_empty(): return   # al aire no se gasta
-	for e: String in COL: if add(e) > 0.0 and ready(e, 1.0): release(e, T * clampf(add(e) * 1.6, 0.08, 0.6))
+	for e: String in COL: if add(e) > 0.0 and ready(e, 1.0): release(e, T * clampf(add(e) * 0.7, 0.05, 0.3) / sqrt(float(COL.keys().filter(func(q): return add(q) > 0.0).size())))   # varios elementos a la vez se reparten la fuerza
 	if v("corr") > 0.0 and ready("corr", 1.6): var at := spot(); c.tal.field(at, 1.7, 3.5, T * 0.05 / p.power, {"col": ACID, "acid": v("corr")}); Pix.ring(par(), at, 12, 140.0, [ACID, ACID.darkened(0.3)])
 	if v("kb") > 0.0 and ready("kb", 1.0): Fx2.shock(par(), p.world, 2.6 + v("kb") * 2.0, Color(0.85, 0.95, 1), true); sty.area(p.world, 2.2 + v("kb") * 1.5, T * 0.08, 4.0 + v("kb") * 10.0, 3.0)
 	if v("skd") > 0.0 and id in ["skill", "p360"]: ready("skd", 0.0); sty.after(0.35, func(): Fx2.shock(par(), p.world, 3.6, Color(0.7, 1, 0.95), true); Fx2.play(par(), "vortex", c._pt_px(0.0, 0.9), Color(0.7, 1, 0.95, 0.8), 1.1); Fx.pop(par(), p.world, "ECO", Color(0.7, 1, 0.95)); sty.area(p.world, 3.4, T * v("skd") * 0.35, 3.0))
 	if v("ultd") > 0.0 and id.begins_with("u_"): ready("ultd", 0.0); sty.after(0.3, func(): Fx2.shock(par(), p.world, 7.0, Color(1, 0.85, 0.4), true); Fx2.shock(par(), p.world, 5.0, Color.WHITE, false, 0.08); sty.area(p.world, 6.5, T * v("ultd") * 0.5, 8.0, 6.0))
-	if v("ultc") > 0.0 and n > 0: aura.orb(c.last_hits[0].position if not c.last_hits.is_empty() and is_instance_valid(c.last_hits[0]) else p.position, Color(1, 0.85, 0.35))
+	if v("ultc") > 0.0 and n > 0: used["ultc"] = 1; aura.orb(c.last_hits[0].position if not c.last_hits.is_empty() and is_instance_valid(c.last_hits[0]) else p.position, Color(1, 0.85, 0.35))
 func spot() -> Vector2: var l := sty.near(p.world, 3.5, 1); return l[0].world if not l.is_empty() else sty.spot(1.6)
 ## Suelta el remate de un elemento con `d` de daño.
 func release(e: String, d: float) -> void:
@@ -102,7 +103,7 @@ func struck(e: Node, dealt: float, crit: bool) -> void:
 func kill(e: Node) -> void:
 	if p.map == null or not is_instance_valid(aura): return
 	if v("okill") > 0.0: used["okill"] = 1; for i in 3: aura.orb(e.position + Vector2(randf_range(-20, 20), randf_range(-60, -10)), Color(0.5, 1, 0.6))
-	if v("loot") > 0.0: Pix.ring(par(), e.world, 8, 130.0, [Color(1, 0.85, 0.35), Color(1, 0.97, 0.7)])
+	if v("loot") > 0.0: used["loot"] = 1; Pix.ring(par(), e.world, 8, 130.0, [Color(1, 0.85, 0.35), Color(1, 0.97, 0.7)])
 	if v("burn") > 0.0 and e.burn_t > 0.0 and ready("burn", 0.25):   # Carga Ígnea: el que muere ardiendo prende a los de al lado
 		Fx2.at(par(), "hitbig", e.world, 0.6, COL["fuego"], 0.9); Pix.ring(par(), e.world, 12, 200.0, [COL["fuego"], Color(1, 0.85, 0.4)])
 		for o in sty.foes(e.world, 2.6): o.burn(v("burn") * p.power, 3.0)

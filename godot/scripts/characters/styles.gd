@@ -134,7 +134,7 @@ const DEF := {
 		"l": ["O 4.2 0 kb8 | *:spin", "C 4.8 2.8 kb9 | l:spin", "C 4.4 1.8 up7 | l:crater .3 3 2"], "h": "C 5 1.8 up8 | 0:spin | l:crater .4 3.2 2.4", "f": "C 5 2 up9 | l:crater .5 3.2 2.8", "c": "O 5 0 up10 | *:spin | l:crater .4 0 3.6",
 		"sk": ["Órbita baja", 8.0, "Tres vueltas a toda velocidad y la bola cae como un meteorito.", "O 4.6 0 k.6 up8 kb8 | *:spin | l:crater .5 3 3.2"], "u": ["Lucero", "La estrella más vieja del Yunque vuelve al suelo.", "O 5.2 0 k.45 | *:spin | 1:meteor .2 4 2 | l:meteor .5 1 5 | l:crater .3 0 4.5"], "m": {"hc": "l1*0.8 l3", "dash": "l2*1.2+2.4", "counter": "l1*1.5", "ult": "sk l1 h"}},
 	# ============================================================ DAGAS
-	"dagger_umbra": {"pas": ["Sigilo", "Un segundo sin atacar (o una esquiva) te vuelve invisible: los enemigos te pierden y el siguiente golpe hace el triple."],
+	"dagger_umbra": {"pas": ["Sigilo", "Un segundo sin atacar (o una esquiva) te vuelve invisible: los enemigos te pierden y el siguiente golpe hace el doble."],
 		"l": ["L 2.8 1.8", "C 2.2 2.6", "L 2.8 1.6 up5"], "h": "C 2.6 2 up6 | 0:blink b 6", "f": "C 2.8 2.4 up7 | 0:blink b 7 | l:cuts .5 3 5", "c": "C 3 6.28 up8 | 0:blink b 9 | l:cuts .5 5 7",
 		"sk": ["Tres sombras", 5.0, "Tu sombra se divide: tres cortes en tres sitios a la vez.", "C 2.8 6.28 k.6 up6 | *:cuts .15 3 7 | l:clone | l:stealth"], "u": ["Medianoche sin luna", "Nadie ve de dónde vienen.", "O 3.6 0 k.35 | 0:stealth | 0:cuts .3 6 9 | 2:cuts .3 6 9 | l:clone | l:nova .35 5 9"], "m": {"hc": "l1 h", "dash": "l1*1.1+1.6", "counter": "l3*1.4", "fin": "h", "ult": "sk l3 l1 h"}},
 	"dagger_ember": {"pas": ["Brasas clavadas", "Las cuchillas lanzadas se quedan clavadas (máx. 6 por enemigo). Un tajo cuerpo a cuerpo las hace estallar."],
@@ -166,7 +166,7 @@ const DEF := {
 		"sk": ["Sistema binario", 6.0, "Saltas girando y lanzas los dos aros en espiral.", "O 3 0 k.4 up5 | 0:orbit .4 4 5 | l:ring .3 4"], "u": ["Corona solar", "Ocho aros. Ocho órbitas. Un centro.", "O 3.8 0 k.35 | 0:orbit .3 6 8 | l:ring .12 8 | l:nova .3 6 9"], "m": {"hc": "l3 h", "dash": "l3*1.2+2.6", "counter": "l3*1.5", "ult": "sk l3 h"}},
 }
 ## Ajuste fino del daño por arma, medido con tests/balance.gd.
-const BAL := {}
+const BAL := {"dagger_bell": 0.5, "dagger_chrono": 0.63, "dagger_ember": 0.59, "dagger_frost": 0.71, "dagger_nomad": 0.71, "dagger_queen": 1.21, "dagger_ring": 0.81, "dagger_umbra": 0.54, "pistol_arc": 0.38, "pistol_inc": 0.43, "pistol_king": 0.38, "pistol_magma": 0.6, "pistol_prism": 0.27, "pistol_shot": 0.48, "pistol_titan": 0.48, "scythe_abyss": 0.55, "scythe_blood": 0.82, "scythe_halo": 0.64, "scythe_root": 0.78, "scythe_tomb": 0.79, "spear_glaive": 0.68, "spear_levi": 0.44, "spear_slag": 0.5, "spear_staff": 0.31, "spear_storm": 0.65, "spear_topaz": 0.54, "spear_wing": 0.55, "sword_dune": 0.63, "sword_forge": 0.75, "sword_katana": 0.83, "sword_nebula": 0.36, "sword_saw": 1.3, "sword_seraph": 0.24, "sword_solar": 0.8, "sword_umbra": 0.75, "whip_aurora": 0.69, "whip_frost": 0.74, "whip_lava": 0.81, "whip_scorp": 1.6}
 static func has(w: String) -> bool: return DEF.has(w)
 static func mont(w: String) -> Dictionary: return MONT.merged(DEF[w].get("m", {}), true) if DEF.has(w) else {}
 ## Texto del golpe `id` (ids de CombatData) del arma `w`.

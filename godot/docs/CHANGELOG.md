@@ -336,6 +336,15 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.65
+- **Cada variante de arma se juega distinta** (`scripts/characters/styles.gd` = datos, `style_fx.gd` = lógica): las 49 variantes tienen postura, combo, pesado, mecánica, habilidad y ultimate propios. Las seis armas iniciales conservan los suyos. Se explica en Arsenal («Estilo propio») y en la ayuda de teclas. Prueba: `tests/styles.gd`.
+- **Animaciones propias por variante** (`tools/charfactory/stages`, `pack_moves.py --propias` → `assets/characters/Eclipse/Moves/own`), con las páginas en índices de 8 bits y brotli.
+- **Nueve armas nuevas**: Filo del Silencio, Devoradora, Recortadas del Umbral, Guja Lunar, Báculo Astral, Chakrams Gemelos, Garras Astrales, Hacha del Titán y Lucero del Ancla, con modelo, icono, receta y plano.
+- **Lo equipado se ve y actúa** (`scripts/characters/gear_fx.gd`): fuego, rayo, hielo, arcano y sombra encienden el arma y sus balas, y los remates sueltan su efecto (lengua de fuego, rayo en cadena, púas de hielo, estrellas, eco). También se ven corrosión, espinas, robo de vida, ejecución, regeneración, velocidad, escudos… Prueba: `tests/gear.gd`.
+- **Luces dinámicas en la nave** (`scripts/world/ship_light.gd`, lámparas de `tools/shipfactory/lights.py`): consolas, hologramas, tiras del suelo, horno, soldaduras, puertas que dejan pasar la luz y el resplandor de cada planeta al cruzar.
+- **Enemigos en `.bin`** de paleta y brotli (`tools/enemyfactory/bins.py`): un 30 % menos de descarga y 4 veces menos memoria gráfica.
+- Equilibrio de armas con el simulador (`tests/balance.gd ZONA =arma,…`; ajuste en `Styles.BAL`).
+
 ## 0.64.2
 - **Teclas a la vista en ordenador** (`scripts/ui/action_bar.gd`): la barra de misión enseña combo, pesado, voltereta, bloqueo y salto junto a las armas, la habilidad, la ultimate y los consumibles, cada uno con su tecla encima y su nombre debajo. Con mando salen los botones del mando. En táctil no cambia.
 - **Ventana «Teclas y habilidades»** (`scripts/ui/key_help.gd`; C, el botón «[C] Teclas» o Ajustes): mandos, habilidad y ultimate del arma que llevas, combos, movimientos sin botón propio y talentos activos. Prueba: `tests/keys.gd` pulsa cada combinación anunciada con las seis clases.

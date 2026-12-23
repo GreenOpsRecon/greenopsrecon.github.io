@@ -12,7 +12,7 @@ static func _mark(n: String) -> String:
 	var k := n.substr(2)
 	match n.substr(0, 2):
 		"p_": return Zone.DIRS[int(k.substr(1)) - 1] + "Tilesets/terrain_atlas.png"
-		"e_": return Enemy.ROOT + k + "/idle.png"
+		"e_": return Enemy.ROOT + k + "/idle.bin"
 		"i_": return HeroSprites.ROOT + "Spritesheets/Idle/%s_combat_idle.png" % k
 	if n.begins_with("m_"): return "%sown/%s_0.bin" % [HeroMoves.ROOT, k]
 	return "%s%s/%s_0.bin" % [HeroMoves.ROOT, k.split("_")[0], k]

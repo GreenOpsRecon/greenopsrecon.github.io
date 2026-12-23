@@ -173,7 +173,7 @@ func k(e: Node) -> float:
 		"spear_levi": return 0.3 if mk(e, "drag") > 0 else 0.0
 		"whip_frost": return 0.6 if e.slow_t > 0.0 and e.world.distance_to(p.world) < 3.0 else 0.0
 		"whip_meteor": return 0.12 * m
-		"dagger_umbra": return 2.0 if emp else 0.0
+		"dagger_umbra": return 1.0 if emp else 0.0
 		"dagger_frost": return 0.6 if mk(e, "duel") == 2 else 0.0
 		"dagger_queen": return 0.35 if e == prey else 0.0
 		"dagger_nomad": return 0.05 * m
