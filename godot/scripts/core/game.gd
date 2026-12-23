@@ -17,7 +17,7 @@ const MODTABLE := Vector3(-14.95, 16.85, 1.4)   # mesa de mods (sala de fabricac
 ## Estaciones de la nave (todo objeto que abre un menú): posición, radio, texto del botón, función, color, icono y altura del marcador (px).
 var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
-var radio: Radio; var hub_btn: Button; var obj_btn: Button; var guide: Guide; var gear: Button; var pad: Pad; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
+var radio: Radio; var hub_btn: Button; var obj_btn: Button; var guide: Guide; var gear: Button; var pad: Pad; var hint: Label; var help_btn: Button; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
 var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
 var st_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
@@ -30,8 +30,9 @@ func _ready() -> void:
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ThemeDB.get_default_theme().default_font = Term.font()   # misma tipografía en todo el juego
 	ui = CanvasLayer.new(); add_child(ui)
-	hint = Label.new(); UiKit.fsz(hint, 13); hint.set_meta("z", "WASD: mover · Shift: correr · E: interactuar · Q: guardar arma · 1-3/X: cambiar arma · J/clic: combo · K: pesado/carga · B: bloquear · Espacio: esquivar · F: saltar · R: habilidad · G: ultimate"); hint.set_meta("n", "WASD: mover · Shift: correr · E: usar el terminal cercano · Tab: abrir los terminales desde cualquier sitio")
-	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint); UiKit.pin(hint, 0.0, 1.0)
+	hint = Label.new(); UiKit.fsz(hint, 15); hint.set_meta("n", "WASD: mover · Shift: correr · E: usar el terminal cercano · Tab: abrir los terminales desde cualquier sitio")
+	hint.position = Vector2(162, 687); hint.modulate = Color(1, 1, 1, 0.8); hint.add_theme_color_override("font_outline_color", Color.BLACK); hint.add_theme_constant_override("outline_size", 5); ui.add_child(hint); UiKit.pin(hint, 0.0, 1.0)
+	help_btn = UiKit.button(ui, "", Vector2(140, 36), open_help); help_btn.position = Vector2(12, 672); help_btn.focus_mode = Control.FOCUS_NONE; help_btn.tooltip_text = "Teclas, habilidades y combos del arma que llevas"; UiKit.pin(help_btn, 0.0, 1.0)
 	prompt = Button.new(); prompt.visible = false; prompt.position = Vector2(480, 600); prompt.custom_minimum_size = Vector2(320, 52); UiKit.style(prompt); prompt.pressed.connect(func(): if near_st >= 0: stations[near_st]["fn"].call()); ui.add_child(prompt)
 	var st := func(at: Vector3, id: String, up: float, r := 2.6) -> Dictionary: return {"id": id, "at": at, "r": r, "t": Term.NAME[id], "fn": open_term.bind(id), "c": Term.COL[id], "ic": "t_" + id, "up": up, "new": Term.alert.bind(id)}
 	stations = [st.call(TABLE, "nav", 190.0, 3.2), st.call(ARMORY, "ars", 190.0, 2.8), st.call(FORGE, "fun", 170.0, 2.8), st.call(LAB, "lab", 150.0), st.call(MODTABLE, "mod", 130.0, 2.4),
@@ -194,6 +195,9 @@ func open_settings() -> void:
 	if menu or is_instance_valid(res_ui) or busy: return
 	var s := SettingsMenu.new(); s.g = self; menu = s; ui.add_child(s); get_tree().paused = true
 	s.closed.connect(func(): menu = null; get_tree().paused = false; UiKit.refont(ui); _build_touch())
+## Teclas, habilidades y combos del arma en mano (C; ordenador y mando).
+func open_help() -> void:
+	open_settings(); if menu is SettingsMenu: menu._build("ct")
 func open_menu() -> void: open_term("nav")
 func open_armory() -> void: open_term("ars")
 func open_craft() -> void: open_term("fun")
@@ -335,7 +339,8 @@ func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTI
 func _process(_dt: float) -> void:
 	_music(_dt)
 	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()
-	hint.visible = menu == null and not DisplayServer.is_touchscreen_available() and (mode == "ship" or Term.ops_done() < 4); hint.text = Pad.HINT[mode] if Pad.on else hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
+	help_btn.visible = menu == null and not DisplayServer.is_touchscreen_available() and not is_instance_valid(res_ui); help_btn.text = "Start · Teclas" if Pad.on else "[C] Teclas"
+	hint.visible = help_btn.visible and mode == "ship"; hint.text = Pad.HINT["ship"] if Pad.on else hint.get_meta("n"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
 	obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús
@@ -371,6 +376,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE and menu == null: open_settings(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_TAB and mode == "ship" and menu == null: open_term(last_term); get_viewport().set_input_as_handled(); return
+		if e.keycode == KEY_C and menu == null and not DisplayServer.is_touchscreen_available(): open_help(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_X and menu == null: swap_next()
 		for i in 3: if e.keycode == KEY_1 + i and menu == null: swap_to(Arsenal.eq()[Arsenal.WSLOTS[i]])
 		for it in ActionBar.ITEMS: if e.keycode == OS.find_keycode_from_string(it[1]) and menu == null: use_item(it[0])

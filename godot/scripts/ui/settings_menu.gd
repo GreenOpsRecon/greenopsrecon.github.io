@@ -2,12 +2,12 @@ class_name SettingsMenu
 extends Control
 ## Pausa y ajustes: sonido, sacudida, tamaño de letra y de botones táctiles, calidad, controles y copia de la partida (código para guardarla o llevarla a otro dispositivo). Los valores viven en Opt.
 signal closed
-var g: Node; var _v: VBoxContainer; var _sure := false; var _pk := {}; var _msg := ""; var _te: TextEdit   # copia leída a la espera de confirmar, aviso y cuadro de texto (escritorio)
+var g: Node; var _v: VBoxContainer; var _sure := false; var _pk := {}; var _pg := ""; var _msg := ""; var _te: TextEdit   # copia leída a la espera de confirmar, aviso y cuadro de texto (escritorio)
 const ROWS := [["mus", "Música", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.7, "75"], [1.0, "100"]]], ["sfx", "Efectos", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.8, "75"], [1.0, "100"]]],
 	["shake", "Sacudida de cámara", [[0.0, "NO"], [0.5, "SUAVE"], [1.0, "NORMAL"]]], ["text", "Tamaño del texto", [[1.0, "NORMAL"], [1.15, "GRANDE"], [1.3, "MUY GRANDE"]]],
 	["touch", "Botones táctiles", [[0.85, "PEQUEÑOS"], [1.0, "NORMAL"], [1.15, "GRANDES"], [1.3, "ENORMES"]]], ["gfx", "Calidad gráfica", [[0, "BAJA"], [1, "MEDIA"], [2, "ALTA"]]], ["luz", "Iluminación dinámica", [[0, "NO"], [1, "SUAVE"], [2, "COMPLETA"]]]]
 const KEYS := [["Mover", "WASD / flechas", "Palanca izquierda"], ["Correr", "Shift", "Palanca a fondo"], ["Combo", "J / clic", "X"], ["Pesado y carga", "K (mantener)", "Y (mantener)"], ["Esquivar", "Espacio", "B"], ["Bloquear y parar", "B / clic derecho", "LB"], ["Saltar", "F", "A"],
-	["Interactuar", "E", "A"], ["Habilidad", "R", "RB"], ["Ultimate", "G", "RT"], ["Cambiar arma", "X, 1-2-3", "LT"], ["Guardar arma", "Q", "L3"], ["Consumibles", "H T Y U", "Cruceta"], ["Terminales (nave)", "Tab", "Vista"], ["Pausa", "Esc", "Start"]]
+	["Interactuar", "E", "A"], ["Habilidad", "R", "RB"], ["Ultimate", "G", "RT"], ["Cambiar arma", "X, 1-2-3", "LT"], ["Guardar arma", "Q", "L3"], ["Consumibles", "H T Y U", "Cruceta"], ["Terminales (nave)", "Tab", "Vista"], ["Ver esta ayuda", "C", "Start · Teclas"], ["Pausa", "Esc", "Start"]]
 
 ## Botón de engranaje de la esquina.
 static func gear(fn: Callable) -> Button:
@@ -20,9 +20,14 @@ static func gear(fn: Callable) -> Button:
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; _build("aj")
 func _build(page: String) -> void:
 	for c in get_children(): remove_child(c); c.queue_free()
-	_v = UiKit.window(self, {"aj": "PAUSA", "ct": "CONTROLES", "pa": "TU PARTIDA", "mp": "MODO PRUEBA"}[page], Rect2(250, 40, 780, 0))
+	_v = UiKit.window(self, {"aj": "PAUSA", "ct": "CONTROLES" if DisplayServer.is_touchscreen_available() else "TECLAS Y HABILIDADES", "pa": "TU PARTIDA", "mp": "MODO PRUEBA"}[page], Rect2(250, 40, 780, 0) if page != "ct" or DisplayServer.is_touchscreen_available() else Rect2(40, 20, 1190, 0))
 	if page == "mp" or (page == "pa" and Profile.SB): _demo_page(); return
 	if page == "pa": _save_page(); return
+	_pg = page
+	if page == "ct" and not DisplayServer.is_touchscreen_available():
+		KeyHelp.build(_v, g); var bs := HBoxContainer.new(); bs.add_theme_constant_override("separation", 8); _v.add_child(bs)
+		_wide(bs, "AJUSTES", _build.bind("aj")); _wide(bs, "CONTINUAR [%s]" % ("Start" if Pad.on else "C"), close, Color(0.45, 1, 0.7)); if Pad.on: bs.get_child(1).grab_focus.call_deferred()
+		return
 	if page == "ct":
 		var gr := GridContainer.new(); gr.columns = 3; gr.add_theme_constant_override("h_separation", 34); gr.add_theme_constant_override("v_separation", 3); _v.add_child(gr)
 		for k in [["", "TECLADO Y RATÓN", "MANDO"]] + KEYS:
@@ -37,7 +42,7 @@ func _build(page: String) -> void:
 			var b := _btn(h, o[1], Vector2(0, 46), func(): Opt.put(r[0], o[0]); _build("aj"); _again(r[0], o[1]), UiKit.CY if not on else Color(1, 0.85, 0.4)); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("o", r[0] + str(o[1]))
 			if on: b.add_theme_stylebox_override("normal", UiKit.chamfer(Color(0.5, 0.4, 0.12, 0.95), Color(1, 0.85, 0.4), 2)); b.add_theme_color_override("font_color", Color.WHITE)
 	_v.add_child(HSeparator.new()); var f := HBoxContainer.new(); f.add_theme_constant_override("separation", 8); _v.add_child(f)
-	for q in [["CONTROLES", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")], ["GUARDAR COPIA", func(): _msg = ""; _sure = false; _build("pa")]] + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else [["MODO PRUEBA", _build.bind("mp")]]): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for q in [["CONTROLES" if DisplayServer.is_touchscreen_available() else "TECLAS [C]", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")], ["GUARDAR COPIA", func(): _msg = ""; _sure = false; _build("pa")]] + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else [["MODO PRUEBA", _build.bind("mp")]]): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var c := _btn(_v, "CONTINUAR", Vector2(0, 54), close, Color(0.45, 1, 0.7)); if Pad.on: c.grab_focus.call_deferred()
 ## Dos toques: el primero avisa, el segundo borra el progreso y vuelve a despertar en la cápsula.
 func _fresh() -> void:
@@ -89,4 +94,4 @@ func _again(k: String, o: String) -> void:   # tras redibujar, el foco vuelve a 
 	for b in find_children("*", "Button", true, false): if b.get_meta("o", "") == k + o: b.grab_focus(); return
 func close() -> void: closed.emit(); queue_free()
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); close()
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or (e.keycode == KEY_C and _pg == "ct" and not e.echo)): get_viewport().set_input_as_handled(); close()

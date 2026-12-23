@@ -336,6 +336,10 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.64.2
+- **Teclas a la vista en ordenador** (`scripts/ui/action_bar.gd`): la barra de misión enseña combo, pesado, voltereta, bloqueo y salto junto a las armas, la habilidad, la ultimate y los consumibles, cada uno con su tecla encima y su nombre debajo. Con mando salen los botones del mando. En táctil no cambia.
+- **Ventana «Teclas y habilidades»** (`scripts/ui/key_help.gd`; C, el botón «[C] Teclas» o Ajustes): mandos, habilidad y ultimate del arma que llevas, combos, movimientos sin botón propio y talentos activos. Prueba: `tests/keys.gd` pulsa cada combinación anunciada con las seis clases.
+
 ## 0.64.1
 - **Modo prueba** (encendido de serie mientras se testea, `Opt.DEF.demo`): zonas, misiones, dificultades, mazmorras, La Aguja (pisos 1, 10, 20 y 30), armas, equipo, planos y modificaciones desbloqueados, con materiales de sobra. Es una partida aparte (`Profile.SB`, `eclipse_profile_prueba.json`): la normal no se toca y se vuelve a ella en Ajustes → MODO PRUEBA. El nivel de combate es el propio de cada misión (`Profile.plvl`). Prueba: `tests/demo.gd` con `ECL_QA` vacío.
 - Para la versión final: `demo: false` en `scripts/core/opt.gd`.
