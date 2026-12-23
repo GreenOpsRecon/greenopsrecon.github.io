@@ -1,21 +1,21 @@
 class_name Term
 extends Control
-## Base de los terminales de la nave: fondo holográfico, barra lateral con los 8 terminales (Mercado incluye Facciones y Desafíos incluye el Códice), cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
+## Base de los terminales de la nave: fondo holográfico, barra lateral con los 8 terminales (Arsenal incluye Talentos, Mercado incluye Facciones y Desafíos incluye el Códice), cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
 ## interfaz comunes (paneles, botones, fichas de objeto, barras, pestañas). Cada terminal hereda y rellena `body` en _build(); refresh() lo redibuja tras una acción.
 signal closed
 signal go(id: String, arg: Variant)
 const ORDER := ["nav", "ars", "fun", "mod", "inv", "lab", "mer", "ret"]
-const PAIR := {"mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con dos páginas
+const PAIR := {"ars": ["ars", "tal"], "mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con dos páginas
 const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno
-static func main(i: String) -> String: return {"fac": "mer", "cod": "ret"}.get(i, i)
+static func main(i: String) -> String: return {"fac": "mer", "cod": "ret", "tal": "ars"}.get(i, i)
 static func ops_done() -> int: return Profile.d["ops"].values().filter(func(o): return bool(o.get("done", false))).size()
 ## Operaciones que faltan para abrir un terminal (0 = abierto).
 static func locked(i: String) -> int: return 0 if Profile.test() else maxi(0, int(OPEN.get(main(i), 0)) - ops_done())
 static func lock_txt(i: String) -> String: var n := locked(i); return "%s se abre cuando completes %d operaci%s más" % [NAME[main(i)], n, "ón" if n == 1 else "ones"]
-const NAME := {"nav": "Navegación", "ars": "Arsenal", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice"}
-const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "fun": "FUNDIR", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
-const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto"}
-const COL := {"nav": Color(0.35, 0.9, 1), "ars": Color(0.45, 0.75, 1), "fun": Color(1, 0.62, 0.25), "lab": Color(0.45, 1, 0.75), "mod": Color(0.8, 0.58, 1), "inv": Color(0.6, 0.85, 0.95), "mer": Color(1, 0.85, 0.35), "fac": Color(1, 0.55, 0.45), "ret": Color(0.65, 1, 0.45), "cod": Color(0.95, 0.6, 0.9)}
+const NAME := {"nav": "Navegación", "ars": "Arsenal", "tal": "Talentos", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice"}
+const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "tal": "TALENTOS", "fun": "FUNDIR", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
+const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "tal": "Cómo peleas con cada arma", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto"}
+const COL := {"nav": Color(0.35, 0.9, 1), "ars": Color(0.45, 0.75, 1), "tal": Color(0.8, 0.7, 1), "fun": Color(1, 0.62, 0.25), "lab": Color(0.45, 1, 0.75), "mod": Color(0.8, 0.58, 1), "inv": Color(0.6, 0.85, 0.95), "mer": Color(1, 0.85, 0.35), "fac": Color(1, 0.55, 0.45), "ret": Color(0.65, 1, 0.45), "cod": Color(0.95, 0.6, 0.9)}
 const TXT := Color(0.82, 0.93, 0.97); const DIM := Color(0.52, 0.66, 0.73); const GOOD := Color(0.45, 1, 0.65); const BAD := Color(1, 0.45, 0.42); const GOLD := Color(1, 0.85, 0.42)
 const BG := "shader_type canvas_item; uniform vec3 c; uniform float t; uniform vec2 sz; float hx(vec2 p){ p = abs(p); return max(p.x * .5 + p.y * .866, p.x); } void fragment(){ vec2 q = UV * sz; vec2 r = vec2(1., 1.732) * 26.; vec2 a = mod(q, r) - r * .5; vec2 b = mod(q + r * .5, r) - r * .5; vec2 g = dot(a, a) < dot(b, b) ? a : b; float e = smoothstep(12.2, 13., hx(g)); vec2 id = q - g; float tw = .5 + .5 * sin(t * .8 + id.x * .011 + id.y * .017); float v = length((UV - vec2(.55, .45)) * vec2(1.1, 1.)); vec3 base = mix(vec3(.022, .042, .066) + c * .05, vec3(.006, .010, .020), smoothstep(.1, .85, v)); base += c * e * .045 * (.4 + tw); float sc = exp(-abs(fract(UV.y - t * .05) - .5) * 60.); base += c * sc * .035; COLOR = vec4(base, .965); }"
 static var _fm: Font; static var _fb: Font; static var _th: Theme
@@ -23,13 +23,14 @@ var id := "nav"; var g: Node; var arg: Variant = null; var C := Color.WHITE; var
 var _bg: ColorRect; var _chips: HBoxContainer; var _toast: Label; var _tt := 0.0; var _tw: Tween; var _rail := {}; var _wrap: Control; var _slow := 0.0; var _rl := false
 
 static func create(i: String, game: Node, a: Variant = null) -> Term:
-	var t: Term = {"nav": NavTerm, "ars": ArsTerm, "fun": FunTerm, "lab": LabTerm, "mod": ModTerm, "inv": InvTerm, "mer": MerTerm, "fac": FacTerm, "ret": RetTerm, "cod": CodTerm}[i].new()
+	var t: Term = {"nav": NavTerm, "ars": ArsTerm, "tal": TalTerm, "fun": FunTerm, "lab": LabTerm, "mod": ModTerm, "inv": InvTerm, "mer": MerTerm, "fac": FacTerm, "ret": RetTerm, "cod": CodTerm}[i].new()
 	t.id = i; t.g = game; t.arg = a; t.C = COL[i]; return t
 ## Hay algo pendiente en ese terminal (marcadores de la nave y barra lateral).
 static func alert(i: String) -> bool:
 	if locked(i) > 0: return false
 	match i:
-		"ars": return Profile.d["weapons"].is_empty()
+		"ars": return Profile.d["weapons"].is_empty() or alert("tal")
+		"tal": return Talents.pending()
 		"fun": return Foundry.ready() > 0
 		"lab": return not Research.current().is_empty() and Research.left() <= 0.0
 		"mod": return Mods.any_up()

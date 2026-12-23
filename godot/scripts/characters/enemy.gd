@@ -230,6 +230,8 @@ func _physics_process(dt: float) -> void:
 	if hunt and not targets.is_empty():
 		var bt: Variant = _near_target()
 		if bt != null and (player.world.distance_to(world) > 4.5 or player.dead): tp = bt.world; hunting = true
+	if not TalentFx.decoys.is_empty() and not boss:   # señuelo del jugador
+		for q in TalentFx.decoys: if q.w.distance_to(world) < 8.0: tp = q.w; break
 	var to_p := tp - world; var d := to_p.length()
 	var seen := hunting or (d < aggro * aggro_k * alarm_k and not player.dead and player.hp > 0.0)
 	match st:

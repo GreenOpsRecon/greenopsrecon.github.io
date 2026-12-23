@@ -79,9 +79,11 @@ static func xp(id: String) -> int: Profile.load_p(); return int(Profile.d["wxp"]
 static func rank(id: String) -> int: return mini(MAX_RANK, int(sqrt(xp(id) / 60.0)))
 static func span(id: String) -> Array: var r := rank(id); var a := 60 * r * r; return [xp(id) - a, 60 * (r + 1) * (r + 1) - a] if r < MAX_RANK else [1, 1]
 static func gain(wid: String, n: int) -> void:
+	var cl := WeaponDefs.cls_of(wid); var p0 := Talents.points(cl)
 	for id in [wid, eq()["traje"]]:
 		var r0 := rank(id); Profile.d["wxp"][id] = xp(id) + n
 		if rank(id) > r0 and Pickup.feed.is_valid(): Pickup.feed.call("%s · rango %d" % [name_of(id), rank(id)], Color(1, 0.9, 0.45), id)
+	if Talents.points(cl) > p0 and Pickup.feed.is_valid(): Pickup.feed.call("Punto de talento · %s" % Talents.NAME[cl], Color(0.8, 0.7, 1), "t_tal")
 	Profile.touch()
 static func name_of(id: String) -> String: return "Traje " + String(SUITS[id]["name"]) if SUITS.has(id) else String(Crafting.get_r(id).get("name", id))
 ## Nivel de maestría: un nivel por cada 4 rangos sumados entre armas y trajes. Da +1 de capacidad de mods y abre recetas avanzadas.

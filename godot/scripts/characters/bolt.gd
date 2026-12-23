@@ -3,15 +3,15 @@ extends Node2D
 ## Proyectil del jugador: disparo de plasma (golpea al primer enemigo) u onda cortante que los atraviesa. Se detiene en paredes.
 var p: Player; var world := Vector2.ZERO; var dir := Vector2.RIGHT; var spd := 20.0; var dmg := 9.0; var big := false; var pierce := false; var rad := 0.8
 var rib: Ribbon; var _tp := 0.0; var kb := 2.0; var stg := 0.15; var up := 0.0; var life := 0.9; var spr: Fx2; var c := Color.WHITE
-var _hit := {}; var _o := Vector2.ZERO   # _o = distancia en pantalla a la boca del arma: se corrige sobre la marcha
+var bounced := false; var _hit := {}; var _o := Vector2.ZERO   # _o = distancia en pantalla a la boca del arma: se corrige sobre la marcha
 
 static func _new(pl: Player, at: Vector2, d: Vector2, damage: float, fx: String, size: float) -> Bolt:
 	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.c = pl.cmb.col(); b.z_index = 6; pl.map.sorter.add_child(b); Lighting.follow(b, b.c, 3.0 + size, 0.8)
 	b.spr = Fx2.play(b, fx, Vector2.ZERO, b.c, size, Fx2.scr(d), 0); return b
-static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary, muzzle := Vector2.INF, last := true) -> void:
+static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary, muzzle := Vector2.INF, last := true) -> Bolt:
 	var b := _new(pl, at, d, damage, "boltbig" if is_big else "bolt", 0.95 if is_big else 1.05); b.big = is_big; b.kb = float(a["kb"]); b.stg = float(a["stg"]); b.up = float(a["up"]) if last else 0.0; b.rad = 1.0 if is_big else 0.8; b.spd = 21.0
 	if muzzle != Vector2.INF: b._o = muzzle - Iso.to_px(at.x, at.y, 1.0)
-	b._place(); b.rib = Ribbon.make(pl.map.sorter, b.c, 0.14); b.rib.width = 0.9; b._trail()
+	b._place(); b.rib = Ribbon.make(pl.map.sorter, b.c, 0.14); b.rib.width = 0.9; b._trail(); b.pierce = pl.cmb.tal.pierce_t > 0.0; return b
 ## Onda de energia que atraviesa a los enemigos (remates de habilidad).
 static func wave(pl: Player, at: Vector2, d: Vector2, damage: float, fx: String, size: float, speed: float, radius: float) -> void:
 	var b := _new(pl, at, d, damage, fx, size); b.pierce = true; b.big = true; b.spd = speed; b.rad = radius; b.kb = 7.0; b.stg = 0.5; b.up = 5.6; b.life = 9.0 / speed; b._place()
@@ -34,6 +34,7 @@ func _process(dt: float) -> void:
 			p.cmb._impact(e, dir, big and not pierce, crit, Fx2.scr(dir) if not pierce else Fx2.scr(dir) + PI / 2.0)
 			if big or crit: p.punch(0.02); p.hitstop(0.02)
 			Sfx.play(p.get_parent(), "crit" if crit else "hit", -8.0); p.cmb.shake(1.2, 0.08)
+			p.cmb.tal.ricochet(self, e)
 			if not pierce: _end(true); return
 
 func _end(hit: bool) -> void:

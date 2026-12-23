@@ -12,7 +12,7 @@ static func item_tex(k: String) -> Texture2D:
 	if k.begins_with("face_"): return Radio.face(k.substr(5))
 	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons/icons.json"))
 	var q: String = Mats.ICON.get(k, k)
-	for a in ["weapons", "items"]:
+	for a in ["weapons", "items", "acts"]:
 		var i: int = (_idx[a]["ids"] as Array).find(q)
 		if i < 0: continue
 		var n := int(_idx[a]["n"]); var cols := int(_idx[a]["cols"]); var t := AtlasTexture.new()

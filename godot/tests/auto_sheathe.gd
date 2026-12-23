@@ -11,7 +11,7 @@ func _init() -> void:
 	print("3.2s armed=", c.armed, " sm_t=", c.sm_t)
 	# multitoque: dedo 0 = joystick, dedo 1 = boton ESQ
 	m.tbtns.clear()
-	var b := Button.new(); b.position = Vector2(1030, 456); b.size = Vector2(88, 88); b.set_meta("prop", "want_dodge"); b.set_meta("hold", false); m.tbtns.append(b)
+	m.tbtns.append(TouchBtn.make(m, "want_dodge", Vector2(1030, 456), 88.0, false))
 	var e := InputEventScreenTouch.new(); e.index = 1; e.pressed = true; e.position = Vector2(1060, 480)
 	m._input(e); print("want_dodge=", p.want_dodge)
 	quit()

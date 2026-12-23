@@ -218,8 +218,9 @@ func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float, up := 0.0
 	if hp < maxhp * 0.4: k += float(ms.get("fury", 0.0))
 	if cmb.cur.begins_with("u_"): k += float(ms.get("ultd", 0.0))
 	elif cmb.cur in ["skill", "p360"]: k += float(ms.get("skd", 0.0))
+	k += cmb.tal.strike_k(e)
 	var dealt := dmg * k * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) if crit else 1.0); var kk := 1.0 + float(ms.get("kb", 0.0))
-	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); return [dealt, crit]
+	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); cmb.tal.struck(dealt); return [dealt, crit]
 
 ## Efectos de la variante de arma y de los mods al impactar: robo de vida y quemadura/veneno.
 func weapon_hit(e: Node, dealt: float) -> void:
@@ -243,5 +244,5 @@ func weapon_hit(e: Node, dealt: float) -> void:
 	if wv.has("burn") and e.has_method("burn"): e.burn(float(wv["burn"][0]) * power, float(wv["burn"][1]))
 
 func on_kill(_e: Node) -> void:
-	kills += 1; Track.kill(_e, wid, _e.el)
+	kills += 1; Track.kill(_e, wid, _e.el); cmb.tal.kill(_e)
 	if ms.has("okill") and not dead: hp = minf(maxhp, hp + float(ms["okill"]))

@@ -4,13 +4,14 @@ extends RefCounted
 ## Los enemigos pegan poco y no puedes caer. Se puede saltar. Al acabar, Profile.d["tut"] = true y la misión sigue con sus etapas normales.
 const STEPS := [
 	["move", "MUÉVETE", "Usa WASD o las flechas. Con Shift corres.", "Mueve la palanca izquierda. A fondo, corres.", "Arrastra el dedo en la mitad izquierda. Cuanto más lejos, más corres."],
-	["dodge", "ESQUIVA", "Pulsa Espacio dos veces mientras te mueves: durante la voltereta nada te hace daño.", "Pulsa B dos veces mientras te mueves: durante la voltereta nada te hace daño.", "Toca ESQ dos veces mientras te mueves: durante la voltereta nada te hace daño."],
-	["combo", "ENCADENA UN COMBO", "Pulsa J (o clic) tres veces seguidas contra el enemigo.", "Pulsa X tres veces seguidas contra el enemigo.", "Toca ATQ tres veces seguidas contra el enemigo."],
-	["heavy", "GOLPE CARGADO", "Mantén K hasta que brilles y suéltalo.", "Mantén Y hasta que brilles y suéltalo.", "Mantén PES (o MEGA) hasta que brilles y suéltalo."],
-	["block", "BLOQUEA", "Mantén B. Si la pulsas justo antes de que te den, haces una PARADA y lo dejas aturdido.", "Mantén LB. Si lo pulsas justo antes de que te den, haces una PARADA y lo dejas aturdido.", "Mantén BLQ (o ESCUDO). Si lo tocas justo antes de que te den, haces una PARADA."],
-	["skill", "HABILIDAD DEL ARMA", "Pulsa R. Se recarga sola y cada arma tiene la suya.", "Pulsa RB. Se recarga sola y cada arma tiene la suya.", "Toca HAB. Se recarga sola y cada arma tiene la suya."],
-	["ult", "ULTIMATE", "Tienes la barra dorada llena: pulsa G en medio del grupo.", "Tienes la barra dorada llena: pulsa RT en medio del grupo.", "Tienes la barra dorada llena: toca ULT en medio del grupo."],
+	["dodge", "ESQUIVA", "Pulsa Espacio dos veces mientras te mueves: durante la voltereta nada te hace daño.", "Pulsa B dos veces mientras te mueves: durante la voltereta nada te hace daño.", "Toca el botón iluminado (figura corriendo) dos veces mientras te mueves: durante la voltereta nada te hace daño."],
+	["combo", "ENCADENA UN COMBO", "Pulsa J (o clic) tres veces seguidas contra el enemigo.", "Pulsa X tres veces seguidas contra el enemigo.", "Toca el botón grande de tu arma tres veces seguidas contra el enemigo."],
+	["heavy", "GOLPE CARGADO", "Mantén K hasta que brilles y suéltalo.", "Mantén Y hasta que brilles y suéltalo.", "Mantén el botón iluminado hasta que brilles y suéltalo."],
+	["block", "BLOQUEA", "Mantén B. Si la pulsas justo antes de que te den, haces una PARADA y lo dejas aturdido.", "Mantén LB. Si lo pulsas justo antes de que te den, haces una PARADA y lo dejas aturdido.", "Mantén el escudo iluminado. Si lo tocas justo antes de que te den, haces una PARADA."],
+	["skill", "HABILIDAD DEL ARMA", "Pulsa R. Se recarga sola y cada arma tiene la suya.", "Pulsa RB. Se recarga sola y cada arma tiene la suya.", "Toca el botón iluminado. Cuando la sombra se va, está recargada y cada arma tiene la suya."],
+	["ult", "ULTIMATE", "Tienes la barra dorada llena: pulsa G en medio del grupo.", "Tienes la barra dorada llena: pulsa RT en medio del grupo.", "Tienes la barra dorada llena: toca el botón dorado en medio del grupo."],
 	["clean", "REMÁTALOS", "Acaba con los que queden.", "Acaba con los que queden.", "Acaba con los que queden."]]
+const BTN := {"dodge": "want_dodge", "combo": "want_attack", "heavy": "heavy_held", "block": "block_held", "skill": "want_skill", "ult": "want_ult"}   # botón táctil que se ilumina en cada paso
 var m: Mission; var i := -1; var n := 0.0; var need := 1.0; var card: PanelContainer; var _h: Label; var _x: Label; var _b: ProgressBar; var _last := Vector2.ZERO; var _was := ""; var _dg := false; var _w := 0.0; var skip := false
 
 func _init(mission: Mission) -> void:
@@ -44,11 +45,13 @@ func update(dt: float) -> bool:
 		"clean": if m._alive() == 0 and c.cur == "": n = 1.0
 	_last = p.world; _was = c.cur; _dg = p.dodge_t >= 0.0
 	_h.text = "%d / %d · %s" % [i + 1, STEPS.size(), STEPS[i][1]]; _x.text = STEPS[i][3 if Pad.on else (4 if DisplayServer.is_touchscreen_available() else 2)]; _b.value = n / need
+	for b in m.g.tbtns: b.hint = b.prop == BTN.get(id, "")
 	if n < need: return false
 	_w += dt
 	if _w < 0.45: return false   # deja ver la barra llena
 	if i + 1 < STEPS.size(): _go(); return false
 	return true
 func end() -> void:
+	for b in m.g.tbtns: b.hint = false
 	if is_instance_valid(card): card.queue_free()
 	Profile.d["tut"] = true; Profile.save()

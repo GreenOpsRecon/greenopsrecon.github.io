@@ -71,31 +71,18 @@ func _ready() -> void:
 
 var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
-## Botones tactiles segun la clase: [texto, posicion, lado, propiedad, mantenido?]
-const TBTN := {
-	"": [["SALTO", Vector2(1164, 520), 100, "want_jump", false], ["ESQ", Vector2(1050, 590), 100, "want_dodge", false]],
-	"sword": [["ATQ", Vector2(1140, 556), 124, "want_attack", false], ["PES", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["BLQ", Vector2(1176, 344), 80, "block_held", true], ["CAMBIAR", Vector2(1176, 248), 80, "swap", false], ["ULT", Vector2(1066, 392), 80, "want_ult", false], ["HAB", Vector2(948, 560), 84, "want_skill", false]],
-	"pistol": [["DISPARO", Vector2(1140, 556), 124, "want_attack", false], ["MEGA", Vector2(1040, 600), 88, "heavy_held", true], ["ESQ", Vector2(1056, 492), 88, "want_dodge", false],
-		["SALTO", Vector2(1176, 444), 88, "want_jump", false], ["ESCUDO", Vector2(1176, 344), 80, "block_held", true], ["HAB", Vector2(1066, 392), 80, "want_skill", false], ["CAMBIAR", Vector2(1176, 248), 80, "swap", false], ["ULT", Vector2(960, 560), 84, "want_ult", false]],
-}
+## Botones táctiles: [propiedad, posición, lado, mantenido?]. En la nave solo saltar y esquivar.
+const TB_SHIP := [["want_jump", Vector2(1164, 520), 100, false], ["want_dodge", Vector2(1050, 590), 100, false]]
+const TB_ZONE := [["want_attack", Vector2(1140, 556), 124, false], ["heavy_held", Vector2(1040, 600), 88, true], ["want_dodge", Vector2(1056, 492), 88, false], ["want_jump", Vector2(1176, 444), 88, false],
+	["block_held", Vector2(1176, 344), 80, true], ["swap", Vector2(1176, 248), 80, false], ["want_ult", Vector2(1066, 386), 84, false], ["want_skill", Vector2(946, 556), 88, false]]
 func _build_touch() -> void:
 	for tb in tbtns: tb.queue_free()
 	tbtns.clear(); tfing.clear()
 	if player: player.heavy_held = false; player.block_held = false; player.want_attack = false
 	if not DisplayServer.is_touchscreen_available(): return
-	var lay: Array = TBTN[cur_class] if TBTN.has(cur_class) else TBTN["sword"].duplicate(true)
 	var tk := float(Opt.v("touch"))   # tamaño elegido en Ajustes: crecen desde la esquina inferior derecha
-	for b0 in lay:
-		var b: Array = [b0[0], Vector2(1280, 720) - (Vector2(1280, 720) - b0[1]) * tk, b0[2] * tk, b0[3], b0[4]]
-		var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
-		UiKit.fsz(tb, 26 if b0[2] > 110 else (15 if b[0].length() > 5 else 19)); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
-		for st in ["normal", "pressed", "hover"]:
-			var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
-			sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
-			tb.add_theme_stylebox_override(st, sb)
-		tb.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.set_meta("prop", b[3]); tb.set_meta("hold", b[4]); tbtns.append(tb)
-		ui.add_child(tb); UiKit.pin(tb, 1.0, 1.0)
+	for b in TB_ZONE if mode == "zone" and cur_class != "" else TB_SHIP:
+		var tb := TouchBtn.make(self, b[0], Vector2(1280, 720) - (Vector2(1280, 720) - b[1]) * tk, b[2] * tk, b[3]); tbtns.append(tb); ui.add_child(tb); UiKit.pin(tb, 1.0, 1.0)
 
 ## Pone un arma en las manos. En la nave pasa a ser la principal (si no está ya en otra ranura); en misión es un cambio rápido entre las equipadas.
 func set_class(id: String, swap := false) -> void:
@@ -132,13 +119,13 @@ func _input(e: InputEvent) -> void:
 			if act_bar.press(e.position): return
 			for tb in tbtns:
 				if Rect2(tb.position, tb.size).grow(10.0).has_point(e.position):
-					tfing[e.index] = tb; tb.modulate = Color(1.6, 1.6, 1.6, 1)
-					if tb.get_meta("prop") == "swap": swap_next()
-					else: player.set(tb.get_meta("prop"), true)
+					tfing[e.index] = tb; tb.down = true
+					if tb.prop == "swap": swap_next()
+					else: player.set(tb.prop, true)
 					break
 		elif tfing.has(e.index):
-			var tb: Button = tfing[e.index]; tfing.erase(e.index); tb.modulate = Color(1, 1, 1, 0.85)
-			if tb.get_meta("hold"): player.set(tb.get_meta("prop"), false)
+			var tb: TouchBtn = tfing[e.index]; tfing.erase(e.index); tb.down = false
+			if tb.hold: player.set(tb.prop, false)
 
 func _clear() -> void:
 	radio.clear()
@@ -289,7 +276,7 @@ func load_map(id: String, free := false) -> void:
 	var d := Zone.build(id); map_w = d["w"]; map_h = d["h"]; interact = d["interact"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"]); int_btn.visible = false
 	_spawn(d["grid"], d["map"], d["spawn_w"])
-	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true
+	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true; _build_touch()
 	Enemy.on_death = _free_drop; Pickup.sink = Profile.grant
 	if free:
 		dmod = {}; var mix: Array = MIX[cur_zone]   # reparto de tipos por posición
@@ -364,7 +351,7 @@ func _process(_dt: float) -> void:
 	sk_bar.visible = player != null and hp_bar.visible and cur_class != ""; sk_lbl.visible = sk_bar.visible
 	if sk_bar.visible:
 		var sa := CombatData.atk(cur_class, "p360" if cur_class == "pistol" else "skill"); var cd: float = player.cmb.skill_cd; sk_bar.value = 1.0 - cd / player.cmb.skill_max()
-		sk_lbl.text = String(sa["name"]) + (" " + Pad.tag("R") if cd <= 0.0 else " · %.1f s" % cd); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
+		sk_lbl.text = String(sa["name"]) + (" " + Pad.tag("R") if cd <= 0.0 else " · %.1f s" % cd) + player.cmb.tal.status(); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
 	if mode == "zone" and player and not busy:
 		cur_int = null
 		for it in interact:
