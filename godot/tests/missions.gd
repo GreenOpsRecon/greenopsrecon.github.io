@@ -63,6 +63,7 @@ func _init() -> void:
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
 
 func zona2(m: Node) -> void:
+	ok(st("f1") == "locked", "zona 2 cerrada hasta vencer a la Reina de la Colmena"); Profile.d["ops"][MissionDefs.FINAL[0]] = {"done": true, "best": 0, "n": 1, "rank": "B", "time": 0}
 	ok(st("f1") == "open" and st("f2") == "locked" and st("f6") == "hidden" and st("f7") == "locked", "estado inicial: f1 abierta, resto bloqueado, f6 oculta")
 	ok(not MissionDefs.tier_ok(MissionDefs.get_op("f1"), 1), "dificultad DIFÍCIL bloqueada hasta ganar en NORMAL")
 	# --- fracaso: morir ---

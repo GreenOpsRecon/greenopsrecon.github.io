@@ -1,4 +1,4 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.61)
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.62)
 Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
 ## Contenido
 - **Nave** con ocho terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
@@ -15,4 +15,5 @@ Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; histor
 - Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar dificultad y economía con partidas reales (los números salen de un simulador).
 - Escuchar la música y los sonidos: solo se han medido.
 ## Probar
+Las pruebas que saltan entre zonas necesitan `ECL_QA=1` (todo abierto); `newgame.gd` se pasa sin ella, como un jugador nuevo.
 Pruebas sin ventana: `godot --headless --fixed-fps 60 --path . -s tests/<prueba>.gd` (cada archivo explica sus partes). Capturas: `menu_shots.gd`, `enemies_shot.gd`, `zone_shot.gd`.

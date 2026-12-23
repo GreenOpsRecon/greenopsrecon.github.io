@@ -42,7 +42,7 @@ Datos y reglas en `scripts/hub/` (sin interfaz, clases estáticas sobre `Profile
 
 ## 4. Decisiones
 - No hay compras con dinero real; todas las monedas se ganan jugando.
-- Modo pruebas (botón PRUEBA de la cabecera): todo desbloqueado de forma virtual, sin escribirlo en el perfil. Al apagarlo se juega con la progresión real.
+- Modo pruebas: retirado del juego en la 0.62; sólo para pruebas automáticas (`ECL_QA=1`).
 - Los relojes usan la hora del dispositivo: adelantar el reloj adelanta la fundición (partida local, sin servidor).
 - Único recurso externo añadido: tipografía Chakra Petch (licencia OFL, `assets/fonts/ChakraPetch-OFL.txt`).
 
