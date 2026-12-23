@@ -497,6 +497,8 @@ func finish(ok: bool, why: String) -> void:
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
 		if first and not Profile.test():
 			for q in Term.OPEN: if Term.OPEN[q] == Term.ops_done() + 1: Profile.d["news"].append("NUEVO TERMINAL: " + String(Term.NAME[q]).to_upper()); res["unlocked"].append("terminal " + String(Term.NAME[q]))
+		var fz: int = MissionDefs.FINAL.find(op["id"]) if first else -1
+		if fz >= 0 and fz + 1 < MissionDefs.NZ and not MissionDefs.zone_open(fz + 1): Profile.d["news"].append("PLANETA NUEVO: " + Story.place(fz + 1)); res["unlocked"].append("planeta " + Story.place(fz + 1))
 		if not rnd:
 			po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
 			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]

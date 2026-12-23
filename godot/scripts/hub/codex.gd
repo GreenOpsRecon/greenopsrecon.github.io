@@ -40,6 +40,7 @@ static func list(cat: String) -> Array:
 		"Recursos":
 			for m in Mats.COL: add.call(m, m, Profile.d["seen"].has(m), "%s\n\nSe consigue en: %s." % [Mats.DESC[m], Mats.where(m)], "Se consigue en: %s." % Mats.where(m))
 		"Historia":
+			for s in Story.S: add.call(Items.nice(String(s["t"])), "t_nav", Story.seen(s["id"]), String(s["s"]) + "\n\n" + "\n\n".join(s["l"].map(func(r): return "%s: «%s»" % [Radio.WHO[r[0]][0], r[1]])), "Avanza en la historia."); o[-1]["tale"] = s
 			for h in STORY: add.call(h[0], "datos", Research.done(h[1].substr(1)) if h[1].begins_with("@") else Profile.done(h[1]), h[2], "Termina la investigación «Metalurgia nebular»." if h[1].begins_with("@") else "Completa «%s»." % Items.nice(String(MissionDefs.get_op(h[1])["name"])))
 		"Personajes":
 			for h in PEOPLE: add.call(h[0], h[3], h[1] == "" or (Profile.done(h[1].substr(1)) if h[1].begins_with("@") else Profile.d["radio"].has(h[1].substr(1))), h[2], "Completa «Supervivientes»." if h[1].begins_with("@") else "Haz una misión en la zona %d." % (int(h[1].substr(2)) + 1))

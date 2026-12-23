@@ -43,9 +43,10 @@ func progress(z: int) -> float: var l := _ops(z) + _duns(z); return float(l.filt
 func refresh() -> void:
 	wipe(_lst); wipe(_det); var ev := Events.now()
 	var e := row(_lst, ev["ic"], ev["name"], "Zona %d · quedan %s" % [int(ev["zone"]) + 1, Foundry.fmt(ev["left"])], pick_zone.bind(int(ev["zone"])), {"c": ev["col"], "h": 50.0, "tip": ev["text"]}); e.set_meta("ev", true)
+	var nx := Story.next(); if not nx.is_empty(): row(_lst, "t_nav", nx["name"], "HISTORIA · CAPÍTULO %d · %d/%d" % [Story.chapter() + 1, Story.prog(Story.chapter())[0], Story.prog(Story.chapter())[1]], pick.bind(nx), {"c": GOLD, "h": 58.0, "sel": op.get("id", "") == nx["id"], "note": "▶", "note_c": GOLD})
 	for z in MissionDefs.NZ:
 		var lk := not MissionDefs.zone_open(z)
-		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Vence al jefe de la zona %d" % z, pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
+		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Bloqueada: capítulo %d" % (z + 1), pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
 		if z != open_z and z != zone: continue   # la lista solo despliega el planeta elegido
 		var h := btn(_lst, "%s  MAZMORRAS DE LA ZONA %d" % ["▼" if open_z == z else "▶", z + 1], Vector2(0, 40), func(): open_z = -1 if open_z == z else z; refresh(), 2, GOLD); h.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.fsz(h, 13)
 		if open_z == z:
@@ -61,7 +62,9 @@ func refresh() -> void:
 func _zone_info(ev: Dictionary) -> void:
 	var s: Dictionary = Mats.SRC["z%d" % (zone + 1)]; var v := scroll(_det); lab(v, String(MissionDefs.ZONE_OF[zone]).to_upper(), 20, C, true)
 	var im := TextureRect.new(); im.texture = load("res://assets/previews/z%d.jpg" % (zone + 1)); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.custom_minimum_size = Vector2(0, 150); im.clip_contents = true; v.add_child(im)
+	if not MissionDefs.zone_open(zone): head(v, "✖ PLANETA BLOQUEADO", BAD); lab(v, Story.lock_txt(zone), 14)
 	lab(v, Zone.ZONES[zone]["desc"], 14)
+	var pg := Story.prog(zone); head(v, "CAPÍTULO %d · %s" % [zone + 1, Story.CH[zone]], GOLD); bar(v, pg[0], pg[1], GOLD)
 	var l := _ops(zone); var dn := l.filter(func(o): return Profile.done(o["id"])).size(); var mn := l.filter(func(o): return is_main(o["id"])); var S := l.filter(func(o): return Profile.op(o["id"])["rank"] == "S").size(); var dd := _duns(zone).filter(func(d): return Profile.done(d["id"])).size()
 	head(v, "EXPLORACIÓN · %d %%" % int(progress(zone) * 100)); bar(v, progress(zone), 1.0, GOOD)
 	rich(v, "Principales %s   ·   Secundarias %s\nMazmorras %s   ·   Rangos S %s" % [col("%d/%d" % [mn.filter(func(o): return Profile.done(o["id"])).size(), mn.size()], GOOD), col("%d/%d" % [dn - mn.filter(func(o): return Profile.done(o["id"])).size(), l.size() - mn.size()], GOOD), col("%d/%d" % [dd, _duns(zone).size()], GOOD), col("%d/%d" % [S, l.size()], GOLD)])
@@ -76,7 +79,7 @@ Vida enemiga ×%.2f · daño ×%.2f" % [bm["text"], bm["hp"], bm["dmg"]], 13)
 	for w in ws:
 		var wr := Crafting.get_r(w); var has: bool = Arsenal.has(w); var tx := "%s (%s · ×%.2f)\n%s" % [wr["name"], WeaponDefs.GRADE[int(WeaponDefs.def(w)["g"])].to_lower(), float(WeaponDefs.def(w)["dmg"]), "Ya es tuya." if has else "Plano: " + "; ".join(Crafting.sources(wr["bp"])) + "."]
 		var wt := tile(fw, w, func(): toast(tx, Mods.RCOL[int(wr["rar"])], 5.0), Vector2(56, 56), {"c": Mods.RCOL[int(wr["rar"])]}); wt.tooltip_text = wr["name"]; wt.modulate.a = 1.0 if has else 0.55
-	btn(_det, "▶ DESPLIEGUE LIBRE", Vector2(0, 52), func(): g.load_zone(zone), 1).disabled = not MissionDefs.zone_open(zone)
+	var fr := btn(_det, "▶ DESPLIEGUE LIBRE" if MissionDefs.zone_open(zone) else "✖ BLOQUEADO", Vector2(0, 52), func(): g.load_zone(zone), 1); fr.disabled = not MissionDefs.zone_open(zone)
 
 func _op_info(ev: Dictionary) -> void:
 	var o := op; var st := MissionDefs.status(o); var T: Dictionary = MissionDefs.TIERS[tier]; var dun: bool = o.get("dun", false); var rnd: bool = o.get("rnd", false)
@@ -95,7 +98,8 @@ func _op_info(ev: Dictionary) -> void:
 	if st in ["locked", "hidden"]: go_b.disabled = true; go_b.text = "✖ BLOQUEADA"
 func _brief(v: Node, o: Dictionary, T: Dictionary, st: String, ev: Dictionary) -> void:
 	if st == "hidden": lab(v, "Una transmisión cifrada ocupa esta posición. Alguna operación cercana guarda la clave.", 14); return
-	if st == "locked": lab(v, "✖ Completa antes: " + ", ".join(o["req"].map(func(r): return Items.nice(String(MissionDefs.get_op(r)["name"])))), 14, BAD)
+	if st == "locked": lab(v, "✖ " + (Story.lock_txt(int(o.get("zone", 1))) if o["req"].is_empty() else "Completa antes: " + ", ".join(o["req"].filter(func(r): return not Profile.done(r)).map(func(r): return Items.nice(String(MissionDefs.get_op(r)["name"])))) + "."), 14, BAD)
+	if o["id"] == Story.next().get("id", ""): lab(v, "▶ Siguiente paso de la historia", 14, GOLD, true)
 	lab(v, o["desc"], 14); head(v, "FASES"); var f := HFlowContainer.new(); v.add_child(f)
 	for i in o["stages"].size():
 		var k: String = o["stages"][i]["k"]; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 4); f.add_child(h)
@@ -164,10 +168,12 @@ func _draw_map() -> void:
 			_planet(PL[z]["n"], p, r * 2.0 * (1.0 + 0.6 * _zm if on else 1.0), Color(Color(PL[z]["tint"]) * dim, a))
 			if on: _cv.draw_arc(p, r * 1.16, _tt * 0.5, _tt * 0.5 + 1.6, 24, Color(C, a), 2.5); _cv.draw_arc(p, r * 1.16, _tt * 0.5 + PI, _tt * 0.5 + PI + 1.6, 24, Color(C, a), 2.5)
 			for i in front: _dmoon(z, i, ms[i], a)
+			if z == Story.chapter(): var hy := p.y - r * 1.25 - 5.0 * sin(_tt * 3.0); _cv.draw_arc(p, r * 1.28, 0, TAU, 40, Color(GOLD, (0.5 + 0.3 * sin(_tt * 3.0)) * a), 2.0); _cv.draw_colored_polygon(PackedVector2Array([Vector2(p.x - 9, hy - 14), Vector2(p.x + 9, hy - 14), Vector2(p.x, hy)]), Color(GOLD, a))
 			var ty := p.y + r * 1.42 + 4.0; var nm := String(MissionDefs.ZONE_OF[z]); _txt(fb, Vector2(p.x, ty), nm.split(" · ")[0].to_upper(), 12, Color(PL[z]["alt"], a)); _txt(fb, Vector2(p.x, ty + 18), nm.split(" · ")[1].split(",")[0], 14, Color(1, 1, 1, a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100, 4), Color(0, 0, 0, 0.6 * a)); _cv.draw_rect(Rect2(p.x - 50, ty + 26, 100 * progress(z), 4), Color(GOOD, a))
 			if int(ev["zone"]) == z: var w := f.get_string_size("⚠ " + String(ev["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14; var q := Rect2(p.x - w / 2.0, p.y - r * 1.62, w, 20); _cv.draw_rect(q, Color(ev["col"], 0.22 * a)); _cv.draw_rect(q, Color(ev["col"], a), false, 1.0); _txt(f, Vector2(p.x, q.position.y + 15), "⚠ " + String(ev["name"]), 12, Color(1, 1, 1, a))
 	if _zm > 0.02:
 		var a := _zm; _planet(PL[zone]["n"], sz * Vector2(0.5, 0.95), minf(sz.x, sz.y) * 1.5, Color(PL[zone]["tint"].r * 0.34, PL[zone]["tint"].g * 0.34, PL[zone]["tint"].b * 0.38, a * 0.9), 3.0); var pos := {}
+		var nxt: String = Story.next().get("id", "")
 		for q in _nodes: pos[q["o"]["id"]] = _npos(q)
 		for q in _nodes:
 			for r in q["o"]["req"]:
@@ -176,6 +182,7 @@ func _draw_map() -> void:
 		for q in _nodes:
 			var o: Dictionary = q["o"]; var p: Vector2 = pos[o["id"]]; var st := stat_ic(o); var mn := is_main(o["id"]); var on: bool = op.get("id", "") == o["id"]; var hv: bool = _hov == o["id"]; var r := (17.0 if mn else 13.0) + (3.0 if hv or on else 0.0); var c: Color = st[1]; var pts := PackedVector2Array()
 			for i in (4 if mn else 6): pts.append(p + Vector2.from_angle(TAU * i / (4 if mn else 6) - PI / 2.0) * r)
+			if o["id"] == nxt: _cv.draw_arc(p, r + 6.0 + 3.0 * sin(_tt * 3.0), 0, TAU, 32, Color(GOLD, a), 3.0); _cv.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -r - 24), p + Vector2(8, -r - 24), p + Vector2(0, -r - 12)]), Color(GOLD, a))
 			if on: _cv.draw_arc(p, r + 8.0 + 2.0 * sin(_tt * 4.0), 0, TAU, 32, Color(1, 1, 1, a), 2.0)
 			_cv.draw_colored_polygon(pts, Color(c.r * 0.22, c.g * 0.22, c.b * 0.26, 0.96 * a)); pts.append(pts[0]); _cv.draw_polyline(pts, Color(c, a), 2.0)
 			var k: String = o["stages"][0]["k"]; var sth := MissionDefs.status(o); var t := ItemIcon.item_tex("m_boss" if o["stages"].any(func(x): return x["k"] == "boss") else KIC[k]) if sth != "hidden" else null

@@ -64,7 +64,7 @@ func stage(m: Mission) -> void:
 	if k == "tut": return
 	if m.si == 0 or m.op["stages"][0]["k"] == "tut" and m.si == 1:
 		if not heard("h%d" % z):
-			for r in HELLO[z]: say(r[0], r[1])
+			if not Story.seen("in%d" % z if z else "pro"): for r in HELLO[z]: say(r[0], r[1])   # ya se ha presentado en la escena de la nave
 			hear("h%d" % z)
 	if KIND.has(k): line(z, KIND[k])
 func alarm(z: int) -> void: line(z, "alarm", true)
@@ -95,6 +95,7 @@ func _process(dt: float) -> void:
 ## Para el juego, lleva la cámara al jefe, presenta su nombre y deja hablar a los personajes. La segunda vez solo sale el nombre.
 func scene(b: Enemy, name_: String, id: String, end := Callable()) -> void:
 	if on: return
+	tl = {}
 	q.clear(); cur = []; card.visible = false; on = true; boss = b; b.set_meta("nm", name_); done = end; si = -1; _hold = 0.0; var key := "b" + id; sc = [] if heard(key) else (SCENE[id].duplicate() if SCENE.has(id) else ([["", GUARD[id]]] if GUARD.has(id) else [])); hear(key)
 	ttl.text = name_; sub.text = TITLE.get(id, "Guardián de " + Items.nice(String(MissionDefs.dungeon(id).get("name", ""))) if id.begins_with("d") else "")
 	get_tree().paused = true; g.ui.visible = false; Input.flush_buffered_events(); b.dir = 0; b._set_state(Enemy.St.ALERT)
@@ -105,9 +106,12 @@ func _press() -> bool:
 	for k: Key in [KEY_SPACE, KEY_E, KEY_J, KEY_ENTER]: if Input.is_physical_key_pressed(k): return true
 	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _skip.is_hovered()
 func _scene(dt: float) -> void:
-	if not is_instance_valid(boss): _end(); return
-	_hold += dt; boss.t += dt; boss._anim(dt)
-	if boss.st == Enemy.St.ALERT and boss.t > 0.95: boss._set_state(Enemy.St.IDLE)
+	_hold += dt
+	if not tl.is_empty(): _bt += dt; bk.queue_redraw()
+	elif not is_instance_valid(boss): _end(); return
+	else:
+		boss.t += dt; boss._anim(dt)
+		if boss.st == Enemy.St.ALERT and boss.t > 0.95: boss._set_state(Enemy.St.IDLE)
 	var pr := _press(); var hit := pr and not _was; _was = pr
 	if Input.is_physical_key_pressed(KEY_ESCAPE): _end(); return
 	if si < 0:   # nombre del jefe
@@ -116,6 +120,23 @@ func _scene(dt: float) -> void:
 	var n := tx.text.length()
 	if tx.visible_characters < n: tx.visible_characters = n if hit else mini(n, int(_hold * 42.0))
 	elif hit or _hold > n / 42.0 + 2.6: _adv()
+## Escena de la historia en la nave: planeta de fondo, título y diálogo ({z, t, s, l}). `end` al terminar o saltar.
+var tl := {}; var bk: Control
+func tale(s: Dictionary, end := Callable()) -> void:
+	if on: return
+	q.clear(); cur = []; card.visible = false; on = true; boss = null; tl = s; done = end; si = -1; _hold = 0.0; _was = true; sc = s["l"].duplicate(); ttl.text = s["t"]; sub.text = s["s"]
+	if bk == null:
+		bk = Control.new(); bk.set_anchors_preset(Control.PRESET_FULL_RECT); bk.mouse_filter = Control.MOUSE_FILTER_STOP; bk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bk.draw.connect(_sky); root.add_child(bk); root.move_child(bk, 0)
+	get_tree().paused = true; g.ui.visible = false; Input.flush_buffered_events()
+	for n: Control in [bk, top, bot, ttl, sub, _skip]: n.visible = true
+	bk.modulate.a = 0.0; ttl.modulate.a = 0.0; sub.modulate.a = 0.0; _lay(); Sfx.play(self, "portal", -8.0, 0.8)
+	_tw = create_tween(); _tw.tween_property(bk, "modulate:a", 1.0, 0.5); _tw.tween_property(ttl, "modulate:a", 1.0, 0.4); _tw.parallel().tween_property(sub, "modulate:a", 1.0, 0.6)
+var _bt := 0.0
+func _sky() -> void:
+	var s := bk.size; var P: Dictionary = NavTerm.PL[tl["z"]]; var q0 := NavTerm.space(P["n"]); var w := float(q0["w"]); var h := float(q0["h"]); var d := minf(s.x, s.y) * 0.62 + _bt * 3.0; var i := int(_bt * 7.0) % int(q0["frames"]); var c := Vector2(s.x * 0.5, s.y * 0.40)
+	bk.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.014, 0.03)); bk.draw_texture_rect(load("res://assets/ship/space/nebula.png"), Rect2(-s * 0.1 + Vector2(sin(_bt * 0.05) * 20.0, 0), s * 1.25), false, Color(1, 1, 1, 0.55))
+	for k in 120: var sx := fposmod(sin(k * 12.9898) * 43758.5453, 1.0); var sy := fposmod(sin(k * 78.233) * 24634.6345, 1.0); var r := 1.0 + fposmod(k * 0.37, 1.4); bk.draw_rect(Rect2(fposmod(sx * s.x - _bt * r * 5.0, s.x), sy * s.y, r, r), Color(0.8, 0.92, 1, 0.45 + 0.35 * sin(_bt * 1.6 + k)))
+	var dk := Vector2(w, h) / h * d; bk.draw_circle(c, d * 0.56, Color(P["alt"], 0.07)); bk.draw_circle(c, d * 0.52, Color(P["alt"], 0.09)); bk.draw_texture_rect_region(q0["tex"], Rect2(c - dk / 2.0, dk), Rect2((i % int(q0["cols"])) * w, (i / int(q0["cols"])) * h, w, h), P["tint"])
 var _was := true
 func _adv() -> void:
 	si += 1; _hold = 0.0; ttl.visible = false; sub.visible = false
@@ -127,6 +148,8 @@ func _end() -> void:
 	for n: Control in [top, bot, ttl, sub, _skip, _h]: n.visible = false
 	g.ui.visible = true
 	if is_instance_valid(boss) and boss.st == Enemy.St.IDLE: boss._set_state(Enemy.St.ALERT)
-	if is_instance_valid(g.cam): g.cam.position = _cam0; g.cam.process_mode = Node.PROCESS_MODE_INHERIT
+	if tl.is_empty() and is_instance_valid(g.cam): g.cam.position = _cam0; g.cam.process_mode = Node.PROCESS_MODE_INHERIT
+	if bk: bk.visible = false
+	tl = {}
 	if g.menu == null: get_tree().paused = false
 	if done.is_valid(): done.call()

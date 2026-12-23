@@ -2,7 +2,7 @@ class_name SettingsMenu
 extends Control
 ## Pausa y ajustes: sonido, sacudida, tamaño de letra y de botones táctiles, calidad y controles. Los valores viven en Opt.
 signal closed
-var g: Node; var _v: VBoxContainer
+var g: Node; var _v: VBoxContainer; var _sure := false
 const ROWS := [["mus", "Música", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.7, "75"], [1.0, "100"]]], ["sfx", "Efectos", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.8, "75"], [1.0, "100"]]],
 	["shake", "Sacudida de cámara", [[0.0, "NO"], [0.5, "SUAVE"], [1.0, "NORMAL"]]], ["text", "Tamaño del texto", [[1.0, "NORMAL"], [1.15, "GRANDE"], [1.3, "MUY GRANDE"]]],
 	["touch", "Botones táctiles", [[0.85, "PEQUEÑOS"], [1.0, "NORMAL"], [1.15, "GRANDES"], [1.3, "ENORMES"]]], ["gfx", "Calidad gráfica", [[0, "BAJA"], [1, "MEDIA"], [2, "ALTA"]]], ["luz", "Iluminación dinámica", [[0, "NO"], [1, "SUAVE"], [2, "COMPLETA"]]]]
@@ -35,8 +35,12 @@ func _build(page: String) -> void:
 			var b := _btn(h, o[1], Vector2(0, 46), func(): Opt.put(r[0], o[0]); _build("aj"); _again(r[0], o[1]), UiKit.CY if not on else Color(1, 0.85, 0.4)); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("o", r[0] + str(o[1]))
 			if on: b.add_theme_stylebox_override("normal", UiKit.chamfer(Color(0.5, 0.4, 0.12, 0.95), Color(1, 0.85, 0.4), 2)); b.add_theme_color_override("font_color", Color.WHITE)
 	_v.add_child(HSeparator.new()); var f := HBoxContainer.new(); f.add_theme_constant_override("separation", 8); _v.add_child(f)
-	for q in [["CONTROLES", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")]] + ([["REPETIR TUTORIAL", func(): close(); Profile.d["tut"] = false; g.start_mission("c1", 0)]] if g.mode == "ship" and Profile.d["tut"] else []) + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else []): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for q in [["CONTROLES", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")]] + ([["REPETIR TUTORIAL", func(): close(); Profile.d["tut"] = false; g.start_mission("c1", 0)]] if g.mode == "ship" and Profile.d["tut"] else []) + ([["¿BORRAR TODO?" if _sure else "PARTIDA NUEVA", _fresh]] if g.mode == "ship" else []) + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else []): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var c := _btn(_v, "CONTINUAR", Vector2(0, 54), close, Color(0.45, 1, 0.7)); if Pad.on: c.grab_focus.call_deferred()
+## Dos toques: el primero avisa, el segundo borra el progreso y vuelve a despertar en la cápsula.
+func _fresh() -> void:
+	if not _sure: _sure = true; _build("aj"); return
+	close(); g.new_game()
 func _btn(p: Node, t: String, sz: Vector2, fn: Callable, c := UiKit.CY) -> Button:
 	var b := UiKit.button(p, t, sz, func(): Sfx.play(self, "ui", -10.0); fn.call(), c); b.add_theme_stylebox_override("focus", UiKit.chamfer(Color(1, 1, 1, 0.12), Color.WHITE, 2)); return b
 func _again(k: String, o: String) -> void:   # tras redibujar, el foco vuelve a la opción pulsada

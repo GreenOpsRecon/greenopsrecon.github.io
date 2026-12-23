@@ -21,6 +21,7 @@ func _open(s: String, i := 0) -> void: slot = s; ai = i; sel = cur(); conf = fal
 func open(s: String, i := 0) -> void: _open(s, i); refresh()
 func pick(k: String) -> void: sel = k; conf = false; refresh()
 func cands() -> Array:
+	if first() and slot in Arsenal.WSLOTS: return WeaponDefs.BASE   # partida nueva: solo las seis básicas
 	match slot:
 		"prim", "sec", "mel": return WeaponDefs.ordered().filter(func(w): return Arsenal.fits(w, slot))
 		"traje": return Arsenal.SUITS.keys()

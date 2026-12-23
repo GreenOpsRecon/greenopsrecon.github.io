@@ -12,4 +12,5 @@ func refresh() -> void:
 	var l := Codex.list(cat); _hd.text = cat.to_upper()
 	for i in l.size(): tile(_g, l[i]["icon"], pick.bind(i), Vector2(112, 112), {"nm": l[i]["name"] if l[i]["on"] else "???", "lockd": not l[i]["on"], "sel": i == sel, "c": C if l[i]["on"] else DIM}).tooltip_text = l[i]["name"] if l[i]["on"] else l[i]["hint"]
 	var e: Dictionary = l[sel]; var v := scroll(_inf); var i2 := _icon(e["icon"], 128.0, e["on"]); i2.modulate = Color.WHITE if e["on"] else Color(0.12, 0.14, 0.18); i2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(i2)
+	if e.has("tale") and e["on"]: btn(v, "▶ VOLVER A VER LA ESCENA", Vector2(0, 48), func(): g.radio.tale(e["tale"]), 1)
 	lab(v, e["name"] if e["on"] else "SIN DESCUBRIR", 21, C if e["on"] else DIM, true); lab(v, e["text"] if e["on"] else e["hint"], 14)

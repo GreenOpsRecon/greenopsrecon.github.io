@@ -3,19 +3,19 @@ extends RefCounted
 ## Perfil persistente del jugador (user://eclipse_profile.json): progresión, inventario, equipo, colas de fabricación/investigación, facciones, desafíos…
 ## Escritura atómica (temporal + renombrado) con copia `.bak` de la última versión buena; `v` = versión del formato (migrate() adapta partidas antiguas sin perder nada).
 const PATH := "user://eclipse_profile.json"
-const V := 3
-const TEST_DEFAULT := true     # modo pruebas activo de serie (se cambia en la nave: botón PRUEBAS); poner a false para la versión final
+const V := 4                 # v4 (0.62): sin modo prueba; las partidas anteriores se guardan aparte (.v3) y se empieza de cero
+static var QA := OS.get_environment("ECL_QA") != ""   # solo pruebas automáticas (tests/): permite el modo prueba, que en el juego ya no existe
 static var d: Dictionary = {}
 static var clock := 0.0        # desfase del reloj (solo pruebas automáticas)
 static var _dirty := false; static var _last := 0
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
-		"test": TEST_DEFAULT, "tut": false, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": []}
+		"test": QA, "tut": false, "guide": {}, "story": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": []}
 
 static func now() -> float: return Time.get_unix_time_from_system() + clock
-## Modo pruebas: armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
-static func test() -> bool: load_p(); return bool(d["test"])
+## Modo pruebas (solo tests): armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
+static func test() -> bool: load_p(); return QA and bool(d["test"])
 
 ## Al desactivarlo se retira del equipo lo que solo estaba prestado.
 static func set_test(on: bool) -> void:
@@ -27,10 +27,10 @@ static func load_p() -> void:
 	for p in [PATH, PATH + ".bak"]:   # si el guardado está dañado se recupera la copia anterior
 		if j is Dictionary or not FileAccess.file_exists(p): continue
 		j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if j is Dictionary and int(j.get("v", 1)) < V:   # de una versión con modo prueba: copia aparte y partida nueva
+		var of := FileAccess.open(PATH + ".v3", FileAccess.WRITE); of.store_string(JSON.stringify(j)); of.close(); j = null; _dirty = true
 	if j is Dictionary:
 		for k in j: d[k] = j[k]
-		if not j.has("tut"): d["tut"] = bool(d["ops"].get("c1", {}).get("done", false))
-		if int(j.get("v", 1)) < V: migrate(int(j.get("v", 1)))
 	var fr := _fresh()
 	for k in fr: if not d.has(k) or typeof(d[k]) != typeof(fr[k]) and not (d[k] is float and fr[k] is int): d[k] = fr[k]
 	for k in fr["eq"]: if not d["eq"].has(k): d["eq"][k] = fr["eq"][k]
@@ -38,21 +38,11 @@ static func load_p() -> void:
 		for m in ["vitalidad", "filo"]: Mods.add(m)
 	if d["contracts"].size() < 3: fill_contracts()
 
-## v1 (hasta 0.56) -> v2: el equipo pasa a ranuras (se coloca lo mejor que tuvieras) y el modo pruebas deja de escribir armas en el perfil.
-static func migrate(from: int) -> void:
-	d["v"] = V; d["xp"] = int(ceil(float(d["xp"]) * XPK / 60.0))   # v3: curva nueva, mismo nivel
-	if from < 2:
-		if FileAccess.file_exists(PATH): DirAccess.copy_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".v1"))
-		d["eq"] = Arsenal.fresh(); var cf := ConfigFile.new(); var w := ""
-		if cf.load("user://eclipse.cfg") == OK: w = str(cf.get_value("p", "class", ""))
-		if WeaponDefs.V1.all(func(x): return bool(d["weapons"].get(x, false))):   # las 19 a la vez = modo pruebas antiguo: se conservan la equipada y las que tienen su plano
-			d["weapons"] = {}
-			for x in WeaponDefs.V1: if x == w or String(Crafting.get_r(x).get("bp", "-")) in d["bps"]: d["weapons"][x] = true
-		if w != "": d["eq"]["prim"] = w
-		for g in d["gear"]: if bool(d["gear"][g]): Arsenal.auto(Crafting.get_r(g))
-		for m in d["mats"]: d["seen"][m] = true
-		for id in d["ops"]: if bool(d["ops"][id].get("done", false)): d["st"]["op"] = int(d["st"].get("op", 0)) + int(d["ops"][id].get("n", 1))
-
+## Partida nueva (Ajustes): lo que había queda en .prev por si acaso.
+static func reset() -> void:
+	flush(true); if FileAccess.file_exists(PATH): DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".prev"))
+	if FileAccess.file_exists(PATH + ".bak"): DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".bak"))
+	d = {}; load_p(); save()
 static func save() -> void:
 	_dirty = false; _last = Time.get_ticks_msec(); var a := ProjectSettings.globalize_path(PATH); var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return

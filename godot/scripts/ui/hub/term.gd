@@ -6,7 +6,7 @@ signal closed
 signal go(id: String, arg: Variant)
 const ORDER := ["nav", "ars", "fun", "mod", "inv", "lab", "mer", "ret"]
 const PAIR := {"mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con dos páginas
-const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno (en modo prueba, todos abiertos)
+const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno
 static func main(i: String) -> String: return {"fac": "mer", "cod": "ret"}.get(i, i)
 static func ops_done() -> int: return Profile.d["ops"].values().filter(func(o): return bool(o.get("done", false))).size()
 ## Operaciones que faltan para abrir un terminal (0 = abierto).
@@ -20,7 +20,7 @@ const TXT := Color(0.82, 0.93, 0.97); const DIM := Color(0.52, 0.66, 0.73); cons
 const BG := "shader_type canvas_item; uniform vec3 c; uniform float t; uniform vec2 sz; float hx(vec2 p){ p = abs(p); return max(p.x * .5 + p.y * .866, p.x); } void fragment(){ vec2 q = UV * sz; vec2 r = vec2(1., 1.732) * 26.; vec2 a = mod(q, r) - r * .5; vec2 b = mod(q + r * .5, r) - r * .5; vec2 g = dot(a, a) < dot(b, b) ? a : b; float e = smoothstep(12.2, 13., hx(g)); vec2 id = q - g; float tw = .5 + .5 * sin(t * .8 + id.x * .011 + id.y * .017); float v = length((UV - vec2(.55, .45)) * vec2(1.1, 1.)); vec3 base = mix(vec3(.022, .042, .066) + c * .05, vec3(.006, .010, .020), smoothstep(.1, .85, v)); base += c * e * .045 * (.4 + tw); float sc = exp(-abs(fract(UV.y - t * .05) - .5) * 60.); base += c * sc * .035; COLOR = vec4(base, .965); }"
 static var _fm: Font; static var _fb: Font; static var _th: Theme
 var id := "nav"; var g: Node; var arg: Variant = null; var C := Color.WHITE; var body: HBoxContainer; var touch := DisplayServer.is_touchscreen_available()
-var _bg: ColorRect; var _chips: HBoxContainer; var _toast: Label; var _tt := 0.0; var _tw: Tween; var _rail := {}; var _wrap: Control; var _slow := 0.0; var _rl := false; var _tbtn: Button; var _box: Control
+var _bg: ColorRect; var _chips: HBoxContainer; var _toast: Label; var _tt := 0.0; var _tw: Tween; var _rail := {}; var _wrap: Control; var _slow := 0.0; var _rl := false
 
 static func create(i: String, game: Node, a: Variant = null) -> Term:
 	var t: Term = {"nav": NavTerm, "ars": ArsTerm, "fun": FunTerm, "lab": LabTerm, "mod": ModTerm, "inv": InvTerm, "mer": MerTerm, "fac": FacTerm, "ret": RetTerm, "cod": CodTerm}[i].new()
@@ -65,7 +65,6 @@ func _ready() -> void:
 		for q: String in PAIR[main(id)]: var b := btn(th, NAME[q].to_upper(), Vector2(0, 40), func(): if q != id: go.emit(q, null), 2); b.clip_text = false; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tm[q] = b
 		mark(tm, id)
 	_chips = HBoxContainer.new(); _chips.add_theme_constant_override("separation", 8); hd.add_child(_chips)
-	_tbtn = btn(hd, "", Vector2(0, 40), _test_box, 2, GOLD); _tbtn.clip_text = false; _tbtn.tooltip_text = "Modo prueba"; _tbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; UiKit.fsz(_tbtn, 12)
 	var x := btn(hd, "✖", Vector2(48, 44), close); x.tooltip_text = "Cerrar [Esc]"
 	body = HBoxContainer.new(); body.add_theme_constant_override("separation", 12); _wrap.add_child(body)
 	body.minimum_size_changed.connect(func(): _rl = true); var ft := lab(_wrap, "" if touch else ("[B] Cerrar    [LB / RB] Cambiar de terminal    [Cruceta + A] Moverse y elegir" if Pad.on else "[Esc] Cerrar    [Tab] Siguiente terminal    [Flechas + Intro] Moverse y elegir"), 12, DIM); ft.name = "ft"; ft.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -96,24 +95,13 @@ func _build_rail() -> void:
 			if Term.alert(k): b.draw_circle(Vector2(s.x - 9, 10), 5.0, Color(1, 0.35, 0.3)))
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(b); _rail[k] = b
 func _chip_refresh() -> void:
-	_tbtn.text = "PRUEBA: SÍ" if Profile.test() else "PRUEBA: NO"; wipe(_chips); var xs := Profile.xp_span()
+	wipe(_chips); var xs := Profile.xp_span()
 	for q in [["", "NV %d" % Profile.level(), "Nivel %d · %d / %d XP · maestría %d" % [Profile.level(), xs[0], xs[1], Arsenal.mastery()], C, float(xs[0]) / float(xs[1])], ["credito", num(Profile.d["cr"]), "Créditos", GOLD, -1.0], ["polvo", num(Profile.d["dust"]), "Polvo de éter", Color(0.75, 0.65, 1), -1.0]]:
 		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.03, 0.07, 0.1, 0.85), Color(q[3], 0.5), 1, 8, 6)); p.tooltip_text = q[2]; p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _chips.add_child(p)
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); p.add_child(h)
 		if q[0] != "": h.add_child(_icon(q[0], 24.0))
 		var l := lab(h, q[1], 17, (q[3] as Color).lightened(0.25), true); l.autowrap_mode = TextServer.AUTOWRAP_OFF; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if q[4] >= 0.0: h.add_child(bar(null, q[4], 1.0, C, Vector2(64, 6)))
-
-## Modo prueba: todo utilizable sin gastar progreso, y botones para llenar el almacén y probar la economía.
-func _test_box() -> void:
-	if _box: _box.queue_free(); _box = null; return
-	_box = ColorRect.new(); (_box as ColorRect).color = Color(0, 0.02, 0.04, 0.7); _box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _box.z_index = 40; add_child(_box); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.03, 0.06, 0.09, 0.98), GOLD, 2, 16, 18)); p.custom_minimum_size = Vector2(520, 0); _box.add_child(p)
-	p.position = get_viewport_rect().size / 2.0 - Vector2(260, 170); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); p.add_child(v); lab(v, "MODO PRUEBA", 22, GOLD, true)
-	lab(v, "Activado: puedes usar todas las armas, trajes, equipo, operaciones y dificultades sin tenerlos, y la fabricación va 20 veces más rápida. No se guarda como progreso: al desactivarlo vuelves a lo que has ganado de verdad.", 14)
-	btn(v, "DESACTIVAR MODO PRUEBA" if Profile.test() else "ACTIVAR MODO PRUEBA", Vector2(0, 48), func(): Profile.set_test(not Profile.test()); g.set_class(Arsenal.eq()["prim"], true); _test_box(); done("Modo prueba " + ("activado" if Profile.test() else "desactivado")), 1, GOLD)
-	btn(v, "DAME MATERIALES (+20 de cada, créditos y polvo)", Vector2(0, 44), func(): var m := {}; for k in Mats.COL: m[k] = 20; Profile.grant({"mats": m, "cr": 20000, "dust": 1500}); _test_box(); done("Almacén lleno"))
-	btn(v, "DAME TODOS LOS PLANOS", Vector2(0, 44), func(): Profile.grant({"bps": Crafting.RECIPES.filter(func(r): return r["bp"] != "" and not Crafting.have_bp(r)).map(func(r): return r["bp"])}); _test_box(); done("Planos añadidos"))
-	btn(v, "CERRAR", Vector2(0, 40), _test_box, 2)
 
 # ------------------------------------------------------------------ piezas
 static func num(v: Variant) -> String:   # 12.345
@@ -252,8 +240,7 @@ func _process(dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed) or is_queued_for_deletion(): return
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit
-	if e.keycode == KEY_ESCAPE and _box: get_viewport().set_input_as_handled(); _test_box()
-	elif e.keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); close()
+	if e.keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); close()
 	elif e.keycode == KEY_TAB and not e.echo: get_viewport().set_input_as_handled(); var l := ORDER.filter(func(q): return locked(q) == 0); go.emit(l[posmod(l.find(main(id)) + (-1 if e.shift_pressed else 1), l.size())], null)
 	elif e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() == null and not typing: var b := _first(body); if b: b.grab_focus(); get_viewport().set_input_as_handled()
 func _first(n: Node) -> Button:

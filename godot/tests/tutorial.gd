@@ -9,7 +9,7 @@ func st() -> int: return m.mission.S["tu"].i if m.mission.S.has("tu") else 99
 func _init() -> void:
 	Profile.d = Profile._fresh(); Profile.d["test"] = false; Profile.d["weapons"]["sword"] = true; Profile.d["eq"]["prim"] = "sword"
 	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await fr(5); MissionDefs.test_all = false
-	ck("botón de primera misión", m.first_btn.visible); ck("abiertos solo navegación y arsenal", Term.ORDER.filter(func(q): return Term.locked(q) == 0) == ["nav", "ars"])
+	ck("objetivo de la historia a la vista", m.obj_btn.visible and "primer contacto" in m.obj_btn.text.to_lower()); print(m.obj_btn.visible, m.obj_btn.text); ck("abiertos solo navegación y arsenal", Term.ORDER.filter(func(q): return Term.locked(q) == 0) == ["nav", "ars"])
 	m.open_term("fun"); await fr(2); ck("terminal cerrado no se abre", m.menu == null); m.open_term("nav"); await fr(2); m.menu.go.emit("lab", null); await fr(2); ck("desde otro terminal tampoco", m.menu.id == "nav"); m.menu.close(); await fr(3)
 	m.start_mission("c1", 0); await fr(6); ck("empieza el adiestramiento", m.mission.stage["k"] == "tut" and st() == 0)
 	for q in [KEY_W, KEY_S, KEY_W, KEY_S, KEY_W, KEY_S]: if st() == 0: await tap(q, 90)

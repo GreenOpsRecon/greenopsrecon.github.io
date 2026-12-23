@@ -52,7 +52,7 @@ static func build(seed: int, zone := 1) -> Dictionary:
 	st.append({"k": "extract", "at": "entry"})
 	var opt: Array = [{"t": "time", "text": "Completa en menos de %d:%02d" % [par / 60, par % 60]}]
 	opt.append({"t": "stealth", "text": "Sin activar la alarma"} if "hack" in kinds else {"t": "elites", "n": 1, "text": "Derrota 1 unidad de élite"})
-	var rec: int = r.randi_range(2, 5) + [0, 1, 5, 7, 9, 11][zone] + (1 if "boss" in kinds else 0)
+	var rec: int = r.randi_range(2, 5) + [0, 3, 6, 9, 11, 13][zone] + (1 if "boss" in kinds else 0)
 	var rw: float = [1.0, 1.0, 1.4, 1.6, 1.8, 2.0][zone]   # los planetas lejanos pagan mejor
 	var lead: String = ph[0]; var tail := ""
 	for i in range(1, ph.size()): tail += (", después " if i == 1 else " y por último ") + ph[i]

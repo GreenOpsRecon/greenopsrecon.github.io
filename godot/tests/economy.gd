@@ -1,8 +1,9 @@
 extends SceneTree
 ## Simulador de economía: una partida nueva que hace cada operación UNA vez (normal, rango B-A) y fabrica en cuanto puede. Dice con qué nivel, arma y coraza se llega a cada planeta.
-## -- [clase principal]   · bajas por operación estimadas: 22 pequeños, 9 medianos, 5 grandes; investigación dada por hecha.
+## -- [clase principal] [historia]: con «historia» solo hace las operaciones principales, en el orden de Story.next(), y funde las armas básicas en cuanto puede.
+##  · bajas por operación estimadas: 22 pequeños, 9 medianos, 5 grandes; investigación dada por hecha.
 func _init() -> void:
-	var a := OS.get_cmdline_user_args(); var cls: String = a[0] if a.size() > 0 else "sword"; seed(hash(cls))
+	var a := OS.get_cmdline_user_args(); var cls: String = a[0] if a.size() > 0 else "sword"; var hist := a.size() > 1; seed(hash(cls))
 	Profile.d = Profile._fresh(); Profile.d["test"] = false; Profile.d["tut"] = true; Profile.d["weapons"][cls] = true; Profile.d["eq"]["prim"] = cls; Profile.d["research"]["done"] = Research.L.keys()
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); for i in 4: await process_frame
 	for z in 6:
@@ -12,8 +13,11 @@ func _init() -> void:
 		var b := Enemy.new(); b.kind = "golem"; m.player.map.sorter.add_child(b); b.setup(m.player.grid, m.player.map, m.player, m.player.world + Vector2(4, 0)); b.boss = true; b.set_physics_process(false)
 		var ops: Array = (MissionDefs.OPS + MissionDefs.DUNGEONS.map(func(d): return MissionDefs.dungeon_op(d["id"]))).filter(func(o): return int(o.get("zone", 1)) == z); ops.sort_custom(func(x, y): return int(x["rec"]) < int(y["rec"]))
 		print("— Zona %d · llegas a nivel %d (pide %d) con %s · coraza %s · acople %s · %d ⛁ · %d XP" % [z + 1, Profile.level(), int(ops[0]["rec"]), _best("weapon", cls), _best("coraza", cls), _best("arma", cls), int(Profile.d["cr"]), Profile.d["xp"]])
+		if hist: ops = Story.mains(z)
 		var made: Array = []; var short := {}
 		for o in ops:
+			if hist: o = Story.next()
+			if hist and (o.is_empty() or int(o.get("zone", 1)) != z): print("FALLO historia: ", z, " ", o.get("id")); break
 			var dun: bool = o.get("dun", false); Mats.src = String(o["id"]) if dun else "z%d" % (z + 1)
 			var add := func(r: Dictionary) -> void:
 				r["cr"] = int(r.get("cr", 0)); r["xp"] = int(r.get("xp", 0)); Profile.grant(r)
@@ -23,7 +27,8 @@ func _init() -> void:
 			var rw: Dictionary = o["reward"]; var q := {"xp": int(rw["xp"] * 1.15), "cr": int(rw["cr"] * 1.15), "mats": {}, "bps": rw.get("bps", []), "mods": [], "items": {}, "dust": 0}
 			for k in rw.get("mats", {}): q["mats"][k] = int(ceil(rw["mats"][k] * 1.15))
 			var lt := Loot.roll(o, 0, 1); for k in lt["mats"]: q["mats"][k] = int(q["mats"].get(k, 0)) + int(lt["mats"][k])
-			q["bps"] = q["bps"] + lt["bps"]; add.call(q); Profile.op(o["id"])["done"] = true
+			q["bps"] = q["bps"] + lt["bps"]; add.call(q); Profile.op(o["id"])["done"] = true; Profile.d["revealed"].append_array(o.get("reveals", []))
+			if hist: for w in WeaponDefs.BASE: if not Arsenal.has(w) and Crafting.craft(Crafting.get_r(w)): made.append("%s[%s nv%d/%d]" % [w, o["id"], Profile.level(), o["rec"]])
 			for r in Crafting.RECIPES:   # componentes que hagan falta y luego equipo (solo si mejora lo que hay)
 				if r["kind"] == "comp" and int(Profile.d["mats"].get(r["name"], 0)) < 3: Crafting.craft(r)
 			for sl in ["weapon", "coraza", "arma"]:

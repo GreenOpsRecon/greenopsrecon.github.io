@@ -7,7 +7,7 @@ func ok(c: bool, t: String) -> void:
 func fr(n: int) -> void:
 	for i in n: await process_frame
 func wipe_p() -> void:
-	for x in ["", ".bak", ".v1", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
+	for x in ["", ".bak", ".v3", ".prev", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://eclipse.cfg")); Profile.d = {}; Profile.clock = 0.0; Profile.load_p(); Profile.set_test(false)
 func mat(k: String) -> int: return int(Profile.d["mats"].get(k, 0))
 func rich() -> void: var a := {}; for k in Mats.COL: a[k] = 60; Profile.grant({"mats": a, "cr": 90000, "dust": 9000})
@@ -119,11 +119,11 @@ func datos() -> void:
 	var evs := {}; for i in 60: Profile.clock = i * 21600.0; evs[Events.now()["id"]] = true
 	ok(evs.size() >= 4, "%d eventos rotan" % evs.size()); Profile.clock = 0.0; for c in Codex.CATS: if Codex.list(c).is_empty() or Codex.list(c).any(func(e): return e["name"] == "" or e["text"] == "" or (e["hint"] == "" and not e["on"]) or ItemIcon.item_tex(e["icon"]) == null): ok(false, "códice " + c)
 	ok(Codex.percent() > 0.0 and Codex.percent() < 100.0, "códice al %d %%" % int(Codex.percent()))
-	# --- migración v1 y copia de seguridad ---
-	wipe_p(); var v1 := {"xp": 4000, "cr": 777, "mats": {"Quitina Abisal": 9}, "bps": ["Plano: Espada Solar"], "ops": {"c1": {"done": true, "best": 1, "rank": "A", "n": 3, "time": 100.0}}, "gear": {"hoja": true, "coraza": true}, "weapons": {"sword": true, "scythe": true}, "items": {"inyector": 4}, "mods": {"filo": [2, 3]}, "loadout": {}, "cat": {}, "dust": 55, "revealed": [], "contracts": [111, 222, 333]}
-	var f1 := FileAccess.open(Profile.PATH, FileAccess.WRITE); f1.store_string(JSON.stringify(v1)); f1.close(); var cf := ConfigFile.new(); cf.set_value("p", "class", "scythe"); cf.save("user://eclipse.cfg"); Profile.d = {}; Profile.load_p(); var d := Profile.d
-	ok(int(d["v"]) == Profile.V and int(d["cr"]) == 777 and int(d["mats"]["Quitina Abisal"]) == 9 and int(d["items"]["inyector"]) == 4 and int(d["dust"]) == 55 and Profile.done("c1") and d["weapons"].size() == 2 and "Plano: Espada Solar" in d["bps"], "partida antigua migrada sin perder nada")
-	ok(d["eq"]["prim"] == "scythe" and d["eq"]["coraza"] == "coraza" and d["eq"]["arma"] == "hoja" and FileAccess.file_exists(Profile.PATH + ".v1"), "su equipo queda puesto y hay copia del guardado viejo %s" % [d["eq"]])
+	# --- partida anterior (con modo prueba) y copia de seguridad ---
+	wipe_p(); var v3 := {"v": 3, "xp": 4000, "cr": 777, "test": true, "weapons": {"sword": true, "scythe": true}, "ops": {"c1": {"done": true}}}
+	var f1 := FileAccess.open(Profile.PATH, FileAccess.WRITE); f1.store_string(JSON.stringify(v3)); f1.close(); var cf := ConfigFile.new(); cf.set_value("p", "class", "scythe"); cf.save("user://eclipse.cfg"); Profile.d = {}; Profile.load_p(); var d := Profile.d
+	ok(int(d["v"]) == Profile.V and int(d["cr"]) == 0 and d["weapons"].is_empty() and d["eq"]["prim"] == "" and not Profile.done("c1"), "partida anterior a la 0.62: se empieza de cero")
+	var bk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Profile.PATH + ".v3")); ok(int(bk["cr"]) == 777, "y queda copia de la vieja"); d["cr"] = 777
 	Profile.save(); Profile.save(); var fb := FileAccess.open(Profile.PATH, FileAccess.WRITE); fb.store_string("{roto"); fb.close(); Profile.d = {}; Profile.load_p(); ok(int(Profile.d["cr"]) == 777, "si el guardado se daña se recupera la copia")
 
 func ui() -> void:
@@ -161,7 +161,8 @@ func ui() -> void:
 	m.open_term("nav", "c1"); await fr(2); _press(m.menu, "INICIAR"); await fr(3); ok(m.mode == "zone" and m.mission != null and m.menu == null and m.hub_btn.visible == false, "INICIAR OPERACIÓN despliega y cierra el terminal"); m.load_ship(); await fr(2)
 	# --- primera arma ---
 	wipe_p(); m.cur_wid = ""; m.open_term("nav"); await fr(2); ok(m.menu is ArsTerm, "sin arma inicial, Navegación lleva al Arsenal"); var a2: ArsTerm = m.menu; a2.pick("sword_solar"); ok(_find(a2, "FUNDICI") != null, "las variantes no se pueden elegir de inicio"); a2.pick("pistol"); _press(a2, "ELEGIR"); await fr(1); ok(Profile.d["weapons"].is_empty(), "pide confirmación"); _press(a2, "SEGURO"); await fr(1); ok(Profile.d["weapons"].size() == 1 and m.cur_class == "pistol", "arma inicial: solo las pistolas")
-	a2._test_box(); await fr(1); _press(a2, "ACTIVAR MODO"); await fr(1); ok(Profile.test() and Arsenal.usable("sword_nebula") and Profile.d["weapons"].size() == 1, "modo prueba: todo usable sin escribirlo en la partida"); Arsenal.equip("prim", "sword_nebula"); Profile.set_test(false); ok(Arsenal.eq()["prim"] == "pistol", "al desactivarlo vuelve tu equipo real")
+	Profile.d["test"] = false; ok(not Arsenal.usable("sword_nebula") and WeaponDefs.BASE.filter(func(w): return Arsenal.usable(w)) == ["pistol"], "las otras cinco básicas siguen bloqueadas")
+	m.menu.close(); await fr(2); m.open_settings(); await fr(1); _press(m.menu, "PARTIDA NUEVA"); await fr(1); ok(not Profile.d["weapons"].is_empty(), "partida nueva: primero avisa"); _press(m.menu, "BORRAR"); await fr(3); ok(Profile.d["weapons"].is_empty() and m.mode == "ship" and m.cur_wid == "" and not paused, "partida nueva: todo a cero")
 func _scan(t: Control, n: Node, v: Vector2, tag: String, over: Array, small: Array) -> void:
 	for c in n.get_children():
 		if c is Control and c.is_visible_in_tree() and c != t._toast:
