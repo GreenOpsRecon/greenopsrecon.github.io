@@ -212,20 +212,20 @@ func _exit_tree() -> void: Engine.time_scale = 1.0
 
 ## Punto único de daño a enemigos (cuerpo a cuerpo y proyectiles): crítico + mods por tipo de enemigo, ejecución, furia y ultimate. Devuelve [daño, crítico].
 func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float, up := 0.0) -> Array:
-	var crit := randf() < CombatData.CRIT_CHANCE + wcrit; var big: bool = e.boss or e.elite; var de := El.main(el, ms); var k := El.mult(e.fam(), el, ms, evel); e.hit_tag(de, El.res(e.fam(), de) > 0.0)
+	var crit := randf() < CombatData.CRIT_CHANCE + wcrit or cmb.sty.crit(e); var cs := cmb.src(); var big: bool = e.boss or e.elite; var de := El.main(el, ms); var k := El.mult(e.fam(), el, ms, evel); e.hit_tag(de, El.res(e.fam(), de) > 0.0)
 	k += float(ms.get("v_" + e.fam(), 0.0)) + (float(ms.get("v_boss", 0.0)) if big else 0.0)
 	if e.boss: k *= float(CombatData.BOSS_K.get(cmb.cls, 1.0))
 	if e.hp < e.max_hp * 0.3: k += float(ms.get("exec", 0.0))
 	if hp < maxhp * 0.4: k += float(ms.get("fury", 0.0))
-	if cmb.cur.begins_with("u_"): k += float(ms.get("ultd", 0.0))
-	elif cmb.cur in ["skill", "p360"]: k += float(ms.get("skd", 0.0))
-	k += cmb.tal.strike_k(e)
+	if cs.begins_with("u_"): k += float(ms.get("ultd", 0.0))
+	elif cs in ["skill", "p360"]: k += float(ms.get("skd", 0.0))
+	k += cmb.tal.strike_k(e) + cmb.sty.k(e)
 	var dealt := dmg * k * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) if crit else 1.0); var kk := 1.0 + float(ms.get("kb", 0.0))
-	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); cmb.tal.struck(dealt); return [dealt, crit]
+	e.take_damage(dealt, kdir, kb * kk, stg * kk, crit, up); weapon_hit(e, dealt); cmb.tal.struck(dealt); cmb.sty.struck(e, dealt); cmb.gear.struck(e, dealt, crit); return [dealt, crit]
 
 ## Efectos de la variante de arma y de los mods al impactar: robo de vida y quemadura/veneno.
 func weapon_hit(e: Node, dealt: float) -> void:
-	if not cmb.cur.begins_with("u_"): cmb.ult = minf(100.0, cmb.ult + dealt * 0.4 * (1.0 + float(ms.get("ultc", 0.0))))   # la ultimate se carga golpeando
+	if not cmb.src().begins_with("u_"): cmb.ult = minf(100.0, cmb.ult + dealt * 0.4 * (1.0 + float(ms.get("ultc", 0.0))))   # la ultimate se carga golpeando
 	if ms.has("leech") and hp < maxhp: hp = minf(maxhp, hp + dealt * float(ms["leech"]))
 	if ms.has("burn"): e.burn(float(ms["burn"]) * power, 3.0)
 	if ms.has("slow"): e.chill(float(ms["slow"]), 2.5)
@@ -245,5 +245,5 @@ func weapon_hit(e: Node, dealt: float) -> void:
 	if wv.has("burn") and e.has_method("burn"): e.burn(float(wv["burn"][0]) * power, float(wv["burn"][1]))
 
 func on_kill(_e: Node) -> void:
-	kills += 1; Track.kill(_e, wid, _e.el); cmb.tal.kill(_e)
+	kills += 1; Track.kill(_e, wid, _e.el); cmb.tal.kill(_e); cmb.sty.kill(_e); cmb.gear.kill(_e)
 	if ms.has("okill") and not dead: hp = minf(maxhp, hp + float(ms["okill"]))

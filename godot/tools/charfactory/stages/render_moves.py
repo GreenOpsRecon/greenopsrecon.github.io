@@ -7,8 +7,10 @@ from PIL import Image, ImageDraw
 from mathutils import Vector, Matrix
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); ROOT=os.path.abspath(H+'/../../..')
 import motion as M, moveset as MS, weapons as WP, pixel as PX
-a=sys.argv[1:]; CLS,OUT=a[0],a[1]
+a=sys.argv[1:]; CLS,OUT=a[0],a[1]; VID=''
 def opt(k,d=''): return a[a.index(k)+1] if k in a else d
+if '_' in CLS:   # variante: coreografía propia (moves_var.py) con el modelo de su aspecto
+    import moves_var as MV; VID=CLS; CLS=MV.VAR[VID]['cls']; MS.CLIPS[CLS]=MV.VAR[VID]['clips']; MS.BASE[CLS]=MV.VAR[VID]['G']
 bpy.ops.wm.open_mainfile(filepath=ROOT+'/characters_src/Eclipse/Rig/rigged.blend')
 sc=bpy.context.scene; ARM=bpy.data.objects['Rig']; B=M.Body(ARM); FL=B.floor
 sc.render.engine='BLENDER_WORKBENCH'; sc.render.film_transparent=True; sc.render.threads_mode='FIXED'; sc.render.threads=1
@@ -31,7 +33,7 @@ def pixelate(im):
     P=np.pad(m,1); C=np.pad(c.astype(np.float32)*m[...,None],((1,1),(1,1),(0,0))); n=P[:-2,1:-1].astype(int)+P[2:,1:-1]+P[1:-1,:-2]+P[1:-1,2:]; s=C[:-2,1:-1]+C[2:,1:-1]+C[1:-1,:-2]+C[1:-1,2:]; r=~m&(n>0)
     o[r,:3]=np.clip(s[r]/n[r][:,None]*.30+np.array([6,6,14]),0,255); o[r,3]=255; return o
 # --- armas: una malla por aspecto y mano; se colocan con matriz propia (no cuelgan del hueso) ---
-SK=opt('--skins').split(',') if opt('--skins') else [CLS]+[k for k,v in WP.DESIGN.items() if v[0]==CLS]
+SK=[WP.RECOLOR[VID][0] if VID in WP.RECOLOR else VID] if VID else opt('--skins').split(',') if opt('--skins') else [CLS]+[k for k,v in WP.DESIGN.items() if v[0]==CLS]
 MK={'sword':WP.sword,'pistol':WP.pistol,'scythe':WP.scythe,'spear':WP.spear,'whip':WP.whip_handle,'dagger':WP.dagger}
 SCALE={'sword':1.22,'dagger':1.45,'scythe':1.12,'spear':1.0,'pistol':1.12,'whip':1.15}; GRIP={'scythe':.42,'spear':.45}
 TIP={'sword':((0,1.2,0),(0,.42,0)),'dagger':((0,.75,0),(0,.2,0)),'scythe':((.80,.55,0),(.12,.68,0)),'spear':((0,1.2,0),(0,.62,0)),'pistol':((0,.46,.03),(0,.2,.03)),'whip':((0,.3,0),(0,0,0))}[CLS]
@@ -75,12 +77,12 @@ def trim(o,x0,y0):
     ys,xs=np.nonzero(o[...,3])
     if not len(xs): return (0,0,np.zeros((1,1,4),np.uint8))
     a0,a1,b0,b1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; return (x0+int(b0),y0+int(a0),o[a0:a1,b0:b1])
-CL=MS.CLIPS[CLS]; names=opt('--clips').split(',') if opt('--clips') else list(CL); DIRS=opt('--dirs').split(',') if opt('--dirs') else list(YAW); od=f'{OUT}/{CLS}'; os.makedirs(od,exist_ok=True); SHEET=[]
+CL=MS.CLIPS[CLS]; names=[n for n in opt('--clips').split(',') if n in CL] if opt('--clips') else list(CL); DIRS=opt('--dirs').split(',') if opt('--dirs') else list(YAW); od=f'{OUT}/{VID or CLS}'; os.makedirs(od,exist_ok=True); SHEET=[]
 for nm in names:
     c=CL[nm]; loop=c.get('loop',False); tr=M.Track(c['keys'],MS.BASE[CLS],loop); hits=c.get('hits',[]); ln=.6 if CLS=='dagger' else 1.0
     eR,sp,WR=M.edges(tr,B,loop,ln=ln); eL,sp2,WL=M.edges(tr,B,loop,ln=ln,side='L') if TWO else (eR,sp,WR); spd=[max(x,y) for x,y in zip(sp,sp2)]
     if CLS=='pistol': spd=[x*1.6 for x in spd]
-    T=M.sample_times(tr,spd,loop,hits,slow=1/c.get('fps',14 if loop else 12),cancel=c.get('cancel',9))
+    T=M.sample_times(tr,spd,loop,hits,fast=1/24 if VID else 1/30,slow=1/c.get('fps',14 if loop else 10 if VID else 12),cancel=c.get('cancel',9))
     def weap(sd,w,e,t):
         p,d=w[sd]
         if CLS=='pistol': z=w['bm']@Vector((0,0,1)); z=z-d*z.dot(d); z=z.normalized() if z.length>.1 else e; R=Matrix((d.cross(z),d,z)).transposed()

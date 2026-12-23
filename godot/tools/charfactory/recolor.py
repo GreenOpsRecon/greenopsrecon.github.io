@@ -3,7 +3,7 @@
 Salida: Moves/recolor.json {id: {src, pal}} (hero_moves.gd usa las páginas del origen con esa paleta) y Spritesheets/Idle/<id>_combat_idle.png + Metadata/character.json.
 uso: python3 recolor.py [id,id]"""
 import os, sys, re, json
-import numpy as np
+import numpy as np, struct, brotli
 from PIL import Image
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(os.path.dirname(H))+'/assets/characters/Eclipse'; SRC=open(H+'/stages/weapons.py').read()
 ns={}; exec('import math\n'+re.search(r'^PAL=\{.*?^     .*?\}\n',SRC,re.S|re.M)[0],ns); exec(SRC[SRC.index('RECOLOR={'):],ns); PAL,RC=ns['PAL'],ns['RECOLOR']
@@ -23,7 +23,7 @@ if __name__=='__main__':
     J={}; G={}
     def js(k): J[k]=J.get(k) or json.load(open(f'{R}/Moves/{k}.json')); return J[k]
     def pg(c,l,i):
-        if (c,l,i) not in G: G[(c,l,i)]=np.asarray(Image.open(f'{R}/Moves/{c}/{l}_{i}.bin'))
+        if (c,l,i) not in G: b=open(f'{R}/Moves/{c}/{l}_{i}.bin','rb').read(); G[(c,l,i)]=np.frombuffer(brotli.decompress(b[4:]),np.uint8).reshape(struct.unpack('<I',b[:4])[0],2048)
         return G[(c,l,i)]
     rgb=lambda p:np.array([[0,0,0]]+[[int(p[i+j:i+j+2],16) for j in (0,2,4)] for i in range(0,len(p),6)],np.uint8)
     for w in only:

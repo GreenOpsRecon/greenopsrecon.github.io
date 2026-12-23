@@ -34,16 +34,21 @@ static func build(v: VBoxContainer, g: Node) -> void:
 	for k in SettingsMenu.KEYS: row(a, Array((String(k[2]) if Pad.on else String(k[1])).split(" / ")).map(func(q): return Items.cap(q)), k[0], 230.0, true)
 	var c: String = g.cur_class
 	if c == "": head(b, "HABILIDADES"); UiKit.label(b, "Elige un arma en el Arsenal y aquí verás su habilidad, su ultimate y sus combos."); return
-	var gun := c == "pistol"; var sk := CombatData.atk(c, "p360" if gun else "skill"); var ul := CombatData.atk(c, "u_" + c); var cd: float = g.player.cmb.skill_max() if g.player and g.player.cmb.cls == c else float(sk.get("cd", 6.0))
+	var gun := c == "pistol"; var sw := HeroSprites.skin_of(g.cur_wid); var sty := Styles.has(sw); if not sty: sw = ""
+	var sk := CombatData.atk(c, "p360" if gun and not sty else "skill", sw); var ul := CombatData.atk(c, "u_" + c, sw); var D: Dictionary = Styles.DEF.get(sw, {}); var cd: float = g.player.cmb.skill_max() if g.player and g.player.cmb.cls == c else float(sk.get("cd", 6.0))
 	head(b, "CON %s" % String(Items.info(g.cur_wid)["name"]).to_upper())
-	skill(b, "s_" + c, "R", sk["name"], "%s Se recarga en %s s." % [SK[c], String.num(cd, 1).replace(".", ",").trim_suffix(",0")], UiKit.CY)
-	skill(b, "u_" + c, "G", String(ul["name"]) + " · ultimate", "%s Se carga al pegar; lánzala al llegar al 100 %%." % UL[c], GOLD)
+	skill(b, "s_" + c, "R", sk["name"], "%s Se recarga en %s s." % [SK[c] if not sty else D["sk"][2], String.num(cd, 1).replace(".", ",").trim_suffix(",0")], UiKit.CY)
+	skill(b, "u_" + c, "G", String(ul["name"]) + " · ultimate", "%s Se carga al pegar; lánzala al llegar al 100 %%." % (UL[c] if not sty else D["u"][1]), GOLD)
+	if sty: head(b, "MECÁNICA · " + String(D["pas"][0]).to_upper()); UiKit.label(b, D["pas"][1], 15, Color(0.85, 1, 0.95))
 	head(b, "COMBOS")
-	if gun: row(b, ["J", "J", "J", "J", "J"], "Cinco disparos; el último es una descarga con salto atrás."); row(b, ["K"], "Disparo cargado corto, en cualquier momento del combo.")
+	if sty:
+		var n := Styles.combo(sw); var js: Array = range(n).map(func(_i): return "J")
+		row(b, js, "Combo propio de %d golpes; el último es el remate." % n); row(b, ["J", "K"], "Golpe pesado: su efecto más fuerte."); row(b, js + ["K"], "Remate del combo.")
+	elif gun: row(b, ["J", "J", "J", "J", "J"], "Cinco disparos; el último es una descarga con salto atrás."); row(b, ["K"], "Disparo cargado corto, en cualquier momento del combo.")
 	else:
 		row(b, ["J", "J", "J", "J", "J"], "Combo de cinco golpes; el último lanza por los aires."); row(b, ["J", "K"], "Estocada de largo alcance."); row(b, ["J", "J", "J", "K"], "Golpe desde arriba que levanta al enemigo."); row(b, ["J", "J", "J", "J", "J", "K"], "Remate cargado sin tener que cargar.")
 	head(b, "MOVIMIENTOS QUE NO TIENEN BOTÓN")
-	row(b, ["mantén", "K", "y suelta"], "Megadisparo que atraviesa todo. Suelta al brillar." if gun else "Remate cargado en círculo. Suelta al brillar.")
+	row(b, ["mantén", "K", "y suelta"], "Golpe cargado propio de esta arma. Suelta al brillar." if sty else "Megadisparo que atraviesa todo. Suelta al brillar." if gun else "Remate cargado en círculo. Suelta al brillar.")
 	row(b, ["Espacio", "J"], "Voltereta y ataque a la carrera."); row(b, ["F", "J"], "En el aire: lluvia de disparos." if gun else "En el aire: golpe en picado con onda.")
 	row(b, ["B", "justo antes del golpe"], "Parada: no recibes daño y contraatacas."); row(b, ["Espacio", "justo antes del golpe", "J"], "Esquiva perfecta: cámara lenta y contraataque.")
 	row(b, ["Espacio", "sin moverte"], "Mortal hacia atrás para salir del peligro.")

@@ -25,10 +25,12 @@ var _q := false; var _r := false; var _pt := 0.0
 var log: Array = []            # historial de impactos (pruebas): [id, n_enemigos]
 var _reach_k := 1.0            # escala del avance del ataque: acorta o alarga la zancada para quedar a distancia de golpe del objetivo
 var _aura: Fx2; var _vx: Fx2
+var gear: GearFx               # lo equipado, visible y en acción (mods, piezas, consumibles)
+var sty: StyleFx               # estilo propio de la variante equipada (Styles)
 var tal: TalentFx; var last_hits: Array = []   # talentos del arma y enemigos del último impacto
 
 func _init(player: Player) -> void:
-	p = player; tal = TalentFx.new(self)
+	p = player; tal = TalentFx.new(self); sty = StyleFx.new(self); gear = GearFx.new(self)
 
 func ghosting() -> bool:
 	return p.dodge_t >= 0.0 or diving or (cur != "" and (cur in ["dash_atk", "pdash", "skill", "p360", "counter", "p5"] or cur.begins_with("u_") or p.vel.length() > 6.0))
@@ -66,7 +68,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	_camera(dt)
 	if not charging and _aura != null: _end_aura()
 	if not p.can_fight: return false
-	tal.update(dt)
+	tal.update(dt); sty.update(dt); gear.update(dt)
 	_air(dt, j_ev)
 	if p.stun > 0.0: cur = ""; charging = false; buf = ""; sm_t = -1.0; return true
 	if cls == "": s_ev = false; sk_ev = false; ult_ev = false; l_ev = false; h_down = false; h_now = false; b_now = false
@@ -117,8 +119,8 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		return false
 	if charging and h_rel:
 		charging = false
-		var nid: String = "h_charged" if charge >= 0.9 else ("h_over" if charge >= 0.3 else (CombatData.TREE[combo_id]["H"] if combo_t > 0.0 and CombatData.TREE.has(combo_id) else "h_horiz"))
-		if cls == "pistol": nid = "pmega" if charge >= 0.9 else "pshort"
+		var nid: String = "h_charged" if charge >= 0.9 else ("h_over" if charge >= 0.3 else (_tree()[combo_id].get("H", "h_horiz") if combo_t > 0.0 and _tree().has(combo_id) else "h_horiz"))
+		if cls == "pistol" and sty.w == "": nid = "pmega" if charge >= 0.9 else "pshort"
 		elif nid == "h_charged" and heavy_cd > 0.0: nid = "h_over"
 		start(nid); return true
 	if charging and not h_now: charging = false
@@ -134,9 +136,9 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 ## Avance del ataque: orientacion, desplazamiento del clip, marcas, impactos y encadenado.
 func _attack(dt: float, inp: Vector2, l_ev: bool, h_down: bool) -> bool:
 	var a: Dictionary = _atk(cur); var d := float(a["d"]); var hs: Array = a["hits"]; var isu := cur.begins_with("u_")
-	if l_ev: buf = "L"
-	elif h_down: buf = "H"
-	t += dt * (1.0 + (0.0 if isu else float(p.ms.get("aspd", 0.0)) + tal.aspd()))
+	if l_ev: buf = "L"; sty.press()
+	elif h_down: buf = "H"; sty.press()
+	t += dt * (1.0 + (0.0 if isu else float(p.ms.get("aspd", 0.0)) + tal.aspd() + sty.aspd()))
 	if inp.length() > 0.3 and hit_i == 0 and not isu and not hs.is_empty() and t < float(hs[0]) * d * 0.8:   # se puede reorientar el golpe antes de que impacte
 		var m := Iso.screen_to_world(inp.x, inp.y); p.face = m; p.dir = Iso.dir8(m.x, m.y)
 	for m: String in a["marks"]:
@@ -145,7 +147,7 @@ func _attack(dt: float, inp: Vector2, l_ev: bool, h_down: bool) -> bool:
 	while cur != "" and hit_i < hs.size() and t >= float(hs[hit_i]) * d: _apply(a, hit_i); hit_i += 1
 	if buf != "" and _can():
 		var nxt: String = _tree().get(cur, {}).get(buf, "")
-		if nxt == "" and buf == "H" and cls == "pistol": nxt = "pshort"
+		if nxt == "" and buf == "H" and cls == "pistol" and sty.w == "": nxt = "pshort"
 		if nxt == "h_charged" and heavy_cd > 0.0: nxt = "h_horiz"
 		if nxt != "": _leave(); start(nxt); return true
 	if inp.length() > 0.3 and _can() and t >= lerpf(float(a["can"]), d, 0.35) and p.jy <= 0.02: _leave(); return false   # moverse corta la recuperacion
@@ -154,7 +156,7 @@ func _attack(dt: float, inp: Vector2, l_ev: bool, h_down: bool) -> bool:
 	if walk: p.move_mult = 0.45; return false   # se puede disparar caminando
 	if mv.has(a["clip"]):
 		var go := _adv(t) - _adv(_t0)
-		if go > 0.0 and (cur.begins_with("l") or cur.begins_with("h_")) and _foe_ahead(): go = 0.0   # los combos no atraviesan al enemigo que tienen delante
+		if go > 0.0 and (cur.begins_with("l") or cur.begins_with("h_") or (cur == "dash_atk" and sty.w != "")) and _foe_ahead(): go = 0.0   # los combos no atraviesan al enemigo que tienen delante
 		p.vel = p.face * (go * _reach_k / maxf(dt, 0.0001)); p.drive = p.jy <= 0.02 or cur != "pair"
 	return true
 func _foe_ahead() -> bool:
@@ -169,7 +171,7 @@ func _cd(id: String, def: float) -> float: return mv.dur(id) if mv.has(id) else 
 func _leave() -> void:
 	if _tree().has(cur): combo_id = cur; combo_t = 0.7
 	if cur == "h_charged": heavy_cd = 1.2
-	if cur == "counter" and cls == "dagger": p.face = -p.face; p.dir = Iso.dir8(p.face.x, p.face.y)   # el contraataque de las dagas acaba a la espalda del enemigo
+	if cur == "counter" and cls == "dagger" and sty.w == "": p.face = -p.face; p.dir = Iso.dir8(p.face.x, p.face.y)   # el contraataque de las dagas acaba a la espalda del enemigo
 	cur = ""; buf = ""; idle_t = 0.0
 
 func _dodge(inp: Vector2) -> void:
@@ -178,7 +180,7 @@ func _dodge(inp: Vector2) -> void:
 	if not back: p.face = m; p.dir = Iso.dir8(m.x, m.y)
 	p.dodge_v = m * (9.0 if back else 10.5); p.dodge_d = _cd(dodge_clip, Player.DODGE_T); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35 + float(p.ms.get("phase", 0.0))); _perfect = false
 	cur = ""; buf = ""; charging = false; blocking = false; dodge_cd = 0.55 * (1.0 - float(p.ms.get("dodge", 0.0))); idle_t = 0.0
-	Fx2.play(_par(), "streak", _pt_px(0.0, 0.8), Color(0.75, 0.95, 1), 1.25, Fx2.scr(m)); Fx2.dust(_par(), p.world, 1.0); Pix.dust(_par(), p.world, 6, 130.0); p.punch(0.012); Sfx.play(p.get_parent(), "dodge", -8.0); tal.dodge()
+	Fx2.play(_par(), "streak", _pt_px(0.0, 0.8), Color(0.75, 0.95, 1), 1.25, Fx2.scr(m)); Fx2.dust(_par(), p.world, 1.0); Pix.dust(_par(), p.world, 6, 130.0); p.punch(0.012); Sfx.play(p.get_parent(), "dodge", -8.0); tal.dodge(); sty.dodge()
 func _end_dodge() -> void:
 	p.dodge_t = -1.0; post_dodge = maxf(post_dodge, 0.3); Fx2.dust(_par(), p.world, 0.7)
 
@@ -189,17 +191,20 @@ func load_moves() -> void: mv.ensure(cls, skin)
 
 ## Recarga de la habilidad del arma con los bonos del equipo.
 func skill_max() -> float: return float(_atk(_aid("skill")).get("cd", 6.0)) * (1.0 - minf(0.5, float(p.ms.get("skcd", 0.0)))) if cls != "" else 1.0
-func _atk(id: String) -> Dictionary: return CombatData.atk(cls, id)
-func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" else CombatData.TREE
-func _reach(a: Dictionary) -> float: return float(a["r"]) * (1.0 if a.has("gun") else 1.0 + float(p.ms.get("reach", 0.0)))   # mod Alcance Extendido
-func _first() -> String: return "p1" if cls == "pistol" else "l1"
+func _atk(id: String) -> Dictionary: return CombatData.atk(cls, id, sty.w)
+## Ataque al que se apunta un daño: el que está en curso o, si llega tarde, el que lo lanzó.
+func src() -> String: return sty.ctx if sty.ctx != "" else cur
+func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" and sty.w == "" else (Styles.tree(sty.w) if sty.w != "" else CombatData.TREE)
+func _reach(a: Dictionary) -> float: return float(a["r"]) * (1.0 if a.has("gun") else 1.0 + float(p.ms.get("reach", 0.0)) + sty.reach())   # mod Alcance Extendido
+func _first() -> String: return "p1" if cls == "pistol" and sty.w == "" else "l1"
 func _sw() -> String: return "swing_" + cls if cls in ["sword", "dagger", "spear", "scythe", "whip"] else "swing"
-func _aid(n: String) -> String: return ({"dash_atk": "pdash", "counter": "pcounter", "skill": "p360"}).get(n, n) if cls == "pistol" else n
+func _aid(n: String) -> String: return ({"dash_atk": "pdash", "counter": "pcounter", "skill": "p360"}).get(n, n) if cls == "pistol" and sty.w == "" else n
 
 func start(id: String) -> void:
 	var a: Dictionary = _atk(id)
 	armed = true; cur = id; t = 0.0; _t0 = 0.0; hit_i = 0; buf = ""; blocking = false; block_t = 0.0; idle_t = 0.0; charging = false; _reach_k = 1.0
 	for r in _rib: if is_instance_valid(r): r.cut()
+	sty.begin(id, a)
 	# magnetismo: gira hacia el enemigo cercano y ajusta la zancada para acabar a distancia de golpe
 	var best: Node2D = null; var bd := 6.0
 	for e in p.get_tree().get_nodes_in_group("enemies"):
@@ -210,7 +215,7 @@ func start(id: String) -> void:
 	if best and (not a.has("gun") or id == "pdash") and not id in ["counter", "air_slam"] and mv.has(a["clip"]) and not a["hits"].is_empty():
 		var m := _adv(float(a["hits"][-1 if id.begins_with("u_") or id == "pdash" else 0]) * float(a["d"])); var gap := bd - (1.9 if id == "pdash" else clampf(_reach(a) * 0.62, 1.7, 3.2)) - (0.5 if best.boss or best.elite else 0.0)
 		if m > 0.15 and id != "dash_atk": _reach_k = clampf(gap / m, 0.0, 1.7 if id != "skill" and not id.begins_with("u_") else 1.0)
-	var heavy: bool = id.begins_with("h_") or id in ["l5", "counter", "skill", "p360", "pmega"]
+	var heavy: bool = id.begins_with("h_") or id in ["counter", "skill", "p360", "pmega"] or (id == "l5" if sty.w == "" else a.get("fin", false))
 	if not a.has("gun") or id == "pdash": Sfx.play(p.get_parent(), _sw(), -5.0 if heavy else -9.0, 0.78 if heavy else randf_range(0.94, 1.08))
 	if id in ["skill", "p360"]: Sfx.play(p.get_parent(), "skill", -7.0)
 	Fx2.dust(_par(), p.world, 0.6)
@@ -235,13 +240,14 @@ func _vortex(size: float) -> void:
 
 ## Marcas del clip: saltos, golpes contra el suelo y lanzamiento de ondas.
 func _mark(m: String, a: Dictionary) -> void:
-	match m:
+	match m.get_slice("#", 0):   # los montajes numeran las marcas repetidas
 		"jump": Fx2.dust(_par(), p.world, 1.1); Pix.dust(_par(), p.world, 6, 130.0)
 		"ground":
 			var big := cur in ["h_charged"] or cur.begins_with("u_"); var at := p.world + p.face * (0.0 if big and a["shape"] == "circle" else minf(_reach(a) * 0.5, 2.0)); var r := _reach(a) * (0.95 if big else 0.75)
 			Fx2.shock(_par(), at, r, col(), true); Pix.dust(_par(), at, 12, 200.0); Pix.ring(_par(), at, 22, 240.0, pal()); shake(float(a["shake"]) * 0.9, 0.22); p.punch(0.03); Sfx.play(p.get_parent(), "slam", -6.0)
-			if big: Fx2.at(_par(), "pillar", at, 0.0, col(), 0.75 if cur == "h_charged" else 1.15); p.screen_flash(0.25, Color(1, 1, 1), 0.08)
+			if big and not a.has("ops"): Fx2.at(_par(), "pillar", at, 0.0, col(), 0.75 if cur == "h_charged" else 1.15); p.screen_flash(0.25, Color(1, 1, 1), 0.08)
 		"wave": _wave(a)
+	if m.begins_with("ground"): sty.ground(a)
 
 ## Onda que se desprende del remate de la habilidad (atraviesa enemigos).
 func _wave(a: Dictionary) -> void:
@@ -256,7 +262,7 @@ func _wave(a: Dictionary) -> void:
 
 ## Disparo de las pistolas desde la boca real del arma: proyectiles (Bolt) con ayuda de apuntado; el megadisparo es un rayo instantaneo en linea.
 func _fire(a: Dictionary, i: int) -> void:
-	var g: Dictionary = a["gun"]; var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)]) * p.power; var fin: bool = a["hits"].size() > 2 and i == a["hits"].size() - 1
+	var g: Dictionary = a["gun"]; var dmg: float = float(a["dmg"][mini(i, a["dmg"].size() - 1)]) * p.power; var fin: bool = a["hits"].size() > 2 and i == a["hits"].size() - 1 and sty.w == ""
 	var base := p.face.angle(); var near := 0.45
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var v: Vector2 = e.world - p.world
@@ -265,10 +271,11 @@ func _fire(a: Dictionary, i: int) -> void:
 	if mv.has(a["clip"]):
 		var bl := mv.blade(a["clip"], t, p.dir)
 		for k in bl.size(): mz[k] = p.position + p.spr.position + bl[k][0]
-	Sfx.play(p.get_parent(), "shot_big" if g.has("beam") or g.get("big", false) else "shot", -4.0 if g.has("beam") else -11.0)
+	if g.has("home"): var l := sty.near(p.world, 13.0); if not l.is_empty(): base = (l[i % l.size()].world - p.world).angle(); fdir = Vector2.from_angle(base); fa = Fx2.scr(fdir)   # cada bala, a un enemigo distinto
+	Sfx.play(p.get_parent(), "swing_dagger" if g.has("fx") else ("shot_big" if g.has("beam") or g.get("big", false) else "shot"), -4.0 if g.has("beam") else -11.0)
 	p.recoil = -Vector2.from_angle(fa) * (9.0 if g.has("beam") else (5.0 if g.get("big", false) else 3.0))
 	if g.has("beam"):
-		_area_hit(a, dmg, p.world); tal.finish("pmega", a)
+		_area_hit(a, dmg, p.world); tal.finish("pmega", a); sty.hit(a, i, last_hits.size()); gear.hit(a, i, last_hits.size())
 		for s in range(1, 11): Pix.burst(par, p.world + fdir * s, 1.0, fdir, 3, 90.0, TAU, pal(), 0.4, 4.0)
 		p.screen_flash(0.35, Color(0.7, 1, 1), 0.09); p.punch(0.05)
 		var b := Fx2.play(par, "beam", (mz[0] + mz[1]) * 0.5, col(), 1.0, fa); b.scale.x *= Vector2((fdir.x - fdir.y) * Iso.C, (fdir.x + fdir.y) * Iso.C * Iso.T).length() * 0.98
@@ -285,8 +292,11 @@ func _fire(a: Dictionary, i: int) -> void:
 		if radial: ang = base + TAU * k / n + float(i) * TAU / n * 0.5
 		elif n > 1 and spread > 0.0: ang = base + off * spread / (n - 1)
 		var dir := Vector2.from_angle(ang); var side := Vector2(-dir.y, dir.x) * (off * lat if not radial else 0.0)
-		Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, big or (radial and fin), a, Vector2.INF if radial else mz[k % 2 if n > 1 else i % 2], i == a["hits"].size() - 1)
+		var bo := Bolt.spawn(p, p.world + dir * 0.7 + side, dir, dmg, big or (radial and fin), a, Vector2.INF if radial else mz[k % 2 if n > 1 else i % 2], i == a["hits"].size() - 1)
+		if sty.w != "": sty.shot(bo, g)
+		gear.shot(bo)
 	shake(float(a["shake"]) * 0.5, 0.1); if i == a["hits"].size() - 1: last_hits = []; tal.finish(cur, a)
+	sty.hit(a, i, 0); gear.hit(a, i, 0)
 
 ## Estela de energia: sigue la trayectoria real de la(s) hoja(s) del clip mientras van rapidas. La llama Player al final del fotograma de fisica.
 var _rib: Array = []; var _bv := Vector2.RIGHT   # _bv = direccion de la hoja en pantalla (orienta los destellos de corte)
@@ -302,9 +312,9 @@ func trail_step() -> void:
 			var r: Ribbon = _rib[k] if is_instance_valid(_rib[k]) else null
 			if r == null or r.get_parent() != _par(): r = Ribbon.make(_par(), col(), 0.2); _rib[k] = r
 			if not fast: r.cut(); continue
-			r.col = col(); r.life = 0.26 if cur.begins_with("u_") or cur.begins_with("h_") else 0.19
+			r.col = gear.tint(col()); r.life = 0.26 if cur.begins_with("u_") or cur.begins_with("h_") else 0.19
 			if k == 0 and not r.pts.is_empty(): _bv = (o + bl[k][0] - r.pts[-1][0]) if (o + bl[k][0]).distance_to(r.pts[-1][0]) > 1.0 else _bv
-			r.push(o + bl[k][0], o + bl[k][1], bl[k][2], (t - tt))
+			r.push(gear.trail(r, o + bl[k][0], o + bl[k][1], i), o + bl[k][1], bl[k][2], (t - tt))
 
 ## Aplica un impacto: daño en la zona del ataque y los efectos propios de cada tipo de golpe.
 func _apply(a: Dictionary, i: int) -> void:
@@ -314,15 +324,16 @@ func _apply(a: Dictionary, i: int) -> void:
 	if a["shape"] == "line" and not isu: Fx2.play(par, "cut", _pt_px(r * 0.55, 1.05), c, r / 4.2 * Vector2((p.face.x - p.face.y) * Iso.C, (p.face.x + p.face.y) * Iso.C * Iso.T).length() + 0.25, Fx2.scr(p.face)); Pix.burst(par, p.world + p.face * r * 0.7, 1.0, p.face, 6, 200.0, 0.5, pal(), 0.25, 3.0)
 	elif a["shape"] == "circle" and not last and (isu or cur == "skill" or cls in ["dagger", "whip"]): _vortex(clampf(r / 3.4, 0.65, 1.2))
 	if not isu: Pix.slash(par, p.world, p.face, r, minf(float(a["arc"]), 3.2), 8, pal())
-	if cur == "skill":
+	if cur == "skill" and sty.w == "":
 		if cls in ["scythe", "whip"]: Fx2.shock(par, p.world, r * (0.6 + 0.12 * i), c)
 		elif cls != "spear": Fx2.play(par, "cut", _pt_px(randf_range(0.8, 1.8), randf_range(0.7, 1.5)), c, 0.9, randf() * TAU)
 	if isu: _ult_fx(i, last, r, c, par)
 	tal.swing(cur, n, a); if last: tal.finish(cur, a)
+	sty.hit(a, i, n); gear.hit(a, i, n)
 	log.append([cur, n])
 func _ult_fx(i: int, last: bool, r: float, c: Color, par: Node) -> void:
 	shake(5.0 if not last else 11.0, 0.2 if not last else 0.4)
-	match cls:
+	match cls if sty.w == "" else "":
 		"pistol":   # cada salva hace caer rayos sobre los enemigos cercanos (o alrededor)
 			var pts: Array = []
 			for e in p.get_tree().get_nodes_in_group("enemies"): if e.world.distance_to(p.world) < r + 1.0: pts.append(e.world)
@@ -342,11 +353,11 @@ func _ult_fx(i: int, last: bool, r: float, c: Color, par: Node) -> void:
 		_: Fx2.shock(par, p.world, r * (0.5 + 0.1 * i), c)
 	if last:
 		p.screen_flash(0.45, Color(1, 1, 1), 0.14); p.punch(0.07); p.hitstop(0.09); Fx2.play(par, "hitbig", _pt_px(0.0, 0.8), c, 1.7); Sfx.play(p.get_parent(), "ultboom", 0.0)
-		if cls == "whip" or cls == "sword":
+		if sty.w == "" and (cls == "whip" or cls == "sword"):
 			for q in 6: var w := p.world + Vector2.from_angle(TAU * q / 6.0) * r * 0.62; Fx2.at(par, "pillar", w, 0.0, c, 0.55, 0.0, 9, 0.05 + 0.03 * q)
 
 func _area_hit(a: Dictionary, dmg: float, c: Vector2, last := true) -> int:
-	last_hits = []; var n := 0; var crit_any := false; var r := _reach(a); var heavy: bool = last and (cur.begins_with("h_") or cur in ["l5", "counter", "air_slam", "skill", "pmega"] or cur.begins_with("u_"))
+	last_hits = []; var n := 0; var crit_any := false; var r := _reach(a); var heavy: bool = last and (cur.begins_with("h_") or cur in ["counter", "air_slam", "skill", "pmega"] or (cur == "l5" if sty.w == "" else a.get("fin", false)) or cur.begins_with("u_"))
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var v: Vector2 = e.world - c; var ok := false
 		match a["shape"]:
@@ -389,7 +400,7 @@ func _air(dt: float, j_ev: bool) -> void:
 				var n := _area_hit(a, float(a["dmg"][0]) * p.power, p.world); var r := _reach(a); var par := _par()
 				Fx2.shock(par, p.world, r, col(), true); Fx2.shock(par, p.world, r * 0.6, col(), false, 0.08); Fx2.at(par, "pillar", p.world, 0.0, col(), 0.5); Fx2.play(par, "hitbig", _pt_px(0.4, 0.5), col(), 1.0)
 				Pix.ring(par, p.world, 30, 260.0, pal()); Pix.dust(par, p.world, 14, 200.0); p.screen_flash(0.2, Color(1, 1, 1), 0.07); p.punch(0.045)
-				Sfx.play(p.get_parent(), "slam", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); tal.air_hit()
+				Sfx.play(p.get_parent(), "slam", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n]); tal.air_hit(); sty.air_land(); gear.hit(_atk("air_slam"), _atk("air_slam")["hits"].size() - 1, n)
 				if tal.bounce(): cur = ""; p.jv = 9.0; p.inv = maxf(p.inv, 0.3)
 			else: Sfx.play(p.get_parent(), "land", -10.0); Fx2.dust(_par(), p.world, 0.9); Pix.dust(_par(), p.world, 5, 110.0)
 
@@ -424,7 +435,7 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node) -> bool:
 		p.stun = 0.22; p.vel = kdir * 7.0; cur = ""; charging = false; buf = ""; diving = false; p.jv = minf(p.jv, 0.0)
 		Sfx.play(p.get_parent(), "hurt", -4.0); p.screen_flash(0.3, Color(1, 0.15, 0.15), 0.14); Pix.burst(_par(), p.world, 1.0, kdir, 10, 170.0, 1.8, [Color(1, 0.3, 0.25), Color(1, 0.7, 0.5), Color(1, 1, 1)], 0.3, 4.0, 80.0); shake(4.0, 0.2); p.hitstop(0.05)
 		Fx2.play(_par(), "hit", _pt_px(0.0, 1.0), Color(1, 0.3, 0.25), 1.1, randf() * TAU)
-	idle_t = 0.0; p.hp = maxf(0.0, p.hp - amount); p.inv = 0.6 if amount > 1.0 else 0.25; p.flash = 0.15 if amount > 1.0 else 0.0
+	amount *= sty.dr(); sty.got_hurt(amount); gear.got_hurt(amount); idle_t = 0.0; p.hp = maxf(0.0, p.hp - amount); p.inv = 0.6 if amount > 1.0 else 0.25; p.flash = 0.15 if amount > 1.0 else 0.0
 	Fx.pop(_par(), p.world, str(int(amount)), Color(1, 0.35, 0.35))
 	if amount > 1.0: tal.hurt()
 	return p.hp <= 0.0

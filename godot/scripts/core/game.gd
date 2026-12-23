@@ -351,7 +351,7 @@ func _process(_dt: float) -> void:
 		if player.shield > 0.0: player.shield_t -= _dt; if player.shield_t <= 0.0: player.shield = 0.0
 	if player and hp_bar.visible:
 		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "%d / %d%s" % [int(ceil(player.hp)), int(player.maxhp), "  +%d" % int(player.shield) if player.shield > 0.0 else ""]
-	st_lbl.text = player.cmb.tal.status().trim_prefix(" · ") if player and hp_bar.visible and cur_class != "" else ""
+	st_lbl.text = (player.cmb.sty.status() + player.cmb.tal.status()).trim_prefix(" · ") if player and hp_bar.visible and cur_class != "" else ""
 	if mode == "zone" and player and not busy:
 		cur_int = null
 		for it in interact:

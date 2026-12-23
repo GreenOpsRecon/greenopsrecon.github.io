@@ -306,4 +306,5 @@ if __name__=='__main__':
     atlas([pix(f'{RAW}/w_{w}.png',94) for w in WIDS],96,5,f'{OUT}/weapons.png')
     G=['hp','shield','speed','regen','loot','magnet','dodge','ult','leech','thorn','fury','revive','dmg','crit','critd','rate','kb','range','multi','alien','mech','golem','boss','exec','fire','frost','shock','acid']
     atlas([pix(f'{RAW}/i_{k}.png',62) for k in IT]+[glyph(k) for k in G]+[glyph2(k) for k in G2+T2]+[portrait(k) for k in MOBS],64,10,f'{OUT}/items.png')
-    json.dump({'weapons':{'n':96,'cols':5,'ids':WIDS},'items':{'n':64,'cols':10,'ids':list(IT)+['m_'+k for k in G+G2]+T2+['mob_'+k for k in MOBS]}},open(f'{OUT}/icons.json','w')); print('iconos',len(WIDS),len(IT)+len(G+G2+T2))
+    J=json.load(open(f'{OUT}/icons.json')) if os.path.exists(f'{OUT}/icons.json') else {}   # conserva el atlas de acciones (acts.py)
+    json.dump(J|{'weapons':{'n':96,'cols':5,'ids':WIDS},'items':{'n':64,'cols':10,'ids':list(IT)+['m_'+k for k in G+G2]+T2+['mob_'+k for k in MOBS]}},open(f'{OUT}/icons.json','w')); print('iconos',len(WIDS),len(IT)+len(G+G2+T2))

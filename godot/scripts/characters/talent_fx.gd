@@ -99,7 +99,7 @@ func dodge() -> void:
 	if has("clone"): var d := Decoy.new(); d.x = self; d.w = at; par().add_child(d); d.boom = has("cloneboom")
 ## Último impacto de un ataque cuerpo a cuerpo o disparo final (n = enemigos tocados por ese impacto; c.last_hits, cuáles).
 func finish(id: String, a: Dictionary) -> void:
-	var fin := id in ["l5", "p5"]; var chg := id in ["h_charged", "pmega"]; var sk := id in ["skill", "p360"]
+	var fin: bool = id in ["l5", "p5"] and c.sty.w == "" or a.get("fin", false); var chg := id in ["h_charged", "pmega"]; var sk := id in ["skill", "p360"]
 	if fin:
 		if has("finwave"): Bolt.wave(p, p.world + p.face * 0.9, p.face, 24.0 * p.power, "boltbig" if c.cls == "spear" else "crescent", 1.2 if c.cls == "spear" else 1.0, 20.0 if c.cls == "spear" else 14.0, 1.4)
 		if has("finpoison"): for e in c.last_hits: if is_instance_valid(e): poison(e)
@@ -233,21 +233,29 @@ class Field extends Node2D:
 			else:
 				for e in x.foes(w, r + 0.3):
 					if o.has("tox"): x.poison(e)
-					else: e.take_damage(dmg * x.p.power, (e.world - w).normalized(), 1.0 if o.has("orbit") else 0.0, 0.0)
+					if not o.has("tox") or x.c.sty.w != "": e.take_damage(dmg * x.p.power, (e.world - w).normalized(), 1.0 if o.has("orbit") else 0.0, 0.0)
 					if o.has("slow"): e.chill(0.4, 0.8)
+					if o.has("acid"): e.corrode(float(o["acid"]), 2.0)
+					if o.has("fire"): e.burn(maxf(2.0, dmg) * x.p.power, 1.5)
+			if o.has("thorn") and x.p.world.distance_to(w) < r + 0.4: x.c.sty.heal(0.01)
 			if not o.has("orbit"): Fx.sparks(x.par(), w + Vector2.from_angle(randf() * TAU) * r * 0.6, col, 3)
 		queue_redraw()
 	func _draw() -> void:
 		var a := clampf(minf(life / 0.5, t / 0.25), 0.0, 1.0); var rx := r * Iso.C * Iso.S * 1.4142; var ry := rx * Iso.T
 		if o.has("orbit"):
-			for k in 4:
-				var an := t * 5.0 + TAU * k / 4.0; var q := Vector2(cos(an) * rx * 0.9, sin(an) * ry * 0.9 - 46.0); var d := Vector2(-sin(an), cos(an) * 0.6).normalized(); var n := Vector2(-d.y, d.x)
+			var nb := int(o.get("n", 4))
+			for k in nb:
+				var an := t * 5.0 + TAU * k / nb; var q := Vector2(cos(an) * rx * 0.9, sin(an) * ry * 0.9 - 46.0); var d := Vector2(-sin(an), cos(an) * 0.6).normalized(); var n := Vector2(-d.y, d.x)
 				draw_colored_polygon(PackedVector2Array([q - d * 22 + n * 5, q + d * 16 + n * 5, q + d * 30, q + d * 16 - n * 5, q - d * 22 - n * 5]), Color(col, 0.85 * a)); draw_line(q - d * 20, q + d * 26, Color(1, 1, 1, 0.9 * a), 2.0)
 			return
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, ry / rx)); draw_circle(Vector2.ZERO, rx, Color(col, 0.13 * a)); draw_circle(Vector2.ZERO, rx * 0.6, Color(col, 0.10 * a)); draw_arc(Vector2.ZERO, rx, 0, TAU, 40, Color(col, 0.7 * a), 3.0)
 		var u := fposmod(t * (-0.7 if o.has("pull") else 0.7), 1.0); draw_arc(Vector2.ZERO, rx * u, 0, TAU, 32, Color(col, 0.5 * a * (1.0 - u if not o.has("pull") else u)), 3.0)
 		for k in 7: var an := TAU * k / 7.0 + t * (1.4 if o.has("pull") else 0.3); draw_rect(Rect2(Vector2.from_angle(an) * rx * (0.35 + 0.5 * fposmod(k * 0.37 + t * 0.4, 1.0)) - Vector2(4, 4), Vector2(8, 8)), Color(col.lightened(0.4), 0.7 * a))
 		draw_set_transform(Vector2.ZERO)
+		if (o.has("fire") or col == StyleFx.FIRE) and is_instance_valid(x.c.gear.aura):   # suelo en llamas
+			for k in 5: var an := k * 2.51 + w.x; _flame(Vector2(cos(an) * rx, sin(an) * ry) * (0.25 + 0.13 * k), (26.0 + 8.0 * (k % 3)) * a, k * 1.7)
+	func _flame(at: Vector2, h: float, ph: float) -> void:
+		for i in 3: var k := 1.0 - 0.3 * i; var q := h * 0.34 * k; var top := h * k * (0.8 + 0.2 * sin(t * 14.0 + ph)); draw_colored_polygon(PackedVector2Array([at + Vector2(-q, 0), at + Vector2(-q * 0.7, -top * 0.4), at + Vector2(sin(t * 10.0 + ph) * h * 0.14, -top), at + Vector2(q * 0.8, -top * 0.4), at + Vector2(q, 0), at + Vector2(0, h * 0.12)]), [Color(0.85, 0.2, 0.05, 0.75), Color(1, 0.55, 0.12, 0.95), Color(1, 0.92, 0.5, 0.95)][i])
 
 ## Copia del héroe que atrae a los enemigos que no son jefes.
 class Decoy extends Node2D:

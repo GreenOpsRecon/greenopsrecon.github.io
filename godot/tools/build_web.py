@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compila la versión web: importa, aplica la compresión de imágenes, exporta el paquete principal (nave, menús, datos y protagonista) y escribe aparte los paquetes que se descargan bajo demanda (scripts/core/packs.gd):
-  w_<arma>  atlas de combate (Moves/<clase>/<arma>_<n>.bin; el de la clase base lleva además body_<n>.bin) · i_<arma>  figura del Arsenal
+  w_<arma>  atlas de combate (Moves/<clase>/<arma>_<n>.bin; el de la clase base lleva además body_<n>.bin) · m_<arma> coreografía propia (Moves/own) · i_<arma>  figura del Arsenal
   p_z<n>    arte de la zona n · e_<especie>  enemigos y jefes · mus_<tema>.txt  música (MP3 que reproduce el navegador)
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (--pub deja la publicación completa: *.pck.txt, índice y binario comprimidos e index.html de tools/web con tamaños y huellas; límites: 32 MiB por archivo, 256 MiB en total)"""
 import os, sys, glob, gzip, re, shutil, struct, subprocess, hashlib, json
@@ -23,7 +23,7 @@ P={}
 for f in glob.glob(f'{SHEETS}/Idle/*_*_idle.png'):
     if os.path.basename(f) not in ('relaxed_idle.png','combat_idle.png'): P['i_'+os.path.basename(f)[:-len('_combat_idle.png')]]=[f]
 for f in glob.glob(f'{MOVES}/*/*.bin'):
-    c,b=f.split('/')[-2:]; sk=b.rsplit('_',1)[0]; P.setdefault('w_'+(c if sk=='body' else sk),[]).append(f)
+    c,b=f.split('/')[-2:]; sk=b.rsplit('_',1)[0]; P.setdefault('m_'+sk if c=='own' else 'w_'+(c if sk=='body' else sk),[]).append(f)
 for d in glob.glob('assets/enemies/*/'): P['e_'+d.split('/')[2]]=glob.glob(d+'*.png')
 for d in glob.glob('zones/Zone_0*/'): P['p_z'+d[12]]=[f for x in ('png','jpg') for f in glob.glob(d+f'**/*.{x}',recursive=True)]
 for d in glob.glob('zones/Zone_0*/'):   # sin efectos propios usan los del bosque (forest.gd: vdir); son 60 KB

@@ -79,10 +79,48 @@ const CLIP := {"h_horiz": "h1", "h_thrust": "h2", "h_over": "h3", "h_charged": "
 const UP := {"l5": 6.4, "h_over": 6.0, "h_charged": 8.8, "air_slam": 6.6, "counter": 7.4, "skill": 7.0, "p3": 4.4, "p5": 5.0, "pshort": 5.4, "pmega": 8.6, "pdash": 5.0, "p360": 5.6, "pcounter": 7.2}
 const UP_ULT := 9.6
 static var _vc := {}
+## Variantes de arma con estilo propio (Styles): golpe de la clase que sirve de base para el daño, el sonido y la sacudida, y clip de su coreografía.
+const STY_CLIP := {"h_horiz": "h", "h_over": "fin", "h_charged": "hc", "dash_atk": "dash", "skill": "sk"}
+const STY_GUN := {"h_horiz": "pshort", "h_over": "pshort", "h_charged": "pmega", "dash_atk": "pdash", "counter": "pcounter", "skill": "p360"}
+static func base_id(cls: String, id: String, wid: String) -> String:
+	if id.substr(1).is_valid_int(): var i := int(id.substr(1)); id = ("p" if cls == "pistol" else "l") + str(5 if i == Styles.combo(wid) else mini(i, 4)); return id
+	return STY_GUN.get(id, id) if cls == "pistol" else id
+## Daño por segundo del combo ligero de la clase.
+static func rate(cls: String, wid := "") -> float:
+	var k := cls + "!" + wid
+	if not _vc.has(k):
+		var s := 0.0; var d := 0.0
+		for i in range(1, (Styles.combo(wid) if wid != "" else 5) + 1): var id := ("p" if cls == "pistol" and wid == "" else "l") + str(i); s += total(cls, id, wid); d += float(atk(cls, id, wid)["can"])
+		_vc[k] = s / d
+	return _vc[k]
+static func _styled(cls: String, id: String, wid: String) -> Dictionary:
+	var b := atk(cls, base_id(cls, id, wid)); var a := b.duplicate(true); var isu := id.begins_with("u_"); var P := Styles.parse(Styles.spec(wid, id)); a["clip"] = "ult" if isu else String(STY_CLIP.get(id, id)); a["wave"] = 0.0
+	for k in ["shape", "r", "arc", "width", "kb", "stg"]: if P.has(k): a[k] = P[k]
+	a["up"] = float(P.get("up", UP_ULT if isu else 0.0)); a["ops"] = P["ops"]; a.erase("gun")
+	if P.has("gun"): a["gun"] = P["gun"]
+	var D: Dictionary = Styles.DEF[wid]
+	if id == "skill": a["name"] = D["sk"][0]; a["cd"] = D["sk"][1]
+	elif isu: a["name"] = D["u"][0]
+	var c := HeroMoves.clip_of(cls, a["clip"], wid); var d := maxf(0.1, float(c.get("d", 0.5))); a["d"] = d; a["can"] = float(c["cancel"]) if float(c.get("cancel", 0.0)) > 0.0 else d; a["marks"] = c.get("marks", {}); a["hits"] = c.get("hits", [0.2]).map(func(h): return float(h) / d); a["fin"] = id == "l%d" % Styles.combo(wid)
+	if isu: a["iframes"] = d
+	var bt := total(cls, base_id(cls, id, wid)); var bc := float(b["can"]); var can := float(a["can"]); var T := bt   # daño total que le toca
+	if id.substr(1).is_valid_int(): T = rate(cls) * can * (1.12 if a["fin"] else 1.0)
+	elif id in ["h_horiz", "h_over"]: T = maxf(bt / bc, rate(cls)) * can * (1.05 if id == "h_horiz" else 1.2)
+	elif id in ["h_charged", "dash_atk", "counter"]: T = bt * clampf(can / bc, 0.8, 1.5)
+	elif id == "skill": T = bt * float(D["sk"][1]) / float(b.get("cd", 6.0))
+	T *= float(Styles.BAL.get(wid, 1.0)); var n: int = a["hits"].size(); var gr := 0; var sum := float(P["k"])
+	for m in a["marks"]: gr += 1 if String(m).begins_with("ground") else 0
+	for o in P["ops"]: sum += Styles.cost(o, n, gr)
+	a["T"] = T / sum; a["dmg"] = []; var tot: float = a["T"] * float(P["k"]); var last := 1.0 if n == 1 else (0.5 if isu else 1.6 / (n + 0.6)); var ng := 1.0
+	if P.has("gun"): var g: Dictionary = P["gun"]; ng = 1.0 if g.has("beam") else (2.0 if float(g["spread"]) > 6.0 else (float(g["n"]) * 0.8 if g.has("rg") else minf(float(g["n"]), 2.5)))
+	for i in n: a["dmg"].append(tot * (last if i == n - 1 else (1.0 - last) / (n - 1)) / ng)
+	return a
 ## Ataque `id` de la clase `cls`: daño y zona salen de estas tablas; duración, golpes, cancelación, avance y marcas, del clip de animación (así el impacto cae siempre en su fotograma).
-static func atk(cls: String, id: String) -> Dictionary:
-	var key := cls + ":" + id
+static func atk(cls: String, id: String, wid := "") -> Dictionary:
+	if not Styles.has(wid) or id in ["air_slam", "pair"]: wid = ""
+	var key := cls + ":" + id + ":" + wid
 	if _vc.has(key): return _vc[key]
+	if wid != "": _vc[key] = _styled(cls, id, wid); return _vc[key]
 	var a: Dictionary
 	if id == "skill": a = SKILL.get(cls, SKILL["sword"]).duplicate(true)
 	elif GUN.has(id): a = GUN[id].duplicate(true); a["dmg"] = a["dmg"].map(func(x): return x * GUN_K)
@@ -115,8 +153,9 @@ static func _timing(cls: String, id: String, a: Dictionary) -> void:
 	a["dmg"] = out
 
 ## Daño total de un ataque si aciertan todos sus golpes (y proyectiles).
-static func total(cls: String, id: String) -> float:
-	var a := atk(cls, id); var s := 0.0
+static func total(cls: String, id: String, wid := "") -> float:
+	var a := atk(cls, id, wid); var s := 0.0
+	if a.has("T"): return float(a["T"]) * (float(Styles.parse(Styles.spec(wid, id))["k"]) + a["ops"].reduce(func(x, o): return x + Styles.cost(o, a["hits"].size(), 1), 0.0))
 	for i in a["hits"].size(): s += float(a["dmg"][mini(i, a["dmg"].size() - 1)]) * int(a.get("gun", {}).get("n", 1))
 	return s + float(a.get("wave", 0.0))
 
