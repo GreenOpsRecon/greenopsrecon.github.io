@@ -34,6 +34,7 @@ func _init() -> void:
 	await term("fun", "sword_nebula", "08_fun"); await term("fun", "spear_levi", "08_fun_jefe"); await term("fun", null, "09_fun_comp", func(t): t.open("comp"))
 	for r in Research.L: if Research.status(r) == "open" and Research.start(r): break
 	await term("lab", null, "10_lab"); await term("mod", null, "11_mod", func(t): t.pick(Mods.loadout(t.cur)[0])); await term("inv", null, "12_inv"); await term("mer", null, "13_mer"); await term("mer", null, "14_mer_cat", func(t): t.open("cat"))
+	await term("tal", null, "20_tal"); await term("tal", "pistol", "20_tal_pis")
 	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod"); await term("cod", "ene", "18_cod_ene")
 	if want("19"):
 		m.start_mission("c1", 0); for i in 20: await process_frame

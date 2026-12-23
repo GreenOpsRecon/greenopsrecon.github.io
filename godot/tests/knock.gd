@@ -16,7 +16,7 @@ func follow(e: Enemy, mx := 360) -> Array:
 		await physics_frame
 	return [seq, top, n / 60.0, inv, e.world.distance_to(w)]
 func _init() -> void:
-	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
+	Surprises.auto = false; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	m.load_zone(0); for i in 3: await physics_frame
 	p = m.player; p.hp = 1.0e6; p.maxhp = 1.0e6
 	for e in get_nodes_in_group("enemies"): e.queue_free()

@@ -42,7 +42,8 @@ func jefe(op: String) -> void:
 	ck("acaba la entrada", f.state == "on" and not m.radio.on and not paused and b.base.scale == Vector2.ONE and b.modulate.a == 1.0); others(); calm(true); var guard := f.id == ""
 	if not guard:
 		ck("salen puntos débiles en fase 1", await until(func(): return f.up().size() > 0)); await fr(20); await snap("blindado"); ck("%d en el suelo y alcanzables" % f.up().size(), f.up().size() == 2 and f.up().all(func(n): return p.grid.walkable(n.world.x, n.world.y)))
-		var h := b.hp; b.take_damage(10.0, Vector2.ZERO); ck("blindado ×0,6", absf(h - b.hp - 6.0) < 0.3); ck("aviso: " + f.status(), "rompe" in f.status()); await rompe()
+		var h := b.hp; b.take_damage(10.0, Vector2.ZERO); ck("blindado ×0,75", absf(h - b.hp - 7.5) < 0.3); ck("aviso: " + f.status(), "rompe" in f.status()); await rompe()
+	p.world = f.c + Vector2(BossFight.ARENA + 3.0, 0); await fr(20); ck("cerco: no se sale de la arena", p.world.distance_to(f.c) < BossFight.ARENA + 0.3 or not p._free(f.c.x + BossFight.ARENA, f.c.y)); p.world = f.c + Vector2(3, 3)
 	b.hp = b.max_hp * 0.6; await fr(4); others(); calm(true); ck("fase 2: " + f.phase_text(2).replace("\n", " · "), f.ph == 2); ck("puntos débiles en fase 2", await until(func(): return f.up().size() >= 2)); await escena()
 	await snap("fase2"); await rompe()
 	b.hp = b.max_hp * 0.3; await fr(4); others(); calm(true); await until(func(): return f.up().size() >= 2); if guard: await fr(170)
@@ -50,14 +51,14 @@ func jefe(op: String) -> void:
 	await snap("fase3"); ck("fase 3", f.ph == 3 and b.phase == 3); b.take_damage(1.0e8, Vector2.ZERO); await fr(5); ck("al morir se limpia", f == null or not is_instance_valid(f) or f.up().is_empty()); await fr(80); ck("sin restos", get_nodes_in_group("enemies").all(func(e): return not e is BossFight.Weak))
 func rompe() -> void:
 	var l := f.up(); for n in l: n.take_damage(n.max_hp + 1.0, Vector2.ZERO)
-	await fr(4); ck("rotos: cae y queda expuesto", b.expo_t > 5.0 and b.st == Enemy.St.HIT); var h := b.hp; b.take_damage(10.0, Vector2(1, 0)); ck("expuesto ×1,7 y no se levanta", absf(h - b.hp - 17.0) < 0.4 and b.st == Enemy.St.HIT)
+	await fr(4); ck("rotos: cae y queda expuesto", b.expo_t > 5.0 and b.st == Enemy.St.HIT); var h := b.hp; b.take_damage(10.0, Vector2(1, 0)); ck("expuesto ×1,8 y no se levanta", absf(h - b.hp - 18.0) < 0.4 and b.st == Enemy.St.HIT)
 	await fr(12); await snap("expuesto"); await fr(60 * 6 + 10); ck("se recupera", b.expo_t <= 0.0 and b.st != Enemy.St.HIT); calm(true)
 ## Escenario de la fase 2: quieto en mal sitio hace daño, respetarlo no.
 func escena() -> void:
 	var mal := 0.0; var bien := 0.0
 	match f.id:
 		"queen": f.ta = 0.0; await fr(3); var hz := get_nodes_in_group("enemies").size(); var z: Array = f.get_parent().get_children().filter(func(q): return q is Enemy.Hazard); mal = await dano(func(): return z[0].w if is_instance_valid(z[0]) else null, 4.0); bien = await dano(func(): return f.c, 2.0)
-		"root": f.ta = 0.0; f.pat = 0.0; var q0 := b.world + Vector2(5, 0); mal = await dano(func(): return q0, 6.0); bien = await dano(func(): return b.world + Vector2(20, 20), 2.0); p.world = b.world + Vector2(3, 3); f.ta = 0.0; f.pat = 0.0; await fr(130)
+		"root": f.ta = 0.0; f.pat = 0.0; var q0 := b.world + Vector2(5, 0); mal = await dano(func(): return q0, 6.0); f.ta = 99.0; f.pat = 0.0; await fr(80); f.ta = 0.0; await fr(2); bien = await dano(func(): return f.vx + Vector2.from_angle(f.a0 + PI / 3.0) * 4.0, 5.0); p.world = b.world + Vector2(3, 3); f.ta = 0.0; f.pat = 0.0; await fr(130)
 		"scorp":
 			f.ta = 0.0; f.pat = 0.0; await fr(2); await snap("mec"); mal = await dano(func(): return f.vx if f.pat > 0.0 else null, 5.0); f.pat = 0.0; bien = await dano(func(): return f.vx + Vector2(7, 0), 2.0); f.pat = 5.0; f.a0 = 0.0; p.world = f.c + Vector2(2, 0); f.vx = f.c - Vector2(1.5, 0)
 			var d := p.world.distance_to(f.vx); await fr(20); ck("el remolino arrastra", p.world.distance_to(f.vx) < d - 0.4)

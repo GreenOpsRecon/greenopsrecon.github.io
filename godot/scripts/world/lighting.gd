@@ -37,6 +37,7 @@ class Lamp:
 
 var map: ShipMap; var zone := 0; var cave := false; var mod := Color.WHITE
 var tod := 0.4; var speed := 1.0 / DAY
+var duel := 0.0; var duel_to := 0.0       # combate de jefe: luz neutra para que se lean el jefe y sus avisos (lo pide BossFight)
 var amb := Color.WHITE; var day := 1.0; var dark := 0.0   # ambiente actual, 0-1 de sol y 0-1 de oscuridad
 var t := 0.0; var pulse := 0.0; var pulse_c := Color.WHITE; var _ev := 8.0
 var lamps := {}; var walls := {}          # cubos espaciales: Vector2i -> Array
@@ -179,6 +180,8 @@ func _hour(dt: float) -> void:
 		var S := [0.0, 0.6, 1.0, 0.75]; day = lerpf(S[SEQ[i]], S[SEQ[i + 1]], f)
 	if int(Opt.v("luz")) == 1: a = a.lerp(Color(0.96, 0.96, 0.98), 0.5)
 	a = Color(a.r * mod.r, a.g * mod.g, a.b * mod.b)
+	duel = move_toward(duel, duel_to, dt * 0.8); duel_to = 0.0
+	if duel > 0.0: var g := clampf(a.get_luminance(), 0.66, 0.84); a = a.lerp(Color(g, g, g), 0.65 * duel)
 	_ev -= dt; pulse = maxf(0.0, pulse - dt)
 	if _ev <= 0.0:
 		match zone:
@@ -223,7 +226,7 @@ func _process(dt: float) -> void:
 
 ## Luces que se ven en este fotograma: [px, mundo, radio, color, fuerza, abanico o null]
 func _collect(view: Rect2, gfx: int) -> void:
-	vis.clear(); var g := view.grow(330.0); var b0 := Vector2i((g.position / BK).floor()); var b1 := Vector2i((g.end / BK).floor()); var base := 0.30 + 0.85 * dark
+	vis.clear(); var g := view.grow(330.0); var b0 := Vector2i((g.position / BK).floor()); var b1 := Vector2i((g.end / BK).floor()); var base := (0.30 + 0.85 * dark) * (1.0 - 0.6 * duel)
 	for j in range(b0.y, b1.y + 1):
 		for i in range(b0.x, b1.x + 1):
 			for l: Lamp in lamps.get(Vector2i(i, j), []):

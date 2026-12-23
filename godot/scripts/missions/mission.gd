@@ -443,7 +443,7 @@ func _u_boss(dt: float) -> void:
 		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); g.radio.line(clampi(int(op.get("zone", 1)), 0, 5), "win"); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
 		return
 	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
-	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if S["f"] != null: S["f"].enter(S["bn"], boss.kind if boss.final_boss and boss.role == "" else op["id"])   # presentación
+	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if S["f"] != null: S["f"].enter(S["bn"], op["id"] if op.get("dun", false) or not boss.final_boss else boss.kind)   # presentación
 	var bf: BossFight = S["f"] if S["f"] != null and is_instance_valid(S["f"]) else null; var adds: bool = bf == null or bf.F["adds"]
 	boss_lbl.text = "%s · FASE %d%s" % [S["bn"], S["ph"], bf.status() if bf else ""]
 	var np := ZoneEvents.boss_phase(boss, S["ph"])

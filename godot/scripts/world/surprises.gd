@@ -24,7 +24,7 @@ class Mark extends Node2D:
 	func _ring(c: Vector2, r: float, col: Color, w: float, fill := 0.0) -> void:
 		var pts := PackedVector2Array()
 		for i in 49: var a := TAU * i / 48.0; var q := c + Vector2(cos(a), sin(a)) * r; pts.append(Iso.to_px(q.x, q.y, 0.0) - position)
-		if fill > 0.0: draw_colored_polygon(pts, Color(col, fill))
+		if fill > 0.0: draw_colored_polygon(pts.slice(0, -1), Color(col, fill))
 		draw_polyline(pts, col, w)
 	func _draw() -> void:
 		var c: Color = COL.get(s.cur, Color.WHITE); var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)

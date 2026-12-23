@@ -1,7 +1,7 @@
 class_name BossFight
 extends Node2D
 ## Combate de jefe final (zonas y mazmorras): ENTRADA propia, ESCENARIO que cambia por fases y PUNTOS DÉBILES. Lo comparten Mission y ZoneEvents: BossFight.attach(jefe, juego).
-## Mientras haya puntos débiles en pie el jefe está blindado (daño ×0,6); al romperlos todos cae y queda expuesto unos segundos (×1,7). Ficha de cada uno en DEF:
+## Mientras haya puntos débiles en pie el jefe está blindado (daño ×0,75); al romperlos todos cae y queda expuesto unos segundos (×1,8). Ficha de cada uno en DEF:
 ## w = sprite del punto débil (ObjAtlas) · n = cuántos por fase · nm = [singular, plural] · dn = [blindado, expuesto] · in = entrada · ph = avisos de fase 2 y 3 · adds = llama refuerzos.
 const DEF := {
 	"queen": {"w": "w_huevo", "n": [2, 3, 3], "nm": ["huevo", "huevos"], "dn": ["PROTEGIDA", "EXPUESTA"], "col": Color(1, 0.4, 0.85), "in": "caida", "ph": ["EL NIDO DESPIERTA\nCharcos de icor en la guarida", "MAREA DE ICOR · FURIA"], "adds": true},
@@ -11,7 +11,8 @@ const DEF := {
 	"magma": {"w": "w_valv", "n": [2, 3, 3], "nm": ["válvula", "válvulas"], "dn": ["AL ROJO", "EXPUESTO"], "col": Color(1, 0.5, 0.2), "in": "meteoro", "ph": ["MAREA DE LAVA\nSube a las losas de roca", "ERUPCIÓN · FURIA"], "adds": false},
 	"seraph": {"w": "w_astro", "n": [2, 3, 3], "nm": ["astrolabio", "astrolabios"], "dn": ["VELADO", "EXPUESTO"], "col": Color(0.8, 0.62, 1), "in": "luz", "ph": ["CUCHILLAS DE LUZ\nGira con ellas o esquívalas", "ECLIPSE\nQuédate dentro del círculo"], "adds": false},
 	"": {"w": "emitter", "n": [0, 2, 3], "nm": ["ancla", "anclas"], "dn": ["ANCLADO", "EXPUESTO"], "col": Color(1, 0.6, 0.3), "in": "portal", "ph": ["ANCLAS ACTIVADAS", "FURIA"], "adds": true}}
-const EXPO := 6.0; const ARMOR := 0.6; const SOFT := 1.7
+const ARENA := 14.5   # el combate no sale de aquí: cerco de energía
+const EXPO := 6.0; const ARMOR := 0.75; const SOFT := 1.8
 var b: Enemy; var g: Node; var p: Player; var map: ShipMap; var id := ""; var F: Dictionary; var col := Color.WHITE
 var c := Vector2.ZERO; var nodes: Array = []; var ph := 1; var tn := 9.0; var ta := 6.0; var state := "wait"; var top: Over
 var pat := 0.0; var a0 := 0.0; var vx := Vector2.ZERO; var isl: Array = []; var tick := 0.0; var eclipse := 0.0; var sh := 1.0; var storm := 0.0; var used := false; var hatch := 8.0; var shield_said := false
@@ -52,12 +53,14 @@ func _ok(q: Vector2) -> bool: return p.grid.walkable(q.x, q.y)
 func _exit_tree() -> void: if is_instance_valid(top): top.queue_free()
 func _process(dt: float) -> void:
 	if state == "wait": return
+	if state == "on" and Lighting.cur != null: Lighting.cur.duel_to = 1.0
 	if not alive() or p.dead:
 		if state != "end": state = "end"; _clear(); if is_instance_valid(top): top.quiet = true
 		sh = move_toward(sh, 0.0, dt); queue_redraw(); if sh <= 0.0 and not alive(): queue_free()
 		return
 	queue_redraw()
 	if state != "on": return
+	_fence()
 	if b.phase != ph: ph = b.phase; ta = 1.6; pat = 0.0; tn = minf(tn, 1.8); isl = []; b.expo_t = minf(b.expo_t, 0.6)
 	var l := up()
 	if nodes.size() > 0 and l.is_empty() and b.expo_t <= 0.0: _expose()
@@ -72,11 +75,17 @@ func _process(dt: float) -> void:
 			hatch = 9.0 - ph
 			if get_tree().get_nodes_in_group("enemies").filter(func(e): return e.unit and not e.boss).size() < 3: _hatch(l[randi() % l.size()])
 	if ph >= 2: call("_a_" + (id if id != "" else "guard"), dt)
+func _fence() -> void:
+	for a: Node2D in [p, b]:
+		var v: Vector2 = a.world - c; var n := v.length()
+		if n <= ARENA: continue
+		var q := c + v / n * maxf(ARENA, n - 0.35)   # si empezó fuera, lo va metiendo
+		if a._free(q.x, q.y): a.world = q
 func _raise() -> void:
 	var n: int = F["n"][ph - 1]
 	if n == 0: tn = 3.0; return
 	for w in spots(n, 6.5 if id != "seraph" else 4.5, randf() * TAU):
-		var o := Weak.new(); o.f = self; map.sorter.add_child(o); o.build(F["w"], w, b.max_hp * 0.028, col); nodes.append(o); Fx2.shock(map.sorter, w, 1.8, col, true); Fx2.dust(map.sorter, w, 1.2)
+		var o := Weak.new(); o.f = self; map.sorter.add_child(o); o.build(F["w"], w, b.max_hp * 0.018, col); nodes.append(o); Fx2.shock(map.sorter, w, 1.8, col, true); Fx2.dust(map.sorter, w, 1.2)
 	hatch = 6.0; Sfx.play(p, "sello", -4.0, 0.8); p.cmb.shake(2.0, 0.3)
 	if nodes.is_empty(): tn = 6.0
 	elif not shield_said: shield_said = true; g.say("%s · ROMPE LOS %s" % [F["dn"][0], String(F["nm"][1]).to_upper()] if not String(F["nm"][1]).ends_with("as") else "%s · ROMPE LAS %s" % [F["dn"][0], String(F["nm"][1]).to_upper()], col.lightened(0.2))
@@ -123,9 +132,9 @@ func _a_scorp(dt: float) -> void:
 	if a0 > 0.0: a0 -= dt; return   # aviso
 	pat -= dt; var d := vx - p.world; var n := d.length()
 	if n < 6.0 and n > 0.2 and p.dodge_t < 0.0 and p.jy <= 0.0:
-		var q := p.world + d / n * (3.0 + 0.5 * ph) * dt
+		var q := p.world + d / n * (2.3 + 0.4 * ph) * dt
 		if p._free(q.x, q.y): p.world = q
-	if n < 1.5 and tick <= 0.0: tick = 0.6; hurt(0.45, vx)
+	if n < 1.5 and tick <= 0.0: tick = 0.7; hurt(0.32, vx)
 ## Leviatán: ventisca que solo se evita junto a un pilar de hielo.
 func _a_levi(dt: float) -> void:
 	var l := up(); storm = move_toward(storm, 1.0 if pat > 0.0 else 0.25, dt * 1.5)
@@ -139,7 +148,7 @@ func _a_levi(dt: float) -> void:
 	pat -= dt; tick -= dt
 	if pat < 2.0 and tick <= 0.0:
 		tick = 0.5
-		if l.all(func(n): return n.world.distance_to(p.world) > 2.6): p.chill_t = 1.5; hurt(0.42, b.world)
+		if l.all(func(n): return n.world.distance_to(p.world) > 2.6): p.chill_t = 1.5; hurt(0.34, b.world)
 ## Coloso de Magma: la lava cubre el suelo salvo las losas (y el vapor de las válvulas rotas).
 func _a_magma(dt: float) -> void:
 	if pat <= 0.0:
@@ -152,7 +161,7 @@ func _a_magma(dt: float) -> void:
 	pat -= dt; tick -= dt
 	if pat < 3.0 and pat > 0.3 and tick <= 0.0:
 		tick = 0.5
-		if p.jy < 0.4 and isl.all(func(w): return w.distance_to(p.world) > 2.5): p.burn_t = 1.5; p.burn_d = maxf(2.0, b.dmg * 0.08); hurt(0.36, p.world - p.face)
+		if p.jy < 0.4 and isl.all(func(w): return w.distance_to(p.world) > 2.5): p.burn_t = 1.5; p.burn_d = maxf(2.0, b.dmg * 0.08); hurt(0.30, p.world - p.face)
 	if pat <= 0.0: isl = []
 ## Serafín: dos cuchillas de luz giratorias; en la fase 3, un eclipse cierra el círculo.
 func _a_seraph(dt: float) -> void:
@@ -184,7 +193,7 @@ func _px(w: Vector2) -> Vector2: return Iso.to_px(w.x, w.y, 0.0) - position
 func _ell(w: Vector2, r: float, cl: Color, wd: float, fill := 0.0, n := 40) -> void:
 	var pts := PackedVector2Array()
 	for i in n + 1: pts.append(_px(w + Vector2.from_angle(TAU * i / n) * r))
-	if fill > 0.0: draw_colored_polygon(pts, Color(cl, fill * sh))
+	if fill > 0.0: draw_colored_polygon(pts.slice(0, -1), Color(cl, fill * sh))
 	if wd > 0.0: draw_polyline(pts, Color(cl, cl.a * sh), wd)
 func _draw() -> void:
 	if state in ["wait", "in"] or not is_instance_valid(b): return
@@ -193,6 +202,9 @@ func _draw() -> void:
 		var a := _px(n.world) - Vector2(0, 60); var z := _px(b.world) - Vector2(0, 70); var pts := PackedVector2Array()
 		for i in 13: var k := i / 12.0; pts.append(a.lerp(z, k) + Vector2(0, -40.0 * sin(k * PI) + 7.0 * sin(tm * 9.0 + k * 14.0)))
 		draw_polyline(pts, Color(col, 0.25), 9.0); draw_polyline(pts, Color(col.lightened(0.4), 0.75), 2.5)
+	if state == "on":
+		_ell(c, ARENA, Color(col, 0.55 + 0.25 * pu), 4.0, 0.0, 72)
+		for i in 36: var w := _px(c + Vector2.from_angle(TAU * i / 36.0) * ARENA); draw_line(w, w - Vector2(0, 20 + 12 * sin(tm * 4.0 + i * 1.9)), Color(col, 0.45), 3.0)
 	if not up().is_empty(): _ell(b.world, 2.2 + 0.12 * pu, Color(col, 0.8), 3.0, 0.08)
 	if ph < 2 or b.expo_t > 0.0 or state != "on": return
 	match id:
@@ -209,7 +221,8 @@ func _draw() -> void:
 		"magma":
 			if pat > 0.0:
 				var k := clampf((5.6 - pat) / 2.6, 0.0, 1.0); var hot := pat < 3.0; var pts := PackedVector2Array(); for i in 49: pts.append(_px(c + Vector2.from_angle(TAU * i / 48.0) * 15.0 * (k if not hot else 1.0)))
-				draw_colored_polygon(pts, Color(1, 0.36, 0.08, 0.20 if not hot else 0.46 + 0.08 * pu)); draw_polyline(pts, Color(1, 0.75, 0.3, 0.8), 4.0)
+				if k < 0.04: return
+				draw_colored_polygon(pts.slice(0, -1), Color(1, 0.36, 0.08, 0.20 if not hot else 0.46 + 0.08 * pu)); draw_polyline(pts, Color(1, 0.75, 0.3, 0.8), 4.0)
 				if hot: for i in 40: var q := c + Vector2.from_angle(i * 2.4 + sin(tm * 0.4 + i) * 0.1) * (1.0 + 13.0 * sqrt(fposmod(i * 0.377, 1.0))); var u := fposmod(tm * 0.8 + i * 0.31, 1.0); _ell(q, 0.2 + 0.7 * u, Color(1, 0.8, 0.35, 0.8 * (1.0 - u)), 2.0, 0.0, 12)
 				for w in isl:
 					_ell(w, 2.5, Color(0.23, 0.20, 0.22), 0.0, 1.0, 9); _ell(w, 2.15, Color(0.33, 0.30, 0.32), 0.0, 1.0, 9); _ell(w, 2.5, Color(0.6, 1, 0.75, 0.7 + 0.3 * pu), 3.5, 0.0, 9)
@@ -317,7 +330,9 @@ class Over extends Node2D:
 				"arena":   # montículo que viaja bajo tierra hasta el centro
 					var s := o + Vector2(620, -310) * (1.0 - k); if t < T: for i in 9: var q := s + Vector2(620, -310).normalized() * i * 26.0 + Vector2(0, 5 * sin(tm * 20 + i)); if k > 0.0: _el(q, 58.0 - i * 5.0, Color(0.86 - i * 0.03, 0.66 - i * 0.02, 0.36, 0.95 - i * 0.09))
 				"luz":
-					var w := 95.0 * k * (1.0 if t < T else 1.0 - (t - T) * 2.0); draw_colored_polygon(PackedVector2Array([o + Vector2(-w * 1.4, -1100), o + Vector2(w * 1.4, -1100), o + Vector2(w, 0), o + Vector2(-w, 0)]), Color(cl.lightened(0.4), 0.32)); draw_rect(Rect2(o + Vector2(-w * 0.35, -1100), Vector2(w * 0.7, 1100)), Color(1, 1, 1, 0.35))
+					var w := 95.0 * k * (1.0 if t < T else 1.0 - (t - T) * 2.0)
+					if w < 2.0: return
+					draw_colored_polygon(PackedVector2Array([o + Vector2(-w * 1.4, -1100), o + Vector2(w * 1.4, -1100), o + Vector2(w, 0), o + Vector2(-w, 0)]), Color(cl.lightened(0.4), 0.32)); draw_rect(Rect2(o + Vector2(-w * 0.35, -1100), Vector2(w * 0.7, 1100)), Color(1, 1, 1, 0.35))
 					for i in 3: _el(o + Vector2(0, -90.0 * i - 60.0 * fposmod(tm, 1.0)), 120.0 - 18.0 * i, Color(1, 0.9, 0.6, 0.6), 4.0)
 				"portal": for i in 4: _el(o + Vector2(0, -80), (30.0 + 34.0 * i) * k * (1.0 if t < T else maxf(0.0, 1.0 - (t - T) * 2.5)), Color(cl, 0.75 - 0.13 * i), 6.0, 1.35)
 		for q in rings: if q[1] > 0.0: _el(q[0], 330.0 * sqrt(q[1]), Color(q[2], 1.0 - q[1]), 9.0 * (1.0 - q[1]) + 1.0)
@@ -331,4 +346,4 @@ class Over extends Node2D:
 		if r < 2.0: return
 		var pts := PackedVector2Array(); for i in 37: pts.append(o + Vector2(cos(TAU * i / 36.0) * r, sin(TAU * i / 36.0) * r * ry))
 		if w > 0.0: draw_polyline(pts, co, w)
-		else: draw_colored_polygon(pts, co)
+		else: draw_colored_polygon(pts.slice(0, -1), co)
