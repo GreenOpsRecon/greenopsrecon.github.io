@@ -337,7 +337,7 @@
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
 ## 0.64
-- **Copia de la partida**: Ajustes → GUARDAR COPIA saca un código de texto (o archivo) con todo el progreso; con RECUPERAR se abre en otro dispositivo tras enseñar qué contiene. La partida que se sustituye queda en PARTIDA ANTERIOR. `Profile.code/peek/restore`; en la web, ventana propia (`tools/web/index.html`, `eclSave`).
+- **Copia de la partida**: Ajustes → GUARDAR COPIA saca un código de texto con todo el progreso; con RECUPERAR se abre en otro dispositivo tras enseñar qué contiene. La partida que se sustituye queda en PARTIDA ANTERIOR. `Profile.code/peek/restore`; en la web, ventana propia (`tools/web/index.html`, `eclSave`).
 - **Menos texto en combate**: el objetivo ocupa una línea y se abre entero al tocarlo; vida, jefe y sellos más compactos. Prueba: `tests/hud.gd`.
 - **Taller**: Fundición, Modificaciones e Investigación son un solo terminal con tres páginas; la nave queda en seis.
 - **Resonancia** (`Talents.RES`): doce armas raras traen puesto un talento y, si además lo aprendes, lo transforman (ejército de filos que dispara, señuelo que pelea, tercer salto…). Se explica en Arsenal, Fundición y Talentos.
