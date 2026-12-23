@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compila la versión web: importa, aplica la compresión de imágenes, exporta el paquete principal (nave, menús, datos y protagonista) y escribe aparte los paquetes que se descargan bajo demanda (scripts/core/packs.gd):
   w_<arma>  atlas de combate (Moves/<clase>/<arma>_<n>.bin; el de la clase base lleva además body_<n>.bin) · i_<clase>  figuras del Arsenal
-  p_z<n>    arte y música de la zona n · e_<especie>  enemigos y jefes · m_ship, m_boss  música
+  p_z<n>    arte de la zona n · e_<especie>  enemigos y jefes · mus_<tema>.txt  música (MP3 que reproduce el navegador)
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (--pub deja la publicación completa: *.pck.txt, índice y binario comprimidos e index.html de tools/web con tamaños y huellas; límites: 32 MiB por archivo, 256 MiB en total)"""
 import os, sys, glob, gzip, re, shutil, struct, subprocess, hashlib, json
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
@@ -26,7 +26,6 @@ for f in glob.glob(f'{MOVES}/*/*.bin'):
     c,b=f.split('/')[-2:]; sk=b.rsplit('_',1)[0]; P.setdefault('w_'+(c if sk=='body' else sk),[]).append(f)
 for d in glob.glob('assets/enemies/*/'): P['e_'+d.split('/')[2]]=glob.glob(d+'*.png')
 for d in glob.glob('zones/Zone_0*/'): P['p_z'+d[12]]=[f for x in ('png','jpg') for f in glob.glob(d+f'**/*.{x}',recursive=True)]
-for f in glob.glob('assets/music/*.ogg'): k=os.path.basename(f)[:-4]; P.setdefault('p_'+k if re.fullmatch(r'z\d',k) else 'm_'+k,[]).append(f)
 def pck(path,files):
     """Paquete .pck de Godot 4 (formato 2): los recursos importados van como su .import recortado + el archivo de .godot/imported."""
     L=[]
@@ -69,6 +68,11 @@ if '--pub' in sys.argv:
         b=open('build/web/'+f,'rb').read(); ver[f]=hashlib.sha256(b).hexdigest()[:10]
         open(f'{pub}/{f}.gz.txt' if f=='index.pck' else f'{pub}/{f}.txt','wb').write(gzip.compress(b,9,mtime=0) if f=='index.pck' else b)   # index.html descomprime el principal y el .wasm al cargar
     w=gzip.open(f'{pub}/index.wasm.gz.txt').read(); sizes['index.wasm']=len(w); ver['index.wasm']=hashlib.sha256(w).hexdigest()[:10]
-    h=open('tools/web/index.html').read().replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h)
+    mus={}
+    for f in glob.glob(f'{pub}/mus_*.txt'): os.remove(f)
+    for f in sorted(glob.glob('assets/music/*.mp3')):
+        k=os.path.basename(f)[:-4]; b=open(f,'rb').read(); ver['mus_'+k]=hashlib.sha256(b).hexdigest()[:10]; open(f'{pub}/mus_{k}.txt','wb').write(b)
+        if not k.endswith('_c'): mus[k]=json.load(open(f'assets/music/{k}.json')) | {'c':os.path.exists(f'assets/music/{k}_c.mp3')}
+    h=open('tools/web/index.html').read().replace('/*MUS*/{}',json.dumps(mus)).replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h)
     tot=sum(e.stat().st_size for e in os.scandir(pub))/1048576; ini=sum(os.path.getsize(f'{pub}/{f}') for f in ('index.html','index.js','index.wasm.gz.txt','index.pck.gz.txt'))/1048576; print(f'total {tot:.1f} MiB · arranque {ini:.1f} MiB')
     if tot>=256: sys.exit('la publicación supera 256 MiB en total')

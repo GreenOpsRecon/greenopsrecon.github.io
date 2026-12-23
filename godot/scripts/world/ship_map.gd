@@ -43,7 +43,7 @@ func build() -> void:
 		var dp := Sprite2D.new(); dp.texture = fr[0]; dp.centered = false; dp.scale = Vector2(px, px)
 		dp.position = Vector2(s0["p"][0], s0["p"][1]); dp.offset = (Vector2(s0["tl"][0], s0["tl"][1]) - dp.position) / px
 		sorter.add_child(dp)
-		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "h": float(d["h"]), "f": 0.0})
+		_doors.append({"spr": dp, "tex": fr, "c": Vector2(d["c"][0], d["c"][1]), "h": float(d["h"]), "f": 0.0, "on": false})
 	_add_pieces()
 	_add_anim()
 	for h in sj.get("holos", []):   # proyecciones holograficas de los muebles (pedestal de la armeria, mesas del laboratorio)
@@ -98,6 +98,7 @@ func _process(dt: float) -> void:
 	for d in _doors:   # puertas: se abren al acercarse el jugador (7 fotogramas en ~0,25 s); nunca se vuelven translucidas
 		var near: bool = p.distance_to(d["c"]) < DOOR_R and absf(ph - float(d["h"])) < 1.2
 		in_door = in_door or p.distance_to(d["c"]) < 1.6
+		if near != d["on"]: d["on"] = near; Sfx.at(player, "puerta" if near else "puerta_c", d["c"], -10.0)
 		var f: float = move_toward(d["f"], 7.0 if near else 0.0, dt * 28.0); d["f"] = f
 		(d["spr"] as Sprite2D).texture = d["tex"][int(round(f))]
 	for w in _walls:   # muro que tapa al jugador (jugador detras, a menos de 4 m): translucido

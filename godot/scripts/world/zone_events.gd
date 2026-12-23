@@ -68,7 +68,7 @@ func _use(o: MObj, dt: float) -> void:
 			if o.warn == 0.0: o.warn = 1.0; _guards(o.world, ["alien", "alien", "mech"]); g.say("¡El sello despierta a sus guardianes!", Color(1, 0.6, 0.4))
 	o.prog = minf(1.0, o.prog + dt / float({"vein": 1.4, "chest": 1.0, "seal": 5.0}[o.kind]))
 	if o.prog < 1.0: return
-	o.done = true; hold = false; Fx.sparks(map.sorter, o.world, o.col, 20); player.cmb.shake(1.5, 0.15)
+	o.done = true; hold = false; Sfx.play(player, {"vein": "veta", "chest": "cofre"}.get(o.kind, "sello"), -5.0); Fx.sparks(map.sorter, o.world, o.col, 20); player.cmb.shake(1.5, 0.15)
 	match o.kind:
 		"vein":
 			veins += 1; Track.add("vein"); var r := {"mats": {Mats.ore(): 1 + (1 if randf() < 0.45 + float(player.ms.get("loot", 0.0)) else 0)}}
@@ -84,7 +84,7 @@ func _summon() -> void:
 	altar.done = true; altar.act = false; hold = false; phase = 1; var b: Array = BOSS[src]
 	boss = Enemy.new(); boss.kind = b[0]; boss.unit = true; boss.final_boss = true; map.sorter.add_child(boss); boss.setup(player.grid, map, player, boss_at)
 	boss.max_hp *= 4.5; boss.hp = boss.max_hp; boss.aggro_k = 3.0; boss.make_boss(1.0); boss._set_state(Enemy.St.ALERT)
-	Fx.sparks(map.sorter, boss_at, b[2], 40); player.cmb.shake(5.0, 0.6); g.say("%s DESPIERTA" % b[1], b[2])
+	Sfx.play(player, "rugido", 0.0); Fx.sparks(map.sorter, boss_at, b[2], 40); player.cmb.shake(5.0, 0.6); g.say("%s DESPIERTA" % b[1], b[2])
 
 ## Fases del jefe final (compartidas con Mission): 2 = más ataques, 3 = furia. Devuelve la fase nueva o 0 si no cambia.
 static func boss_phase(e: Enemy, ph: int) -> int:
@@ -99,7 +99,7 @@ func _boss_ui() -> void:
 	if on:
 		bar.max_value = boss.max_hp; bar.value = boss.hp; blb.text = "%s · FASE %d" % [b[1], phase]
 		var np := boss_phase(boss, phase)
-		if np > 0: phase = np; g.say("FASE %d%s" % [np, " · FURIA" if np == 3 else " · REFUERZOS"], Color(1, 0.5, 0.35)); _guards(boss.world, ["alien", "mech"] if np == 2 else ["alien", "alien", "mech"])
+		if np > 0: phase = np; Sfx.play(player, "rugido", -2.0, 1.1); g.say("FASE %d%s" % [np, " · FURIA" if np == 3 else " · REFUERZOS"], Color(1, 0.5, 0.35)); _guards(boss.world, ["alien", "mech"] if np == 2 else ["alien", "alien", "mech"])
 	var t := "JEFE FINAL · %s\n" % b[1]; var tg: Variant = null
 	if altar.done: t += "En combate" if on else "✔ Derrotado (volverá en el próximo despliegue)"
 	elif altar.act: t += "Altar activo: invócalo"; tg = altar.world

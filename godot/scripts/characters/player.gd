@@ -110,6 +110,7 @@ const ACCEL := 26.0
 const DECEL := 34.0
 const STEP_LEN := 1.9       # metros por ciclo completo (dos pasos) al caminar
 
+var _h2 := 0
 func _physics_process(dt: float) -> void:
 	_afflict(dt)
 	var k := Input.is_physical_key_pressed
@@ -148,7 +149,8 @@ func _physics_process(dt: float) -> void:
 	recoil = recoil.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * dt)); _gcd -= dt
 	if _gcd <= 0.0 and cmb.ghosting(): _gcd = 0.05; ghost()
 	var hs := int(stride * 2.0)
-	if hs != _half: _half = hs; if run and spd > 3.0 and jy <= 0.02 and cmb.cls != "": Pix.dust(map.sorter, world, 2, 70.0)
+	if hs != _half: _half = hs; if spd > 0.8 and jy <= 0.02 and dodge_t < 0.0: Sfx.play(self, "step_" + Sfx.suelo, -17.0 if run else -22.0, randf_range(0.9, 1.1))
+	if hs != _h2: _h2 = hs; if run and spd > 3.0 and jy <= 0.02 and cmb.cls != "": Pix.dust(map.sorter, world, 2, 70.0)
 	spr.position.y = -jy * Iso.CP * Iso.S       # altura del salto (la sombra queda en el suelo)
 	mvn.position = spr.position
 	_place()

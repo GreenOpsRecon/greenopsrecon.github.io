@@ -117,6 +117,31 @@ window.fetch = async (u, o) => {
 	const r = await cached(n.replace('.txt', '') + '.gz.txt', n.replace('.txt', ''));
 	return r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': GZ[n] } }) : r;
 };
+// --- música: la pide scripts/core/music.gd. El navegador descarga y descodifica cada tema fuera del hilo del juego; la segunda capa (combate) va sincronizada con la primera
+const MUS = /*MUS*/{};
+(function () {
+	let ctx = null, vol = 0.35, comb = 0, want = '', now = null, last = null; const bufs = {};
+	const on = () => { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) { return; } ctx = new A(); } if (ctx.state !== 'running') { ctx.resume().catch(() => {}); } go(); };
+	for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) { window.addEventListener(e, on, { capture: true, passive: true }); }
+	document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) { ctx.suspend(); } else { ctx.resume().catch(() => {}); } } });
+	const load = (k) => bufs[k] || (bufs[k] = cached('mus_' + k + '.txt', 'mus_' + k).then((r) => { if (!r.ok) { throw new Error(r.status); } return r.arrayBuffer(); }).then((b) => new Promise((y, n) => ctx.decodeAudioData(b, y, n))).catch((e) => { delete bufs[k]; throw e; }));
+	const fade = (g, v, t) => { const c = ctx.currentTime; g.gain.cancelScheduledValues(c); g.gain.setValueAtTime(g.gain.value, c); g.gain.linearRampToValueAtTime(v, c + t); };
+	function stop(n) { if (!n) { return; } fade(n.g, 0, 1.4); for (const s of n.s) { s.stop(ctx.currentTime + 1.5); } }
+	async function go() {
+		if (!ctx || last === want) { return; }
+		const k = last = want, m = MUS[k]; stop(now); now = null; if (!m) { return; }
+		try {
+			const b = await Promise.all((m.c ? [k, k + '_c'] : [k]).map(load)); if (k !== want) { return; }
+			const g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination); const n = { g: g, s: [], c: null }, t = ctx.currentTime + 0.05;
+			b.forEach((q, i) => { const s = ctx.createBufferSource(); s.buffer = q; s.loop = true; s.loopStart = m.pad; s.loopEnd = m.pad + m.len; if (i) { n.c = ctx.createGain(); n.c.gain.value = Math.sqrt(comb); s.connect(n.c); n.c.connect(g); } else { s.connect(g); } s.start(t, m.pad); n.s.push(s); });
+			now = n; fade(g, vol, 1.6); for (const q of Object.keys(bufs)) { if (q.replace('_c', '') !== k && q !== 'ship') { delete bufs[q]; } }   // en memoria solo el tema que suena y el de la nave
+		} catch (e) { console.warn('música', k, e); last = null; }
+	}
+	window.eclMus = (k) => { want = k; comb = 0; go(); };
+	window.eclMusC = (v) => { comb = v; if (now && now.c) { fade(now.c, Math.sqrt(v), 0.12); } };
+	window.eclMusV = (v) => { vol = v; if (now) { fade(now.g, v, 0.2); } };
+	window.eclMusInfo = () => ({ ctx: ctx && ctx.state, want: want, playing: !!now, comb: comb, vol: vol });
+}());
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {

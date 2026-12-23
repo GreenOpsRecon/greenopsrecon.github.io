@@ -66,7 +66,7 @@ func take(quiet := false) -> void:
 		_: r = {kind: n}
 	if not r.is_empty() and sink.is_valid(): sink.call(r)
 	if feed.is_valid() and kind != "hp": feed.call(label(kind, id, n), color_of(kind, id), icon_of(kind, id))
-	if not quiet: Sfx.play(p.get_parent(), "parry", -20.0, 1.6 if kind in ["bp", "mod", "item"] else 2.2)
+	if not quiet: Sfx.play(p, "coge2" if kind in ["bp", "mod", "item"] else ("heal" if kind == "hp" else "coge"), -12.0)
 	queue_free()
 
 static func label(k: String, i: String, c: int) -> String:

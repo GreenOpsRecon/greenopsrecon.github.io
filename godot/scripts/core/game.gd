@@ -25,6 +25,7 @@ var ult_bar: ProgressBar; var ult_lbl: Label; var sk_bar: ProgressBar; var sk_lb
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
+	Opt.apply()
 	ThemeDB.fallback_font.fallbacks = [load("res://assets/fonts/simbolos.ttf")]   # en web no hay fuentes del sistema para ▶ ◈ ✔…
 	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
@@ -116,7 +117,7 @@ func swap_to(id: String) -> bool:
 	if player == null or player.dead or mode != "zone" or swap_cd > 0.0 or id == "" or id == cur_wid: return false
 	var c := player.cmb
 	if c.cur.begins_with("u_") or player.dodge_t >= 0.0 or player.jy > 0.02 or player.stun > 0.0: return false
-	set_class(id, true); swap_cd = 0.5; c.armed = true; c.idle_t = 0.0; Sfx.play(world, "draw", -7.0, 1.25); Fx2.play(player.map.sorter, "hit", Iso.to_px(player.world.x, player.world.y, 1.1), c.col(), 1.3); return true
+	set_class(id, true); swap_cd = 0.5; c.armed = true; c.idle_t = 0.0; Sfx.play(world, "ui_equipa", -5.0); Fx2.play(player.map.sorter, "hit", Iso.to_px(player.world.x, player.world.y, 1.1), c.col(), 1.3); return true
 func swap_next() -> void:
 	var q := Arsenal.eq(); var l: Array = Arsenal.WSLOTS.map(func(s): return q[s]).filter(func(w): return w != "")
 	if l.size() > 1: swap_to(l[(l.find(cur_wid) + 1) % l.size()])
@@ -217,7 +218,7 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func load_ship(first := false) -> void:
-	_clear(); cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; back.visible = false
+	_clear(); cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
 	var map := ShipMap.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
@@ -231,6 +232,20 @@ func load_ship(first := false) -> void:
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
 
 var busy := false
+var _fight := 0.0; var _mt := 0.0   # segundos de tensión que quedan (capa de combate de la música)
+## Tema según dónde estés; con un jefe final despierto suena el suyo.
+func _music(dt: float) -> void:
+	_mt -= dt; _fight = maxf(0.0, _fight - dt)
+	if _mt <= 0.0 and player:
+		_mt = 0.3; var th := "ship"; var bo: Enemy = null
+		if mode == "zone":
+			th = "dun" if cur_map.begins_with("d") else "z%d" % (cur_zone + 1)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if not e.st in [Enemy.St.IDLE, Enemy.St.DEAD] and player.world.distance_to(e.world) < 22.0: _fight = 3.5; if e.final_boss: bo = e
+			if bo: th = "boss"; _fight = 3.5 if bo.phase >= 2 else 0.0
+			elif Music.cur == "boss" and get_tree().get_nodes_in_group("enemies").any(func(e): return e.final_boss and e.st != Enemy.St.IDLE): th = "boss"
+		Music.theme(get_tree(), th)
+	Music.tick(dt, 1.0 if _fight > 0.0 and not is_instance_valid(res_ui) else 0.0)
 var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: Variant = null; var note: Label
 
 const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "alien", "golem"], ["alien", "alien", "mech", "alien", "alien", "golem"], ["mech", "alien", "golem", "alien"], ["golem", "mech", "alien", "mech"], ["alien", "mech", "mech", "alien", "golem"]]
@@ -247,8 +262,8 @@ func _travel(l: Array, z: int) -> bool:
 
 ## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
 func load_map(id: String, free := false) -> void:
-	_clear(); mode = "zone"; back.visible = true; prompt.visible = false; hub_btn.visible = false
-	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Enemy.biome = cur_zone; Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
+	_clear(); Sfx.play(self, "portal", -6.0); mode = "zone"; back.visible = true; prompt.visible = false; hub_btn.visible = false
+	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Enemy.biome = cur_zone; Sfx.suelo = "stone" if id.begins_with("d") else Sfx.SUELO[cur_zone]; Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
 	var d := Zone.build(id); map_w = d["w"]; map_h = d["h"]; interact = d["interact"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"]); int_btn.visible = false
 	_spawn(d["grid"], d["map"], d["spawn_w"])
@@ -291,7 +306,7 @@ func end_mission() -> void:
 	mission = null
 
 func show_results(r: Dictionary) -> void:
-	busy = true; if mission: mission.cleanup(); mission = null
+	busy = true; Sfx.play(self, "gana" if r["ok"] else "pierde", 0.0); if mission: mission.cleanup(); mission = null
 	res_ui = ResultsScreen.new(r); ui.add_child(res_ui)
 	res_ui.back.connect(func(): busy = false; hp_keep = 100.0; load_ship())
 
@@ -312,6 +327,7 @@ func _on_died() -> void:
 
 func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and not Profile.d.is_empty(): Profile.flush(true)
 func _process(_dt: float) -> void:
+	_music(_dt)
 	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()
 	hint.visible = menu == null and not DisplayServer.is_touchscreen_available(); hint.text = hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()

@@ -59,7 +59,7 @@ func _ready() -> void:
 	_toast = lab(self, "", 17, GOOD, true); _toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _toast.modulate.a = 0.0; _toast.z_index = 50; _toast.mouse_filter = Control.MOUSE_FILTER_IGNORE; _toast.add_theme_stylebox_override("normal", UiKit.chamfer(Color(0.02, 0.07, 0.1, 0.96), C, 1, 8, 10))
 	UiKit._fit(self, _layout); _chip_refresh(); _build(); refresh(); _layout()
 	_wrap.modulate.a = 0.0; var y0 := _wrap.position.y; _wrap.position.y = y0 + 16.0; var tw := create_tween().set_parallel(); tw.tween_property(_wrap, "modulate:a", 1.0, 0.16); tw.tween_property(_wrap, "position:y", y0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_sfx(1.5)
+	_sfx("ui_abre")
 func _build() -> void: pass
 func refresh() -> void: pass
 func tick() -> void: pass     # una vez por segundo (colas y cuentas atrás)
@@ -76,7 +76,7 @@ func _build_rail() -> void:
 	for k in ORDER:
 		var b := Button.new(); b.tooltip_text = NAME[k]; var on: bool = k == id; var c: Color = COL[k]
 		for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, UiKit.chamfer(Color(c.r * 0.22, c.g * 0.22, c.b * 0.26, 0.95) if on or st != "normal" else Color(0.04, 0.08, 0.11, 0.7), Color.WHITE if st == "focus" else (c if on or st != "normal" else Color(c, 0.28)), 2 if on or st == "focus" else 1, 8, 0))
-		b.pressed.connect(func(): if k != id: _sfx(1.8); go.emit(k, null))
+		b.pressed.connect(func(): if k != id: _sfx("ui_ok"); go.emit(k, null))
 		b.draw.connect(func():
 			var s := b.size; var q := minf(s.y - 24.0, 34.0); b.draw_texture_rect(ItemIcon.item_tex("t_" + k), Rect2((s.x - q) / 2.0, 5, q, q), false, Color.WHITE if on else Color(1, 1, 1, 0.75))
 			b.draw_string(font(on), Vector2(0, s.y - 6), SHORT[k], HORIZONTAL_ALIGNMENT_CENTER, s.x, 11, c.lightened(0.45) if on else Color(c, 0.8))
@@ -134,7 +134,7 @@ func scroll(par: Node, flow := false, h := 0.0) -> Container:
 	mg.add_child(c); return c
 ## kind: 0 = normal · 1 = acción principal (relleno) · 2 = discreto
 func btn(par: Node, t: String, sz: Vector2, fn: Callable, kind := 0, c := Color.TRANSPARENT) -> Button:
-	var k := C if c.a == 0.0 else c; var b := Button.new(); b.text = t; b.custom_minimum_size = sz; b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn, CONNECT_DEFERRED); b.clip_text = kind != 1 and sz.x > 0.0; paint(b, k, kind); par.add_child(b); return b
+	var k := C if c.a == 0.0 else c; var b := Button.new(); b.text = t; b.custom_minimum_size = sz; b.pressed.connect(func(): _sfx("ui")); b.pressed.connect(fn, CONNECT_DEFERRED); b.clip_text = kind != 1 and sz.x > 0.0; paint(b, k, kind); par.add_child(b); return b
 func paint(b: Button, k: Color, kind := 0, left := 10) -> void:
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var bg := Color(k.r * 0.13, k.g * 0.15, k.b * 0.18, 0.85) if kind != 1 else Color(k.r * 0.62, k.g * 0.62, k.b * 0.62, 0.95); var bd := Color(k, 0.55 if kind != 2 else 0.2); var w := 1
@@ -185,12 +185,12 @@ class Tile extends Button:
 		if ok: draw_circle(Vector2(s.x - 11, 11), 7, Color(0.1, 0.5, 0.25)); draw_string(f, Vector2(s.x - 16, 16), "✔", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 func tile(par: Node, k: String, fn: Callable, sz := Vector2(78, 78), o := {}) -> Tile:   # o = campos de Tile
 	var t := Tile.new(); t.k = k; t.custom_minimum_size = sz; t.c = o.get("c", ItemIcon.col_of(k.trim_prefix("bp:")) if k != "" else DIM); for q in o: t.set(q, o[q])
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; t.pressed.connect(func(): _sfx(2.1)); t.pressed.connect(fn, CONNECT_DEFERRED)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; t.pressed.connect(func(): _sfx("ui")); t.pressed.connect(fn, CONNECT_DEFERRED)
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]: t.add_theme_stylebox_override(st, UiKit.chamfer(Color(t.c.r * 0.12, t.c.g * 0.13, t.c.b * 0.16, 0.9 if st != "focus" else 0.0) if st != "hover" else Color(t.c.r * 0.22, t.c.g * 0.24, t.c.b * 0.28, 0.95), Color.WHITE if t.sel or st == "focus" else Color(t.c, 0.45 if st != "hover" else 1.0), 2 if t.sel or st == "focus" else 1, 9, 0))
 	par.add_child(t); return t
 ## Fila seleccionable con icono, dos líneas y una nota a la derecha.
 func row(par: Node, ic: String, t1: String, t2: String, fn: Callable, o := {}) -> Button:   # o: c, sel, note, note_c, dim, h, pad
-	var h := float(o.get("h", 52.0)); var c: Color = o.get("c", C); var b := Button.new(); b.custom_minimum_size = Vector2(0, h); b.pressed.connect(func(): _sfx(2.1)); b.pressed.connect(fn, CONNECT_DEFERRED); paint(b, c, 0 if o.get("sel", false) else 2); b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var h := float(o.get("h", 52.0)); var c: Color = o.get("c", C); var b := Button.new(); b.custom_minimum_size = Vector2(0, h); b.pressed.connect(func(): _sfx("ui")); b.pressed.connect(fn, CONNECT_DEFERRED); paint(b, c, 0 if o.get("sel", false) else 2); b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if o.get("sel", false):
 		for st in ["normal", "hover"]: b.add_theme_stylebox_override(st, UiKit.chamfer(Color(c.r * 0.26, c.g * 0.28, c.b * 0.32, 0.95), c, 2, 9, 6))
 	b.tooltip_text = o.get("tip", "")
@@ -220,6 +220,8 @@ func costs(par: Node, cost: Dictionary, cr := 0, dust := 0) -> void:
 		var ok: bool = q[1] >= q[2]; var c := GOOD if ok else BAD; var b := Button.new(); b.custom_minimum_size = Vector2(172, 46); paint(b, c, 2, 48); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 12); b.clip_text = true; b.text = "%s\n%s / %s" % [q[3], num(q[1]), num(q[2])]; b.tooltip_text = "%s\n%s" % [q[3], "Se consigue en: " + Mats.where(q[0]) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas"]
 		var ic := _icon(q[0], 36.0); ic.position = Vector2(6, 5); b.add_child(ic); f.add_child(b); b.pressed.connect(func(): toast(Items.cap(Mats.where(q[0])) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas", C, 4.0))
 func toast(t: String, c := GOOD, secs := 2.2) -> void:
+	if c == BAD: _sfx("ui_no")
+	elif c == GOOD: _sfx({"fun": "ui_forja", "mer": "ui_compra", "ars": "ui_equipa", "mod": "ui_equipa"}.get(id, "ui_ok"))
 	_toast.text = t; _toast.add_theme_color_override("font_color", c.lightened(0.3)); _toast.modulate.a = 1.0; _toast.size.y = 0
 	if _tw: _tw.kill()
 	_tw = create_tween(); _tw.tween_interval(secs); _tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
@@ -227,7 +229,7 @@ func toast(t: String, c := GOOD, secs := 2.2) -> void:
 func done(t := "", good := true) -> void:
 	if t != "": toast(t, GOOD if good else BAD)
 	_chip_refresh(); refresh(); for k in _rail: _rail[k].queue_redraw()
-func _sfx(p: float) -> void: if is_inside_tree() and DisplayServer.get_name() != "headless": Sfx.play(g if g else self, "parry", -26.0, p)
+func _sfx(id: String) -> void: if is_inside_tree(): Sfx.play(self, id, -12.0)
 func close() -> void: closed.emit(); queue_free()
 func _process(dt: float) -> void:
 	_tt += dt; (_bg.material as ShaderMaterial).set_shader_parameter("t", _tt); _slow += dt

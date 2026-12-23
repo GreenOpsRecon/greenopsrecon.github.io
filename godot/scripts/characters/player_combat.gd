@@ -78,7 +78,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		else: return true
 	if s_ev and cur == "" and not charging and p.dodge_t < 0.0 and p.jy <= 0.02:
 		sm_on = not armed; sm_t = 0.0; sm_dur = _cd("draw", 0.7) * (1.0 if sm_on else 0.6); blocking = false; block_t = 0.0
-		Sfx.play(p.get_parent(), "draw", -6.0, 1.0 if sm_on else 0.7)
+		Sfx.play(p.get_parent(), "draw" if sm_on else "sheath", -8.0)
 		if sm_on: var a := _follow("aura", 0.0, 0.8); a.life = sm_dur * 0.8; Fx2.play(_par(), "hit", _pt_px(0.2, 1.1), col(), 1.2, 0.0, 9, sm_dur * 0.35)
 		return true
 	# --- esquiva: voltereta hacia donde te mueves, mortal hacia atras si no pulsas direccion (cancela ataques; i-frames) ---
@@ -97,7 +97,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	# --- en el aire: golpe en picado (pistolas: lluvia de disparos cabeza abajo, suspendido) ---
 	if p.jy > 0.35 and cur == "" and not diving and armed and (l_ev or h_down) and air_cd <= 0.0:
 		if cls == "pistol": air_cd = 0.6; start("pair")
-		else: start("air_slam"); diving = true; p.jv = 5.0; Sfx.play(p.get_parent(), "swing", -6.0, 0.7)
+		else: start("air_slam"); diving = true; p.jv = 5.0; Sfx.play(p.get_parent(), _sw(), -6.0, 0.7)
 	if diving:
 		var fz := float(_atk("air_slam")["marks"].get("dive", 0.28)); t = minf(t + dt, fz)
 		if t >= fz: p.jv = minf(p.jv, -26.0)
@@ -107,11 +107,11 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 	if cur != "": return _attack(dt, inp, l_ev, h_down)
 	# --- libre: cargar pesado / ligero / bloqueo ---
 	if h_now and p.jy <= 0.02 and heavy_cd <= 0.0:
-		if not charging: charging = true; charge = 0.0; idle_t = 0.0; blocking = false; _aura = _follow("aura", 0.0, 0.85); Sfx.play(p.get_parent(), "draw", -10.0)
+		if not charging: charging = true; charge = 0.0; idle_t = 0.0; blocking = false; _aura = _follow("aura", 0.0, 0.85); Sfx.play(p.get_parent(), "charge", -12.0)
 		var c0 := charge; charge += dt; p.move_mult = 0.35; _pt -= dt
 		if _pt <= 0.0: _pt = 0.04; Pix.charge(_par(), p.world, clampf(charge / 0.9, 0.0, 1.0), pal())
-		if charge > 0.3 and fmod(charge, 0.5) < dt: Sfx.play(p.get_parent(), "draw", -16.0, 0.8 + charge * 0.4)
-		if c0 < 0.9 and charge >= 0.9: Fx2.play(_par(), "parry", _pt_px(0.0, 1.0), Color(1, 0.85, 0.45), 1.1); Fx2.shock(_par(), p.world, 1.8, col()); _aura.modulate = Color(1, 0.85, 0.45, 0.85); p.punch(0.02); Sfx.play(p.get_parent(), "parry", -10.0, 1.3)
+		if charge > 0.3 and fmod(charge, 0.5) < dt: Sfx.play(p.get_parent(), "charge", -17.0, 1.0 + charge * 0.4)
+		if c0 < 0.9 and charge >= 0.9: Fx2.play(_par(), "parry", _pt_px(0.0, 1.0), Color(1, 0.85, 0.45), 1.1); Fx2.shock(_par(), p.world, 1.8, col()); _aura.modulate = Color(1, 0.85, 0.45, 0.85); p.punch(0.02); Sfx.play(p.get_parent(), "ready", -8.0)
 		return false
 	if charging and h_rel:
 		charging = false
@@ -124,7 +124,7 @@ func update(dt: float, k: Callable, inp: Vector2) -> bool:
 		start(_tree()[combo_id]["L"] if combo_t > 0.0 and _tree().has(combo_id) else _first()); return true
 	blocking = b_now and p.jy <= 0.02 and not charging
 	if blocking:
-		if block_t == 0.0: idle_t = 0.0; Sfx.play(p.get_parent(), "draw", -10.0)
+		if block_t == 0.0: idle_t = 0.0; Sfx.play(p.get_parent(), "sheath", -12.0, 1.3)
 		block_t += dt; p.move_mult = 0.45
 	else: block_t = 0.0
 	return false
@@ -176,7 +176,7 @@ func _dodge(inp: Vector2) -> void:
 	if not back: p.face = m; p.dir = Iso.dir8(m.x, m.y)
 	p.dodge_v = m * (9.0 if back else 10.5); p.dodge_d = _cd(dodge_clip, Player.DODGE_T); p.dodge_t = 0.0; p.inv = maxf(p.inv, 0.35 + float(p.ms.get("phase", 0.0))); _perfect = false
 	cur = ""; buf = ""; charging = false; blocking = false; dodge_cd = 0.55 * (1.0 - float(p.ms.get("dodge", 0.0))); idle_t = 0.0
-	Fx2.play(_par(), "streak", _pt_px(0.0, 0.8), Color(0.75, 0.95, 1), 1.25, Fx2.scr(m)); Fx2.dust(_par(), p.world, 1.0); Pix.dust(_par(), p.world, 6, 130.0); p.punch(0.012); Sfx.play(p.get_parent(), "swing", -12.0, 1.4)
+	Fx2.play(_par(), "streak", _pt_px(0.0, 0.8), Color(0.75, 0.95, 1), 1.25, Fx2.scr(m)); Fx2.dust(_par(), p.world, 1.0); Pix.dust(_par(), p.world, 6, 130.0); p.punch(0.012); Sfx.play(p.get_parent(), "dodge", -8.0)
 func _end_dodge() -> void:
 	p.dodge_t = -1.0; post_dodge = maxf(post_dodge, 0.3); Fx2.dust(_par(), p.world, 0.7)
 
@@ -191,6 +191,7 @@ func _atk(id: String) -> Dictionary: return CombatData.atk(cls, id)
 func _tree() -> Dictionary: return CombatData.GTREE if cls == "pistol" else CombatData.TREE
 func _reach(a: Dictionary) -> float: return float(a["r"]) * (1.0 if a.has("gun") else 1.0 + float(p.ms.get("reach", 0.0)))   # mod Alcance Extendido
 func _first() -> String: return "p1" if cls == "pistol" else "l1"
+func _sw() -> String: return "swing_" + cls if cls in ["sword", "dagger", "spear", "scythe", "whip"] else "swing"
 func _aid(n: String) -> String: return ({"dash_atk": "pdash", "counter": "pcounter", "skill": "p360"}).get(n, n) if cls == "pistol" else n
 
 func start(id: String) -> void:
@@ -208,10 +209,12 @@ func start(id: String) -> void:
 		var m := _adv(float(a["hits"][-1 if id.begins_with("u_") or id == "pdash" else 0]) * float(a["d"])); var gap := bd - (1.9 if id == "pdash" else clampf(_reach(a) * 0.62, 1.7, 3.2)) - (0.5 if best.boss or best.elite else 0.0)
 		if m > 0.15 and id != "dash_atk": _reach_k = clampf(gap / m, 0.0, 1.7 if id != "skill" and not id.begins_with("u_") else 1.0)
 	var heavy: bool = id.begins_with("h_") or id in ["l5", "counter", "skill", "p360", "pmega"]
-	Sfx.play(p.get_parent(), "heavy" if heavy else "swing", -9.0, randf_range(0.9, 1.1)); Fx2.dust(_par(), p.world, 0.6)
+	if not a.has("gun") or id == "pdash": Sfx.play(p.get_parent(), _sw(), -5.0 if heavy else -9.0, 0.78 if heavy else randf_range(0.94, 1.08))
+	if id in ["skill", "p360"]: Sfx.play(p.get_parent(), "skill", -7.0)
+	Fx2.dust(_par(), p.world, 0.6)
 	if id in ["dash_atk", "pdash", "h_thrust"]: Fx2.play(_par(), "streak", _pt_px(-0.4, 0.9), col(), 1.2, Fx2.scr(p.face), 9, 0.04)
 	if a.has("iframes"):   # ultimate: aviso, oscurecimiento y aura
-		p.inv = maxf(p.inv, float(a["d"])); p.screen_flash(0.55, Color(col().darkened(0.75)), float(a["d"]) * 0.8); p.punch(0.05); Sfx.play(p.get_parent(), "land", -3.0, 0.6); shake(3.0, 0.25)
+		p.inv = maxf(p.inv, float(a["d"])); p.screen_flash(0.55, Color(col().darkened(0.75)), float(a["d"]) * 0.8); p.punch(0.05); Sfx.play(p.get_parent(), "ult", -2.0); shake(3.0, 0.25)
 		var au := _follow("aura", 0.0, 1.15); au.life = float(a["d"]) * 0.85; Fx2.shock(_par(), p.world, 3.4, col()); Fx2.play(_par(), "parry", _pt_px(0.0, 1.0), col(), 1.4)
 		Fx.pop(_par(), p.world, "« %s »" % String(a["name"]).to_upper(), col().lerp(Color.WHITE, 0.4))
 	elif id in ["skill", "p360"]:
@@ -234,7 +237,7 @@ func _mark(m: String, a: Dictionary) -> void:
 		"jump": Fx2.dust(_par(), p.world, 1.1); Pix.dust(_par(), p.world, 6, 130.0)
 		"ground":
 			var big := cur in ["h_charged"] or cur.begins_with("u_"); var at := p.world + p.face * (0.0 if big and a["shape"] == "circle" else minf(_reach(a) * 0.5, 2.0)); var r := _reach(a) * (0.95 if big else 0.75)
-			Fx2.shock(_par(), at, r, col(), true); Pix.dust(_par(), at, 12, 200.0); Pix.ring(_par(), at, 22, 240.0, pal()); shake(float(a["shake"]) * 0.9, 0.22); p.punch(0.03); Sfx.play(p.get_parent(), "land", -4.0, 0.9)
+			Fx2.shock(_par(), at, r, col(), true); Pix.dust(_par(), at, 12, 200.0); Pix.ring(_par(), at, 22, 240.0, pal()); shake(float(a["shake"]) * 0.9, 0.22); p.punch(0.03); Sfx.play(p.get_parent(), "slam", -6.0)
 			if big: Fx2.at(_par(), "pillar", at, 0.0, col(), 0.75 if cur == "h_charged" else 1.15); p.screen_flash(0.25, Color(1, 1, 1), 0.08)
 		"wave": _wave(a)
 
@@ -260,7 +263,7 @@ func _fire(a: Dictionary, i: int) -> void:
 	if mv.has(a["clip"]):
 		var bl := mv.blade(a["clip"], t, p.dir)
 		for k in bl.size(): mz[k] = p.position + p.spr.position + bl[k][0]
-	Sfx.play(p.get_parent(), "swing", -13.0, 1.7 if not g.has("beam") else 0.6)
+	Sfx.play(p.get_parent(), "shot_big" if g.has("beam") or g.get("big", false) else "shot", -4.0 if g.has("beam") else -11.0)
 	p.recoil = -Vector2.from_angle(fa) * (9.0 if g.has("beam") else (5.0 if g.get("big", false) else 3.0))
 	if g.has("beam"):
 		_area_hit(a, dmg, p.world)
@@ -335,7 +338,7 @@ func _ult_fx(i: int, last: bool, r: float, c: Color, par: Node) -> void:
 				for q in 6: Bolt.wave(p, p.world, Vector2.from_angle(p.face.angle() + TAU * q / 6.0), 12.0 * p.power, "crescent", 1.0, 12.0, 1.4)
 		_: Fx2.shock(par, p.world, r * (0.5 + 0.1 * i), c)
 	if last:
-		p.screen_flash(0.45, Color(1, 1, 1), 0.14); p.punch(0.07); p.hitstop(0.09); Fx2.play(par, "hitbig", _pt_px(0.0, 0.8), c, 1.7); Sfx.play(p.get_parent(), "land", 0.0, 0.7)
+		p.screen_flash(0.45, Color(1, 1, 1), 0.14); p.punch(0.07); p.hitstop(0.09); Fx2.play(par, "hitbig", _pt_px(0.0, 0.8), c, 1.7); Sfx.play(p.get_parent(), "ultboom", 0.0)
 		if cls == "whip" or cls == "sword":
 			for q in 6: var w := p.world + Vector2.from_angle(TAU * q / 6.0) * r * 0.62; Fx2.at(par, "pillar", w, 0.0, c, 0.55, 0.0, 9, 0.05 + 0.03 * q)
 
@@ -352,7 +355,7 @@ func _area_hit(a: Dictionary, dmg: float, c: Vector2, last := true) -> int:
 		if not ok: continue
 		var crit: bool = p.strike(e, dmg, v.normalized(), float(a["kb"]) * (1.0 if last else 0.35), float(a["stg"]), float(a["up"]) if last else 0.0)[1]
 		_impact(e, v.normalized(), heavy, crit, Fx2.scr(p.face) if a["shape"] == "line" else _bv.angle())
-		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if heavy else "hit"), -6.0, randf_range(0.94, 1.08))
+		Sfx.play(p.get_parent(), "crit" if crit else ("heavy" if heavy else ("hit" if cls == "pistol" else ("hit_blunt" if cls == "whip" else "hit_blade"))), -6.0, randf_range(0.94, 1.08))
 		crit_any = crit or crit_any; n += 1
 	if n > 0:
 		var strong := crit_any or heavy
@@ -371,7 +374,7 @@ func _impact(e: Node, dir: Vector2, heavy: bool, crit: bool, ang: float) -> void
 func _air(dt: float, j_ev: bool) -> void:
 	if j_ev and p.jy <= 0.02 and p.jv <= 0.0 and (cur == "" or _can()) and p.dodge_t < 0.0 and p.stun <= 0.0:
 		if cur != "": _leave()
-		p.jv = 8.6; land_t = 0.0; charging = false; Sfx.play(p.get_parent(), "swing", -14.0, 1.6); Fx2.dust(_par(), p.world, 0.9)
+		p.jv = 8.6; land_t = 0.0; charging = false; Sfx.play(p.get_parent(), "jump", -11.0); Fx2.dust(_par(), p.world, 0.9)
 	if p.jy > 0.0 or p.jv > 0.0:
 		p.jv -= 26.0 * dt; p.jy += p.jv * dt
 		if p.jy <= 0.0:
@@ -382,10 +385,11 @@ func _air(dt: float, j_ev: bool) -> void:
 				var n := _area_hit(a, float(a["dmg"][0]) * p.power, p.world); var r := _reach(a); var par := _par()
 				Fx2.shock(par, p.world, r, col(), true); Fx2.shock(par, p.world, r * 0.6, col(), false, 0.08); Fx2.at(par, "pillar", p.world, 0.0, col(), 0.5); Fx2.play(par, "hitbig", _pt_px(0.4, 0.5), col(), 1.0)
 				Pix.ring(par, p.world, 30, 260.0, pal()); Pix.dust(par, p.world, 14, 200.0); p.screen_flash(0.2, Color(1, 1, 1), 0.07); p.punch(0.045)
-				Sfx.play(p.get_parent(), "land", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n])
-			else: Sfx.play(p.get_parent(), "land", -14.0, 1.4); Fx2.dust(_par(), p.world, 0.9); Pix.dust(_par(), p.world, 5, 110.0)
+				Sfx.play(p.get_parent(), "slam", -2.0); shake(float(a["shake"]), 0.3); log.append(["air_slam", n])
+			else: Sfx.play(p.get_parent(), "land", -10.0); Fx2.dust(_par(), p.world, 0.9); Pix.dust(_par(), p.world, 5, 110.0)
 
 func shake(a: float, dur: float) -> void:
+	a *= float(Opt.v("shake"))
 	shake_a = maxf(shake_a, a); shake_t = maxf(shake_t, dur)
 func _camera(dt: float) -> void:
 	if p.cam == null: return

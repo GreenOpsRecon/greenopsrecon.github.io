@@ -368,7 +368,7 @@ func _u_anom(dt: float) -> void:
 
 func _raise_alarm() -> void:
 	S["alarm"] = true; alarm_ever = true; Enemy.alarm_k = 2.2; alarm_lbl.visible = true
-	_announce("¡ALARMA! Refuerzos en camino", Color(1, 0.35, 0.3))
+	Sfx.play(player, "alarma", -8.0); _announce("¡ALARMA! Refuerzos en camino", Color(1, 0.35, 0.3))
 	for j in 3 + tier: _spawn(_kind(0.4), _ring(player.world, 15.0, 20.0), {"chase": true, "aggro": 2.0})
 
 func _u_defend(dt: float) -> void:
@@ -425,10 +425,10 @@ func _u_boss(dt: float) -> void:
 	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
 	var np := ZoneEvents.boss_phase(boss, S["ph"])
 	if np == 2:
-		S["ph"] = 2; boss_lbl.text = S["bn"] + " · FASE 2"; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
+		S["ph"] = 2; Sfx.play(player, "rugido", -2.0, 1.1); boss_lbl.text = S["bn"] + " · FASE 2"; _announce("FASE 2 · REFUERZOS", Color(1, 0.7, 0.4))
 		for j in 2: _spawn(_kind(0.6), _ring(boss.world, 5.0, 9.0), {"chase": true, "aggro": 2.0})
 	elif np == 3:
-		S["ph"] = 3; boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
+		S["ph"] = 3; Sfx.play(player, "rugido", 0.0, 0.95); boss_lbl.text = S["bn"] + " · FASE 3 · FURIA"; _announce("FASE 3 · FURIA", Color(1, 0.35, 0.3))
 		for j in 2: _spawn("mech", _ring(boss.world, 6.0, 10.0), {"chase": true, "aggro": 2.0})
 
 func _u_extract(dt: float) -> void:

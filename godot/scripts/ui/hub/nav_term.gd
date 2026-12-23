@@ -207,7 +207,7 @@ func hit(p: Vector2) -> String:   # "" | "back" | "zN" | id de mazmorra u operac
 	return ""
 func tap(h: String) -> void:
 	if h == "": return
-	_sfx(1.9)
+	_sfx("ui")
 	if h == "back": gal = true; op = {}; refresh()
 	elif h.begins_with("z"): pick_zone(int(h.substr(1)))
 	else: pick(MissionDefs.dungeon_op(h) if h.begins_with("d") else MissionDefs.get_op(h).duplicate(true))

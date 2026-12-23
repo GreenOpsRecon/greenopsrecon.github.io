@@ -117,6 +117,7 @@ class Hazard extends Node2D:
 		if not fired:
 			fired = true; tl.on = false
 			if not is_instance_valid(e): queue_free(); return
+			Sfx.at(e.player, "estalla", w, -12.0)
 			if tl.shape == "line":
 				for i in range(1, int(tl.len), 2): Fx2.at(e.map.sorter, "strike", w + tl.ang * i, 0.0, col, 0.7); Fx.sparks(e.map.sorter, w + tl.ang * i, col, 3)
 			else: Fx2.shock(e.map.sorter, w, r * 1.25, col, true); Fx2.at(e.map.sorter, "strike", w, 0.0, col, clampf(r / 2.4, 0.7, 1.4)); Fx.sparks(e.map.sorter, w, col, 12)
@@ -238,7 +239,7 @@ func _physics_process(dt: float) -> void:
 			var tgt := wander * speed * 0.35
 			if world.distance_to(home) > 4.0: tgt = (home - world).normalized() * speed * 0.35
 			_move(tgt, dt)
-			if seen: _set_state(St.ALERT); vel = Vector2.ZERO; face = to_p.normalized()
+			if seen: _set_state(St.ALERT); Sfx.voz(self, "a"); vel = Vector2.ZERO; face = to_p.normalized()
 		St.ALERT:
 			if d > 0.1: face = to_p.normalized()
 			if t > 0.95: _set_state(St.CHASE)
@@ -366,6 +367,9 @@ func _attack(dt: float, to_p: Vector2, seen: bool) -> void:
 func _fire(ev: Dictionary) -> void:
 	if int(ev.get("ph", 1)) > phase: return
 	var m: float = float(ev.get("m", 1.0)); var hit_ok := false
+	if ev["k"] == "melee": Sfx.voz(self, "g")
+	elif ev["k"] == "land": Sfx.at(player, "slam", world, -8.0, 1.0 if boss else 1.2)
+	elif ev["k"] in ["shot", "fan", "nova", "spiral"]: Sfx.at(player, "disparo_e", world, -12.0, 0.8 if boss else 1.0)
 	match ev["k"]:
 		"melee":
 			var c := _ev_pos(ev)
@@ -435,12 +439,12 @@ func _fly(dt: float) -> void:
 	var q := world + vel * dt
 	if _free(q.x, q.y): world = q
 	elif vel.length() > 0.4:
-		if vel.length() > 2.0: Fx2.at(map.sorter, "hit", world + vel.normalized() * 0.4, hh + 0.9, Color(1, 0.9, 0.7), 1.2); Fx2.dust(map.sorter, world, 0.8); Sfx.play(map.get_parent(), "heavy", -12.0, 0.8)
+		if vel.length() > 2.0: Fx2.at(map.sorter, "hit", world + vel.normalized() * 0.4, hh + 0.9, Color(1, 0.9, 0.7), 1.2); Fx2.dust(map.sorter, world, 0.8); Sfx.at(player, "heavy", world, -12.0, 0.8)
 		vel *= -0.3
 	if hh > 0.0 or vy > 0.0: return
 	var big := D.has("light")
 	if not bounced:   # primer impacto contra el suelo: onda, polvo y rebote corto
-		bounced = true; kt = 0.0; kclip = "land"; vy = 2.4 if big else 3.2; vel *= 0.45; Fx2.shock(map.sorter, world, 2.0 if big else 1.4, Color(1, 0.85, 0.65), big); Fx2.dust(map.sorter, world, 1.3); Sfx.play(map.get_parent(), "land", -6.0, 0.7 if big else 1.0)
+		bounced = true; kt = 0.0; kclip = "land"; vy = 2.4 if big else 3.2; vel *= 0.45; Fx2.shock(map.sorter, world, 2.0 if big else 1.4, Color(1, 0.85, 0.65), big); Fx2.dust(map.sorter, world, 1.3); Sfx.at(player, "land", world, -6.0, 0.7 if big else 1.0)
 		player.cmb.shake(3.5 if big else 1.6, 0.14); return
 	vy = 0.0; vel = Vector2.ZERO; Fx2.dust(map.sorter, world, 0.9)
 	if st != St.DEAD: _set_state(St.DOWN); t = kt
@@ -483,7 +487,7 @@ func parried() -> void:
 func _die(kdir: Vector2) -> void:
 	if st == St.DOWN or st == St.RISE: kclip = "land"; kt = 9.0; bounced = true   # muere donde estaba tendido
 	st = St.DEAD; t = 0.0; respawn_t = 1.0e9 if unit else 25.0; tele.on = false; tele.queue_redraw(); hpbar.visible = false; jump = 0.0
-	remove_from_group("enemies"); player.on_kill(self)
+	remove_from_group("enemies"); Sfx.voz(self, "m"); player.on_kill(self)
 	if gift == "fuego" and not boss: Hazard.spawn(self, world, 1.9, 0.85, dmg * 0.7, Color(1, 0.5, 0.15))   # Pyraxis: estallan al morir
 	if on_death.is_valid(): on_death.call(self)
 

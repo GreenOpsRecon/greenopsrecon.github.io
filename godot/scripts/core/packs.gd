@@ -1,6 +1,6 @@
 class_name Packs
-## Paquetes de recursos que no viajan en el principal (tools/build_web.py): `w_<arma>` (atlas de combate), `i_<clase>` (figuras del Arsenal), `p_z1`…`p_z6` (arte y música de cada zona),
-## `e_<especie>` (enemigos y jefes) y `m_ship`/`m_boss` (música). En la web se descargan cuando hacen falta (window.eclPack de index.html); en escritorio van junto al ejecutable
+## Paquetes de recursos que no viajan en el principal (tools/build_web.py): `w_<arma>` (atlas de combate), `i_<clase>` (figuras del Arsenal), `p_z1`…`p_z6` (arte de cada zona),
+## `e_<especie>` (enemigos y jefes). En la web se descargan cuando hacen falta (window.eclPack de index.html); en escritorio van junto al ejecutable
 ## y en el editor los recursos ya están en res://.
 static var _in := {}                 # paquetes disponibles
 static var _bg: Array = []           # cola de descarga en segundo plano
@@ -13,7 +13,6 @@ static func _mark(n: String) -> String:
 		"p_": return Zone.DIRS[int(k.substr(1)) - 1] + "Tilesets/terrain_atlas.png"
 		"e_": return Enemy.ROOT + k + "/idle.png"
 		"i_": return HeroSprites.ROOT + "Spritesheets/Idle/%s_combat_idle.png" % k
-		"m_": return "res://assets/music/%s.ogg" % k
 	return "%s%s/%s_0.bin" % [HeroMoves.ROOT, k.split("_")[0], k]
 static func has(n: String) -> bool:
 	if _in.has(n): return true
