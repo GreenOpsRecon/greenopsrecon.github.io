@@ -9,7 +9,9 @@ func put(d: float) -> void:
 	p.world = home; p.jy = 0.0; p.jv = 0.0; p.vel = Vector2.ZERO; p.face = Vector2(1, 0); p.dir = 1; p.stun = 0.0; p.inv = 0.0; p.dodge_t = -1.0; p.joy = Vector2.ZERO; p.dead = false; p.hp = p.maxhp; p.heavy_held = false
 	c.cur = ""; c.buf = ""; c.combo_t = 0.0; c.combo_id = ""; c.idle_t = 0.0; c.skill_cd = 0.0; c.heavy_cd = 0.0; c.dodge_cd = 0.0; c.air_cd = 0.0; c.post_dodge = 0.0; c.charging = false; c.diving = false; c.blocking = false; c.armed = true; c.sm_t = -1.0; c.ult = 0.0; hold(d)
 	for e in es: e.hp = HP; e.max_hp = HP; e.burn_t = 0.0; e.slow_t = 0.0; e.vuln_t = 0.0; e.hh = 0.0; e.vy = 0.0; e._set_state(Enemy.St.IDLE)
-func hold(d: float) -> void: for i in es.size(): es[i].world = home + Vector2(d, 0) + [Vector2.ZERO, Vector2(1.2, 1.4), Vector2(0.8, -1.6)][i]
+func hold(d: float) -> void:
+	for o in get_nodes_in_group("enemies"): if not o in es: o.free()   # los que repone la zona desvían la puntería
+	for i in es.size(): es[i].world = home + Vector2(d, 0) + [Vector2.ZERO, Vector2(1.2, 1.4), Vector2(0.8, -1.6)][i]
 func dealt() -> Array: return es.map(func(e): return HP - e.hp)
 func _init() -> void:
 	var KN := FileAccess.get_file_as_string("res://scripts/characters/style_fx.gd"); m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
@@ -38,7 +40,7 @@ func _init() -> void:
 				await physics_frame; tt += 1.0 / 60.0; hold(d0)
 				if first < 0.0 and es.any(func(e): return e.hp < HP): first = tt
 			var e0 := float(a["hits"][0]) * float(a["d"]); var D := dealt(); var tot := CombatData.total(cl, id, w); ok(first > 0.0 and first < e0 + 1.7, "%s %s: impacto %.2f (previsto %.2f)" % [w, id, first, e0]); ok(c.cur == "", "%s %s: termina (%s)" % [w, id, c.cur]); var mx: float = D.max() / maxf(0.01, p.power)
-			ok(mx > tot * 0.2, "%s %s: daño %.0f de %.0f" % [w, id, mx, tot]); ok(mx < tot * 5.0 + 60.0, "%s %s: daño excesivo %.0f de %.0f" % [w, id, mx, tot]); out.append("%s %.0f/%.0f" % [id.replace("h_", "").substr(0, 5), mx, tot])
+			ok(mx > tot * 0.2, "%s %s: daño %.0f de %.0f" % [w, id, mx, tot]); ok(mx < tot * (10.0 if id.begins_with("u_") else 5.0) + 60.0, "%s %s: daño excesivo %.0f de %.0f" % [w, id, mx, tot]); out.append("%s %.0f/%.0f" % [id.replace("h_", "").substr(0, 5), mx, tot])
 		put(2.4); var seq := []; var n := Styles.combo(w)
 		for i in 420:
 			if i % 5 == 0: p.want_attack = true

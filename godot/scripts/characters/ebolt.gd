@@ -18,4 +18,4 @@ func _process(dt: float) -> void:
 	for tg in Enemy.targets:
 		if tg.alive and tg.world.distance_to(world) < rad + tg.rad: tg.hurt(dmg); Fx.sparks(p.map.sorter, world, col, 10); Fx2.play(p.map.sorter, "hit", position, col, 1.1, randf() * TAU); queue_free(); return
 	if not p.dead and p.hp > 0.0 and p.world.distance_to(world) < rad:
-		p.take_damage(dmg, dir, src); Fx.sparks(p.map.sorter, world, col, 10); Fx2.play(p.map.sorter, "hit", position, col, 1.1, randf() * TAU); queue_free()
+		p.take_damage(dmg, dir, src if is_instance_valid(src) else null); Fx.sparks(p.map.sorter, world, col, 10); Fx2.play(p.map.sorter, "hit", position, col, 1.1, randf() * TAU); queue_free()

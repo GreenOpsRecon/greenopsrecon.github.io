@@ -30,8 +30,13 @@ func _init() -> void:
 	for i in L.size():
 		if i % int(part[1]) != int(part[0]): continue
 		if a[0] == "armas":   # cada arma con fuego, rayo, hielo, arcano y sombra a la vez: el remate los suelta todos y quita más vida
-			var w: String = L[i]; await wear(w, []); var cl: String = c.cls; var hv := "pmega" if cl == "pistol" and not Styles.has(w) else "h_over"; seed(5); await act(hv); var d0: float = es.reduce(func(x, e): return x + 9e6 - e.hp, 0.0)
-			await wear(w, ["filo_igneo", "cortocircuito_estatico", "filo_glacial", "onda_arcana", "velo_sombrio"]); seed(5); await act(hv); await fr(40); var d1: float = es.reduce(func(x, e): return x + 9e6 - e.hp, 0.0)
+			var w: String = L[i]; await wear(w, []); var hv := "pmega" if c.cls == "pistol" and not Styles.has(w) else "h_over"; var T := [0.0, 0.0]
+			for g in 2:
+				if g == 1: await wear(w, ["filo_igneo", "cortocircuito_estatico", "filo_glacial", "onda_arcana", "velo_sombrio"])
+				for r in 4:
+					for o in get_nodes_in_group("enemies"): if not o in es: o.free()
+					await act(hv); await fr(40); T[g] += es.reduce(func(x, e): return x + 9e6 - e.hp, 0.0)
+			var d0: float = T[0]; var d1: float = T[1]
 			ok(["fuego", "rayo", "hielo", "arcano", "sombra"].all(func(e): return c.gear.used.has(e)), "%s: suelta %s" % [w, c.gear.used.keys()]); ok(d1 > d0 * 1.15 and d1 < d0 * 5.5, "%s: daño %.0f -> %.0f" % [w, d0, d1]); print(w, "  x%.2f" % (d1 / maxf(1.0, d0))); continue
 		var id: String = L[i]; var def: Dictionary = Mods.DEF[id]; var w := "pistol" if def.get("req", "") == "gun" else "sword"; await wear(w, [id]); var st: String = def["fx"].keys()[0]
 		ok(float(p.ms.get(st, 0.0)) > 0.0 or st == "dr" and p.dr < 1.0, "%s: %s no llega al héroe" % [id, st])

@@ -120,7 +120,7 @@ static func dps(wid: String, c: Dictionary, fam := "") -> float:
 	var n := Styles.combo(sk) if sk != "" else 5
 	for i in n: var k := ("p%d" if cls == "pistol" and sk == "" else "l%d") % (i + 1); dmg += CombatData.total(cls, k, sk); dur += float(CombatData.atk(cls, k, sk)["can"])
 	var ms: Dictionary = c["ms"]; var cr := clampf(CombatData.CRIT_CHANCE + float(c["crit"]), 0.0, 1.0)
-	return dmg / dur * (1.0 + float(ms.get("aspd", 0.0))) * float(c["dmg"]) * (1.0 + cr * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) - 1.0)) * (El.mult(fam, c["el"], ms) + float(ms.get("v_" + fam, 0.0)))
+	return dmg / dur * Styles.shown(sk) * (1.0 + float(ms.get("aspd", 0.0))) * float(c["dmg"]) * (1.0 + cr * (CombatData.CRIT_MULT + float(ms.get("cdmg", 0.0)) - 1.0)) * (El.mult(fam, c["el"], ms) + float(ms.get("v_" + fam, 0.0)))
 
 # ---------------------------------------------------------------- configuraciones guardadas (equipo + mods del traje y de sus armas)
 static func presets() -> Array: Profile.load_p(); return Profile.d["presets"]

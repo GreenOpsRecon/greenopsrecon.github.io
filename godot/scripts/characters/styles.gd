@@ -165,6 +165,8 @@ const DEF := {
 		"l": ["O .5 0 k.1 | 0:ring .9 1", "O .5 0 k.1 | 0:ring .9 1", "O 2.6 0", "O .5 0 k.1 | 0:ring .5 2"], "h": "O 2.8 0 k.5 up5 | l:ring .4 2", "f": "O 3 0 k.5 up6 | l:ring .35 3", "c": "O 3.2 0 k.5 up8 | l:ring .25 5",
 		"sk": ["Sistema binario", 6.0, "Saltas girando y lanzas los dos aros en espiral.", "O 3 0 k.4 up5 | 0:orbit .4 4 5 | l:ring .3 4"], "u": ["Corona solar", "Ocho aros. Ocho órbitas. Un centro.", "O 3.8 0 k.35 | 0:orbit .3 6 8 | l:ring .12 8 | l:nova .3 6 9"], "m": {"hc": "l3 h", "dash": "l3*1.2+2.6", "counter": "l3*1.5", "ult": "sk l3 h"}},
 }
+## Potencia que enseñan los menús: el combo suelto no cuenta la mecánica del arma, que es justo lo que BAL compensa.
+static func shown(w: String) -> float: return 1.0 / float(BAL.get(w, 1.0))
 ## Ajuste fino del daño por arma, medido con tests/balance.gd.
 const BAL := {"dagger_bell": 0.5, "dagger_chrono": 0.63, "dagger_ember": 0.59, "dagger_frost": 0.71, "dagger_nomad": 0.71, "dagger_queen": 1.21, "dagger_ring": 0.81, "dagger_umbra": 0.54, "pistol_arc": 0.38, "pistol_inc": 0.43, "pistol_king": 0.38, "pistol_magma": 0.6, "pistol_prism": 0.27, "pistol_shot": 0.48, "pistol_titan": 0.48, "scythe_abyss": 0.55, "scythe_blood": 0.82, "scythe_halo": 0.64, "scythe_root": 0.78, "scythe_tomb": 0.79, "spear_glaive": 0.68, "spear_levi": 0.44, "spear_slag": 0.5, "spear_staff": 0.31, "spear_storm": 0.65, "spear_topaz": 0.54, "spear_wing": 0.55, "sword_dune": 0.63, "sword_forge": 0.75, "sword_katana": 0.83, "sword_nebula": 0.36, "sword_saw": 1.3, "sword_seraph": 0.24, "sword_solar": 0.8, "sword_umbra": 0.75, "whip_aurora": 0.69, "whip_frost": 0.74, "whip_lava": 0.81, "whip_scorp": 1.6}
 static func has(w: String) -> bool: return DEF.has(w)
