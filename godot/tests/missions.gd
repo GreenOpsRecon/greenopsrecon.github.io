@@ -49,7 +49,7 @@ func finish_ui(m: Node) -> void:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var part := a[0] if a.size() > 0 else "todo"
 	for x in ["", ".bak"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
-	Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true
+	Profile.d = {}; Profile.load_p(); Profile.d["weapons"]["sword"] = true; Profile.d["tut"] = true
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	await process_frame; await process_frame
 	MissionDefs.test_all = false   # la progresión real (el juego arranca en modo pruebas con todo abierto)
@@ -171,7 +171,7 @@ func jefes(m: Node, zs: Array) -> void:
 			ok(o.done, "zona %d: sello roto" % (z + 1))
 		ok(ev.altar.act, "zona %d: altar activo tras los 3 sellos" % (z + 1)); p.world = ev.altar.world
 		for i in 10: ev.hold = true; await process_frame
-		ok(is_instance_valid(ev.boss) and ev.boss.kind == ZoneEvents.BOSS["z%d" % (z + 1)][0], "zona %d: aparece el jefe final" % (z + 1)); var ph := 1
+		ok(is_instance_valid(ev.boss) and ev.boss.kind == ZoneEvents.BOSS["z%d" % (z + 1)][0], "zona %d: aparece el jefe final" % (z + 1)); m.radio.clear(); paused = false; var ph := 1
 		for i in 60:
 			if not is_instance_valid(ev.boss) or ev.boss.st == Enemy.St.DEAD: break
 			ev.boss.take_damage(ev.boss.max_hp * 0.05, Vector2.ZERO); for k in 6: await process_frame

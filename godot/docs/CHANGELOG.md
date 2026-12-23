@@ -305,3 +305,15 @@
 - **Puertas de la nave**: al abrirse quedaba dibujada la hoja cerrada en el muro; ahora el muro se renderiza sin hojas.
 - **Charcos de los jefes**: las zonas que quedan ardiendo volvían a explotar en cada fotograma y no se apagaban nunca (también en el Coloso de Magma); ahora golpean una vez y luego solo queman.
 - La ficha de cada zona en Navegación lista sus armas y dónde sale el plano. `pixel.py` trabaja solo en el recuadro ocupado (empaquetar una criatura: ~15 s).
+## 0.60
+- **Carga inicial ligera**: el primer paquete trae la nave y la zona 1; armas (`w_*`, `i_*`), especies (`e_*`), zonas y música (`mus_*`) se descargan cuando hacen falta (`scripts/core/packs.gd`, `tools/build_web.py`).
+- **Música original y sonidos propios** (`scripts/core/sfx.gd`, `music.gd`): un tema por mundo, combate y jefe; pisadas por suelo, armas, voces de criaturas e interfaz.
+- **Ajustes** (⚙, `scripts/ui/settings_menu.gd`, `scripts/core/opt.gd`): volumen, tamaño de texto, sacudida, destellos, calidad y teclas. **Mando** (`pad.gd`).
+- **Primera misión guiada** (`scripts/missions/tutorial.gd`, 8 pasos, se puede saltar y repetir) y **terminales que se abren poco a poco** (`Term.OPEN`). Los diez terminales pasan a **ocho**: Mercado + Facciones y Retos + Códice.
+- **Historia** (`scripts/missions/radio.gd`): un personaje por planeta habla por radio según lo que ocurre (retratos de `tools/objfactory/faces.py`) y cada jefe final y guardián tiene su presentación; la segunda vez solo sale el nombre.
+- **Seis guardianes con cuerpo, clips y ataques propios** (`Mobs.GK`, rol `guard` en `mobs.py`): Fundidor Ígneo (d4), Ent Profanado (d6), Señor de las Aguas (d12), Campanero de Hielo (d14), Molde 0003 (d16) y Relojero Ciego (d18).
+- **Seis armas de mazmorra con forma propia** (antes recoloreadas): Lanza de Topacio, Pistolas Reales, Dagas del Campanero, Látigo de Lava, Guadaña del Halo y Dagas del Relojero.
+- **Equilibrio con simulador**: `tests/balance.gd` (un bot que ve venir la mitad de los golpes, con el equipo que se tiene al llegar) mostró que el juego se volvía más fácil al avanzar: el jefe del planeta 6 caía en 12 s. Vida y daño nuevos en `PlanetOps.BIOME` (`boss` = jefes, `obj` = daño a objetos de misión, que no cambia). Pistolas +25 %.
+- **Curva de nivel** (`tests/economy.gd`): se llegaba al tope de 30 a mitad de partida; ahora se llega a cada planeta un par de niveles por encima de lo que pide y se acaba en 21. Las partidas guardadas conservan su nivel (formato 3). La Coraza de Corteza ya se puede fabricar en la zona 1.
+- **Modo pruebas**: al desplegar se pelea como mínimo con el nivel de la misión (+4), para poder probar cualquier planeta.
+- Hojas de los jefes finales con 5 direcciones y reflejo (`tools/enemyfactory/mirror.py`): 40 % menos.

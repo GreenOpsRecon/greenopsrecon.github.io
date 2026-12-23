@@ -1,15 +1,18 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.59)
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.60)
 Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
 ## Contenido
-- **Nave** con diez terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
+- **Nave** con ocho terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
 - 111 mapas hechos con `tools/zonefactory/opgen.py`: 6 zonas abiertas, 87 operaciones (una por mapa) y 18 mazmorras. Los contratos generan el suyo (`scripts/world/map_gen.gd`).
-- 46 armas de 6 clases, clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra y 6 jefes finales.
+- 46 armas de 6 clases, clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra (6 con cuerpo propio) y 6 jefes finales. Radio e historia por planeta, primera misión guiada, ajustes y mando.
 ## Añadir contenido
 - Operación: datos en `mission_defs.gd` / `planet_ops.gd`, mapa en `opspecs.py` / `planet_specs.py`, `python3 opgen.py <id>` y `map_check.py` (parecido entre mapas).
 - Criatura: modelo y clips en `tools/objfactory/mobs.py`, `python3 tools/enemyfactory/pack.py ID RAW --mirror`, ficha en `mobs.gd` (rol, botín, ataques) y su material en `mats.gd`; `icons.py` saca el retrato de la hoja.
 - Arma: diseño en `weapons.py` (`DESIGN` con `render_moves.py` + `pack_moves.py --solo-armas`, o `RECOLOR` con `recolor.py`), ficha en `weapons.gd` y receta en `crafting.gd`.
 - Lugares o decorados de contratos: `planet_kits.py` → `zones/ops/kits.json`.
+- Guardián: rol `guard` en `mobs.py`, ficha en `Mobs.GK`, `gk` en `DUNGEONS`, texto en `radio.gd`; se prueba con `tests/guardians.gd`.
+- Números: `PlanetOps.BIOME` y luego `tests/balance.gd -- ZONA clases escenarios` y `tests/economy.gd`.
 ## Pendiente
-- Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar la economía con partidas reales.
+- Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar dificultad y economía con partidas reales (los números salen de un simulador).
+- Escuchar la música y los sonidos: solo se han medido.
 ## Probar
 Pruebas sin ventana: `godot --headless --fixed-fps 60 --path . -s tests/<prueba>.gd` (cada archivo explica sus partes). Capturas: `menu_shots.gd`, `enemies_shot.gd`, `zone_shot.gd`.

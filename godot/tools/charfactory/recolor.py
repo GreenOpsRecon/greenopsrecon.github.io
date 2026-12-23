@@ -32,4 +32,5 @@ if __name__=='__main__':
             for k,(p,x,y,w_,h,dx,dy) in enumerate(fr):
                 q=pg(c,L,p)[y:y+h,x:x+w_]; X,Y=px+dx,py+dy; y0,x0=max(0,-Y),max(0,-X); y1,x1=min(h,F-Y),min(w_,F-X); q=q[y0:y1,x0:x1]; t=sh[k%8*F+Y+y0:k%8*F+Y+y1,k//8*F+X+x0:k//8*F+X+x1]; m=q>0; t[m,:3]=P[q[m]]; t[m,3]=255
         im=Image.fromarray(sh,'RGBA'); f=f'Spritesheets/Idle/{w}_combat_idle.png'; im.quantize(255,method=Image.Quantize.FASTOCTREE,dither=0).save(f'{R}/{f}',optimize=True); meta['animations'][w+'_combat_idle']=dict(meta['animations'][c+'_combat_idle'],sheet=f)
+    for w in [w for w in out if w not in RC]: del out[w]   # las que ya tienen forma propia
     json.dump(out,open(fj,'w'),separators=(',',':')); json.dump(meta,open(mf,'w'),separators=(',',':')); print('OK',len(only))
