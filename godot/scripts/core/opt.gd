@@ -1,6 +1,6 @@
 class_name Opt
 ## Ajustes del jugador (user://ajustes.cfg). Se leen con Opt.v("mus"); el menú es scripts/ui/settings_menu.gd.
-const DEF := {"mus": 0.7, "sfx": 0.8, "shake": 1.0, "text": 1.0, "touch": 1.0, "gfx": 2, "luz": 2}
+const DEF := {"mus": 0.7, "sfx": 0.8, "shake": 1.0, "text": 1.0, "touch": 1.0, "gfx": 2, "luz": 2, "demo": true}   # demo: partida de prueba con todo desbloqueado (Profile.SB); poner a false para la versión final
 const PATH := "user://ajustes.cfg"
 static var _d := {}
 
@@ -17,7 +17,7 @@ static func put(k: String, val: Variant) -> void:
 	for q in _d: cf.set_value("a", q, _d[q])
 	cf.save(PATH)
 static func reset() -> void:
-	DirAccess.remove_absolute(PATH); _d = {}; v("mus"); apply()
+	var dm: bool = v("demo"); DirAccess.remove_absolute(PATH); _d = {}; put("demo", dm)
 static func apply() -> void:
 	for b in [["Efectos", "sfx"], ["Musica", "mus"]]:
 		var i := AudioServer.get_bus_index(b[0])

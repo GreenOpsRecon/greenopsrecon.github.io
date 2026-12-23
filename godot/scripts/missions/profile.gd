@@ -4,18 +4,39 @@ extends RefCounted
 ## Escritura atómica (temporal + renombrado) con copia `.bak` de la última versión buena; `v` = versión del formato (migrate() adapta partidas antiguas sin perder nada).
 const PATH := "user://eclipse_profile.json"
 const V := 4                 # v4 (0.62): sin modo prueba; las partidas anteriores se guardan aparte (.v3) y se empieza de cero
-static var QA := OS.get_environment("ECL_QA") != ""   # solo pruebas automáticas (tests/): permite el modo prueba, que en el juego ya no existe
+static var QA := OS.get_environment("ECL_QA") != ""   # pruebas automáticas (tests/)
+## Partida de prueba (Ajustes → MODO PRUEBA; de serie encendida mientras se testea: Opt.DEF.demo): todo desbloqueado, en un fichero aparte. La partida normal no se toca.
+static var SB := false
+static func file() -> String: return PATH.replace(".json", "_prueba.json") if SB else PATH
 static var d: Dictionary = {}
 static var clock := 0.0        # desfase del reloj (solo pruebas automáticas)
 static var _dirty := false; static var _last := 0
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
-		"test": QA, "tut": false, "guide": {}, "story": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": [], "day": {}, "tow": {}}
+		"test": QA or SB, "tut": false, "guide": {}, "story": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": [], "day": {}, "tow": {}}
 
 static func now() -> float: return Time.get_unix_time_from_system() + clock
-## Modo pruebas (solo tests): armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
-static func test() -> bool: load_p(); return QA and bool(d["test"])
+## Modo pruebas (partida de prueba y tests): armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
+static func test() -> bool: load_p(); return (QA or SB) and bool(d["test"])
+## Entra o sale de la partida de prueba; la otra queda guardada tal cual.
+static func demo(on: bool) -> void:
+	flush(true); Opt.put("demo", on); d = {}; load_p(); MissionDefs.test_all = test()
+## Contenido de la partida de prueba: nivel y rangos al máximo, todas las armas, equipo, planos, modificaciones y materiales de sobra.
+static func _fill() -> void:
+	d["tut"] = true; d["xp"] = int(XPK * 29 * 29); d["cr"] = 999999; d["dust"] = 99999
+	for m in Mats.COL: d["mats"][m] = 999; d["seen"][m] = true
+	for r in Crafting.RECIPES:
+		if r["bp"] != "" and not r["bp"] in d["bps"]: d["bps"].append(r["bp"])
+		match String(r["kind"]):
+			"item": d["items"][r["id"]] = 50
+			"comp": d["mats"][r["name"]] = 999
+			"weapon": d["weapons"][r["id"]] = true
+			_: d["gear"][r["id"]] = true
+	for w in WeaponDefs.BASE: d["weapons"][w] = true
+	for k in d["weapons"].keys() + Arsenal.SUITS.keys(): d["wxp"][k] = 60 * Arsenal.MAX_RANK * Arsenal.MAX_RANK
+	for m in Mods.DEF: d["mods"][m] = {"r": 0, "n": 5}
+	d["eq"]["prim"] = "sword"; d["eq"]["sec"] = "pistol"; d["eq"]["mel"] = "scythe"
 
 ## Al desactivarlo se retira del equipo lo que solo estaba prestado.
 static func set_test(on: bool) -> void:
@@ -23,17 +44,18 @@ static func set_test(on: bool) -> void:
 
 static func load_p() -> void:
 	if not d.is_empty(): return
-	d = _fresh(); var j: Variant = null
-	for p in [PATH, PATH + ".bak"]:   # si el guardado está dañado se recupera la copia anterior
+	SB = not QA and bool(Opt.v("demo")); d = _fresh(); var j: Variant = null
+	for p in [file(), file() + ".bak"]:   # si el guardado está dañado se recupera la copia anterior
 		if j is Dictionary or not FileAccess.file_exists(p): continue
 		j = JSON.parse_string(FileAccess.get_file_as_string(p))
 	if j is Dictionary and int(j.get("v", 1)) < V:   # de una versión con modo prueba: copia aparte y partida nueva
-		var of := FileAccess.open(PATH + ".v3", FileAccess.WRITE); of.store_string(JSON.stringify(j)); of.close(); j = null; _dirty = true
+		var of := FileAccess.open(file() + ".v3", FileAccess.WRITE); of.store_string(JSON.stringify(j)); of.close(); j = null; _dirty = true
 	if j is Dictionary:
 		for k in j: d[k] = j[k]
 	var fr := _fresh()
 	for k in fr: if not d.has(k) or typeof(d[k]) != typeof(fr[k]) and not (d[k] is float and fr[k] is int): d[k] = fr[k]
 	for k in fr["eq"]: if not d["eq"].has(k): d["eq"][k] = fr["eq"][k]
+	if SB and d["weapons"].is_empty(): _fill(); _dirty = true
 	if d["mods"].is_empty():   # mods de iniciación: la mesa de mods tiene sentido desde el primer momento
 		for m in ["vitalidad", "filo"]: Mods.add(m)
 	if d["contracts"].size() < 3: fill_contracts()
@@ -63,19 +85,19 @@ static func summary(j: Dictionary) -> Dictionary:
 static func sum_txt(s: Dictionary) -> String: return "Nivel %d · %d operaciones · %d armas%s" % [s["lv"], s["ops"], s["arm"], " · copia del " + Time.get_date_string_from_unix_time(s["at"]) if int(s["at"]) > 0 else ""]
 ## Sustituye la partida por la del código; la actual queda en .prev (prev() la recupera).
 static func restore(j: Dictionary) -> void:
-	_stash(); var f := FileAccess.open(PATH, FileAccess.WRITE); var o := j.duplicate(true); o.erase("at"); f.store_string(JSON.stringify(o)); f.close(); d = {}; load_p(); save()
+	_stash(); var f := FileAccess.open(file(), FileAccess.WRITE); var o := j.duplicate(true); o.erase("at"); f.store_string(JSON.stringify(o)); f.close(); d = {}; load_p(); save()
 static func _stash() -> void:
-	flush(true); if FileAccess.file_exists(PATH): DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".prev"))
-	if FileAccess.file_exists(PATH + ".bak"): DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".bak"))
+	flush(true); if FileAccess.file_exists(file()): DirAccess.rename_absolute(ProjectSettings.globalize_path(file()), ProjectSettings.globalize_path(file() + ".prev"))
+	if FileAccess.file_exists(file() + ".bak"): DirAccess.remove_absolute(ProjectSettings.globalize_path(file() + ".bak"))
 ## Partida que se sustituyó la última vez (por un código o por «Partida nueva»).
 static func prev() -> Dictionary:
-	if not FileAccess.file_exists(PATH + ".prev"): return {}
-	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".prev")); return j if j is Dictionary and int(j.get("v", 0)) == V else {}
+	if not FileAccess.file_exists(file() + ".prev"): return {}
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(file() + ".prev")); return j if j is Dictionary and int(j.get("v", 0)) == V else {}
 static func save() -> void:
-	_dirty = false; _last = Time.get_ticks_msec(); var a := ProjectSettings.globalize_path(PATH); var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
+	_dirty = false; _last = Time.get_ticks_msec(); var a := ProjectSettings.globalize_path(file()); var f := FileAccess.open(file() + ".tmp", FileAccess.WRITE)
 	if f == null: return
 	f.store_string(JSON.stringify(d)); f.close()
-	if FileAccess.file_exists(PATH): DirAccess.rename_absolute(a, a + ".bak")
+	if FileAccess.file_exists(file()): DirAccess.rename_absolute(a, a + ".bak")
 	DirAccess.rename_absolute(a + ".tmp", a)
 ## Cambios menores (contadores, experiencia): se agrupan y se escriben cada pocos segundos con flush().
 static func touch() -> void: _dirty = true
@@ -89,7 +111,7 @@ static func xp_span() -> Array:   # [xp en el nivel, xp que falta para el siguie
 	return [float(d["xp"]) - a, b - a]
 ## Modo pruebas: en cada zona se pelea como mínimo con el nivel que pide (más 4 por el equipo que falte). Lo fija Game al desplegar; 0 = nivel real.
 static var sync := 0
-static func plvl() -> int: return maxi(level(), sync) if test() else level()
+static func plvl() -> int: return mini(30, sync) if SB and sync > 0 else (maxi(level(), sync) if test() else level())   # en la partida de prueba peleas con el nivel propio de cada zona, no con el 30
 static func hp_mul() -> float: return 1.0 + 0.06 * (plvl() - 1)
 static func power() -> float: return 1.0 + 0.04 * (plvl() - 1)
 

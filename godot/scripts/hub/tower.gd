@@ -14,7 +14,9 @@ static func st() -> Dictionary: Profile.load_p(); return Profile.d["tow"]
 static func best() -> int: return int(st().get("best", 0))
 static func run() -> Dictionary: return st().get("run", {})
 ## Pisos desde los que se puede empezar: el 1 y el siguiente al último jefe vencido.
-static func starts() -> Array: var k := best() / 10 * 10; return [1] if k == 0 else [1, k + 1]
+static func starts() -> Array:
+	if Profile.SB: return [1, 10, 20, 30]   # partida de prueba: directo a los jefes
+	var k := best() / 10 * 10; return [1] if k == 0 else [1, k + 1]
 static func start(n: int) -> void: st()["run"] = {"n": n, "sd": randi() % 100000, "boons": [], "hp": 1.0, "pend": (n - 1) / 4}; Profile.save()
 static func _rng(r: Dictionary, salt: int) -> RandomNumberGenerator: var q := RandomNumberGenerator.new(); q.seed = int(r["sd"]) * 7919 + int(r["n"]) * 131 + salt; return q
 static func scale(n: int) -> Dictionary: return {"hp": pow(1.055, n - 1), "dmg": pow(1.03, n - 1), "count": minf(1.6, 1.0 + 0.025 * (n - 1)), "elite": minf(0.45, 0.015 * (n - 1)), "spd": minf(1.2, 1.0 + 0.008 * (n - 1)), "aggro": 1.3, "cd": maxf(0.6, 1.0 - 0.014 * (n - 1))}

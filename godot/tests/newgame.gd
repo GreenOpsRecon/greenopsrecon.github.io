@@ -26,7 +26,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 0 and a[0] != "corto": pre = a[0]
 	for x in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH + x))
 	var old := FileAccess.open(Profile.PATH, FileAccess.WRITE); old.store_string(JSON.stringify({"v": 3, "xp": 9000, "test": true, "weapons": {"sword": true}, "ops": {"c1": {"done": true}}})); old.close()
-	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await tale("pro")
+	Opt.v("demo"); Opt._d["demo"] = false; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await tale("pro")
 	ck("sin modo prueba ni restos de la partida vieja", not Profile.test() and not MissionDefs.test_all and Profile.level() == 1 and Profile.d["weapons"].is_empty()); ck("solo la zona 1 abierta", range(6).filter(func(z): return MissionDefs.zone_open(z)) == [0])
 	ck("guía: moverse", m.guide.step == "mv" and m.guide.card.visible); await snap("g1"); 
 	for i in 900:

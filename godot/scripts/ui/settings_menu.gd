@@ -20,7 +20,8 @@ static func gear(fn: Callable) -> Button:
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; _build("aj")
 func _build(page: String) -> void:
 	for c in get_children(): remove_child(c); c.queue_free()
-	_v = UiKit.window(self, {"aj": "PAUSA", "ct": "CONTROLES", "pa": "TU PARTIDA"}[page], Rect2(250, 40, 780, 0))
+	_v = UiKit.window(self, {"aj": "PAUSA", "ct": "CONTROLES", "pa": "TU PARTIDA", "mp": "MODO PRUEBA"}[page], Rect2(250, 40, 780, 0))
+	if page == "mp" or (page == "pa" and Profile.SB): _demo_page(); return
 	if page == "pa": _save_page(); return
 	if page == "ct":
 		var gr := GridContainer.new(); gr.columns = 3; gr.add_theme_constant_override("h_separation", 34); gr.add_theme_constant_override("v_separation", 3); _v.add_child(gr)
@@ -36,12 +37,21 @@ func _build(page: String) -> void:
 			var b := _btn(h, o[1], Vector2(0, 46), func(): Opt.put(r[0], o[0]); _build("aj"); _again(r[0], o[1]), UiKit.CY if not on else Color(1, 0.85, 0.4)); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("o", r[0] + str(o[1]))
 			if on: b.add_theme_stylebox_override("normal", UiKit.chamfer(Color(0.5, 0.4, 0.12, 0.95), Color(1, 0.85, 0.4), 2)); b.add_theme_color_override("font_color", Color.WHITE)
 	_v.add_child(HSeparator.new()); var f := HBoxContainer.new(); f.add_theme_constant_override("separation", 8); _v.add_child(f)
-	for q in [["CONTROLES", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")], ["GUARDAR COPIA", func(): _msg = ""; _sure = false; _build("pa")]] + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else []): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for q in [["CONTROLES", _build.bind("ct")], ["RESTABLECER", func(): Opt.reset(); _build("aj")], ["GUARDAR COPIA", func(): _msg = ""; _sure = false; _build("pa")]] + ([["VOLVER A LA NAVE", func(): close(); g.load_ship()]] if g.mode == "zone" else [["MODO PRUEBA", _build.bind("mp")]]): _btn(f, q[0], Vector2(0, 48), q[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var c := _btn(_v, "CONTINUAR", Vector2(0, 54), close, Color(0.45, 1, 0.7)); if Pad.on: c.grab_focus.call_deferred()
 ## Dos toques: el primero avisa, el segundo borra el progreso y vuelve a despertar en la cápsula.
 func _fresh() -> void:
 	if not _sure: _sure = true; _msg = "Se borrará todo tu progreso. Si dudas, saca antes un código."; _build("pa"); return
 	close(); g.new_game()
+## Partida de prueba: todo desbloqueado y guardada aparte de la normal.
+func _demo_page() -> void:
+	UiKit.label(_v, "Todas las zonas, misiones, dificultades, armas, trajes y modificaciones abiertas, con materiales de sobra. Se guarda aparte: tu partida normal no cambia.", 16)
+	UiKit.label(_v, "Ahora estás en la PARTIDA DE PRUEBA." if Profile.SB else "Ahora estás en TU PARTIDA.", 17, Color(1, 0.85, 0.4) if Profile.SB else UiKit.CY)
+	if g.mode != "ship": UiKit.label(_v, "Para cambiar de partida, vuelve antes a la nave.", 15, Color(0.7, 0.85, 0.9))
+	else:
+		_wide(_v, "VOLVER A MI PARTIDA" if Profile.SB else "PROBAR CON TODO DESBLOQUEADO", func(): var on := not Profile.SB; close(); g.set_demo(on), Color(0.45, 1, 0.7))
+		if Profile.SB: _wide(_v, "REINICIAR LA PARTIDA DE PRUEBA", func(): close(); g.new_game())
+	_wide(_v, "VOLVER", _build.bind("aj"))
 ## Copia de la partida: sacar el código, recuperar una (con resumen antes de cambiar nada), volver a la anterior o empezar de cero.
 func _save_page() -> void:
 	var ship: bool = g.mode == "ship"; var web := OS.has_feature("web"); var me := Profile.summary(Profile.d); me["at"] = 0

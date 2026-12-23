@@ -39,7 +39,7 @@ func _ready() -> void:
 	act_bar = ActionBar.make(self); ui.add_child(act_bar)
 	hub_btn = Button.new(); hub_btn.text = "◈ TERMINALES [Tab]"; hub_btn.position = Vector2(12, 12); hub_btn.custom_minimum_size = Vector2(230, 46); hub_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(hub_btn); hub_btn.pressed.connect(func(): open_term(last_term)); ui.add_child(hub_btn)
 	obj_btn = Button.new(); obj_btn.visible = false; obj_btn.position = Vector2(12, 66); obj_btn.custom_minimum_size = Vector2(330, 58); obj_btn.focus_mode = Control.FOCUS_NONE; obj_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.style(obj_btn, Color(1, 0.85, 0.4), 12); UiKit.fsz(obj_btn, 14); obj_btn.clip_text = true; obj_btn.tooltip_text = "Siguiente paso de la historia"
-	obj_btn.pressed.connect(func(): open_term("nav", Story.next().get("id", "tower"))); ui.add_child(obj_btn)
+	obj_btn.pressed.connect(func(): open_term("nav", null if Profile.SB else Story.next().get("id", "tower"))); ui.add_child(obj_btn)
 	back = Button.new(); back.text = "↩ Nave"; back.tooltip_text = "Volver a la nave"; back.visible = false; back.position = Vector2(1108, 14); back.custom_minimum_size = Vector2(100, 44); UiKit.style(back)
 	back.pressed.connect(load_ship); ui.add_child(back); UiKit.pin(back, 1.0)
 	gear = SettingsMenu.gear(open_settings); gear.position = Vector2(1216, 14); ui.add_child(gear); UiKit.pin(gear, 1.0); pad = Pad.new(); pad.g = self; add_child(pad); radio = Radio.new(self); add_child(radio); guide = Guide.new(self); add_child(guide)
@@ -227,12 +227,15 @@ func load_ship(first := false) -> void:
 	for s in stations: var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s.get("new", Callable()); marks.append(mk)
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
 	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ La Aguja · %s" % ("mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin")
+	if Profile.SB: obj_btn.text = "MODO PRUEBA · todo desbloqueado\n▶ Se quita en Ajustes"
 	_story.call_deferred()
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
 func _story() -> void:
-	if mode != "ship" or menu != null or radio.on or Profile.QA: return
+	if mode != "ship" or menu != null or radio.on or Profile.QA or Profile.test(): return
 	var s := Story.pending()
 	if not s.is_empty(): radio.tale(s, func(): Story.mark(s["id"]); _story.call_deferred())
+## Entrar o salir de la partida de prueba (Ajustes).
+func set_demo(on: bool) -> void: Profile.demo(on); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); if not on: say("TU PARTIDA")
 ## Partida nueva desde Ajustes.
 func new_game() -> void: Profile.reset(); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true)
 ## Partida recuperada con un código (o la anterior).
