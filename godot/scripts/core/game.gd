@@ -101,8 +101,12 @@ func set_class(id: String, swap := false) -> void:
 	if player and cur_wid != "": _scd[cur_wid] = [player.cmb.skill_cd, Time.get_ticks_msec()]
 	cur_wid = id; cur_class = WeaponDefs.cls_of(id); var q := Arsenal.eq()
 	if not swap and not id in [q["prim"], q["sec"], q["mel"]]: q["prim"] = id; Profile.save()
-	if player: player.cmb.set_class(cur_class); player.cmb.skin = HeroSprites.skin_of(id) if id != cur_class else ""; player.cmb.skill_cd = skill_left(id); apply_gear()
+	if player: _arm(); player.cmb.skill_cd = skill_left(id); apply_gear()
 	_build_touch()
+## Pone el arma equipada en las manos; si su atlas aún no ha llegado (web), se descarga de fondo y _process la coloca después.
+func _arm() -> void:
+	var l := Packs.weapon(cur_wid); var ok := Packs.missing(l).is_empty(); Packs.bg(l + Packs.weapons())
+	player.cmb.set_class(cur_class if ok else ""); player.cmb.skin = HeroSprites.skin_of(cur_wid) if ok and cur_wid != cur_class else ""
 ## Segundos que le quedan a la habilidad de un arma (sigue recargando guardada).
 func skill_left(id: String) -> float:
 	if player and id == cur_wid: return player.cmb.skill_cd
@@ -151,7 +155,7 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
-	player.cmb.set_class(cur_class); player.cmb.skin = HeroSprites.skin_of(cur_wid) if cur_wid != cur_class else ""
+	_arm()
 	player.cam = cam; player.add_child(cam); cam.position = Vector2(0, -90); cam.make_current(); cam.reset_smoothing()
 	if DisplayServer.is_touchscreen_available():
 		if joy_ui == null: joy_ui = TouchJoystick.new(); ui.add_child(joy_ui)
@@ -232,11 +236,14 @@ var interact: Array = []; var int_btn: Button; var int_cd := 0.0; var cur_int: V
 const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "alien", "golem"], ["alien", "alien", "mech", "alien", "alien", "golem"], ["mech", "alien", "golem", "alien"], ["golem", "mech", "alien", "mech"], ["alien", "mech", "mech", "alien", "golem"]]
 ## Zona abierta (0 = zona 1 … 5 = zona 6) en despliegue libre.
 func load_zone(i: int) -> void:
-	if not Packs.ready_for(i) and not await _travel(i): return
+	if not await _travel(Packs.open_zone(i), i): return
 	load_map("z%d" % (i + 1), true)
-func _travel(z: int) -> bool:   # descarga el planeta la primera vez (web)
+## Descarga lo que falte para desplegar (web): zona, enemigos y armas equipadas. Sin nada pendiente responde en el acto.
+func _travel(l: Array, z: int) -> bool:
 	if busy: return false
-	busy = true; var ok := await Packs.fetch(z, ui); busy = false; return ok
+	l = l + Packs.weapons()
+	if Packs.missing(l).is_empty(): return true
+	busy = true; var ok := await Packs.fetch(l, ui, "SALTO A " + String(MissionDefs.ZONE_OF[z]).split(" · ")[-1].split(",")[0]); busy = false; return ok
 
 ## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
 func load_map(id: String, free := false) -> void:
@@ -265,7 +272,7 @@ var mission: Mission = null; var res_ui: Control = null
 ## Despliega la operacion en su mapa (propio, mazmorra o zona abierta para los contratos) y arranca el gestor de misiones.
 func start_mission(id: String, tier_i: int) -> void:
 	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id).duplicate(true)
-	if not Packs.ready_for(int(od.get("zone", 1))) and not await _travel(int(od.get("zone", 1))): return
+	if not await _travel(Packs.op(od), int(od.get("zone", 1))): return
 	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
 	load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
@@ -305,6 +312,7 @@ func _on_died() -> void:
 
 func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and not Profile.d.is_empty(): Profile.flush(true)
 func _process(_dt: float) -> void:
+	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()
 	hint.visible = menu == null and not DisplayServer.is_touchscreen_available(); hint.text = hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús

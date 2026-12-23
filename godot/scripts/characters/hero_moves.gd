@@ -23,7 +23,6 @@ func ensure(c: String, s: String) -> bool:
 	if s == "": s = c
 	if c == cls and s == skin and _lk == HeroLook.cur: return ok
 	_lk = HeroLook.cur
-	HeroSprites.load_packs()
 	if c != cls: B = data(c); tb = []; tb.resize(int(B.get("pages", 0)))
 	var rc: Dictionary = data("recolor").get(s, {}); src = rc.get("src", s); W = data("w_" + src).duplicate() if c != "" else {}; tw = []
 	if not rc.is_empty(): W["pal"] = rc["pal"]

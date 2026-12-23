@@ -113,4 +113,6 @@ func _show() -> void: _pv.material = HeroLook.material(Arsenal.look(trial()))
 func _process(dt: float) -> void:
 	super(dt); _gl.queue_redraw(); if _hs == null: _hs = HeroSprites.new()
 	var w := sel if slot in Arsenal.WSLOTS and sel != "" else _wid(Arsenal.eq()); var key := HeroSprites.skin_of(w) + "_combat_idle" if w != "" else "relaxed_idle"
+	var ip := "i_" + WeaponDefs.cls_of(w)
+	if w != "" and not Packs.has(ip): Packs.bg([ip]); return
 	if _hs.ensure(key): var fi := _hs.frame_at(key, (int(_tt / 1.2) + 1) % 8 if _spin else _d, int(_tt * float(_hs.info(key)["fps"]))); _pv.texture = _hs.frames.get_frame_texture(fi[0], fi[1])

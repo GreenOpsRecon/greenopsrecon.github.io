@@ -136,11 +136,11 @@ class HpBar extends Node2D:
 	func _draw() -> void:
 		draw_rect(Rect2(-26, 0, 52, 6), Color(0, 0, 0, 0.7)); draw_rect(Rect2(-25, 1, 50.0 * f, 4), Color(0.9, 0.2, 0.35))
 
-## Hojas y metadatos del tipo (una vez por tipo; los paquetes e_<tipo>.pck los carga HeroSprites.load_packs en la web).
+## Hojas y metadatos del tipo (una vez por tipo; en la web cada tipo es un paquete e_<tipo>.pck).
 static func size_of(k: String) -> float: return {"golem": 1.3, "alien": 1.75, "mech": 1.7}.get(Mobs.role_of(k), 1.0)   # escala de guardián
 static func _load_kind(k: String) -> void:
 	if META.has(k): return
-	HeroSprites.load_packs(); META[k] = {}; TEX[k] = {}
+	Packs.has("e_" + k); META[k] = {}; TEX[k] = {}
 	var p := ROOT + k + "/meta.json"
 	if not FileAccess.file_exists(p): print("enemigo sin hojas: ", k); return
 	META[k] = JSON.parse_string(FileAccess.get_file_as_string(p))
