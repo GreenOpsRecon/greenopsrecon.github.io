@@ -21,9 +21,13 @@ static func sample() -> void:   # perfil a medio juego (compartido con otras pru
 	for q in ["mat1", "arm1"]: if Research.L.has(q): d["research"]["done"].append(q)
 	d["items"]["catalizador"] = 1; d["rep"]["alba"] = 420; d["rep"]["archivo"] = 90
 func _init() -> void:
-	var a := OS.get_cmdline_user_args(); pre = a[0]; only = a[1] if a.size() > 1 else ""; sample(); var d := Profile.d; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
+	var a := OS.get_cmdline_user_args(); pre = a[0]; only = a[1] if a.size() > 1 else ""; Opt.v("text"); if OS.get_environment("TXT") != "": Opt._d["text"] = float(OS.get_environment("TXT"))
+	sample(); var d := Profile.d; m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame; await process_frame
 	Arsenal.equip("prim", "sword_solar"); Arsenal.equip("sec", "pistol"); m.set_class("sword_solar"); Profile.d["wait"] = false
 	for id in Mods.DEF: if Mods.owned(id): for b in ["traje", "sword_solar"]: if Mods.can_equip(id, b) and Mods.loadout(b).size() < 4: Mods.equip(id, b)
+	if want("00_ajustes"): m.open_settings(); await snap("00_ajustes"); m.menu._build("ct"); await snap("00_ajustes_ct"); m.menu.close(); await process_frame
+	if want("00_tut"):   # nave con la primera misión, terminales cerrados y ficha del tutorial
+		var o0: Dictionary = d["ops"]; d["ops"] = {}; await snap("00_tut_nave"); await term("ars", null, "00_tut_ars"); m.start_mission("c1", 0); await snap("00_tut_mision"); m.mission.S["tu"].i = 1; m.mission.S["tu"]._go(); await snap("00_tut_combo"); d["ops"] = o0; m.load_ship(); await process_frame
 	await term("nav", null, "01_nav"); await term("nav", "zona:0", "02_nav_zona"); await term("nav", "zona:4", "02_nav_z5"); await term("nav", "zona:4", "02_nav_z5b", func(t): (func(): for s in t.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = 9999).call_deferred()); await term("nav", "a3", "03_nav_a3"); await term("nav", "c5", "03_nav_op", func(t): t.view = "bot"; t.refresh()); await term("nav", "d1", "04_nav_maz")
 	await term("ars", null, "05_ars"); await term("ars", "sword_seraph", "05_ars_jefe"); await term("ars", "sword", "06_ars_cmp"); await term("ars", "traje_eclipse", "07_ars_traje")
 	for r in Crafting.RECIPES: if Foundry.jobs().size() < Foundry.slots() and Crafting.can_craft(r) and Foundry.time_of(r) > 0.0: Foundry.start(r)

@@ -11,7 +11,7 @@ static var _dirty := false; static var _last := 0
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
-		"test": TEST_DEFAULT, "eq": Arsenal.fresh(), "wxp": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": []}
+		"test": TEST_DEFAULT, "tut": false, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": []}
 
 static func now() -> float: return Time.get_unix_time_from_system() + clock
 ## Modo pruebas: armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
@@ -29,6 +29,7 @@ static func load_p() -> void:
 		j = JSON.parse_string(FileAccess.get_file_as_string(p))
 	if j is Dictionary:
 		for k in j: d[k] = j[k]
+		if not j.has("tut"): d["tut"] = bool(d["ops"].get("c1", {}).get("done", false))
 		if int(j.get("v", 1)) < V: migrate(int(j.get("v", 1)))
 	var fr := _fresh()
 	for k in fr: if not d.has(k) or typeof(d[k]) != typeof(fr[k]) and not (d[k] is float and fr[k] is int): d[k] = fr[k]

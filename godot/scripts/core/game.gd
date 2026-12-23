@@ -9,16 +9,14 @@ const FORGE := Vector3(1.7, 3.8, 0.0)   # brazo robotico de la fundicion (forja)
 const FABTABLE := Vector3(-14.8, 14.45, 1.4)   # panel holografico junto a las camaras de estasis (mesa de fabricacion de armas)
 const LAB := FABTABLE
 const CARGO := Vector3(19.0, 24.6, 0.0)    # terminal de la bodega (inventario)
-const SERVERS := Vector3(-15.45, 27.4, 0.0)   # sala de servidores (códice)
-const KIOSK := Vector3(15.4, 11.6, 0.0)     # mostrador del salón (mercado)
-const COUNCIL := Vector3(5.87, 26.2, 0.0)   # sala del trono (facciones)
-const ARCADE := Vector3(1.6, 9.2, 0.0)     # recreativa (desafíos)
+const KIOSK := Vector3(15.4, 11.6, 0.0)     # mostrador del salón (mercado y facciones)
+const ARCADE := Vector3(1.6, 9.2, 0.0)     # recreativa (desafíos y códice)
 const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
 const MODTABLE := Vector3(-14.95, 16.85, 1.4)   # mesa de mods (sala de fabricación)
 ## Estaciones de la nave (todo objeto que abre un menú): posición, radio, texto del botón, función, color, icono y altura del marcador (px).
 var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
-var hub_btn: Button; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
+var hub_btn: Button; var first_btn: Button; var gear: Button; var pad: Pad; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
 var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
 var ult_bar: ProgressBar; var ult_lbl: Label; var sk_bar: ProgressBar; var sk_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
@@ -31,16 +29,18 @@ func _ready() -> void:
 	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ThemeDB.get_default_theme().default_font = Term.font()   # misma tipografía en todo el juego
 	ui = CanvasLayer.new(); add_child(ui)
-	hint = Label.new(); hint.add_theme_font_size_override("font_size", 13); hint.set_meta("z", "WASD: mover · Shift: correr · E: interactuar · Q: guardar arma · 1-3/X: cambiar arma · J/clic: combo · K: pesado/carga · B: bloquear · Espacio: esquivar · F: saltar · R: habilidad · G: ultimate"); hint.set_meta("n", "WASD: mover · Shift: correr · E: usar el terminal cercano · Tab: abrir los terminales desde cualquier sitio")
+	hint = Label.new(); UiKit.fsz(hint, 13); hint.set_meta("z", "WASD: mover · Shift: correr · E: interactuar · Q: guardar arma · 1-3/X: cambiar arma · J/clic: combo · K: pesado/carga · B: bloquear · Espacio: esquivar · F: saltar · R: habilidad · G: ultimate"); hint.set_meta("n", "WASD: mover · Shift: correr · E: usar el terminal cercano · Tab: abrir los terminales desde cualquier sitio")
 	hint.position = Vector2(10, 695); hint.modulate = Color(1, 1, 1, 0.6); ui.add_child(hint); UiKit.pin(hint, 0.0, 1.0)
 	prompt = Button.new(); prompt.visible = false; prompt.position = Vector2(480, 600); prompt.custom_minimum_size = Vector2(320, 52); UiKit.style(prompt); prompt.pressed.connect(func(): if near_st >= 0: stations[near_st]["fn"].call()); ui.add_child(prompt)
-	var st := func(at: Vector3, id: String, up: float, r := 2.6) -> Dictionary: return {"at": at, "r": r, "t": Term.NAME[id], "fn": open_term.bind(id), "c": Term.COL[id], "ic": "t_" + id, "up": up, "new": Term.alert.bind(id)}
+	var st := func(at: Vector3, id: String, up: float, r := 2.6) -> Dictionary: return {"id": id, "at": at, "r": r, "t": Term.NAME[id], "fn": open_term.bind(id), "c": Term.COL[id], "ic": "t_" + id, "up": up, "new": Term.alert.bind(id)}
 	stations = [st.call(TABLE, "nav", 190.0, 3.2), st.call(ARMORY, "ars", 190.0, 2.8), st.call(FORGE, "fun", 170.0, 2.8), st.call(LAB, "lab", 150.0), st.call(MODTABLE, "mod", 130.0, 2.4),
-		st.call(CARGO, "inv", 140.0), st.call(SERVERS, "cod", 150.0), st.call(KIOSK, "mer", 150.0), st.call(COUNCIL, "fac", 170.0), st.call(ARCADE, "ret", 140.0)]
+		st.call(CARGO, "inv", 140.0), st.call(KIOSK, "mer", 150.0), st.call(ARCADE, "ret", 140.0)]
 	act_bar = ActionBar.make(self); ui.add_child(act_bar)
 	hub_btn = Button.new(); hub_btn.text = "◈ TERMINALES [Tab]"; hub_btn.position = Vector2(12, 12); hub_btn.custom_minimum_size = Vector2(230, 46); hub_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(hub_btn); hub_btn.pressed.connect(func(): open_term(last_term)); ui.add_child(hub_btn)
-	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1060, 14); back.custom_minimum_size = Vector2(200, 44); UiKit.style(back)
+	first_btn = Button.new(); first_btn.text = "▶ PRIMERA MISIÓN GUIADA"; first_btn.position = Vector2(12, 66); first_btn.custom_minimum_size = Vector2(230, 46); first_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(first_btn, Color(1, 0.85, 0.4)); first_btn.pressed.connect(func(): start_mission("c1", 0)); ui.add_child(first_btn)
+	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1008, 14); back.custom_minimum_size = Vector2(200, 44); UiKit.style(back)
 	back.pressed.connect(load_ship); ui.add_child(back); UiKit.pin(back, 1.0)
+	gear = SettingsMenu.gear(open_settings); gear.position = Vector2(1216, 14); ui.add_child(gear); UiKit.pin(gear, 1.0); pad = Pad.new(); pad.g = self; add_child(pad)
 	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
 	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
@@ -48,12 +48,12 @@ func _ready() -> void:
 	ult_bar = ProgressBar.new(); ult_bar.position = Vector2(12, 62); ult_bar.custom_minimum_size = Vector2(260, 10); ult_bar.show_percentage = false; ult_bar.size = Vector2(260, 10); ult_bar.max_value = 100.0
 	var ufg := StyleBoxFlat.new(); ufg.bg_color = Color(1, 0.8, 0.25); ult_bar.add_theme_stylebox_override("fill", ufg); ult_bar.add_theme_stylebox_override("background", bgs)
 	ult_bar.visible = false; ui.add_child(ult_bar)
-	ult_lbl = Label.new(); ult_lbl.position = Vector2(12, 72); ult_lbl.add_theme_font_size_override("font_size", 14); ui.add_child(ult_lbl)
+	ult_lbl = Label.new(); ult_lbl.position = Vector2(12, 72); UiKit.fsz(ult_lbl, 14); ui.add_child(ult_lbl)
 	sk_bar = ProgressBar.new(); sk_bar.position = Vector2(12, 96); sk_bar.custom_minimum_size = Vector2(260, 6); sk_bar.show_percentage = false; sk_bar.size = Vector2(260, 6); sk_bar.max_value = 1.0   # habilidad del arma (R)
 	var kfg := StyleBoxFlat.new(); kfg.bg_color = Color(0.35, 0.9, 1); sk_bar.add_theme_stylebox_override("fill", kfg); sk_bar.add_theme_stylebox_override("background", bgs); sk_bar.visible = false; ui.add_child(sk_bar)
-	sk_lbl = Label.new(); sk_lbl.position = Vector2(12, 102); sk_lbl.add_theme_font_size_override("font_size", 14); ui.add_child(sk_lbl)
+	sk_lbl = Label.new(); sk_lbl.position = Vector2(12, 102); UiKit.fsz(sk_lbl, 14); ui.add_child(sk_lbl)
 	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
-	banner = Label.new(); banner.add_theme_font_size_override("font_size", 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner = Label.new(); UiKit.fsz(banner, 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
 	for b: ProgressBar in [hp_bar, ult_bar, sk_bar]: b.set_deferred("size", b.custom_minimum_size)   # (el alto mínimo de texto se recalcula en diferido)
 	for l: Label in [hp_lbl, ult_lbl, sk_lbl]: l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); l.add_theme_constant_override("outline_size", 5)
@@ -61,7 +61,7 @@ func _ready() -> void:
 	feed = LootFeed.new(); ui.add_child(feed); Pickup.feed = feed.push
 	int_btn = Button.new(); int_btn.visible = false; int_btn.position = Vector2(500, 540); int_btn.custom_minimum_size = Vector2(280, 52); int_btn.pressed.connect(do_interact); ui.add_child(int_btn); UiKit.pin(int_btn, 0.5, 1.0)
 	note = Label.new(); note.position = Vector2(290, 120); note.size = Vector2(700, 100); note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note); UiKit.pin(note, 0.5)
+	UiKit.fsz(note, 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note); UiKit.pin(note, 0.5)
 	Profile.load_p(); var q := Arsenal.eq(); var cf := ConfigFile.new()   # arma equipada de versiones anteriores a las ranuras
 	if q["prim"] == "" and cf.load("user://eclipse.cfg") == OK: var w := str(cf.get_value("p", "class", "")); if WeaponDefs.cls_of(w) != "": q["prim"] = w
 	if q["prim"] != "" and Profile.d["weapons"].is_empty(): Profile.d["weapons"][q["prim"]] = true; Profile.save()
@@ -87,9 +87,11 @@ func _build_touch() -> void:
 	if player: player.heavy_held = false; player.block_held = false; player.want_attack = false
 	if not DisplayServer.is_touchscreen_available(): return
 	var lay: Array = TBTN[cur_class] if TBTN.has(cur_class) else TBTN["sword"].duplicate(true)
-	for b in lay:
+	var tk := float(Opt.v("touch"))   # tamaño elegido en Ajustes: crecen desde la esquina inferior derecha
+	for b0 in lay:
+		var b: Array = [b0[0], Vector2(1280, 720) - (Vector2(1280, 720) - b0[1]) * tk, b0[2] * tk, b0[3], b0[4]]
 		var tb := Button.new(); tb.text = b[0]; tb.position = b[1]; tb.custom_minimum_size = Vector2(b[2], b[2]); tb.size = Vector2(b[2], b[2])
-		tb.add_theme_font_size_override("font_size", 26 if b[2] > 110 else (15 if b[0].length() > 5 else 19)); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
+		UiKit.fsz(tb, 26 if b0[2] > 110 else (15 if b[0].length() > 5 else 19)); tb.modulate = Color(1, 1, 1, 0.85); tb.focus_mode = Control.FOCUS_NONE
 		for st in ["normal", "pressed", "hover"]:
 			var sb := StyleBoxFlat.new(); sb.set_corner_radius_all(int(b[2] / 2)); sb.set_border_width_all(3); sb.border_color = Color(0.5, 0.95, 1.0, 0.7)
 			sb.bg_color = Color(0.1, 0.35, 0.45, 0.55) if st != "pressed" else Color(0.3, 0.8, 0.9, 0.8)
@@ -195,10 +197,19 @@ func use_item(id: String) -> void:
 ## Abre un terminal de la nave (ids en Term.ORDER). Todos comparten marco, cabecera y barra lateral para saltar de uno a otro.
 func open_term(id: String, arg: Variant = null) -> void:
 	if mode != "ship" or is_instance_valid(res_ui): return
+	if Term.locked(id) > 0:   # se van abriendo con las primeras operaciones
+		if menu is Term: menu.toast(Term.lock_txt(id), Term.GOLD)
+		else: say(Term.lock_txt(id), Term.GOLD)
+		return
 	if id == "nav" and _need_weapon(): id = "ars"; arg = null   # primera partida: antes de desplegar se elige arma
 	if menu: menu.queue_free(); menu = null
 	var t := Term.create(id, self, arg); last_term = id; menu = t; ui.add_child(t); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false
 	t.go.connect(func(i: String, a: Variant): open_term(i, a)); t.closed.connect(func(): menu = null; apply_gear(); player.set_physics_process(true))
+## Pausa y ajustes (botón de engranaje, Esc o Start).
+func open_settings() -> void:
+	if menu or is_instance_valid(res_ui) or busy: return
+	var s := SettingsMenu.new(); s.g = self; menu = s; ui.add_child(s); get_tree().paused = true
+	s.closed.connect(func(): menu = null; get_tree().paused = false; UiKit.refont(ui); _build_touch())
 func open_menu() -> void: open_term("nav")
 func open_armory() -> void: open_term("ars")
 func open_craft() -> void: open_term("fun")
@@ -213,7 +224,7 @@ func found_bps() -> Array: return mission.bp_drops if mission and is_instance_va
 ## Aviso grande en el centro.
 var _btw: Tween
 func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
-	banner.text = txt; banner.add_theme_color_override("font_color", c); banner.add_theme_font_size_override("font_size", 30)
+	banner.text = txt; banner.add_theme_color_override("font_color", c); UiKit.fsz(banner, 30)
 	if _btw: _btw.kill()
 	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
@@ -288,6 +299,7 @@ var mission: Mission = null; var res_ui: Control = null
 func start_mission(id: String, tier_i: int) -> void:
 	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id).duplicate(true)
 	if not await _travel(Packs.op(od), int(od.get("zone", 1))): return
+	if id == "c1" and not Profile.d["tut"]: od["stages"].push_front({"k": "tut"})
 	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
 	load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
@@ -329,8 +341,9 @@ func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTI
 func _process(_dt: float) -> void:
 	_music(_dt)
 	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()
-	hint.visible = menu == null and not DisplayServer.is_touchscreen_available(); hint.text = hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
+	hint.visible = menu == null and not DisplayServer.is_touchscreen_available(); hint.text = Pad.HINT[mode] if Pad.on else hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
+	first_btn.visible = mode == "ship" and menu == null and not busy and not Profile.d["tut"] and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús
 	if player and mode == "zone" and not player.dead:
 		if player.regen > 0.0: player.hp = minf(player.maxhp, player.hp + player.regen * _dt)
@@ -341,34 +354,35 @@ func _process(_dt: float) -> void:
 		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "%d / %d PV%s   ·   Bajas: %d" % [int(ceil(player.hp)), int(player.maxhp), "  +%d escudo" % int(player.shield) if player.shield > 0.0 else "", player.kills]
 		var rdy: bool = player.cmb.ult >= 100.0 and cur_class != ""
 		ult_bar.visible = cur_class != ""; ult_bar.value = player.cmb.ult
-		ult_lbl.text = ("ULTIMATE LISTA [G] · " + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
+		ult_lbl.text = ("ULTIMATE LISTA %s· " % Pad.tag("G") + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
 		ult_lbl.modulate = Color(1, 0.9, 0.4, 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012)) if rdy else Color(1, 1, 1, 0.6)
 	sk_bar.visible = player != null and hp_bar.visible and cur_class != ""; sk_lbl.visible = sk_bar.visible
 	if sk_bar.visible:
 		var sa := CombatData.atk(cur_class, "p360" if cur_class == "pistol" else "skill"); var cd: float = player.cmb.skill_cd; sk_bar.value = 1.0 - cd / player.cmb.skill_max()
-		sk_lbl.text = String(sa["name"]) + (" [R]" if cd <= 0.0 else " · %.1f s" % cd); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
+		sk_lbl.text = String(sa["name"]) + (" " + Pad.tag("R") if cd <= 0.0 else " · %.1f s" % cd); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
 	if mode == "zone" and player and not busy:
 		cur_int = null
 		for it in interact:
 			if player.world.distance_to(Vector2(it["x"], it["z"])) < float(it["r"]): cur_int = it; break
 		int_btn.visible = cur_int != null
-		if cur_int != null: int_btn.text = "[E] " + str(cur_int["label"])
+		if cur_int != null: int_btn.text = Pad.tag("E") + str(cur_int["label"])
 		int_cd = maxf(0.0, int_cd - _dt)
 		if cur_int != null and Input.is_physical_key_pressed(KEY_E): do_interact()
 		return
 	if mode != "ship" or player == null or menu: return
-	near_st = -1; var bd := 1.0e9
+	near_st = -1; var bd := 1.0e9; var ids: Array = stations.map(func(q): return q["id"])
 	for i in stations.size():
 		var s: Dictionary = stations[i]; var w: Vector3 = s["at"]; var d := player.world.distance_to(Vector2(w.x, w.y))
 		if d < float(s["r"]) and d < bd and absf(player.height - w.z) < 1.0: bd = d; near_st = i
-	for i in marks.size(): marks[i].update(player, i == near_st, _dt)
+	for i in marks.size(): marks[i].update(player, i == near_st, _dt); marks[i].modulate.a = 0.3 if Term.locked(ids[i]) > 0 else 1.0
 	prompt.visible = near_st >= 0
 	if near_st >= 0:
-		prompt.text = "[E] " + String(stations[near_st]["t"])
+		prompt.text = Pad.tag("E") + String(stations[near_st]["t"])
 		if Input.is_physical_key_pressed(KEY_E): stations[near_st]["fn"].call()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE and menu == null: open_settings(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_TAB and mode == "ship" and menu == null: open_term(last_term); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_X and menu == null: swap_next()
 		for i in 3: if e.keycode == KEY_1 + i and menu == null: swap_to(Arsenal.eq()[Arsenal.WSLOTS[i]])

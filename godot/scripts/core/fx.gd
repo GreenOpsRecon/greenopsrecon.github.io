@@ -3,7 +3,7 @@ class_name Fx
 
 ## Numero de dano flotante (en coordenadas de pantalla del mapa).
 static func pop(parent: Node, world: Vector2, text: String, col: Color) -> void:
-	var l := Label.new(); l.text = text; l.add_theme_font_size_override("font_size", 22)
+	var l := Label.new(); l.text = text; UiKit.fsz(l, 22)
 	l.add_theme_color_override("font_color", col); l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 5)
 	l.position = Iso.to_px(world.x, world.y, 2.0) + Vector2(-14, -20); l.z_index = 30; parent.add_child(l); l.position.x += 14.0 - l.get_minimum_size().x / 2.0
 	var tw := l.create_tween(); tw.set_parallel(true)
@@ -25,6 +25,7 @@ class Spark extends Node2D:
 		for p in pts: draw_line(p[0], p[0] - p[1] * 0.06, Color(col, 1.0 - t / 0.3), 3.0)
 static var _sparks: Array = []
 static func sparks(parent: Node, world: Vector2, col: Color, n := 9) -> void:
+	n = Opt.parts(n)
 	var s: Spark = null
 	for x in _sparks:
 		if is_instance_valid(x) and x.get_parent() == parent and not x.visible: s = x; break

@@ -1,5 +1,11 @@
 class_name UiKit
 ## Estilos comunes de los menús holográficos.
+## Tamaño de letra con el ajuste «Texto» aplicado (se recuerda para poder cambiarlo en caliente con refont).
+static func fs(n: int) -> int: return roundi(n * float(Opt.v("text")))
+static func fsz(c: Control, n: int) -> void: c.set_meta("fs", n); c.add_theme_font_size_override("font_size", fs(n))
+static func refont(c: Node) -> void:
+	if c.has_meta("fs"): fsz(c, c.get_meta("fs"))
+	for q in c.get_children(): refont(q)
 const CY := Color(0.35, 0.9, 1.0)
 static func box(bg: Color, border: Color, w := 1, margin := 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = bg; s.border_color = border; s.set_border_width_all(w); s.set_corner_radius_all(4); s.set_content_margin_all(margin); return s
@@ -38,7 +44,7 @@ static func window(host: Control, title: String, r: Rect2, c := CY) -> VBoxConta
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); p.add_child(v)
 	label(v, title, 22, c).add_theme_font_override("font", Term.font(true)); v.add_child(HSeparator.new()); return v
 static func label(parent: Node, txt: String, size := 15, c := Color(0.85, 1, 1)) -> Label:
-	var l := Label.new(); l.text = txt; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
+	var l := Label.new(); l.text = txt; UiKit.fsz(l, size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
 static func button(parent: Node, txt: String, sz: Vector2, fn: Callable, c := CY, left := 8) -> Button:
 	var b := Button.new(); b.text = txt; b.custom_minimum_size = sz; style(b, c, left); b.pressed.connect(fn); parent.add_child(b); return b
 ## Fila de premios con icono y cantidad: {mats, bps, mods, items, dust, cr, xp, cos, rep}

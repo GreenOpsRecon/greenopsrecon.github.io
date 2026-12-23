@@ -41,7 +41,7 @@ func _detail() -> void:
 	if not q["req"].is_empty(): head(v, "REQUIERE"); for r in q["req"]: rich(v, "%s %s" % [col("✔" if Research.done(r) else "✖", GOOD if Research.done(r) else BAD), Research.L[r]["name"]])
 	if s in ["open", "locked"]: head(v, "COSTE · " + Foundry.fmt(Foundry.scaled(q["time"]))); costs(v, q["cost"], q["cr"])
 	var busy := not Research.current().is_empty(); var b := btn(_inf, {"done": "✔ COMPLETADO", "active": "◷ EN CURSO", "ready": "RECOGER RESULTADOS"}.get(s, "INVESTIGAR"), Vector2(0, 52), claim if s == "ready" else start, 1, GOOD if s == "ready" else C); var ms := Research.missing(sel)
-	b.disabled = s in ["done", "active"] or (s in ["open", "locked"] and (busy or not ms.is_empty())); if s in ["open", "locked"] and b.disabled: b.text = "✖ LABORATORIO OCUPADO" if busy else "✖ " + String(ms[0]).to_upper(); b.clip_text = true; b.add_theme_font_size_override("font_size", 13)
+	b.disabled = s in ["done", "active"] or (s in ["open", "locked"] and (busy or not ms.is_empty())); if s in ["open", "locked"] and b.disabled: b.text = "✖ LABORATORIO OCUPADO" if busy else "✖ " + String(ms[0]).to_upper(); b.clip_text = true; UiKit.fsz(b, 13)
 func start() -> void: if Research.start(sel): done("Investigación en marcha: " + String(Research.L[sel]["name"]))
 func claim() -> void:
 	var id := Research.claim(); if id == "": return

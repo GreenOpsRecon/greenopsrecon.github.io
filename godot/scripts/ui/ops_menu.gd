@@ -11,7 +11,7 @@ var sel := 0; var tier := 0
 var _ops: Array = []; var _lst: VBoxContainer; var _btns: Array = []; var _tb: Array = []; var _info: RichTextLabel; var _head: Label; var _go: Button; var _map: OpMap; var _rew: HFlowContainer
 
 func _ready() -> void:
-	Profile.load_p(); var root := UiKit.window(self, "", Rect2(50, 16, 1180, 688)); _head = root.get_child(0); _head.add_theme_font_size_override("font_size", 19)
+	Profile.load_p(); var root := UiKit.window(self, "", Rect2(50, 16, 1180, 688)); _head = root.get_child(0); UiKit.fsz(_head, 19)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 14); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; root.add_child(row)
 	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(316, 0); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; row.add_child(sc)
 	_lst = VBoxContainer.new(); _lst.custom_minimum_size = Vector2(300, 0); _lst.add_theme_constant_override("separation", 5); sc.add_child(_lst)
@@ -20,7 +20,7 @@ func _ready() -> void:
 	_rew = HFlowContainer.new(); _rew.custom_minimum_size = Vector2(0, 66); mid.add_child(_rew)
 	var tr := HBoxContainer.new(); tr.add_theme_constant_override("separation", 4); mid.add_child(tr)
 	for t in MissionDefs.TIERS.size():
-		_tb.append(UiKit.button(tr, MissionDefs.TIERS[t]["name"], Vector2(78, 38), _tier.bind(t))); _tb[-1].add_theme_font_size_override("font_size", 14)
+		_tb.append(UiKit.button(tr, MissionDefs.TIERS[t]["name"], Vector2(78, 38), _tier.bind(t))); UiKit.fsz(_tb[-1], 14)
 	_map = OpMap.new(); _map.custom_minimum_size = Vector2(340, 300); _map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; row.add_child(_map)
 	var bot := HBoxContainer.new(); bot.alignment = BoxContainer.ALIGNMENT_END; bot.add_theme_constant_override("separation", 12); root.add_child(bot)
 	UiKit.button(bot, "Cerrar", Vector2(120, 46), close)

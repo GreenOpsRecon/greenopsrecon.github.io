@@ -49,7 +49,7 @@ func _detail(r: Dictionary) -> void:
 	var bb := HBoxContainer.new(); _inf.add_child(bb); var many: bool = r["kind"] in ["comp", "item"]; var why := Foundry.why(r)
 	if many and Foundry.time_of(r) <= 0.0: btn(bb, "−", Vector2(46, 52), func(): n = maxi(1, n - 1); refresh()); lab(bb, "×%d" % n, 18, Color.WHITE, true).custom_minimum_size.x = 38; btn(bb, "+", Vector2(46, 52), func(): n = mini(20, n + 1); refresh())
 	var b := btn(bb, "", Vector2(0, 52), make, 1); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.disabled = not why.is_empty()
-	var t := Foundry.time_of(r); b.text = ("⚒ FABRICAR" if t <= 0.0 else "⚒ FABRICAR · " + Foundry.fmt(t)) if why.is_empty() else ("✔ YA LO TIENES" if Crafting.owned(r) else "✖ " + String(why[0]).to_upper()); if b.text.length() > 34: b.add_theme_font_size_override("font_size", 13); b.clip_text = true
+	var t := Foundry.time_of(r); b.text = ("⚒ FABRICAR" if t <= 0.0 else "⚒ FABRICAR · " + Foundry.fmt(t)) if why.is_empty() else ("✔ YA LO TIENES" if Crafting.owned(r) else "✖ " + String(why[0]).to_upper()); if b.text.length() > 34: UiKit.fsz(b, 13); b.clip_text = true
 	if Crafting.owned(r): btn(bb, "ARSENAL", Vector2(110, 52), func(): go.emit("ars", r["id"]), 0, COL["ars"])
 func make() -> void:
 	var r := Crafting.get_r(sel); var res := ""; var k := 0
@@ -71,7 +71,7 @@ func tick() -> void:
 		if hb.get_child_count() == 0 or (rm <= 0.0 and not q[5]):
 			wipe(hb)
 			if rm <= 0.0: q[5] = true; btn(hb, "RECOGER", Vector2(0, 42), claim.bind(q[4]), 1, GOOD).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			else: var ru := btn(hb, "ACELERAR", Vector2(0, 38), rush.bind(q[4]), 2, Color(0.75, 0.65, 1)); ru.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ru.add_theme_font_size_override("font_size", 12); btn(hb, "✖", Vector2(42, 38), func(): Foundry.cancel(q[4]); done("Cancelado: materiales devueltos"), 2, BAD).tooltip_text = "Cancelar y recuperar los materiales"
+			else: var ru := btn(hb, "ACELERAR", Vector2(0, 38), rush.bind(q[4]), 2, Color(0.75, 0.65, 1)); ru.size_flags_horizontal = Control.SIZE_EXPAND_FILL; UiKit.fsz(ru, 12); btn(hb, "✖", Vector2(42, 38), func(): Foundry.cancel(q[4]); done("Cancelado: materiales devueltos"), 2, BAD).tooltip_text = "Cancelar y recuperar los materiales"
 		if rm > 0.0 and hb.get_child_count() > 0: (hb.get_child(0) as Button).text = "ACELERAR · %d polvo" % Foundry.rush_cost(q[0])
 func rush(i: int) -> void:
 	if Foundry.rush(i): done("Terminado con polvo de éter")

@@ -47,7 +47,7 @@ func refresh() -> void:
 		var lk := not MissionDefs.zone_open(z)
 		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Vence al jefe de la zona %d" % z, pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
 		if z != open_z and z != zone: continue   # la lista solo despliega el planeta elegido
-		var h := btn(_lst, "%s  MAZMORRAS DE LA ZONA %d" % ["▼" if open_z == z else "▶", z + 1], Vector2(0, 40), func(): open_z = -1 if open_z == z else z; refresh(), 2, GOLD); h.alignment = HORIZONTAL_ALIGNMENT_LEFT; h.add_theme_font_size_override("font_size", 13)
+		var h := btn(_lst, "%s  MAZMORRAS DE LA ZONA %d" % ["▼" if open_z == z else "▶", z + 1], Vector2(0, 40), func(): open_z = -1 if open_z == z else z; refresh(), 2, GOLD); h.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.fsz(h, 13)
 		if open_z == z:
 			for d in _duns(z): var o := MissionDefs.dungeon_op(d["id"]); var s := stat_ic(o); row(_lst, Mats.ore(d["id"]), d["name"], "Nivel %d · %s" % [d["rec"], Mats.ore(d["id"])], pick.bind(o), {"c": GOLD, "pad": 10.0, "h": 48.0, "sel": op.get("id", "") == d["id"], "note": s[0], "note_c": s[1], "dim": MissionDefs.status(o) == "locked"})
 	head(_lst, "CONTRATOS · ZONA %d" % (zone + 1), GOLD)
@@ -89,7 +89,7 @@ func _op_info(ev: Dictionary) -> void:
 	else: _brief(scroll(_det), o, T, st, ev)
 	var tr := HBoxContainer.new(); tr.add_theme_constant_override("separation", 4); _det.add_child(tr)
 	for t in MissionDefs.TIERS.size():
-		var b := btn(tr, MissionDefs.TIERS[t]["name"], Vector2(0, 40), func(): tier = t; refresh(), 0 if t == tier else 2, [GOOD, C, GOLD, Color(1, 0.55, 0.3), Color(1, 0.35, 0.4)][t]); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_theme_font_size_override("font_size", 11); b.disabled = not MissionDefs.tier_ok(o, t); b.modulate = Color(1.4, 1.4, 1.4) if t == tier else Color.WHITE
+		var b := btn(tr, MissionDefs.TIERS[t]["name"], Vector2(0, 40), func(): tier = t; refresh(), 0 if t == tier else 2, [GOOD, C, GOLD, Color(1, 0.55, 0.3), Color(1, 0.35, 0.4)][t]); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; UiKit.fsz(b, 11); b.disabled = not MissionDefs.tier_ok(o, t); b.modulate = Color(1.4, 1.4, 1.4) if t == tier else Color.WHITE
 		for s in ["normal", "hover", "pressed", "disabled"]: (b.get_theme_stylebox(s) as StyleBoxFlat).content_margin_left = 3; (b.get_theme_stylebox(s) as StyleBoxFlat).content_margin_right = 3
 	var go_b := btn(_det, "▶ INICIAR OPERACIÓN" if not dun else "▶ ENTRAR EN LA MAZMORRA", Vector2(0, 52), launch, 1)
 	if st in ["locked", "hidden"]: go_b.disabled = true; go_b.text = "✖ BLOQUEADA"

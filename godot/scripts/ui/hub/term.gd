@@ -1,10 +1,17 @@
 class_name Term
 extends Control
-## Base de los terminales de la nave: fondo holográfico, barra lateral con los 10 terminales, cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
+## Base de los terminales de la nave: fondo holográfico, barra lateral con los 8 terminales (Mercado incluye Facciones y Desafíos incluye el Códice), cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
 ## interfaz comunes (paneles, botones, fichas de objeto, barras, pestañas). Cada terminal hereda y rellena `body` en _build(); refresh() lo redibuja tras una acción.
 signal closed
 signal go(id: String, arg: Variant)
-const ORDER := ["nav", "ars", "fun", "lab", "mod", "inv", "mer", "fac", "ret", "cod"]
+const ORDER := ["nav", "ars", "fun", "mod", "inv", "lab", "mer", "ret"]
+const PAIR := {"mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con dos páginas
+const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno (en modo prueba, todos abiertos)
+static func main(i: String) -> String: return {"fac": "mer", "cod": "ret"}.get(i, i)
+static func ops_done() -> int: return Profile.d["ops"].values().filter(func(o): return bool(o.get("done", false))).size()
+## Operaciones que faltan para abrir un terminal (0 = abierto).
+static func locked(i: String) -> int: return 0 if Profile.test() else maxi(0, int(OPEN.get(main(i), 0)) - ops_done())
+static func lock_txt(i: String) -> String: var n := locked(i); return "%s se abre cuando completes %d operaci%s más" % [NAME[main(i)], n, "ón" if n == 1 else "ones"]
 const NAME := {"nav": "Navegación", "ars": "Arsenal", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice"}
 const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "fun": "FUNDIR", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
 const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto"}
@@ -20,12 +27,14 @@ static func create(i: String, game: Node, a: Variant = null) -> Term:
 	t.id = i; t.g = game; t.arg = a; t.C = COL[i]; return t
 ## Hay algo pendiente en ese terminal (marcadores de la nave y barra lateral).
 static func alert(i: String) -> bool:
+	if locked(i) > 0: return false
 	match i:
 		"ars": return Profile.d["weapons"].is_empty()
 		"fun": return Foundry.ready() > 0
 		"lab": return not Research.current().is_empty() and Research.left() <= 0.0
 		"mod": return Mods.any_up()
 		"ret": return Challenges.pending()
+		"mer": return alert("fac")
 		"fac": return Factions.L.keys().any(func(f): return Factions.rank(f) > int(Profile.d["seen"].get("rank:" + f, 0)))
 	return false
 
@@ -36,7 +45,7 @@ static func font(bold := false) -> Font:
 	return _fb if bold else _fm
 static func theme_() -> Theme:
 	if _th == null:
-		_th = Theme.new(); _th.default_font = font(); _th.default_font_size = 15; _th.set_font("bold_font", "RichTextLabel", font(true)); _th.set_font("normal_font", "RichTextLabel", font()); _th.set_color("default_color", "RichTextLabel", TXT); _th.set_color("font_color", "Label", TXT)
+		_th = Theme.new(); _th.default_font = font(); _th.default_font_size = UiKit.fs(15); _th.set_font("bold_font", "RichTextLabel", font(true)); _th.set_font("normal_font", "RichTextLabel", font()); _th.set_color("default_color", "RichTextLabel", TXT); _th.set_color("font_color", "Label", TXT)
 		for sb in ["VScrollBar", "HScrollBar"]:
 			var tr := UiKit.box(Color(1, 1, 1, 0.04), Color.TRANSPARENT, 0, 0); tr.content_margin_left = 5; tr.content_margin_right = 5; _th.set_stylebox("scroll", sb, tr)
 			for s in ["grabber", "grabber_highlight", "grabber_pressed"]: _th.set_stylebox(s, sb, UiKit.box(Color(0.5, 0.75, 0.85, 0.35 if s == "grabber" else 0.65), Color.TRANSPARENT, 0, 0))
@@ -51,11 +60,15 @@ func _ready() -> void:
 	var ic := _icon("t_" + id, 44.0); hd.add_child(ic)
 	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", -5); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(tv)
 	lab(tv, NAME[id].to_upper(), 24, C, true).autowrap_mode = TextServer.AUTOWRAP_OFF; lab(tv, SUB[id], 13, DIM).autowrap_mode = TextServer.AUTOWRAP_OFF
+	if PAIR.has(main(id)):   # las dos páginas del terminal
+		var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 6); th.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(th); var tm := {}
+		for q: String in PAIR[main(id)]: var b := btn(th, NAME[q].to_upper(), Vector2(0, 40), func(): if q != id: go.emit(q, null), 2); b.clip_text = false; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tm[q] = b
+		mark(tm, id)
 	_chips = HBoxContainer.new(); _chips.add_theme_constant_override("separation", 8); hd.add_child(_chips)
-	_tbtn = btn(hd, "", Vector2(0, 40), _test_box, 2, GOLD); _tbtn.clip_text = false; _tbtn.tooltip_text = "Modo prueba"; _tbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _tbtn.add_theme_font_size_override("font_size", 12)
+	_tbtn = btn(hd, "", Vector2(0, 40), _test_box, 2, GOLD); _tbtn.clip_text = false; _tbtn.tooltip_text = "Modo prueba"; _tbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; UiKit.fsz(_tbtn, 12)
 	var x := btn(hd, "✖", Vector2(48, 44), close); x.tooltip_text = "Cerrar [Esc]"
 	body = HBoxContainer.new(); body.add_theme_constant_override("separation", 12); _wrap.add_child(body)
-	body.minimum_size_changed.connect(func(): _rl = true); var ft := lab(_wrap, "" if touch else "[Esc] Cerrar    [Tab] Siguiente terminal    [Flechas + Intro] Moverse y elegir", 12, DIM); ft.name = "ft"; ft.autowrap_mode = TextServer.AUTOWRAP_OFF
+	body.minimum_size_changed.connect(func(): _rl = true); var ft := lab(_wrap, "" if touch else ("[B] Cerrar    [LB / RB] Cambiar de terminal    [Cruceta + A] Moverse y elegir" if Pad.on else "[Esc] Cerrar    [Tab] Siguiente terminal    [Flechas + Intro] Moverse y elegir"), 12, DIM); ft.name = "ft"; ft.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_toast = lab(self, "", 17, GOOD, true); _toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _toast.modulate.a = 0.0; _toast.z_index = 50; _toast.mouse_filter = Control.MOUSE_FILTER_IGNORE; _toast.add_theme_stylebox_override("normal", UiKit.chamfer(Color(0.02, 0.07, 0.1, 0.96), C, 1, 8, 10))
 	UiKit._fit(self, _layout); _chip_refresh(); _build(); refresh(); _layout()
 	_wrap.modulate.a = 0.0; var y0 := _wrap.position.y; _wrap.position.y = y0 + 16.0; var tw := create_tween().set_parallel(); tw.tween_property(_wrap, "modulate:a", 1.0, 0.16); tw.tween_property(_wrap, "position:y", y0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -74,9 +87,9 @@ func _layout() -> void:
 	for k in ORDER: _rail[k].position = Vector2(8, 8 + rh * i); _rail[k].size = Vector2(RAIL - 12.0, rh - 5.0); i += 1
 func _build_rail() -> void:
 	for k in ORDER:
-		var b := Button.new(); b.tooltip_text = NAME[k]; var on: bool = k == id; var c: Color = COL[k]
+		var b := Button.new(); b.tooltip_text = NAME[k]; var on: bool = k == main(id); var c: Color = COL[k]
 		for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, UiKit.chamfer(Color(c.r * 0.22, c.g * 0.22, c.b * 0.26, 0.95) if on or st != "normal" else Color(0.04, 0.08, 0.11, 0.7), Color.WHITE if st == "focus" else (c if on or st != "normal" else Color(c, 0.28)), 2 if on or st == "focus" else 1, 8, 0))
-		b.pressed.connect(func(): if k != id: _sfx("ui_ok"); go.emit(k, null))
+		b.pressed.connect(func(): if k != id: _sfx("ui_ok"); go.emit(k, null)); b.modulate.a = 0.35 if locked(k) > 0 else 1.0
 		b.draw.connect(func():
 			var s := b.size; var q := minf(s.y - 24.0, 34.0); b.draw_texture_rect(ItemIcon.item_tex("t_" + k), Rect2((s.x - q) / 2.0, 5, q, q), false, Color.WHITE if on else Color(1, 1, 1, 0.75))
 			b.draw_string(font(on), Vector2(0, s.y - 6), SHORT[k], HORIZONTAL_ALIGNMENT_CENTER, s.x, 11, c.lightened(0.45) if on else Color(c, 0.8))
@@ -134,6 +147,7 @@ func scroll(par: Node, flow := false, h := 0.0) -> Container:
 	mg.add_child(c); return c
 ## kind: 0 = normal · 1 = acción principal (relleno) · 2 = discreto
 func btn(par: Node, t: String, sz: Vector2, fn: Callable, kind := 0, c := Color.TRANSPARENT) -> Button:
+	if sz.x > 40.0 and sz.x <= 200.0: sz.x *= float(Opt.v("text"))   # con letra grande, el botón también crece
 	var k := C if c.a == 0.0 else c; var b := Button.new(); b.text = t; b.custom_minimum_size = sz; b.pressed.connect(func(): _sfx("ui")); b.pressed.connect(fn, CONNECT_DEFERRED); b.clip_text = kind != 1 and sz.x > 0.0; paint(b, k, kind); par.add_child(b); return b
 func paint(b: Button, k: Color, kind := 0, left := 10) -> void:
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -144,7 +158,7 @@ func paint(b: Button, k: Color, kind := 0, left := 10) -> void:
 			"disabled": bg = Color(0.05, 0.08, 0.1, 0.6); bd = Color(0.3, 0.4, 0.45, 0.4)
 			"focus": bg = Color.TRANSPARENT; bd = Color(1, 1, 1, 0.9); w = 2
 		var s := UiKit.chamfer(bg, bd, w, 9, 6); s.content_margin_left = left; b.add_theme_stylebox_override(st, s)
-	if kind == 1: b.add_theme_font_override("font", font(true)); b.add_theme_color_override("font_color", Color.WHITE); b.add_theme_font_size_override("font_size", 17)
+	if kind == 1: b.add_theme_font_override("font", font(true)); b.add_theme_color_override("font_color", Color.WHITE); UiKit.fsz(b, 17)
 	else: b.add_theme_color_override("font_color", TXT)
 	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.55, 0.6)); b.add_theme_color_override("font_hover_color", Color.WHITE)
 func bar(par: Node, v: float, mx: float, c: Color, sz := Vector2(0, 10)) -> ProgressBar:
@@ -160,7 +174,7 @@ static func col(t: String, c: Color) -> String: return "[color=#%s]%s[/color]" %
 ## Pestañas: [[id, texto]…]; fn(id). Devuelve {id: botón}; marca la activa con mark().
 func tabs(par: Node, l: Array, fn: Callable, h := 40.0) -> Dictionary:
 	var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); par.add_child(f); var o := {}
-	for q in l: var b := btn(f, q[1], Vector2(0, h), fn.bind(q[0]), 2); b.clip_text = false; b.add_theme_font_size_override("font_size", 14); o[q[0]] = b
+	for q in l: var b := btn(f, q[1], Vector2(0, h), fn.bind(q[0]), 2); b.clip_text = false; UiKit.fsz(b, 14); o[q[0]] = b
 	return o
 func mark(d: Dictionary, on: Variant) -> void: for k in d: paint(d[k], C if k == on else Color(0.55, 0.7, 0.78), 0 if k == on else 2); d[k].modulate = Color(1.25, 1.25, 1.25) if k == on else Color(0.9, 0.9, 0.9)
 ## Ficha de objeto: icono, color de rareza, cantidad y estados (n = -1 oculta la cantidad).
@@ -217,7 +231,7 @@ func costs(par: Node, cost: Dictionary, cr := 0, dust := 0) -> void:
 	if cr > 0: l.append(["credito", int(Profile.d["cr"]), cr, "Créditos"])
 	if dust > 0: l.append(["polvo", int(Profile.d["dust"]), dust, "Polvo de éter"])
 	for q in l:
-		var ok: bool = q[1] >= q[2]; var c := GOOD if ok else BAD; var b := Button.new(); b.custom_minimum_size = Vector2(172, 46); paint(b, c, 2, 48); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 12); b.clip_text = true; b.text = "%s\n%s / %s" % [q[3], num(q[1]), num(q[2])]; b.tooltip_text = "%s\n%s" % [q[3], "Se consigue en: " + Mats.where(q[0]) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas"]
+		var ok: bool = q[1] >= q[2]; var c := GOOD if ok else BAD; var b := Button.new(); b.custom_minimum_size = Vector2(172, 46); paint(b, c, 2, 48); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.fsz(b, 12); b.clip_text = true; b.text = "%s\n%s / %s" % [q[3], num(q[1]), num(q[2])]; b.tooltip_text = "%s\n%s" % [q[3], "Se consigue en: " + Mats.where(q[0]) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas"]
 		var ic := _icon(q[0], 36.0); ic.position = Vector2(6, 5); b.add_child(ic); f.add_child(b); b.pressed.connect(func(): toast(Items.cap(Mats.where(q[0])) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas", C, 4.0))
 func toast(t: String, c := GOOD, secs := 2.2) -> void:
 	if c == BAD: _sfx("ui_no")
@@ -240,7 +254,7 @@ func _input(e: InputEvent) -> void:
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit
 	if e.keycode == KEY_ESCAPE and _box: get_viewport().set_input_as_handled(); _test_box()
 	elif e.keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); close()
-	elif e.keycode == KEY_TAB and not e.echo: get_viewport().set_input_as_handled(); go.emit(ORDER[posmod(ORDER.find(id) + (-1 if e.shift_pressed else 1), ORDER.size())], null)
+	elif e.keycode == KEY_TAB and not e.echo: get_viewport().set_input_as_handled(); var l := ORDER.filter(func(q): return locked(q) == 0); go.emit(l[posmod(l.find(main(id)) + (-1 if e.shift_pressed else 1), l.size())], null)
 	elif e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() == null and not typing: var b := _first(body); if b: b.grab_focus(); get_viewport().set_input_as_handled()
 func _first(n: Node) -> Button:
 	for c in n.get_children():

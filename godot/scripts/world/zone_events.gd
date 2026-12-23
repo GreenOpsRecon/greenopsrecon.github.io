@@ -25,7 +25,7 @@ func setup(game: Node, nodes: Array, free_roam: bool, dmod: Dictionary) -> void:
 	btn = Button.new(); btn.visible = false; btn.position = Vector2(470, 480); btn.custom_minimum_size = Vector2(340, 48); btn.focus_mode = Control.FOCUS_NONE
 	btn.button_down.connect(func(): hold = true); btn.button_up.connect(func(): hold = false); g.ui.add_child(btn); UiKit.pin(btn, 0.5, 1.0)
 	if altar:
-		panel = Label.new(); panel.position = Vector2(12, 126); panel.add_theme_font_size_override("font_size", 15); panel.add_theme_color_override("font_color", BOSS[src][2].lightened(0.35)); panel.add_theme_color_override("font_outline_color", Color.BLACK); panel.add_theme_constant_override("outline_size", 5); g.ui.add_child(panel)
+		panel = Label.new(); panel.position = Vector2(12, 126); UiKit.fsz(panel, 15); panel.add_theme_color_override("font_color", BOSS[src][2].lightened(0.35)); panel.add_theme_color_override("font_outline_color", Color.BLACK); panel.add_theme_constant_override("outline_size", 5); g.ui.add_child(panel)
 		bar = ProgressBar.new(); bar.position = Vector2(390, 40); bar.custom_minimum_size = Vector2(500, 16); bar.size = Vector2(500, 16); bar.show_percentage = false; bar.visible = false
 		var fg := StyleBoxFlat.new(); fg.bg_color = BOSS[src][2].darkened(0.15); bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(bar); UiKit.pin(bar, 0.5)
 		blb = Label.new(); blb.position = Vector2(390, 58); blb.size = Vector2(500, 24); blb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; blb.visible = false; blb.add_theme_color_override("font_outline_color", Color.BLACK); blb.add_theme_constant_override("outline_size", 5); g.ui.add_child(blb); UiKit.pin(blb, 0.5)
@@ -55,7 +55,7 @@ func _process(dt: float) -> void:
 	btn.visible = cur != null and cur.act
 	if cur and not cur.act: btn.visible = true
 	if btn.visible:
-		btn.text = ("[E] " + cur.label + (" (mantener)" if cur.kind in ["vein", "chest", "seal"] else "")) if cur.act else "Faltan %d %s" % [seals_left(), BOSS[src][3]]
+		btn.text = (Pad.tag("E") + cur.label + (" (mantener)" if cur.kind in ["vein", "chest", "seal"] else "")) if cur.act else "Faltan %d %s" % [seals_left(), BOSS[src][3]]
 		if cur.act and (hold or Input.is_physical_key_pressed(KEY_E)): _use(cur, dt)
 	else: hold = false
 	if altar: _boss_ui()

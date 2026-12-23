@@ -57,7 +57,7 @@ func datos() -> void:
 	var cr0 := int(Profile.d["cr"]); ok(Foundry.start(n) == "queue" and n["cost"].keys().all(func(q): return mat(q) == before[q] - int(n["cost"][q])) and int(Profile.d["cr"]) == cr0 - int(n["cr"]), "entra en la cola y consume lo exacto (%s, %d créditos)" % [n["cost"], n["cr"]])
 	ok(Foundry.start(n) == "" and Foundry.claim(0) == "" and not Arsenal.has("sword_nebula"), "no se duplica en la cola ni se recoge antes de tiempo")
 	Profile.save(); Profile.d = {}; Profile.load_p(); ok(Foundry.jobs().size() == 1 and Foundry.remain(Foundry.jobs()[0]) > 0.0, "la cola sobrevive a cerrar el juego"); Profile.clock += Foundry.time_of(n) + 5.0
-	ok(Foundry.ready() == 1 and Term.alert("fun") and Foundry.claim(0) == "sword_nebula" and Arsenal.has("sword_nebula") and Foundry.claim(0) == "", "terminada, recogida una sola vez y en el arsenal"); ok(Arsenal.equip("prim", "sword_nebula") and Arsenal.eq()["prim"] == "sword_nebula", "equipada")
+	ok(Foundry.ready() == 1 and (Term.locked("fun") > 0 or Term.alert("fun")) and Foundry.claim(0) == "sword_nebula" and Arsenal.has("sword_nebula") and Foundry.claim(0) == "", "terminada, recogida una sola vez y en el arsenal"); ok(Arsenal.equip("prim", "sword_nebula") and Arsenal.eq()["prim"] == "sword_nebula", "equipada")
 	# --- cancelar devuelve todo; acelerar cobra polvo ---
 	var t: Dictionary = Crafting.RECIPES.filter(func(r): return r["kind"] == "weapon" and not Crafting.owned(r) and not r.has("lab"))[0]; Profile.grant({"bps": [t["bp"]]}); if t.has("req"): Profile.d["weapons"][t["req"]] = true
 	var ms := JSON.stringify(Profile.d["mats"]); cr0 = int(Profile.d["cr"]); Foundry.start(t); Foundry.cancel(0); ok(JSON.stringify(Profile.d["mats"]) == ms and int(Profile.d["cr"]) == cr0 and Foundry.jobs().is_empty(), "cancelar «%s» devuelve los materiales" % t["name"])
@@ -130,11 +130,11 @@ func ui() -> void:
 	load("res://tests/menu_shots.gd").sample(); m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await fr(2); Arsenal.equip("prim", "sword"); m.set_class("sword"); var over: Array = []; var small: Array = []
 	for sz in [Vector2i(1280, 720), Vector2i(1935, 720), Vector2i(960, 720), Vector2i(1280, 960)]:
 		root.size = sz; await fr(2)
-		for id in Term.ORDER:
+		for id in Term.ORDER + ["fac", "cod"]:
 			m.open_term(id); await fr(4); var t: Term = m.menu; var v := t.get_viewport_rect().size
 			if t.id != id: over.append("no abre " + id)
 			_scan(t, t, v, "%s %s" % [id, sz], over, small)
-	ok(over.is_empty(), "10 terminales × 4 pantallas: nada se sale %s" % [over.slice(0, 6)]); ok(small.is_empty(), "todos los botones se pueden tocar (≥ 32 px) %s" % [small.slice(0, 8)])
+	ok(over.is_empty(), "8 terminales (10 páginas) × 4 pantallas: nada se sale %s" % [over.slice(0, 6)]); ok(small.is_empty(), "todos los botones se pueden tocar (≥ 32 px) %s" % [small.slice(0, 8)])
 	root.size = Vector2i(1280, 720); await fr(2)
 	# --- cada pestaña y cada ficha de cada terminal sin errores ---
 	var cnt := 0
@@ -157,7 +157,7 @@ func ui() -> void:
 	rich(); m.open_term("fun", "inyector"); await fr(2); var h0 := Items.count("item:inyector"); _press(m.menu, "FABRICAR"); await fr(2); ok(Items.count("item:inyector") == h0 + 1, "botón FABRICAR: +1 inyector")
 	m.open_term("ars", "scythe"); await fr(2); _press(m.menu, "EQUIPAR"); await fr(2); ok(m.cur_wid == "scythe" and Arsenal.eq()["prim"] == "scythe", "botón EQUIPAR: guadaña en la mano"); _press(m.menu, "GUARDAR"); await fr(2); ok(Arsenal.presets()[0].size() > 0, "botón GUARDAR configuración")
 	m.open_term("inv", "Quitina Abisal"); await fr(2); var q0 := mat("Quitina Abisal"); _press(m.menu, "VENDER"); await fr(2); ok(mat("Quitina Abisal") == q0 - 1, "botón VENDER"); _press(m.menu, "BLOQUEAR"); await fr(1); var bv := _find(m.menu, "VENDER"); ok(bv.disabled, "bloqueado: no se puede vender")
-	var ev := InputEventKey.new(); ev.keycode = KEY_TAB; ev.pressed = true; root.push_input(ev); await fr(2); ok(m.menu.id == "mer", "Tab pasa al siguiente terminal"); ev = InputEventKey.new(); ev.keycode = KEY_ESCAPE; ev.pressed = true; root.push_input(ev); await fr(2); ok(m.menu == null and m.player.is_physics_processing(), "Esc cierra y devuelve el control")
+	var ev := InputEventKey.new(); ev.keycode = KEY_TAB; ev.pressed = true; root.push_input(ev); await fr(2); ok(m.menu.id == "lab", "Tab pasa al siguiente terminal"); ev = InputEventKey.new(); ev.keycode = KEY_ESCAPE; ev.pressed = true; root.push_input(ev); await fr(2); ok(m.menu == null and m.player.is_physics_processing(), "Esc cierra y devuelve el control")
 	m.open_term("nav", "c1"); await fr(2); _press(m.menu, "INICIAR"); await fr(3); ok(m.mode == "zone" and m.mission != null and m.menu == null and m.hub_btn.visible == false, "INICIAR OPERACIÓN despliega y cierra el terminal"); m.load_ship(); await fr(2)
 	# --- primera arma ---
 	wipe_p(); m.cur_wid = ""; m.open_term("nav"); await fr(2); ok(m.menu is ArsTerm, "sin arma inicial, Navegación lleva al Arsenal"); var a2: ArsTerm = m.menu; a2.pick("sword_solar"); ok(_find(a2, "FUNDICI") != null, "las variantes no se pueden elegir de inicio"); a2.pick("pistol"); _press(a2, "ELEGIR"); await fr(1); ok(Profile.d["weapons"].is_empty(), "pide confirmación"); _press(a2, "SEGURO"); await fr(1); ok(Profile.d["weapons"].size() == 1 and m.cur_class == "pistol", "arma inicial: solo las pistolas")
@@ -191,7 +191,7 @@ func juego() -> void:
 	while qi < qu.size():
 		var c: Vector2i = qu[qi]; qi += 1
 		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var nn: Vector2i = c + dv; var x := nn.x * 0.15; var z := nn.y * 0.15; if not seen.has(nn) and g.walkable(x, z) and not map.blocked(x, z, g.height(x, z), 0.24): seen[nn] = true; qu.append(nn)
-	ok(m.stations.size() == 10, "10 terminales en la nave")
+	ok(m.stations.size() == 8, "8 terminales en la nave")
 	for s in m.stations:
 		var best := 99.0; var at := Vector2(s["at"].x, s["at"].y); var bp := Vector2.ZERO
 		for k in seen: var dd := (Vector2(k) * 0.15).distance_to(at); if dd < best: best = dd; bp = Vector2(k) * 0.15

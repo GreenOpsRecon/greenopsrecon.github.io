@@ -11,7 +11,7 @@ func push(txt: String, c: Color, icon: String) -> void:
 	if rows.size() >= 6: rows[0]["box"].queue_free(); rows.pop_front()
 	var h := HBoxContainer.new(); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(h)
 	var tr := TextureRect.new(); tr.texture = ItemIcon.item_tex(icon); tr.custom_minimum_size = Vector2(24, 24); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(tr)
-	var l := Label.new(); l.text = txt; l.add_theme_font_size_override("font_size", 16); l.add_theme_color_override("font_color", c.lightened(0.25)); l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 5); h.add_child(l)
+	var l := Label.new(); l.text = txt; UiKit.fsz(l, 16); l.add_theme_color_override("font_color", c.lightened(0.25)); l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 5); h.add_child(l)
 	rows.append({"box": h, "lab": l, "t": 3.5, "base": base, "n": n})
 func _process(dt: float) -> void:
 	for r in rows.duplicate():

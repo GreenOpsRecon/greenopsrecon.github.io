@@ -4,7 +4,7 @@ extends Control
 signal back
 func _init(r: Dictionary) -> void:
 	var ok: bool = r["ok"]; var c := Color(0.4, 1, 0.7) if ok else Color(1, 0.4, 0.35); var dun: bool = r["op"].get("dun", false)
-	var v := UiKit.window(self, ("MAZMORRA " if dun else "OPERACIÓN ") + ("COMPLETADA" if ok else "FALLIDA"), Rect2(290, 40, 700, 600), c); (v.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; (v.get_child(0) as Label).add_theme_font_size_override("font_size", 28)
+	var v := UiKit.window(self, ("MAZMORRA " if dun else "OPERACIÓN ") + ("COMPLETADA" if ok else "FALLIDA"), Rect2(290, 40, 700, 600), c); (v.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; UiKit.fsz(v.get_child(0), 28)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 22); v.add_child(hb)
 	if ok:
 		var rl := Term.lab(hb, r["rank"], 92, Color(1, 0.85, 0.4) if r["rank"] == "S" else c, true); rl.custom_minimum_size.x = 96; rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; rl.pivot_offset = Vector2(48, 60); rl.scale = Vector2(2.2, 2.2); rl.modulate.a = 0.0

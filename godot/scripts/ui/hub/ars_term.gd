@@ -53,7 +53,7 @@ func refresh() -> void:
 		if slot in Arsenal.WSLOTS and k in [q["prim"], q["sec"], q["mel"]] and k != cur(): o["tag"] = {q["mel"]: "C.C.", q["sec"]: "SEC", q["prim"]: "PRI"}[k]
 		tile(_cand, _ic(k), pick.bind(k), Vector2(98, 98), o).tooltip_text = _nm(k)
 	lab(_pre, "CONFIG.", 12, DIM).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for i in 3: var has: bool = i < Arsenal.presets().size() and not Arsenal.presets()[i].is_empty(); var b := btn(_pre, String(Arsenal.presets()[i]["name"]) if has else "Vacía %d" % (i + 1), Vector2(76, 38), func(): pset = i; refresh(), 0 if i == pset else 2); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_theme_font_size_override("font_size", 12)
+	for i in 3: var has: bool = i < Arsenal.presets().size() and not Arsenal.presets()[i].is_empty(); var b := btn(_pre, String(Arsenal.presets()[i]["name"]) if has else "Vacía %d" % (i + 1), Vector2(76, 38), func(): pset = i; refresh(), 0 if i == pset else 2); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; UiKit.fsz(b, 12)
 	btn(_pre, "GUARDAR", Vector2(86, 38), func(): Arsenal.save_preset(pset); done("Configuración %d guardada (equipo y mods)" % (pset + 1)), 0, GOOD)
 	var ld := btn(_pre, "CARGAR", Vector2(80, 38), func(): if Arsenal.load_preset(pset): _open(slot, ai); done("Configuración %d equipada" % (pset + 1))); ld.disabled = pset >= Arsenal.presets().size() or Arsenal.presets()[pset].is_empty()
 	_info(q); _show()

@@ -27,6 +27,7 @@ func cleanup() -> void:
 	Enemy.targets.clear(); Enemy.alarm_k = 1.0; Enemy.on_death = Callable(); Pickup.sink = Profile.grant
 	for o in objs: if is_instance_valid(o): o.queue_free()
 	if hud: hud.queue_free()
+	if S.has("tu") and is_instance_valid(S["tu"].card): S["tu"].card.queue_free()
 	for n in [boss_bar, boss_lbl, act_btn, alarm_lbl, l_guide]: if n: n.queue_free()
 	queue_free()
 
@@ -98,6 +99,7 @@ func _enter(i: int) -> void:
 	for o in objs: if is_instance_valid(o): o.queue_free()
 	objs.clear(); Enemy.targets.clear(); si = i; stage = op["stages"][i]; S = {"t": 0.0}
 	match stage["k"]:
+		"tut": S["tu"] = Tutorial.new(self)
 		"kill": S["n"] = int(ceil(int(stage["n"]) * float(T["count"]))); S["k0"] = player.kills; S["spawned"] = 0; S["timer"] = 1.0
 		"hack", "sabotage", "gather", "interrupt", "rescue":
 			S["alarm"] = false; S["state"] = "free"; S["amb"] = 14.0; var kd: String = {"hack": "terminal", "sabotage": "emitter", "gather": "node", "interrupt": "spawner", "rescue": "captive"}[stage["k"]]
@@ -159,6 +161,7 @@ func _process(dt: float) -> void:
 	if player.dead or player.hp <= 0.0: return
 	t_run += dt; S["t"] = float(S["t"]) + dt
 	match stage["k"]:
+		"tut": _u_tut(dt)
 		"kill": _u_kill(dt)
 		"hack", "sabotage", "gather", "interrupt": _u_points(dt)
 		"rescue": _u_rescue(dt)
@@ -174,6 +177,10 @@ func _process(dt: float) -> void:
 		"boss": _u_boss(dt)
 		"extract": _u_extract(dt)
 	_hud(dt)
+
+func _u_tut(dt: float) -> void:
+	t_run = 0.0   # el adiestramiento no cuenta para el tiempo ni para las bajas
+	if (S["tu"] as Tutorial).update(dt): (S["tu"] as Tutorial).end(); k0 = player.kills; _announce("ADIESTRAMIENTO COMPLETADO\nAhora, la misión de verdad"); _next()
 
 func _u_kill(dt: float) -> void:
 	var killed := player.kills - int(S["k0"]); S["timer"] = float(S["timer"]) - dt
@@ -254,7 +261,7 @@ func _u_capture(dt: float) -> void:
 	if not S["frozen"]:
 		if boss.hp < boss.max_hp * 0.3:
 			S["frozen"] = true; boss.set_physics_process(false); boss.modulate = Color(0.6, 0.8, 1.4)
-			var r := MObj.make(map, "pad", boss.world, 2.6, Color(1, 0.7, 0.3)); objs.append(r); S["ring"] = r; _announce("¡DEBILITADO! Mantén E para capturarlo", Color(1, 0.85, 0.4))
+			var r := MObj.make(map, "pad", boss.world, 2.6, Color(1, 0.7, 0.3)); objs.append(r); S["ring"] = r; _announce("¡DEBILITADO! Mantén %s para capturarlo" % Pad.k("E"), Color(1, 0.85, 0.4))
 	else:
 		var r: MObj = S["ring"]; _channel(r, dt, 4.0)
 		if r.prog >= 1.0:
@@ -474,6 +481,8 @@ func finish(ok: bool, why: String) -> void:
 			var cand: Array = []; for b in Crafting.POOLS["elite"] + Crafting.POOLS["boss"]: if not (b in Profile.d["bps"]) and not (b in bp_drops) and Crafting.bp_useful(b): cand.append(b)
 			if not cand.is_empty(): rr["bps"].append(cand[randi() % cand.size()])
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
+		if first and not Profile.test():
+			for q in Term.OPEN: if Term.OPEN[q] == Term.ops_done() + 1: Profile.d["news"].append("NUEVO TERMINAL: " + String(Term.NAME[q]).to_upper()); res["unlocked"].append("terminal " + String(Term.NAME[q]))
 		if not rnd:
 			po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
 			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
@@ -505,7 +514,7 @@ func finish(ok: bool, why: String) -> void:
 
 # ------------------------------------------------------------------ interfaz
 func _lbl(parent: Node, size: int, c := Color(0.85, 1, 1)) -> Label:
-	var l := Label.new(); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
+	var l := Label.new(); UiKit.fsz(l, size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
 
 func _build_hud() -> void:
 	hud = PanelContainer.new(); hud.position = Vector2(12, 128); hud.custom_minimum_size = Vector2(300, 0)
@@ -514,11 +523,11 @@ func _build_hud() -> void:
 	l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 10); v.add_child(l_bar)
 	l_x = _lbl(v, 14, Color(1, 0.9, 0.5)); l_opt = _lbl(v, 12, Color(0.7, 0.85, 0.9)); g.ui.add_child(hud)
 	l_guide = Label.new(); l_guide.position = Vector2(440, 62); l_guide.size = Vector2(400, 30); l_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l_guide.add_theme_font_size_override("font_size", 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide); UiKit.pin(l_guide, 0.5)
+	UiKit.fsz(l_guide, 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide); UiKit.pin(l_guide, 0.5)
 	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 100); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar); UiKit.pin(boss_bar, 0.5)
 	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
-	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); alarm_lbl.add_theme_font_size_override("font_size", 22); g.ui.add_child(alarm_lbl); UiKit.pin(alarm_lbl, 0.5)
+	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); UiKit.fsz(alarm_lbl, 22); g.ui.add_child(alarm_lbl); UiKit.pin(alarm_lbl, 0.5)
 	act_btn = Button.new(); act_btn.text = "ACTIVAR (mantener)"; act_btn.position = Vector2(500, 540); act_btn.custom_minimum_size = Vector2(280, 52); act_btn.visible = false
 	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn); UiKit.pin(act_btn, 0.5, 1.0)
 
@@ -531,26 +540,27 @@ func _hud(dt: float) -> void:
 	l_title.text = "%s · %s · %s   ◷ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)]
 	var obj := ""; var x := ""; var pv := 0.0; var tgt: Variant = null; var k: String = stage["k"]
 	match k:
+		"tut": obj = "Adiestramiento"; x = "Sigue las indicaciones"; pv = float((S["tu"] as Tutorial).i) / Tutorial.STEPS.size()
 		"kill":
 			var kd := player.kills - int(S["k0"]); obj = "Elimina a las unidades de la Colmena"; x = "Bajas %d / %d · enemigos %d" % [kd, S["n"], _alive()]; pv = float(kd) / S["n"]
 			var bd := 1.0e9; for e in get_tree().get_nodes_in_group("munit"): if e.st != Enemy.St.DEAD and e.world.distance_to(player.world) < bd: bd = e.world.distance_to(player.world); tgt = e.world
 		"hack", "sabotage":
 			var dn := 0; for o in objs: if o.done: dn += 1
 			obj = "Hackea los terminales" if k == "hack" else "Destruye los emisores del nido"; x = "%d / %d completados" % [dn, S["total"]]; pv = float(dn) / S["total"]
-			var n: Variant = _nearest_undone(); if n != null: tgt = n.world; x += " · mantén E cerca (%d %%)" % int(n.prog * 100.0)
+			var n: Variant = _nearest_undone(); if n != null: tgt = n.world; x += " · mantén %s cerca (%d %%)" % [Pad.k("E"), int(n.prog * 100.0)]
 		"rescue", "gather", "interrupt":
 			var dn2 := 0; for o in objs: if o.done: dn2 += 1
 			var nm: Array = {"rescue": ["Libera a los rehenes", "liberados"], "gather": ["Extrae los cristales de éter", "extraídos"], "interrupt": ["Neutraliza los generadores", "neutralizados"]}[k]
 			obj = nm[0]; pv = float(dn2) / S["total"]; x = "%d / %d %s" % [dn2, S["total"], nm[1]]
 			if k == "rescue" and S["state"] == "hold": obj = "¡Defiende a los rehenes!"; x = "Recogida en %d s · enemigos %d" % [int(maxf(S["hold"], 0.0)), _alive()]; pv = 1.0 - maxf(S["hold"], 0.0) / float(stage["secs"])
 			else:
-				var n2: Variant = _nearest_undone(); if n2 != null: tgt = n2.world; x += " · mantén E cerca (%d %%)" % int(n2.prog * 100.0)
+				var n2: Variant = _nearest_undone(); if n2 != null: tgt = n2.world; x += " · mantén %s cerca (%d %%)" % [Pad.k("E"), int(n2.prog * 100.0)]
 		"terms":
 			obj = "Defiende los terminales"; var lo := 1.0; for o in objs: lo = minf(lo, o.hp / o.max_hp)
 			x = "Descarga %s · terminal más dañado %d %%" % [_fmt(maxf(float(stage["secs"]) - float(S["t"]), 0.0)), int(lo * 100.0)]; pv = float(S["t"]) / float(stage["secs"]); tgt = objs[0].world
 		"capture":
 			obj = "Captura al espécimen"; if is_instance_valid(boss): tgt = boss.world; pv = 1.0 - boss.hp / boss.max_hp
-			x = "Mantén E junto a él (%d %%)" % int((S["ring"] as MObj).prog * 100.0) if S["frozen"] else "Debilítalo por debajo del 30 % de vida"
+			x = "Mantén %s junto a él (%d %%)" % [Pad.k("E"), int((S["ring"] as MObj).prog * 100.0)] if S["frozen"] else "Debilítalo por debajo del 30 % de vida"
 		"zone":
 			var z: MObj = S["z"]; tgt = z.world; obj = "Controla la zona"; pv = z.prog; x = ("¡DISPUTADA! Elimina enemigos en la zona" if S["cont"] else "Permanece dentro (%d %%)" % int(z.prog * 100.0))
 		"evac":

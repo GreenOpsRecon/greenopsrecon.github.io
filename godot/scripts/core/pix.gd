@@ -37,6 +37,7 @@ static func _scr(d: Vector2) -> float: return Vector2((d.x - d.y) * Iso.C, (d.x 
 
 ## Rafaga de chispas en abanico (direccion de mundo `dir`, abertura `cone`); cone >= TAU = radial.
 static func burst(parent: Node, world: Vector2, h: float, dir: Vector2, n: int, spd := 150.0, cone := TAU, pal: Array = PAL, life := 0.35, size := 4.0, grav := 0.0) -> void:
+	n = Opt.parts(n)
 	var l := layer(parent); var o := _px(world, h); var a0 := _scr(dir)
 	for k in n: l._add(o, a0 + randf_range(-cone / 2.0, cone / 2.0), spd * randf_range(0.4, 1.0), life, size, pal, grav)
 
@@ -49,10 +50,12 @@ static func hit(parent: Node, world: Vector2, dir: Vector2, strong := false, pal
 	if strong: burst(parent, world, 0.9, dir, 8, 260.0, 2.2, WARM, 0.3, 3.0, 120.0)
 
 static func dust(parent: Node, world: Vector2, n := 8, spread := 140.0) -> void:
+	n = Opt.parts(n)
 	var l := layer(parent); var o := _px(world, 0.1)
 	for k in n: l._add(o + Vector2(randf_range(-8, 8), 0), -PI * randf_range(0.1, 0.9) - (PI if randf() < 0.5 else 0.0) * 0.0, spread * randf_range(0.3, 1.0), 0.45, 6.0, DUST, 40.0, 3.0)
 
 static func ring(parent: Node, world: Vector2, n := 24, spd := 230.0, pal: Array = PAL) -> void:
+	n = Opt.parts(n)
 	var l := layer(parent); var o := _px(world, 0.4)
 	for k in n:
 		var a := TAU * k / n; var v := Vector2(cos(a), sin(a) * Iso.T)
