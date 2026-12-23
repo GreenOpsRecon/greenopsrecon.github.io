@@ -15,10 +15,12 @@ func _build() -> void:
 	_det = panel(body, "", 392.0); var r := RandomNumberGenerator.new(); r.seed = 7
 	for i in 170: _stars.append([Vector2(r.randf(), r.randf()), r.randf_range(0.5, 1.6), r.randf() * TAU])
 	zone = clampi(int(g.cur_zone) if g else 0, 0, MissionDefs.NZ - 1); open_z = zone
-	if arg is String and String(arg).begins_with("zona:"): zone = int(String(arg).substr(5)); open_z = zone; gal = false
+	if arg is String and arg == "tower": op = {"tower": 0}
+	elif arg is String and arg == "daily": op = Daily.op(); zone = op["zone"]
+	elif arg is String and String(arg).begins_with("zona:"): zone = int(String(arg).substr(5)); open_z = zone; gal = false
 	elif arg is String: var o := MissionDefs.dungeon_op(arg) if String(arg).begins_with("d") else MissionDefs.get_op(arg); if not o.is_empty(): zone = int(o.get("zone", 1)); open_z = zone; gal = String(arg).begins_with("d"); op = o
 	_zm = 0.0 if gal else 1.0
-func launch() -> void: MissionDefs.zone = zone; g.start_mission(op["id"], tier)
+func launch() -> void: MissionDefs.zone = zone; g.start_mission("h" if op.has("daily") else ("t" if op.has("tower") else op["id"]), tier)
 func pick_zone(z: int, tree := true) -> void: zone = z; open_z = z; op = {}; gal = not tree; refresh()
 func pick(o: Dictionary) -> void:
 	op = o; zone = int(o.get("zone", 1)); if not o.get("dun", false): gal = false
@@ -44,6 +46,10 @@ func refresh() -> void:
 	wipe(_lst); wipe(_det); var ev := Events.now()
 	var e := row(_lst, ev["ic"], ev["name"], "Zona %d · quedan %s" % [int(ev["zone"]) + 1, Foundry.fmt(ev["left"])], pick_zone.bind(int(ev["zone"])), {"c": ev["col"], "h": 50.0, "tip": ev["text"]}); e.set_meta("ev", true)
 	var nx := Story.next(); if not nx.is_empty(): row(_lst, "t_nav", nx["name"], "HISTORIA · CAPÍTULO %d · %d/%d" % [Story.chapter() + 1, Story.prog(Story.chapter())[0], Story.prog(Story.chapter())[1]], pick.bind(nx), {"c": GOLD, "h": 58.0, "sel": op.get("id", "") == nx["id"], "note": "▶", "note_c": GOLD})
+	if Daily.open():
+		var q := Daily.info(); var b := int(Daily.st()["best"]); row(_lst, "k_reloj", "Simulación del día", "%s · mejor marca %s" % [Story.place(q["zone"]), num(b)] if b > 0 else "%s · sin jugar" % Story.place(q["zone"]), spec.bind("daily"), {"c": DAY, "h": 52.0, "sel": op.has("daily"), "note": "" if b > 0 else "▶", "note_c": DAY})
+	if Tower.open() or Story.chapter() >= 4:
+		var tl := not Tower.open(); row(_lst, "k_punta", "La Aguja", "✖ Vence al último jefe de la historia" if tl else ("Torre sin fin · mejor piso %d" % Tower.best() if Tower.run().is_empty() else "Subida en curso · piso %d" % int(Tower.run()["n"])), spec.bind("tower"), {"c": NEED, "h": 52.0, "dim": tl, "sel": op.has("tower")})
 	for z in MissionDefs.NZ:
 		var lk := not MissionDefs.zone_open(z)
 		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Bloqueada: capítulo %d" % (z + 1), pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
@@ -56,9 +62,61 @@ func refresh() -> void:
 	else: for sd in Profile.d["contracts"]: var o := MissionGen.build(int(sd), zone); row(_lst, "t_ret", o["name"], "%s · nivel %d" % [o["mode"], o["rec"]], pick.bind(o), {"c": GOLD, "h": 46.0, "sel": op.get("id", "") == o["id"]})
 	if MissionDefs.zone_open(zone): btn(_lst, "↻ Renovar contratos", Vector2(0, 38), renew, 2)
 	if op.is_empty(): _zone_info(ev)
+	elif op.has("daily"): _daily_info()
+	elif op.has("tower"): _tower_info()
 	else: _op_info(ev)
 	_layout_nodes(); _cv.queue_redraw()
 
+const DAY := Color(0.45, 0.95, 1); const NEED := Color(1, 0.6, 0.45)
+func spec(k: String) -> void:
+	op = Daily.op() if k == "daily" else {"tower": 0}; tier = 0; gal = true
+	if k == "daily": zone = op["zone"]
+	refresh()
+func climb(n: int) -> void:
+	Tower.start(n)
+	if n == 1: launch()
+	else: refresh()
+func quit_run() -> void:
+	if _quit: Tower.lost(); _quit = false; refresh()
+	else: _quit = true; toast("Toca otra vez para abandonar", BAD)
+func _daily_info() -> void:
+	var q := Daily.info(); var s := Daily.st(); lab(_det, "SIMULACIÓN DEL DÍA", 20, DAY, true); rich(_det, "%s · tu nivel (%s) · cambia en %s" % [Story.place(q["zone"]), col(str(Profile.level()), GOOD), Foundry.fmt(Market.left())])
+	var v := scroll(_det); lab(v, "Una misión distinta cada día, con el mismo mapa y las mismas reglas para todo el mundo. Puedes repetirla: cuenta tu mejor marca.", 14)
+	head(v, "REGLAS DE HOY", GOLD); BoonPick.card(v, q["rules"][0], Callable(), GOOD); BoonPick.card(v, q["rules"][1], Callable(), BAD)
+	row(v, q["cls"], "Arma del día: %s" % String(Talents.NAME[q["cls"]]).to_lower(), "+35 % de daño si peleas con ella", func(): go.emit("ars", ""), {"c": GOLD, "h": 50.0, "note": "▶"})
+	head(v, "FASES"); var f := HFlowContainer.new(); v.add_child(f)
+	for i in op["stages"].size():
+		var k: String = op["stages"][i]["k"]; f.add_child(_icon(KIC.get(k, "m_speed"), 24.0)); lab(f, "%d. %s   " % [i + 1, OpsMenu.KN[k]], 13).autowrap_mode = TextServer.AUTOWRAP_OFF
+	head(v, "TU MARCA DE HOY · %s" % (num(s["best"]) if int(s["best"]) > 0 else "SIN JUGAR"), DAY); var md := Daily.medals(int(s["best"]))
+	for i in 3:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h); var m: Array = Daily.MEDAL[i]; var l := lab(h, "%s %s" % ["✔" if md > i else "◇", String(m[0]).capitalize() + (" · al completarla" if i == 0 else " · %s puntos" % num(m[1]))], 14, m[2] if md > i else DIM.lightened(0.2), true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var rf := HBoxContainer.new(); h.add_child(rf); UiKit.rewards(rf, Daily.reward(i), 28.0); rf.modulate.a = 0.4 if md > i else 1.0
+	lab(v, "Puntos: terminar 4.000 · rapidez hasta 4.000 · no perder vida hasta 2.000 · opcionales 500 cada uno · élites 100 cada una.", 12, DIM)
+	var hs: Dictionary = s.get("hist", {}); var ks := hs.keys().filter(func(k): return int(k) < int(s["ix"])); ks.sort_custom(func(a, b): return int(a) > int(b))
+	if int(s.get("rec", 0)) > 0: lab(v, "Récord personal: %s · %d día%s jugados%s" % [num(s["rec"]), int(s.get("n", 0)), "" if int(s.get("n", 0)) == 1 else "s", "\nDías anteriores: " + " · ".join(ks.slice(0, 5).map(func(k): return num(hs[k]))) if not ks.is_empty() else ""], 13)
+	btn(_det, "▶ ENTRAR EN LA SIMULACIÓN", Vector2(0, 52), launch, 1)
+func _tower_info() -> void:
+	lab(_det, "LA AGUJA", 20, NEED, true); rich(_det, "Torre sin fin · mejor marca: %s" % (col("piso %d" % Tower.best(), GOOD) if Tower.best() > 0 else "ninguna")); var v := scroll(_det); var r := Tower.run()
+	if r.is_empty():
+		lab(v, "Una torre que no estaba en ningún mapa. Cada piso es un lugar distinto con un encargo corto y alguna sorpresa; cada cinco espera un guardián y cada diez, un jefe final. Tras cada piso eliges una mejora que dura toda la subida. Si caes, se acaba.", 14)
+	else:
+		var o := Tower.op(); head(v, "SUBIDA EN CURSO · PISO %d" % int(r["n"]), NEED); lab(v, "%s · %s\nVida: %d %%" % [Story.place(int(o["zone"])), Items.nice(String(o["mode"])), int(float(r["hp"]) * 100.0)], 14)
+		BoonPick.make(v, WeaponDefs.cls_of(Arsenal.eq()["prim"]), refresh)
+		if not r["boons"].is_empty():
+			head(v, "MEJORAS", GOLD); var sn := {}
+			for k in r["boons"]: sn[k] = int(sn.get(k, 0)) + 1
+			for k in sn: BoonPick.card(v, k, Callable(), GOLD, sn[k])
+	head(v, "HITOS · UNA SOLA VEZ", GOLD); var got: Array = Tower.st().get("got", []).map(func(x): return int(x))
+	for q in Tower.GOALS:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h); var ok := int(q[0]) in got; var l := lab(h, "%s Piso %d" % ["✔" if ok else "◇", int(q[0])], 14, GOOD if ok else TXT, true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var rf := HBoxContainer.new(); h.add_child(rf); UiKit.rewards(rf, q[1], 30.0); rf.modulate.a = 0.4 if ok else 1.0
+	if not Tower.open(): var b := btn(_det, "✖ VENCE AL SERAFÍN DEL VACÍO", Vector2(0, 52), func(): pass, 1); b.disabled = true
+	elif r.is_empty():
+		for n in Tower.starts(): btn(_det, "▲ EMPEZAR EN EL PISO %d%s" % [n, " · %d mejoras" % ((n - 1) / 4) if n > 1 else ""], Vector2(0, 50), climb.bind(n), 1 if n == 1 else 0)
+	else:
+		var pd := int(r["pend"]) > 0; var b := btn(_det, "ELIGE TUS MEJORAS (%d)" % int(r["pend"]) if pd else "▲ SUBIR AL PISO %d" % int(r["n"]), Vector2(0, 52), launch, 1); b.disabled = pd
+		btn(_det, "Abandonar la subida", Vector2(0, 38), quit_run, 2)
+var _quit := false
 func _zone_info(ev: Dictionary) -> void:
 	var s: Dictionary = Mats.SRC["z%d" % (zone + 1)]; var v := scroll(_det); lab(v, String(MissionDefs.ZONE_OF[zone]).to_upper(), 20, C, true)
 	var im := TextureRect.new(); im.texture = load("res://assets/previews/z%d.jpg" % (zone + 1)); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.custom_minimum_size = Vector2(0, 150); im.clip_contents = true; v.add_child(im)

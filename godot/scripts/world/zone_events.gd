@@ -27,10 +27,10 @@ func setup(game: Node, nodes: Array, free_roam: bool, dmod: Dictionary) -> void:
 	btn.button_down.connect(func(): hold = true); btn.button_up.connect(func(): hold = false); g.ui.add_child(btn); UiKit.pin(btn, 0.5, 1.0)
 	sup = Surprises.new(); add_child(sup); sup.setup(self)
 	if altar:
-		panel = Label.new(); panel.position = Vector2(12, 126); UiKit.fsz(panel, 15); panel.add_theme_color_override("font_color", BOSS[src][2].lightened(0.35)); panel.add_theme_color_override("font_outline_color", Color.BLACK); panel.add_theme_constant_override("outline_size", 5); g.ui.add_child(panel)
-		bar = ProgressBar.new(); bar.position = Vector2(390, 40); bar.custom_minimum_size = Vector2(500, 16); bar.size = Vector2(500, 16); bar.show_percentage = false; bar.visible = false
+		panel = Label.new(); panel.position = Vector2(12, 42); UiKit.fsz(panel, 15); panel.add_theme_color_override("font_color", BOSS[src][2].lightened(0.35)); panel.add_theme_color_override("font_outline_color", Color.BLACK); panel.add_theme_constant_override("outline_size", 5); g.ui.add_child(panel)
+		bar = ProgressBar.new(); bar.position = Vector2(390, 16); bar.custom_minimum_size = Vector2(500, 16); bar.size = Vector2(500, 16); bar.show_percentage = false; bar.visible = false
 		var fg := StyleBoxFlat.new(); fg.bg_color = BOSS[src][2].darkened(0.15); bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(bar); UiKit.pin(bar, 0.5)
-		blb = Label.new(); blb.position = Vector2(390, 58); blb.size = Vector2(500, 24); blb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; blb.visible = false; blb.add_theme_color_override("font_outline_color", Color.BLACK); blb.add_theme_constant_override("outline_size", 5); g.ui.add_child(blb); UiKit.pin(blb, 0.5)
+		blb = Label.new(); blb.position = Vector2(390, 34); blb.size = Vector2(500, 24); blb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; blb.visible = false; blb.add_theme_color_override("font_outline_color", Color.BLACK); blb.add_theme_constant_override("outline_size", 5); g.ui.add_child(blb); UiKit.pin(blb, 0.5)
 
 func _exit_tree() -> void:
 	for n in [btn, panel, bar, blb]: if n and is_instance_valid(n): n.queue_free()
@@ -104,11 +104,11 @@ func _boss_ui() -> void:
 		var np := boss_phase(boss, phase)
 		if np > 0: phase = np; Sfx.play(player, "rugido", -2.0, 1.1); g.say(fight.phase_text(np), Color(1, 0.6, 0.4))
 		if np > 0 and fight.F["adds"]: _guards(boss.world, ["alien", "mech"] if np == 2 else ["alien", "alien", "mech"])
-	var t := "JEFE FINAL · %s\n" % b[1]; var tg: Variant = null
-	if altar.done: t += "En combate" if on else "✔ Derrotado (volverá en el próximo despliegue)"
-	elif altar.act: t += "Altar activo: invócalo"; tg = altar.world
+	var t := ""; var tg: Variant = null
+	if altar.done: t = "" if on else "✔ %s" % b[1]
+	elif altar.act: t = "◆ Invoca al jefe"; tg = altar.world
 	else:
-		t += "Sellos rotos %d / 3" % (3 - seals_left()); var bd := 1.0e9
+		t = "◆ Sellos del jefe %d / 3" % (3 - seals_left()); var bd := 1.0e9
 		for o in objs: if o.kind == "seal" and not o.done and o.world.distance_to(player.world) < bd: bd = o.world.distance_to(player.world); tg = o.world
 	if tg != null: t += "  %s %d m" % [Mission._arrow(tg - player.world), int((tg - player.world).length())]
 	panel.text = t

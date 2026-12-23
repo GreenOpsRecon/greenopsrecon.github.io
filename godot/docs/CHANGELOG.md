@@ -336,3 +336,13 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.64
+- **Copia de la partida**: Ajustes → GUARDAR COPIA saca un código de texto (o archivo) con todo el progreso; con RECUPERAR se abre en otro dispositivo tras enseñar qué contiene. La partida que se sustituye queda en PARTIDA ANTERIOR. `Profile.code/peek/restore`; en la web, ventana propia (`tools/web/index.html`, `eclSave`).
+- **Menos texto en combate**: el objetivo ocupa una línea y se abre entero al tocarlo; vida, jefe y sellos más compactos. Prueba: `tests/hud.gd`.
+- **Taller**: Fundición, Modificaciones e Investigación son un solo terminal con tres páginas; la nave queda en seis.
+- **Resonancia** (`Talents.RES`): doce armas raras traen puesto un talento y, si además lo aprendes, lo transforman (ejército de filos que dispara, señuelo que pelea, tercer salto…). Se explica en Arsenal, Fundición y Talentos.
+- **Simulación del día** (`scripts/hub/daily.gd`): una misión al día igual para todos (mapa, fases, una regla a favor, otra en contra y arma destacada), ajustada a tu nivel. Marca con medallas de bronce, plata y oro, mejor marca del día, récord e historial. Se abre con tres operaciones.
+- **La Aguja** (`scripts/hub/tower.gd`): torre sin fin al vencer al último jefe. Pisos con mapa generado, un encargo corto y un suceso; guardián cada 5 y jefe final cada 10. Una mejora a elegir de tres por piso, vida que se conserva entre pisos, subida guardada, y hitos con tres apariencias y dos mods que solo salen aquí.
+- **Reglas** (`scripts/hub/rules.gd`): 17 reglas y 13 mejoras más 25 talentos prestados, comunes a los dos modos.
+- **Equilibrio contra jefes** (`CombatData.BOSS_K`): las seis clases tardan de media 46-50 s por jefe final (antes 32-65: dagas muy rápidas, pistolas y lanza lentas). Medido con `tests/balance.gd`, tres combates por clase y jefe.
+- Pruebas: `tests/missions.gd -- dia | reg | torre | tw0…tw3`, `tests/talents.gd -- res`, `tests/hud.gd`.

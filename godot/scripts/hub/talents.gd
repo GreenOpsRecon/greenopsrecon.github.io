@@ -85,6 +85,32 @@ const DEF := {
 			["contagion", "Contagio", "Un enemigo que muere envenenado contagia a los de alrededor.", "k_plaga"],
 			["skillcloud", "Niebla mortal", "La habilidad deja una nube de veneno durante 5 s.", "k_field"]]}]}
 
+## Armas raras que transforman un talento de su clase: arma -> [clave, nombre, qué cambia]. Sin tenerlo aprendido, el arma ya lo lleva puesto en su versión normal; aprendido, pasa a la transformada (TalentFx.mut).
+const RES := {
+	"sword_nebula": ["orbit", "Enjambre nebular", "Las espadas aparecen cada 8 golpes y, al terminar, salen disparadas contra los enemigos."],
+	"sword_seraph": ["filo", "Juicio en pie", "La esquiva perfecta también activa la postura, y cada tajo suelta tres ondas en abanico."],
+	"pistol_king": ["turret", "Guardia real", "La torreta se despega del suelo y te sigue."],
+	"pistol_magma": ["chgfield", "Erupción", "El rastro ardiente estalla al apagarse y lanza a los enemigos por los aires."],
+	"scythe_root": ["soul", "Almas de savia", "Cada alma que alcanza a un enemigo te cura un 3 % de vida."],
+	"scythe_halo": ["echo", "Halo partido", "El eco golpea dos veces, y la segunda en círculo a tu alrededor."],
+	"spear_levi": ["storm", "Marea negra", "La tormenta que te acompaña arrastra a los enemigos y los congela."],
+	"spear_wing": ["djump", "Siete alas", "Un tercer salto, y cada salto en el aire deja caer un rayo debajo de ti."],
+	"whip_scorp": ["finpoison", "Aguijón", "El golpe cargado hace estallar el veneno de los envenenados."],
+	"whip_spore": ["contagion", "Micelio", "Quien muere envenenado deja además una nube de esporas durante 5 s."],
+	"dagger_queen": ["clone", "Reina doble", "El señuelo también pelea: apuñala a todo el que se le acerca."],
+	"dagger_chrono": ["killreset", "Contratiempo", "Cada baja congela casi del todo a los enemigos cercanos durante 1,5 s."]}
+## Datos del talento por su clave: [clave, nombre, descripción, icono] ([] si no es de la clase).
+static func step(cls: String, k: String) -> Array:
+	for w in DEF.get(cls, []): for t in w["t"]: if t[0] == k: return t
+	return []
+static func knows(cls: String, k: String) -> bool: return active(cls).has(k)
+## Texto para las fichas: qué talento toca el arma y en qué estado está ("" = no toca ninguno).
+static func res_txt(wid: String) -> String:
+	if not RES.has(wid): return ""
+	var r: Array = RES[wid]; var cls := WeaponDefs.cls_of(wid); var t := step(cls, r[0])
+	return "RESONANCIA · %s\nTrae puesto el talento «%s»: %s\n%s «%s»: %s" % [r[1], t[1], t[2], "✔ Lo tienes aprendido, así que ahora es" if knows(cls, r[0]) else "Si además lo aprendes, se convierte en", r[1], r[2]]
+
+static func res_short(wid: String) -> String: return "" if not RES.has(wid) else " Resonancia: trae el talento «%s» y, si lo aprendes, lo convierte en «%s»." % [step(WeaponDefs.cls_of(wid), RES[wid][0])[1], RES[wid][1]]
 static func got(cls: String) -> Array:
 	Profile.load_p(); var a: Array = Profile.d["tal"].get(cls, [0, 0, 0]); return a.map(func(x): return clampi(int(x), 0, 3)) if a.size() == 3 else [0, 0, 0]
 ## Rango de la clase: suma la experiencia de todas sus armas.

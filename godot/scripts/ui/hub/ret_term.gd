@@ -18,6 +18,7 @@ func refresh() -> void:
 	mark(_tb, tab); wipe(_l); tick()
 	match tab:
 		"day", "week", "fac":
+			if tab == "day" and Daily.open(): var bm := int(Daily.st()["best"]); row(_l, "k_reloj", "Simulación del día", "Mejor marca de hoy: %s" % num(bm) if bm > 0 else "Hoy sin jugar: la misma misión para todo el mundo", func(): go.emit("nav", "daily"), {"c": NavTerm.DAY, "h": 54.0, "note": "▶", "note_c": NavTerm.DAY})
 			var l := Challenges.list(tab)
 			for i in l.size(): entry(self, _l, tab, i, C if tab != "fac" else Factions.L[l[i][3]["rep"].keys()[0]]["col"])
 		"con":

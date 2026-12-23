@@ -1,9 +1,9 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.63)
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.64)
 Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
 ## Contenido
-- **Nave** con ocho terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
+- **Nave** con ocho puestos que abren seis terminales (Taller = Fundición + Modificaciones + Investigación) (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
 - 111 mapas hechos con `tools/zonefactory/opgen.py`: 6 zonas abiertas, 87 operaciones (una por mapa) y 18 mazmorras. Los contratos generan el suyo (`scripts/world/map_gen.gd`).
-- 46 armas de 6 clases, clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra (6 con cuerpo propio) y 6 jefes finales. Radio e historia por planeta, primera misión guiada, ajustes y mando. Talentos por arma, sucesos inesperados y jefes con puntos débiles.
+- 46 armas de 6 clases, clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra (6 con cuerpo propio) y 6 jefes finales. Radio e historia por planeta, primera misión guiada, ajustes y mando. Talentos por arma, sucesos inesperados y jefes con puntos débiles. Simulación diaria (`daily.gd`) y La Aguja, torre sin fin tras la historia (`tower.gd`).
 ## Añadir contenido
 - Operación: datos en `mission_defs.gd` / `planet_ops.gd`, mapa en `opspecs.py` / `planet_specs.py`, `python3 opgen.py <id>` y `map_check.py` (parecido entre mapas).
 - Criatura: modelo y clips en `tools/objfactory/mobs.py`, `python3 tools/enemyfactory/pack.py ID RAW --mirror`, ficha en `mobs.gd` (rol, botín, ataques) y su material en `mats.gd`; `icons.py` saca el retrato de la hoja.
@@ -11,6 +11,7 @@ Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; histor
 - Lugares o decorados de contratos: `planet_kits.py` → `zones/ops/kits.json`.
 - Guardián: rol `guard` en `mobs.py`, ficha en `Mobs.GK`, `gk` en `DUNGEONS`, texto en `radio.gd`; se prueba con `tests/guardians.gd`.
 - Talento: nodo en `talents.gd` y su efecto en `talent_fx.gd`. Suceso: `surprises.gd`. Combate de jefe: `BossFight.DEF` y su `_a_<jefe>`.
+- Regla de la simulación diaria o mejora de la Aguja: una línea en `scripts/hub/rules.gd` (`L`; `PRO`, `CON` o prefijo `b_`). Resonancia de un arma: `Talents.RES` y su caso `alt()` en `talent_fx.gd`.
 - Números: `PlanetOps.BIOME` y luego `tests/balance.gd -- ZONA clases escenarios` y `tests/economy.gd`.
 ## Pendiente
 - Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar dificultad y economía con partidas reales (los números salen de un simulador).

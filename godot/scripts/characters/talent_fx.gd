@@ -2,18 +2,22 @@ class_name TalentFx
 extends RefCounted
 ## Lógica de los talentos (Talents.DEF) durante el combate. PlayerCombat avisa de cada suceso (parada, esquiva, remate, carga, habilidad, golpe aéreo, baja) y aquí se decide qué pasa.
 ## El daño se da en las mismas unidades que CombatData y se multiplica por p.power.
-var c: PlayerCombat; var p: Player; var on := {}
+var c: PlayerCombat; var p: Player; var on := {}; var mut := ""   # talentos activos y el que transforma el arma en mano (Talents.RES)
 var filo_t := 0.0; var pierce_t := 0.0; var moon_t := 0.0; var moon_cd := 0.0
 var tempo := 0; var tempo_t := 0.0; var hits := 0
-var stock := 0; var stock_t := 0.0; var bounces := 0; var jumped := false
+var stock := 0; var stock_t := 0.0; var bounces := 0; var jumped := 0
 var _q: Array = []; var _pull: Array = []; var _echo := false; var turrets: Array = []
 static var decoys: Array = []      # señuelos vivos: Enemy los persigue antes que al jugador
 
 func _init(cm: PlayerCombat) -> void: c = cm; p = cm.p
 func has(k: String) -> bool: return on.has(k)
+func alt(k: String) -> bool: return mut == k
 ## Al equipar un arma (o cambiar los talentos).
 func load_class(cls: String) -> void:
-	on = Talents.active(cls); filo_t = 0.0; pierce_t = 0.0; tempo = 0; hits = 0; stock = 0; stock_t = 1.0 if on.has("skill2") else 0.0; bounces = 0; jumped = false
+	on = Talents.active(cls); mut = ""; var rs: Array = Talents.RES.get(p.wid, [])
+	if not rs.is_empty() and WeaponDefs.cls_of(p.wid) == cls: mut = rs[0] if on.has(rs[0]) else ""; on[rs[0]] = true
+	for k in Rules.tal(): on[k] = true   # talentos prestados por la simulación diaria o la Aguja
+	filo_t = 0.0; pierce_t = 0.0; tempo = 0; hits = 0; stock = 0; stock_t = 1.0 if on.has("skill2") else 0.0; bounces = 0; jumped = 0
 func par() -> Node: return p.map.sorter
 func later(s: float, f: Callable) -> void: _q.append([s, f])
 func foes(at: Vector2, r: float) -> Array: return p.get_tree().get_nodes_in_group("enemies").filter(func(e): return e.world.distance_to(at) < r)
@@ -46,7 +50,7 @@ func update(dt: float) -> void:
 	filo_t = maxf(0.0, filo_t - dt); pierce_t = maxf(0.0, pierce_t - dt); moon_t = maxf(0.0, moon_t - dt); moon_cd = maxf(0.0, moon_cd - dt)
 	if tempo > 0: tempo_t -= dt; if tempo_t <= 0.0: tempo = 0
 	if has("skill2") and stock == 0: stock_t -= dt; if stock_t <= 0.0: stock = 1
-	if p.jy <= 0.02 and p.jv <= 0.0: jumped = false; bounces = 0 if c.cur == "" else bounces
+	if p.jy <= 0.02 and p.jv <= 0.0: jumped = 0; bounces = 0 if c.cur == "" else bounces
 	for i in range(_q.size() - 1, -1, -1):
 		_q[i][0] -= dt
 		if _q[i][0] <= 0.0: var f: Callable = _q[i][1]; _q.remove_at(i); f.call()
@@ -74,6 +78,7 @@ func parry(_e: Node) -> void:
 	if has("parrychain"):
 		for e in foes(p.world, 6.5): Fx.bolt(par(), p.world, e.world, Color(0.6, 0.9, 1), 4.0); e.take_damage(20.0 * p.power, Vector2.ZERO, 0.0, 0.0); if not e.boss: e.parried()
 func perfect(e: Node) -> void:
+	if alt("filo"): filo_t = 5.0; Fx.pop(par(), p.world, "JUICIO EN PIE", Color(1, 0.9, 0.5))
 	if has("gunkata"):
 		for k in 14: _bolt(Vector2.from_angle(TAU * k / 14.0), 13.0)
 		Fx2.shock(par(), p.world, 3.0, c.col(), true); Sfx.play(p.get_parent(), "shot_big", -7.0)
@@ -102,10 +107,13 @@ func finish(id: String, a: Dictionary) -> void:
 			for k in 8: Bolt.wave(p, p.world, Vector2.from_angle(TAU * k / 8.0), 16.0 * p.power, "crescent", 0.8, 12.0, 1.2)
 	if chg:
 		if has("chgheal") and not c.last_hits.is_empty(): var h := p.maxhp * 0.04 * mini(5, c.last_hits.size()); p.hp = minf(p.maxhp, p.hp + h); Fx.pop(par(), p.world, "+%d" % int(h), Color(0.5, 1, 0.6)); Sfx.play(p, "heal", -14.0)
+		if alt("finpoison"):
+			for e in c.last_hits:
+				if is_instance_valid(e) and e.has_meta("tox"): e.remove_meta("tox"); e.burn_t = 0.0; Fx2.shock(par(), e.world, 2.8, GREEN, true); Fx2.at(par(), "hitbig", e.world, 0.9, GREEN, 1.3); zone(e.world, 2.2, 44.0, 5.0, 5.0)
 		if has("chgstun"): for e in c.last_hits: if is_instance_valid(e) and not e.boss: later(0.05, func(): if is_instance_valid(e): e.parried())
 		if has("chgfissure"): fissure(p.world, p.face, 20.0)
 		if has("chgwell"): field(p.world + p.face * 2.2, 3.2, 4.0, 7.0, {"pull": true, "slow": true, "col": Color(0.7, 0.45, 1)})
-		if has("chgfield"): for k in 3: field(p.world + p.face * (2.0 + 2.6 * k), 1.5, 4.0, 9.0, {"col": Color(1, 0.55, 0.2)})
+		if has("chgfield"): for k in 3: field(p.world + p.face * (2.0 + 2.6 * k), 1.5, 4.0, 9.0, {"col": Color(1, 0.55, 0.2), "boom": alt("chgfield")})
 		if has("chgpull"):
 			var at := p.world + p.face * 1.5; pull(at, 7.0)
 			if has("bind"): later(0.36, func(): for e in foes(at, 2.8): if not e.boss: e.parried(); Fx2.at(par(), "hit", e.world, 1.0, Color(1, 0.8, 0.4), 1.2))
@@ -115,7 +123,7 @@ func finish(id: String, a: Dictionary) -> void:
 				_echo = true; var pw := p.power; p.power *= 0.6; c._fire(a, 0); p.power = pw; _echo = false)
 	if sk:
 		if has("skillfield"): field(p.world + p.face * 2.0, 3.0, 5.0, 10.0, {"zap": true})
-		if has("storm"): field(p.world, 4.2, 8.0, 12.0, {"follow": true, "zap": true, "col": Color(0.55, 0.8, 1)})
+		if has("storm"): field(p.world, 4.2, 8.0, 12.0, {"follow": true, "zap": true, "col": Color(0.55, 0.8, 1)}.merged({"pull": true, "slow": true} if alt("storm") else {}))
 		if has("skillcloud"): field(p.world, 3.2, 5.0, 8.0, {"tox": true, "col": GREEN})
 		if has("turret"): _turret()
 		if has("boomer"): var o := p.world; var d := p.face; later(0.8, func(): _back(o, d))
@@ -127,8 +135,9 @@ func swing(id: String, n: int, a: Dictionary) -> void:
 		if has("tempo"): tempo = mini(10, tempo + 1); tempo_t = 3.0; if tempo == 10 and tempo_t == 3.0 and id != "": pass
 		if has("orbit"):
 			hits += n
-			if hits >= 12: hits = 0; field(p.world, 2.3, 6.0, 9.0, {"follow": true, "orbit": true}); Fx.pop(par(), p.world, "EJÉRCITO DE FILOS", c.col())
-	if filo_t > 0.0 and not id.begins_with("u_") and id != "skill" and float(a["r"]) > 0.0: Bolt.wave(p, p.world + p.face * 0.8, p.face, 9.0 * p.power, "crescent", 0.7, 16.0, 1.1)
+			if hits >= (8 if alt("orbit") else 12): hits = 0; field(p.world, 2.3, 6.0, 9.0, {"follow": true, "orbit": true, "shoot": alt("orbit")}); Fx.pop(par(), p.world, "EJÉRCITO DE FILOS", c.col())
+	if filo_t > 0.0 and not id.begins_with("u_") and id != "skill" and float(a["r"]) > 0.0:
+		for an: float in ([-0.35, 0.0, 0.35] if alt("filo") else [0.0]): Bolt.wave(p, p.world + p.face * 0.8, p.face.rotated(an), 9.0 * p.power, "crescent", 0.7, 16.0, 1.1)
 ## La habilidad se ha usado: devuelve la recarga que toca.
 func skill_cd(base: float) -> float:
 	if has("tempofree") and tempo >= 10: tempo = 0; Fx.pop(par(), p.world, "¡CRESCENDO!", Color(1, 0.6, 0.85)); return 0.5
@@ -146,14 +155,17 @@ func bounce() -> bool:
 	bounces += 1; return true
 ## Segundo salto en el aire.
 func air_jump() -> bool:
-	if not has("djump") or jumped: return false
-	jumped = true; return true
+	if not has("djump") or jumped >= (2 if alt("djump") else 1): return false
+	if alt("djump"): var w := p.world; Fx2.at(par(), "strike", w, 0.0, c.col(), 1.2); Fx2.shock(par(), w, 2.2, c.col(), true); zone(w, 2.2, 24.0, 2.0, 5.0)
+	jumped += 1; return true
 func kill(e: Node) -> void:
 	if has("soul"): soul(e.world)
 	if has("killreset"): c.dodge_cd = 0.0; c.skill_cd = maxf(0.0, c.skill_cd - 2.0)
+	if alt("killreset"): Fx2.shock(par(), p.world, 7.0, Color(1, 0.9, 0.55), true); for o in foes(p.world, 8.0): o.chill(0.85, 1.5)
 	if has("contagion") and e.has_meta("tox"):
 		Fx2.shock(par(), e.world, 3.6, GREEN)
 		for o in foes(e.world, 4.5): if o != e and not o.has_meta("tox"): poison(o)
+		if alt("contagion"): field(e.world, 2.4, 5.0, 8.0, {"tox": true, "col": GREEN})
 	e.remove_meta("tox") if e.has_meta("tox") else null
 func strike_k(e: Node) -> float: return 0.6 if has("backstab") and e.face.dot(e.world - p.world) > 0.25 * e.world.distance_to(p.world) else 0.0
 func struck(dealt: float) -> void: if moon_t > 0.0: p.hp = minf(p.maxhp, p.hp + dealt * 0.06)
@@ -178,6 +190,7 @@ func _ghost_hit(a: Dictionary) -> void:
 	var w := p.world; var f := p.face; var r := c._reach(a); var line: bool = a["shape"] == "line"; var dmg := float(a["dmg"][-1]) * 0.5
 	p.ghost(); later(0.45, func():
 		var at := w + f * (r * 0.5 if a["shape"] != "circle" else 0.0); Fx2.play(par(), "cut" if line else "crescent", Iso.to_px(at.x, at.y, 1.0), Color(c.col(), 0.8), 1.4, Fx2.scr(f)); Fx2.shock(par(), at, r * 0.6, c.col()); zone(at, r * (0.55 if a["shape"] != "circle" else 1.0), dmg, 3.0, float(a["up"]) * 0.8); Sfx.play(p.get_parent(), c._sw(), -10.0, 0.8))
+	if alt("echo"): later(0.8, func(): p.ghost(); Fx2.shock(par(), p.world, r, Color(1, 0.85, 0.4), true); zone(p.world, r, dmg, 3.0, 3.0); Sfx.play(p.get_parent(), c._sw(), -10.0, 0.65))
 func _turret() -> void:
 	turrets = turrets.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
 	while turrets.size() >= (2 if has("turret2") else 1): turrets.pop_front().end()
@@ -194,7 +207,8 @@ class Soul extends Node2D:
 		elif t > 0.35: v = v.lerp((x.p.world - w).normalized() * 9.0, 1.0 - exp(-4.0 * dt))
 		w += v * dt; position = Iso.to_px(w.x, w.y, 1.2 + 0.2 * sin(t * 9.0)); queue_redraw()
 		if tp <= 0.0: tp = 0.04; Pix.burst(x.par(), w, 1.2, -v.normalized(), 1, 20.0, 0.6, x.c.pal(), 0.3, 3.0)
-		if t > 0.35 and e and e.world.distance_to(w) < 0.8: Fx2.at(x.par(), "hit", w, 1.0, x.c.col(), 1.2); e.take_damage(18.0 * x.p.power, v.normalized(), 2.0, 0.25); queue_free()
+		if t > 0.35 and e and e.world.distance_to(w) < 0.8: Fx2.at(x.par(), "hit", w, 1.0, x.c.col(), 1.2); e.take_damage(18.0 * x.p.power, v.normalized(), 2.0, 0.25); if x.alt("soul"): x.p.hp = minf(x.p.maxhp, x.p.hp + x.p.maxhp * 0.03); Fx.sparks(x.par(), x.p.world, x.GREEN, 6)
+		if t > 4.0 or (t > 0.35 and e and e.world.distance_to(w) < 0.8): queue_free()
 	func _draw() -> void: draw_circle(Vector2.ZERO, 9.0, Color(x.c.col(), 0.35)); draw_circle(Vector2.ZERO, 5.0, Color(0.92, 1, 1)); draw_rect(Rect2(-3, -1, 2, 2), Color(0.05, 0.1, 0.2)); draw_rect(Rect2(1, -1, 2, 2), Color(0.05, 0.1, 0.2))
 
 ## Zona en el suelo que daña cada medio segundo: fuego, veneno, pozo que atrae, campo eléctrico, tormenta que te sigue o espadas que orbitan.
@@ -202,7 +216,13 @@ class Field extends Node2D:
 	var x: TalentFx; var w := Vector2.ZERO; var r := 2.0; var life := 4.0; var tot := 4.0; var dmg := 8.0; var o := {}; var col := Color.WHITE; var tk := 0.15; var t := 0.0
 	func _process(dt: float) -> void:
 		t += dt; life -= dt; tk -= dt
-		if life <= 0.0 or not is_instance_valid(x.p): queue_free(); return
+		if not is_instance_valid(x.p): queue_free(); return
+		if life <= 0.0:
+			if o.get("boom", false): Fx2.shock(x.par(), w, r * 1.6, col, true); Fx2.at(x.par(), "hitbig", w, 0.7, col, 1.3); x.zone(w, r + 0.5, 26.0, 5.0, 7.0); Sfx.at(x.p, "slam", w, -10.0)
+			if o.get("shoot", false):
+				var l := x.foes(x.p.world, 11.0); l.shuffle()
+				for k in 4: var d: Vector2 = (l[k % l.size()].world - x.p.world).normalized() if not l.is_empty() else Vector2.from_angle(TAU * k / 4.0); Bolt.wave(x.p, x.p.world + d * 0.8, d, 24.0 * x.p.power, "boltbig", 1.0, 20.0, 1.2)
+			queue_free(); return
 		if o.has("follow"): w = x.p.world; position = x.p.position
 		if o.has("pull"): for e in x.foes(w, r + 1.5): if not e.boss and e.world.distance_to(w) > 0.7: e._move((w - e.world).normalized() * 3.4, dt, true)
 		if tk <= 0.0:
@@ -231,12 +251,13 @@ class Field extends Node2D:
 
 ## Copia del héroe que atrae a los enemigos que no son jefes.
 class Decoy extends Node2D:
-	var x: TalentFx; var w := Vector2.ZERO; var t := 2.5; var boom := false
+	var x: TalentFx; var w := Vector2.ZERO; var t := 2.5; var boom := false; var ck := 0.3
 	func _ready() -> void:
 		TalentFx.decoys.append(self); position = Iso.to_px(w.x, w.y, 0.0); var p := x.p; var s := Sprite2D.new(); s.texture = p.spr.sprite_frames.get_frame_texture(p.spr.animation, p.spr.frame); s.centered = p.spr.centered; s.offset = p.spr.offset; s.scale = p.spr_sc; s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; s.modulate = Color(x.c.col().lightened(0.2), 0.75); add_child(s); Fx2.shock(x.par(), w, 1.2, x.c.col())
 	func _exit_tree() -> void: TalentFx.decoys.erase(self)
 	func _process(dt: float) -> void:
-		t -= dt; modulate.a = clampf(t / 0.3, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 25.0))
+		t -= dt; modulate.a = clampf(t / 0.3, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 25.0)); ck -= dt
+		if ck <= 0.0 and is_instance_valid(x.p) and x.alt("clone"): ck = 0.35; if x.zone(w, 2.2, 13.0, 0.5) > 0: Fx2.play(x.par(), "cut", position + Vector2(0, -50), x.c.col(), 1.2, randf() * TAU); Sfx.at(x.p, "swing", w, -14.0, 1.3)
 		if t > 0.0: return
 		if boom and is_instance_valid(x.p): Fx2.shock(x.par(), w, 3.4, x.c.col(), true); Fx2.at(x.par(), "hitbig", w, 0.9, x.c.col(), 1.4); x.zone(w, 2.8, 26.0, 6.0, 6.0); x.c.shake(3.0, 0.18); Sfx.play(x.p.get_parent(), "slam", -8.0, 1.2)
 		queue_free()
@@ -249,6 +270,8 @@ class Turret extends Node2D:
 	func _process(dt: float) -> void:
 		if not is_instance_valid(x.p): queue_free(); return
 		t -= dt; cd -= dt; k = maxf(0.0, k - dt * 6.0); up = minf(1.0, up + dt * 5.0)
+		if x.alt("turret"):   # la torreta real vuela a tu lado
+			var i := x.turrets.find(self); w = w.lerp(x.p.world - x.p.face * 1.1 + x.p.face.orthogonal() * (1.3 if i == 0 else -1.3), 1.0 - exp(-5.0 * dt)); position = Iso.to_px(w.x, w.y, 0.55 + 0.08 * sin(t * 4.0))
 		var e := x.nearest(w, 10.0)
 		if e: d = d.slerp((e.world - w).normalized(), 1.0 - exp(-12.0 * dt)) if d.dot(e.world - w) > -0.95 * e.world.distance_to(w) else (e.world - w).normalized()
 		if e and cd <= 0.0: cd = 0.42; k = 1.0; x._bolt((e.world - w).normalized(), 8.0, w); Sfx.at(x.p, "shot", w, -15.0, 1.25)

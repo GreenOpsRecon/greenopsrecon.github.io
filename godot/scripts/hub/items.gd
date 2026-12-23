@@ -13,7 +13,7 @@ static var _all: Array = []
 static func all() -> Array:
 	if not _all.is_empty(): return _all
 	for w in WeaponDefs.ordered():
-		var r := Crafting.get_r(w); var v := WeaponDefs.def(w); _all.append({"k": w, "cat": "Armas", "name": r["name"], "ic": w, "rar": int(r["rar"]), "d": (String(v["desc"]) + " " + String(v["perk"])) if not v.is_empty() else String(r["desc"]).trim_prefix("Desbloquea el arma en la Armería: ")})
+		var r := Crafting.get_r(w); var v := WeaponDefs.def(w); _all.append({"k": w, "cat": "Armas", "name": r["name"], "ic": w, "rar": int(r["rar"]), "d": (String(v["desc"]) + " " + String(v["perk"]) + Talents.res_short(w)) if not v.is_empty() else String(r["desc"]).trim_prefix("Desbloquea el arma en la Armería: ")})
 	for r in Crafting.RECIPES:
 		if r["kind"] == "gear": _all.append({"k": r["id"], "cat": "Especiales" if r["slot"] == "dron" else "Armaduras", "name": r["name"], "ic": r["id"], "rar": int(r["rar"]), "d": Arsenal.SUITS[r["id"]]["d"] if Arsenal.SUITS.has(r["id"]) else r["desc"]})
 		elif r["kind"] == "item": _all.append({"k": "item:" + r["id"], "cat": "Especiales" if r["id"] == "catalizador" else "Consumibles", "name": r["name"], "ic": r["id"], "rar": int(r["rar"]), "d": r["desc"]})

@@ -67,7 +67,8 @@ func _info(q: Dictionary) -> void:
 		lab(v, _nm(k), 20, _col(k).lightened(0.2), true); var r := Crafting.get_r(k)
 		if slot in Arsenal.WSLOTS:
 			var wd := WeaponDefs.def(k); var el := String(wd.get("el", "fisico")); var cls := WeaponDefs.cls_of(k); rich(v, "%s · elemento %s\n%s" % [col(Mods.RAR[int(r["rar"])], _col(k)), col(El.NAME[el], El.COL[el]), col(WeaponDefs.rank_text(k), DIM.lightened(0.2))])
-			lab(v, (String(wd["desc"]) + "\n" + String(wd["perk"])) if not wd.is_empty() else Items.cap(String(r["desc"]).trim_prefix("Desbloquea el arma en la Armería: ")), 13); _aff(v, k, "+1,5 % de daño por rango")
+			lab(v, (String(wd["perk"]) if Talents.RES.has(k) else String(wd["desc"]) + "\n" + String(wd["perk"])) if not wd.is_empty() else Items.cap(String(r["desc"]).trim_prefix("Desbloquea el arma en la Armería: ")), 13); if Talents.RES.has(k): lab(v, Talents.res_txt(k), 13, Color(1, 0.78, 0.4))
+			_aff(v, k, "+1,5 % de daño por rango")
 			var cb := Arsenal.compute(k, tq); head(v, "RENDIMIENTO"); var gun := cls == "pistol"; var dm := float(cb["dmg"])
 			for z in [["Daño por segundo", Arsenal.dps(k, cb), 320.0], ["Remate cargado", CombatData.total(cls, "pmega" if gun else "h_charged") * dm, 260.0], ["Habilidad [R]", CombatData.total(cls, "p360" if gun else "skill") * dm * (1.0 + float(cb["ms"].get("skd", 0.0))), 420.0], ["Alcance (m)", 14.0 if gun else float(CombatData.atk(cls, "l5")["r"]) * (1.0 + float(cb["ms"].get("reach", 0.0))), 14.0]]: _meter(v, z[0], z[1], z[2])
 			rich(v, "Contra " + " · ".join(El.FAM.keys().map(func(f): var d := Arsenal.dps(k, cb, f); return "%s %s" % [El.FAM[f].to_lower(), col("%d" % d, GOOD if d > Arsenal.dps(k, cb) * 1.03 else (BAD if d < Arsenal.dps(k, cb) * 0.97 else TXT))])))

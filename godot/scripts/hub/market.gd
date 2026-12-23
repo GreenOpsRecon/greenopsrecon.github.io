@@ -15,7 +15,7 @@ static func _m() -> Dictionary:
 	return m
 ## Ofertas de hoy: [clave, cantidad, créditos, polvo, existencias, descuento %]
 static func offers() -> Array:
-	var r := RandomNumberGenerator.new(); r.seed = day() * 104729 + 7; var o: Array = []; var p := POOL.duplicate(); var ids := Mods.DEF.keys(); ids.sort()
+	var r := RandomNumberGenerator.new(); r.seed = day() * 104729 + 7; var o: Array = []; var p := POOL.duplicate(); var ids := Mods.DEF.keys().filter(func(m): return not "aguja" in Mods.DEF[m]["src"]); ids.sort()
 	for i in 6:
 		var q: Array
 		if i < 4: var k := r.randi() % p.size(); q = p[k].duplicate(); p.remove_at(k)

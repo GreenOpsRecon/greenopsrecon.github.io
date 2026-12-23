@@ -19,7 +19,8 @@ static func op_done(op: Dictionary, tier: int, rank: String, secs: float) -> voi
 	add("op"); for t in range(0, tier + 1): add("op:tier%d" % t)
 	if rank == "S": add("op:S")
 	if op.get("dun", false): add("dun"); add("dun:" + String(op["id"]))
-	if op.get("rnd", false): add("contract")
+	if op.has("rules"): add("tower" if op.has("tower") else "daily")
+	elif op.get("rnd", false): add("contract")
 	var seen := {}
 	for s in op["stages"]: if not seen.has(s["k"]) and s["k"] != "extract": seen[s["k"]] = true; add("op:" + String(s["k"]))
 	if secs < float(op.get("par", 0)): add("op:fast")

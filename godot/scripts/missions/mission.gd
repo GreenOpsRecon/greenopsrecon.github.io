@@ -7,20 +7,25 @@ const CY := Color(0.35, 0.9, 1.0)
 var g: Node; var player: Player; var map: ShipMap; var grid: ShipGrid
 var op: Dictionary; var tier := 0; var T: Dictionary; var ev: Dictionary = {}
 var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
+var lost := 0.0; var _php := 0.0   # vida perdida en total (fracción), para la marca de la simulación diaria
 var t_run := 0.0; var active := false; var k0 := 0
 var loot: Dictionary = {}; var bp_drops: Array = []; var extra := {"mods": [], "items": {}, "dust": 0}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
 var objs: Array = []; var hold := false; var boss: Enemy = null
-var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label
+var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label; var l_one: Label; var hopen := 0.0   # segundos que la ficha sigue abierta
 var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
 
 func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
 	g = game; player = g.player; map = player.map; grid = player.grid; op = op_def; tier = tier_i; T = MissionDefs.TIERS[tier].duplicate(); ev = Events.fx(int(op.get("zone", 1)))   # el evento temporal del sector altera la operación
+	if op.has("rules"): ev = {}; var ot: Dictionary = op["T"]; for x in ot: T[x] = float(T[x]) + float(ot[x]) if x == "elite" else float(T[x]) * float(ot[x])
+	Rules.apply(T)
 	T["count"] = float(T["count"]) * float(ev.get("count", 1.0)); T["elite"] = float(T["elite"]) + float(ev.get("elite", 0.0))
 	Profile.load_p(); k0 = player.kills
+	if op.has("tower"): var r := Tower.run(); player.hp = maxf(1.0, player.maxhp * float(r["hp"])); r["hp"] = maxf(0.15, float(r["hp"]) - 0.25); Profile.save(); g.events.sup.left = 1; g.events.sup.next_t = randf_range(6.0, 14.0)   # dejar el piso a medias cuesta vida
+	_php = player.hp
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
 	Enemy.on_death = _on_death; Pickup.sink = _collect; Enemy.targets.clear(); Enemy.alarm_k = 1.0
 	_build_hud(); active = true; _enter(0)
-	var dm: Dictionary = op.get("dmod", {}); _announce("%s: %s\n%s" % ["MAZMORRA" if op.get("dun", false) else "OPERACIÓN", op["name"], "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
+	var dm: Dictionary = op.get("dmod", {}); _announce(("%s: %s\n%s" if not op.has("daily") else "%s%s\n%s") % ["MAZMORRA" if op.get("dun", false) else ("LA AGUJA" if op.has("tower") else ("" if op.has("daily") else "OPERACIÓN")), op["name"], op["mode"] if op.has("tower") else " + ".join(op["rules"].map(func(q): return Rules.info(q)["n"])) if op.has("daily") else "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
 
 func cleanup() -> void:
 	set_process(false)
@@ -65,12 +70,14 @@ func _spawn(kind: String, pos: Vector2, o := {}) -> Enemy:
 	var e := Enemy.new(); e.kind = kind; e.unit = true; e.hunt = bool(o.get("hunt", false)); e.aggro_k = float(o.get("aggro", 1.0))
 	map.sorter.add_child(e); e.setup(grid, map, player, pos); e.apply_diff(T); e.add_to_group("munit")
 	if o.get("hunt", false) or o.get("chase", false): e._set_state(Enemy.St.CHASE)
+	var big := Rules.total("size"); if big > 0.0: e.spr.scale *= big; e.ssc *= big; e.hpy *= big
 	if o.get("elite", false):
 		e.elite = true; e.max_hp *= 1.6; e.hp = e.max_hp; e.dmg *= 1.15; e.modulate = Color(1.3, 1.15, 0.6)
 	return e
 func _spawn_elite_chance(prog: float) -> bool: return randf() < float(T["elite"]) * 0.5
 func _on_death(e: Enemy) -> void:
 	if not e.unit: return
+	if Rules.has("boom") and not e.boss: Enemy.Hazard.spawn(e, e.world, 2.0, 0.9, e.dmg * 0.8, Color(1, 0.5, 0.15))
 	Pickup.burst(player, e.world, Crafting.roll(e, tier, bp_drops))
 	if e.elite or e.boss: elites += 1
 	if e.boss: S["boss_dead"] = true
@@ -97,7 +104,7 @@ func _nearest_undone() -> Variant:
 # ------------------------------------------------------------------ etapas
 func _enter(i: int) -> void:
 	for o in objs: if is_instance_valid(o): o.queue_free()
-	objs.clear(); Enemy.targets.clear(); si = i; stage = op["stages"][i]; S = {"t": 0.0}
+	objs.clear(); Enemy.targets.clear(); si = i; stage = op["stages"][i]; S = {"t": 0.0}; hopen = 0.0 if stage["k"] in ["tut", "boss"] else 5.0
 	match stage["k"]:
 		"tut": S["tu"] = Tutorial.new(self)
 		"kill": S["n"] = int(ceil(int(stage["n"]) * float(T["count"]))); S["k0"] = player.kills; S["spawned"] = 0; S["timer"] = 1.0
@@ -140,7 +147,8 @@ func _enter(i: int) -> void:
 		"survive": S["supply_t"] = 20.0; S["evt_t"] = 32.0; S["spawn_t"] = 2.0; S["elite_t"] = 45.0
 		"boss":
 			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
-			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false); S["ph"] = 1; S["boss_dead"] = false; S["f"] = BossFight.attach(boss, g) if boss.final_boss or BossFight.DEF.has(boss.kind) else null
+			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); if stage.has("mhp"): boss.max_hp = stage["mhp"]; boss.hp = boss.max_hp; boss.dmg = stage["mdmg"]   # la Aguja iguala a todos sus jefes
+			boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false) or stage.has("sid"); S["ph"] = 1; S["boss_dead"] = false; S["f"] = BossFight.attach(boss, g) if boss.final_boss or BossFight.DEF.has(boss.kind) else null
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
 			S["bn"] = str(stage.get("name", String(boss.D["name"]).to_upper() + " ALFA"))
 			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if boss.kind == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
@@ -160,7 +168,8 @@ func _next() -> void:
 func _process(dt: float) -> void:
 	if not active: return
 	if player.dead or player.hp <= 0.0: return
-	t_run += dt
+	t_run += dt; lost += maxf(0.0, _php - player.hp) / player.maxhp; if Rules.has("bleed"): player.hp = maxf(1.0, player.hp - player.maxhp * Rules.total("bleed") * dt)
+	_php = player.hp
 	if S.has("wait") and not _arrived(): _hud(dt); return
 	S["t"] = float(S["t"]) + dt
 	match stage["k"]:
@@ -443,7 +452,7 @@ func _u_boss(dt: float) -> void:
 		if bool(S["boss_dead"]): _announce("OBJETIVO ELIMINADO", Color(1, 0.85, 0.4)); g.radio.line(clampi(int(op.get("zone", 1)), 0, 5), "win"); loot["Núcleo Biomecánico"] = int(loot.get("Núcleo Biomecánico", 0)) + 1; _next()
 		return
 	boss_bar.max_value = boss.max_hp; boss_bar.value = boss.hp
-	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if S["f"] != null: S["f"].enter(S["bn"], op["id"] if op.get("dun", false) or not boss.final_boss else boss.kind)   # presentación
+	if not S.has("sc") and (boss.world.distance_to(player.world) < 13.0 or boss.hp < boss.max_hp): S["sc"] = true; if S["f"] != null: S["f"].enter(S["bn"], String(stage["sid"]) if stage.has("sid") else (op["id"] if op.get("dun", false) or not boss.final_boss else boss.kind))   # presentación
 	var bf: BossFight = S["f"] if S["f"] != null and is_instance_valid(S["f"]) else null; var adds: bool = bf == null or bf.F["adds"]
 	boss_lbl.text = "%s · FASE %d%s" % [S["bn"], S["ph"], bf.status() if bf else ""]
 	var np := ZoneEvents.boss_phase(boss, S["ph"])
@@ -480,7 +489,7 @@ func finish(ok: bool, why: String) -> void:
 	if not active: return
 	Pickup.collect_all(get_tree()); active = false; player.set_physics_process(false)
 	for e in get_tree().get_nodes_in_group("munit"): e.set_physics_process(false)
-	var res := {"ok": ok, "why": why, "op": op, "tier": tier, "time": t_run, "kills": player.kills - k0, "opts": [], "rank": "", "rew": {}, "unlocked": [], "lore": "", "lvl0": Profile.level(), "lvl1": Profile.level(), "loot": loot}
+	var res := {"ok": ok, "why": why, "op": op, "tier": tier, "time": t_run, "kills": player.kills - k0, "opts": [], "rank": "", "rew": {}, "unlocked": [], "lore": "", "lvl0": Profile.level(), "lvl1": Profile.level(), "loot": loot, "cls": player.cmb.cls}
 	var pts := 0
 	for o in op["opt"]: var dn := ok and _opt_done(o); res["opts"].append({"text": o["text"], "done": dn}); if dn: pts += 1
 	var rr := {"xp": 0, "cr": 0, "mats": {}, "bps": [], "mods": extra["mods"], "items": extra["items"], "dust": int(extra["dust"] * (float(T["rew"]) if ok else 0.5))}
@@ -493,7 +502,7 @@ func finish(ok: bool, why: String) -> void:
 			else: rr["mats"][k] = int(rr["mats"].get(k, 0)) + int(loot[k])
 		var rnd: bool = op.get("rnd", false); var po := Profile.op(op["id"]) if not rnd else {}; var first: bool = (not rnd) and not bool(po["done"])
 		if first: rr["bps"] = rw.get("bps", []).duplicate()
-		if rnd and randf() < 0.3:   # los contratos pueden dar un plano de élite
+		if rnd and not op.has("rules") and randf() < 0.3:   # los contratos pueden dar un plano de élite
 			var cand: Array = []; for b in Crafting.POOLS["elite"] + Crafting.POOLS["boss"]: if not (b in Profile.d["bps"]) and not (b in bp_drops) and Crafting.bp_useful(b): cand.append(b)
 			if not cand.is_empty(): rr["bps"].append(cand[randi() % cand.size()])
 		var before: Array = []; for o in MissionDefs.OPS: before.append(MissionDefs.status(o))
@@ -506,7 +515,7 @@ func finish(ok: bool, why: String) -> void:
 			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
 			if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
 			for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
-		else: Profile.contract_done(op["id"])
+		elif not op.has("rules"): Profile.contract_done(op["id"])
 		for i in MissionDefs.OPS.size():
 			var st := MissionDefs.status(MissionDefs.OPS[i])
 			if before[i] in ["locked", "hidden"] and st == "open": res["unlocked"].append(MissionDefs.OPS[i]["name"] + (" (señal revelada)" if before[i] == "hidden" else ""))
@@ -514,13 +523,17 @@ func finish(ok: bool, why: String) -> void:
 		for k in lt["mats"]: rr["mats"][k] = int(rr["mats"].get(k, 0)) + int(lt["mats"][k])
 		for k in lt["items"]: rr["items"][k] = int(rr["items"].get(k, 0)) + int(lt["items"][k])
 		for b in lt["bps"]: if not b in rr["bps"]: rr["bps"].append(b)
-		rr["mods"].append_array(lt["mods"]); rr["dust"] += int(lt["dust"]); rr["rep"] = Factions.of_op(op, tier, [0.8, 1.0, 1.2, 1.5][mini(3, pts)]); Track.op_done(op, tier, res["rank"], t_run)
+		rr["mods"].append_array(lt["mods"]); rr["dust"] += int(lt["dust"]); rr["rep"] = Factions.of_op(op, tier, [0.8, 1.0, 1.2, 1.5][mini(3, pts)] * (0.35 if op.has("tower") else 1.0)); Track.op_done(op, tier, res["rank"], t_run)
 		res["lore"] = op["lore"]
+		if op.has("daily"): res["notes"] = Daily.finish(Daily.score(t_run, float(op["par"]), lost, res["opts"].filter(func(o): return o["done"]).size(), elites), rr)
+		if op.has("tower"): rr["dust"] += int(rw["dust"]); res["notes"] = Tower.won(player.hp / player.maxhp, rr)
+		if first and op["id"] == Tower.NEED: Profile.d["news"].append("SEÑAL NUEVA: LA AGUJA, una torre sin fin"); res["unlocked"].append("LA AGUJA, la torre sin fin")
 	else:   # fracaso: solo se conserva una parte del botin recogido
 		for k in loot:
 			if k == "cr": rr["cr"] += int(loot[k] * 0.25)
 			else: rr["mats"][k] = int(loot[k] * 0.25)
 		rr["xp"] = int(0.15 * float(op["reward"]["xp"]))
+		if op.has("tower"): Tower.lost(); res["notes"] = [["La subida termina en el piso %d · mejor marca: %s" % [int(op["tower"]), "piso %d" % Tower.best() if Tower.best() > 0 else "ninguna"], CY]]
 	for b in bp_drops: if not (b in rr["bps"]): rr["bps"].append(b)   # planos que cayeron durante la operacion (tambien si fracasas)
 	var nb: Array = []   # planos que ya tenías: polvo
 	for b in rr["bps"]:
@@ -535,27 +548,31 @@ func _lbl(parent: Node, size: int, c := Color(0.85, 1, 1)) -> Label:
 	var l := Label.new(); UiKit.fsz(l, size); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; parent.add_child(l); return l
 
 func _build_hud() -> void:
-	hud = PanelContainer.new(); hud.position = Vector2(12, 128); hud.custom_minimum_size = Vector2(300, 0)
-	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.12, 0.18, 0.78); sb.border_color = CY; sb.set_border_width_all(1); sb.border_width_left = 4; sb.set_corner_radius_all(3); sb.set_content_margin_all(10); hud.add_theme_stylebox_override("panel", sb)
+	hud = PanelContainer.new(); hud.position = Vector2(12, 44); hud.custom_minimum_size = Vector2(270, 0)
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.12, 0.18, 0.78); sb.border_color = CY; sb.set_border_width_all(1); sb.border_width_left = 4; sb.set_corner_radius_all(3); sb.set_content_margin_all(7); hud.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 3); hud.add_child(v)
-	l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 10); v.add_child(l_bar)
-	l_x = _lbl(v, 14, Color(1, 0.9, 0.5)); l_opt = _lbl(v, 12, Color(0.7, 0.85, 0.9)); g.ui.add_child(hud)
+	l_one = _lbl(v, 19); l_one.autowrap_mode = TextServer.AUTOWRAP_OFF; l_title = _lbl(v, 13, CY); l_obj = _lbl(v, 17); l_bar = ProgressBar.new(); l_bar.show_percentage = false; l_bar.custom_minimum_size = Vector2(0, 5); v.add_child(l_bar)
+	l_x = _lbl(v, 14, Color(1, 0.9, 0.5)); l_opt = _lbl(v, 12, Color(0.7, 0.85, 0.9)); g.ui.add_child(hud); hud.mouse_filter = Control.MOUSE_FILTER_STOP; hud.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; for c in v.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: hopen = 0.0 if hopen > 0.0 else 9.0; hud.accept_event())
 	l_guide = Label.new(); l_guide.position = Vector2(440, 62); l_guide.size = Vector2(400, 30); l_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiKit.fsz(l_guide, 20); l_guide.add_theme_color_override("font_color", CY); l_guide.add_theme_color_override("font_outline_color", Color.BLACK); l_guide.add_theme_constant_override("outline_size", 6); g.ui.add_child(l_guide); UiKit.pin(l_guide, 0.5)
-	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 100); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
+	boss_bar = ProgressBar.new(); boss_bar.position = Vector2(390, 16); boss_bar.custom_minimum_size = Vector2(500, 16); boss_bar.size = Vector2(500, 16); boss_bar.show_percentage = false; boss_bar.visible = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.3, 0.2); boss_bar.add_theme_stylebox_override("fill", fg); g.ui.add_child(boss_bar); UiKit.pin(boss_bar, 0.5)
-	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 120); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_outline_color", Color.BLACK); boss_lbl.add_theme_constant_override("outline_size", 6); boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
+	boss_lbl = Label.new(); boss_lbl.position = Vector2(390, 34); boss_lbl.size = Vector2(500, 24); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.visible = false; boss_lbl.add_theme_color_override("font_outline_color", Color.BLACK); boss_lbl.add_theme_constant_override("outline_size", 6); boss_lbl.add_theme_color_override("font_color", Color(1, 0.7, 0.6)); g.ui.add_child(boss_lbl); UiKit.pin(boss_lbl, 0.5)
 	alarm_lbl = Label.new(); alarm_lbl.text = "⚠ ALARMA ACTIVA"; alarm_lbl.position = Vector2(540, 98); alarm_lbl.visible = false; alarm_lbl.add_theme_color_override("font_color", Color(1, 0.3, 0.3)); UiKit.fsz(alarm_lbl, 22); g.ui.add_child(alarm_lbl); UiKit.pin(alarm_lbl, 0.5)
 	act_btn = Button.new(); act_btn.text = "ACTIVAR (mantener)"; act_btn.position = Vector2(500, 540); act_btn.custom_minimum_size = Vector2(280, 52); act_btn.visible = false
 	act_btn.button_down.connect(func(): hold = true); act_btn.button_up.connect(func(): hold = false); g.ui.add_child(act_btn); UiKit.pin(act_btn, 0.5, 1.0)
 
+const ONE := {"tut": "Adiestramiento", "kill": "Elimina enemigos", "hack": "Hackea terminales", "sabotage": "Destruye emisores", "rescue": "Libera rehenes", "gather": "Extrae cristales", "interrupt": "Apaga generadores", "terms": "Defiende terminales", "capture": "Captura al espécimen", "zone": "Controla la zona",
+	"evac": "Escolta el cargamento", "delve": "Despeja cámaras", "expedition": "Sigue la ruta", "anomaly": "Estabiliza anomalías", "defend": "Protege el núcleo", "survive": "Sobrevive", "extract": "Ve a la extracción"}
+static var _num := RegEx.create_from_string("\\d+ / \\d+|\\d+:\\d\\d|\\d+ %|\\d+ s\\b"); static var _hot := RegEx.create_from_string("¡[^!]+!")
 func _fmt(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
 static func _arrow(v: Vector2) -> String:
 	var sv := Vector2((v.x - v.y) * Iso.C, (v.x + v.y) * Iso.C * Iso.T); var i := posmod(roundi(sv.angle() / (PI / 4.0)), 8)
 	return ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][i]
 
 func _hud(dt: float) -> void:
-	l_title.text = "%s · %s · %s   ◷ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)]
+	l_title.text = "%s · %s · %s   ◷ %s" % [op["name"], op["mode"], T["name"], _fmt(t_run)] if not op.has("rules") else "%s   ◷ %s" % [op["name"], _fmt(t_run)]
 	var obj := ""; var x := ""; var pv := 0.0; var tgt: Variant = null; var k: String = stage["k"]
 	match k:
 		"tut": obj = "Adiestramiento"; x = "Sigue las indicaciones"; pv = float((S["tu"] as Tutorial).i) / Tutorial.STEPS.size()
@@ -605,10 +622,15 @@ func _hud(dt: float) -> void:
 			if S["limit"] > 0.0: x += " · ◷ %d s" % int(S["limit"])
 	if S.has("wait"): obj = "Llega hasta " + String(GUARD[k]); x = "El ataque empezará cuando llegues"
 	l_obj.text = obj; l_x.text = x; l_bar.value = pv * 100.0
+	hopen = maxf(0.0, hopen - dt); var full := hopen > 0.0; var hot := _hot.search(x); var num := _num.search(x)   # una línea: qué hacer y cuánto falta; tocándola se abre la ficha completa
+	hud.visible = full or k != "boss"; l_one.visible = not full
+	for q: Control in [l_title, l_obj, l_x, l_opt]: q.visible = full
+	l_one.text = hot.get_string() if hot else (obj if S.has("wait") else String(ONE.get(k, obj))) + ("  " + num.get_string() if num and not S.has("wait") else ""); l_one.add_theme_color_override("font_color", Color(1, 0.55, 0.4) if hot else Color(0.9, 1, 1))
+	if not full: hud.size = Vector2.ZERO
 	var ol := ""; for o in op["opt"]: ol += "%s %s\n" % [("◷" if _opt_done(o) else "✘") if o["t"] == "time" else ("✔" if _opt_done(o) else "◇"), o["text"]]
-	l_opt.text = "Opcionales:\n" + ol.strip_edges()
-	if tgt != null:
-		var v: Vector2 = tgt - player.world; l_guide.text = "%s %d m" % [_arrow(v), int(v.length())]
+	l_opt.text = ("Reglas: %s\n" % ", ".join(op["rules"].map(func(q): return Rules.info(q)["n"])) if op.has("daily") else "") + ("Opcionales:\n" + ol.strip_edges() if ol != "" else "")
+	if tgt != null and not Rules.has("blind"):
+		var v: Vector2 = tgt - player.world; l_guide.text = "%s %d m" % [_arrow(v), int(v.length())] if v.length() > 7.0 else ""
 	else: l_guide.text = ""
 	var near := false
 	if k in ["hack", "sabotage", "gather", "interrupt", "rescue"] or (k == "capture" and S["frozen"]):

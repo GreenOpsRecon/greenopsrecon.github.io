@@ -25,6 +25,7 @@ const DEF := {
 	"maestria_hab": {"name": "Eco de Habilidad", "cat": "traje", "ic": "skill", "rar": 2, "cost": 5, "max": 4, "fx": {"skd": 0.12}, "d": "+%d %% de daño de la habilidad", "src": ["d1", "d3", "z1", "z2", "z4", "d14"]},
 	"fase": {"name": "Paso de Fase", "cat": "traje", "ic": "dodge", "rar": 2, "cost": 4, "max": 3, "fx": {"phase": 0.05}, "d": "la esquiva te hace intocable %.2f s más", "src": ["d2", "d6", "d10", "z6", "d12", "d18"]},
 	"nucleo_dron": {"name": "Núcleo de Dron", "cat": "traje", "ic": "drone", "rar": 2, "cost": 4, "max": 4, "fx": {"dron": 0.12}, "d": "+%d %% de eficacia del compañero", "src": ["d3", "d4", "d9", "z5", "d13"]},
+	"corazon_aguja": {"name": "Corazón de la Aguja", "cat": "traje", "ic": "shield", "rar": 3, "cost": 6, "max": 4, "fx": {"dr": 0.045}, "d": "−%d %% de daño recibido", "src": ["aguja"]},
 	# ---- arma
 	"filo": {"name": "Filo Calibrado", "cat": "arma", "ic": "dmg", "rar": 0, "cost": 3, "max": 5, "fx": {"dmg": 0.08}, "d": "+%d %% de daño", "src": []},
 	"precision": {"name": "Precisión", "cat": "arma", "ic": "crit", "rar": 0, "cost": 3, "max": 4, "fx": {"crit": 0.03}, "d": "+%d %% de probabilidad de crítico", "src": []},
@@ -50,6 +51,7 @@ const DEF := {
 	"onda_arcana": {"name": "Onda Arcana", "cat": "arma", "ic": "arc", "rar": 1, "cost": 4, "max": 4, "fx": {"e_arcano": 0.06}, "d": "añade un %d %% de daño arcano", "src": ["d2", "d6", "d10", "z6", "d17"]},
 	"velo_sombrio": {"name": "Velo Sombrío", "cat": "arma", "ic": "dark", "rar": 1, "cost": 4, "max": 4, "fx": {"e_sombra": 0.06}, "d": "añade un %d %% de daño de sombra", "src": ["d2", "z1", "d7", "d15"]},
 	"explotador": {"name": "Explotar Debilidad", "cat": "arma", "ic": "weak", "rar": 2, "cost": 4, "max": 4, "fx": {"weak": 0.15}, "d": "las debilidades elementales pegan un %d %% más", "src": ["d1", "d5", "d7", "z6", "d18"]},
+	"eco_aguja": {"name": "Eco de la Aguja", "cat": "arma", "ic": "skill", "rar": 3, "cost": 6, "max": 4, "fx": {"skd": 0.2}, "d": "+%d %% de daño de la habilidad", "src": ["aguja"]},
 	"foco_elemental": {"name": "Foco Elemental", "cat": "arma", "ic": "arc", "rar": 3, "cost": 6, "max": 4, "fx": {"el": 0.12}, "d": "+%d %% a todo el daño elemental añadido", "src": ["d6", "z1", "z2", "d10", "z6", "d18"]},
 }
 ## Nombre de cada estadística en los menús y su grupo: [nombre, grupo]
@@ -126,7 +128,7 @@ static func text(id: String, r := -1) -> String:
 	return String(m["d"]) % (v if "%." in String(m["d"]) else roundi(v))
 static func where(id: String) -> String:
 	var s: Array = DEF[id]["src"]
-	return "cualquier enemigo, élite o cofre" if s.is_empty() else ", ".join(s.map(func(q): return Mats.SRC[q]["name"]))
+	return "cualquier enemigo, élite o cofre" if s.is_empty() else ", ".join(s.map(func(q): return Mats.SRC[q]["name"] if Mats.SRC.has(q) else "La Aguja (piso %d)" % (10 if id == "eco_aguja" else 20)))
 ## Suma de efectos del traje + el arma `wid`.
 static func stats(wid: String) -> Dictionary:
 	var o := {}

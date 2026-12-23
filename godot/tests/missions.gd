@@ -1,6 +1,6 @@
 extends SceneTree
 ## QA de las operaciones: cadena de campaña, desbloqueos, secreto revelado, cada tipo de etapa, mapa propio, fracaso, contratos, mazmorras, jefes finales y perfil.
-## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | p2 | p3 | p4 | p5 (planetas) | dun | bz0 | bz1 | bz2 (jefes de zona) | ll0…ll3 (nada ataca un objetivo antes de llegar) | rnd | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
+## godot --headless --fixed-fps 60 --path . -s tests/missions.gd -- <parte>    partes: z1 | z2 | p2 | p3 | p4 | p5 (planetas) | dun | bz0 | bz1 | bz2 (jefes de zona) | ll0…ll3 (nada ataca un objetivo antes de llegar) | rnd | dia, reg (simulación diaria y sus reglas) | torre, tw0…tw3 (la Aguja, cinco pisos cada una) | todo (cada una con su XDG_DATA_HOME si corren a la vez: comparten perfil)
 var fails := 0
 func ok(c: bool, msg: String) -> void:
 	print(("OK    " if c else "FALLO "), msg)
@@ -60,6 +60,10 @@ func _init() -> void:
 	for q in 4: if part in ["ll%d" % q, "todo"]: await llegada(m, q)
 	for q in 3: if part in ["bz%d" % q, "todo"]: await jefes(m, [q * 2, q * 2 + 1])
 	if part in ["rnd", "todo"]: await contratos(m)
+	if part in ["dia", "todo"]: await diaria(m)
+	if part in ["reg", "todo"]: await reglas(m)
+	if part in ["torre", "todo"]: await torre(m)
+	for q in 4: if part in ["tw%d" % q, "todo"]: await pisos(m, q)
 	print("---- %s (%d fallos)" % ["TODO OK" if fails == 0 else "HAY FALLOS", fails]); quit(fails)
 
 func zona2(m: Node) -> void:
@@ -198,3 +202,88 @@ func jefes(m: Node, zs: Array) -> void:
 			ev.boss.take_damage(ev.boss.max_hp * 0.05, Vector2.ZERO); for k in 6: await process_frame
 			ph = maxi(ph, ev.phase)
 		ok(ph == 3, "zona %d: el jefe pasa por sus 3 fases" % (z + 1)); await process_frame; var pk := get_nodes_in_group("pickups").size(); ok(pk >= 3, "zona %d: el jefe suelta botín (%d objetos)" % [z + 1, pk])
+
+## Simulación diaria: igual para todos, reglas que se aplican de verdad, marca y medallas una sola vez al día.
+func diaria(m: Node) -> void:
+	Surprises.auto = false; Profile.d["ops"] = {}; ok(not Daily.open() and MissionDefs.status(Daily.op()) == "locked", "cerrada antes de %d operaciones" % Daily.OPS_MIN)
+	for i in ["c1", "c2", "c3"]: Profile.op(i)["done"] = true
+	ok(Daily.open() and MissionDefs.status(Daily.op()) == "open" and not MissionDefs.tier_ok(Daily.op(), 1), "se abre con tres operaciones, con una sola dificultad")
+	var o1 := Daily.op(); Profile.d["xp"] = 90000; var o2 := Daily.op(); Profile.d["xp"] = 3000
+	ok(o1["zone"] == o2["zone"] and str(o1["stages"]) == str(o2["stages"]) and o1["rules"] == o2["rules"] and o1["T"] != o2["T"], "mismo mapa, fases y reglas para todos; la fuerza va con tu nivel")
+	var zs := {}; var rs := {}; var cl := {}; var rep := 0; var last := {}
+	for i in 60:
+		var q := Daily.info(20000 + i); zs[q["zone"]] = 1; cl[q["cls"]] = 1; for r in q["rules"]: rs[r] = 1
+		if not last.is_empty() and last["zone"] == q["zone"]: rep += 1
+		last = q
+	ok(zs.size() == 6 and cl.size() == 6 and rs.size() == Rules.PRO.size() + Rules.CON.size() and rep == 0, "en 60 días salen los 6 lugares, las 6 armas y las %d reglas, sin repetir lugar dos días seguidos (%d)" % [rs.size(), rep])
+	for k in Rules.L.keys() + Rules.ANY.keys().map(func(x): return "t:" + x):
+		var q := Rules.info(k); if ItemIcon.item_tex(q["ic"]) == null or String(q["d"]) == "" or not (q.has("ms") or q.has("tal") or q.has("T") or q.has("boom") or q.has("blind")): ok(false, "regla incompleta: " + k)
+	# efecto de cada regla en el jugador y en los enemigos
+	Rules.clear(); var b := Arsenal.compute("sword"); var chk := func(r: Array, f: Callable) -> bool: Rules.cur = r; var c := Arsenal.compute("sword"); Rules.cur = []; return f.call(c)
+	ok(chk.call(["cristal"], func(c): return c["dmg"] > b["dmg"] * 1.4 and c["dr"] < b["dr"] - 0.4) and chk.call(["viento"], func(c): return c["spd"] > b["spd"] + 0.2) and chk.call(["b_hp", "b_hp"], func(c): return c["hp"] > b["hp"] * 1.25), "las reglas cambian daño, defensa, velocidad y vida (y se acumulan)")
+	Rules.cls = "sword"; ok(absf(Arsenal.compute("sword")["dmg"] / b["dmg"] - 1.35) < 0.01 and Rules.cls != WeaponDefs.cls_of("pistol"), "arma del día: +35 %"); Rules.clear()
+	m.load_ship(); m.start_mission("h", 0); await process_frame; var T0: Dictionary = m.mission.T; var od: Dictionary = m.mission.op
+	ok(Rules.cur == od["rules"] and m.mission.op.has("daily") and Rules.cls == od["cls"], "al entrar se activan las reglas de hoy: %s" % ", ".join(od["rules"].map(func(r): return Rules.L[r]["n"])))
+	m.mission.cleanup(); m.mission = null; m.load_ship(); ok(Rules.cur.is_empty() and Rules.cls == "", "al volver a la nave no queda ninguna regla")
+	await marca(m)
+## Cada regla en una operación de verdad.
+func reglas(m: Node) -> void:
+	Surprises.auto = false; Profile.d["xp"] = 3000; for i in ["c1", "c2", "c3"]: Profile.op(i)["done"] = true
+	var od := Daily.op()
+	for r in Rules.PRO + Rules.CON:
+		m.start_mission("h", 0); await process_frame; m.end_mission(); Rules.cur = [r]; m.player.cmb.tal.load_class(m.player.cmb.cls); m.apply_gear()
+		var o3 := Daily.op(); o3["rules"] = [r]; var ms := Mission.new(); m.add_child(ms); m.mission = ms; ms.start(m, o3, 0)
+		m.player.world += Vector2(1, 0); m.player.hp = m.player.maxhp * 0.9; var h0: float = m.player.hp; var it := int(Profile.d["items"].get("inyector", 0)); Profile.d["items"]["inyector"] = 1
+		var e: Enemy = ms._spawn("alien", m.player.world + Vector2(1.6, 0)); var s1: float = e.spr.scale.x; m.player.inv = 9.0; for i in 40: await process_frame
+		var pass_ := true
+		match r:
+			"almas", "doble", "tormenta", "eco": pass_ = Rules.L[r]["tal"].all(func(k): return m.player.cmb.tal.has(k))
+			"hambre": pass_ = m.player.hp < h0
+			"ciegas": m.use_item("inyector"); pass_ = int(Profile.d["items"]["inyector"]) == 1 and ms.l_guide.text == ""
+			"estallido": var n0 := get_nodes_in_group("enemies").size(); e.take_damage(1.0e7, Vector2.ZERO); await process_frame; pass_ = m.player.map.sorter.get_children().any(func(c): return c is Enemy.Hazard)
+			"enjambre": pass_ = float(ms.T["count"]) > 1.4 and float(ms.T["hp"]) < float(od["T"]["hp"])
+			"gigantes": pass_ = s1 > 0.0 and float(ms.T["hp"]) > float(od["T"]["hp"]) * 1.5
+			"guardia": pass_ = float(ms.T["elite"]) >= 0.35
+			"veloces": pass_ = float(ms.T["spd"]) > 1.2
+			"cristal": pass_ = m.player.dr > 1.4 and m.player.ms.has("dmg")
+			_: pass_ = Rules.L[r]["ms"].keys().all(func(k): return m.player.ms.has(k) or k == "spd")
+		ok(pass_, "regla «%s» en combate" % Rules.L[r]["n"]); Profile.d["items"]["inyector"] = it; ms.cleanup(); m.mission = null; m.load_ship()
+func marca(m: Node) -> void:
+	var x0 := int(Profile.d["dust"]); var seen := await play(m, "h"); var s := Daily.st(); ok(int(s["best"]) > 4000 and int(s["n"]) == 1, "completada (%s): marca %d" % [", ".join(seen), int(s["best"])]); ok(m.res_ui != null, "pantalla de resultados"); finish_ui(m)
+	ok(Daily.medals(int(s["best"])) == int(s["got"]) and int(Profile.d["dust"]) > x0 and Track.n("contract") == 0 and Track.n("daily") == 1, "paga %d medallas y no cuenta como contrato" % int(s["got"]))
+	var rr := {"cr": 0, "dust": 0, "mats": {}, "items": {}}; var bs := int(s["best"]); Daily.finish(4100, rr); ok(int(s["best"]) == bs and int(rr["cr"]) == 0, "una marca peor no baja la mejor ni vuelve a pagar")
+	Daily.finish(11000, rr); ok(int(s["best"]) == 11000 and int(s["got"]) == 3 and int(s["rec"]) == 11000, "una marca mejor sube el récord y paga lo que falte (%s)" % str(rr))
+	Profile.clock += 86400.0; var s2 := Daily.st(); ok(int(s2["best"]) == 0 and int(s2["got"]) == 0 and int(s2["rec"]) == 11000 and s2["hist"].size() == 1, "mañana empieza otra, con récord e historial"); Profile.clock -= 86400.0
+	ok(Daily.score(60, 300, 0.0, 2, 10) <= 12000 and Daily.score(900, 300, 5.0, 0, 0) == 4000, "marca entre 4000 y 12000")
+
+## La Aguja: se abre al final, pisos distintos, mejoras, guardado de la subida, hitos y caída.
+func torre(m: Node) -> void:
+	Surprises.auto = false; Profile.d["ops"] = {}; Profile.d["xp"] = 90000; ok(not Tower.open(), "cerrada hasta vencer al último jefe"); Profile.op(Tower.NEED)["done"] = true; ok(Tower.open() and Tower.starts() == [1], "se abre al vencerlo")
+	seed(5); Tower.start(1); var kinds := {}; var zones := {}; var ids := {}; var rep := 0; var lk := ""
+	for n in range(1, 31):
+		Tower.run()["n"] = n; var o := Tower.op(); var k: String = o["stages"][0]["k"]; kinds[k] = 1; zones[int(o["zone"])] = 1; ids[o["id"]] = 1; if k == lk: rep += 1
+		lk = k; ok((k == "boss") == (n % 5 == 0), "piso %d: %s en %s · vida ×%.2f daño ×%.2f" % [n, o["mode"], Story.place(int(o["zone"])), o["T"]["hp"], o["T"]["dmg"]]) if n % 5 == 0 or (k == "boss") else null
+	ok(kinds.size() >= 8 and zones.size() == 6 and ids.size() == 30 and rep == 0, "30 pisos: %d encargos, %d lugares, mapas todos distintos, ningún encargo repetido seguido" % [kinds.size(), zones.size()])
+	m.start_mission("t", 0); await process_frame; m.end_mission(); m.load_ship(); Tower.start(21); Tower.st()["best"] = 20
+	await guardado(m)
+## Cinco pisos seguidos jugados por el bot, el último con guardián o jefe final.
+func pisos(m: Node, q: int) -> void:
+	Surprises.auto = false; Profile.d["ops"] = {}; Profile.d["xp"] = 90000; Profile.op(Tower.NEED)["done"] = true; seed(5 + q); var a := 1 + 5 * q; Tower.start(a); Tower.run()["pend"] = 0; Tower.st()["best"] = a - 1; var hps := {}
+	for n in range(a, a + 5):
+		var r := Tower.run()
+		while int(r["pend"]) > 0:
+			var of := Tower.offer("sword"); Tower.take(of[n % 3]); if of.size() != 3: ok(false, "no hay tres mejoras: " + str(of))
+		m.start_mission("t", 0); await process_frame; var ms: Mission = m.mission; var u: Dictionary = ms.op; m.end_mission(); m.load_ship()
+		var c0 := Time.get_ticks_msec(); var sn := await play(m, "t"); print("      piso %d %s: %d s de juego, %.1f s reales" % [n, u["mode"], int(ms.t_run) if is_instance_valid(ms) else 0, (Time.get_ticks_msec() - c0) / 1000.0]); if n % 5 == 0: hps[u["mode"]] = 1
+		if int(r["n"]) != n + 1: ok(false, "piso %d (%s): no avanza (%s)" % [n, str(sn), str(r["n"])]); break
+		if m.res_ui == null: ok(false, "piso %d sin resultados" % n)
+		finish_ui(m)
+	ok(Tower.best() == a + 4 and hps.size() == 1, "subida hasta el piso %d con jefes %s" % [Tower.best(), ", ".join(hps.keys())])
+	var got: Array = Tower.st()["got"]; var w := a + 4; ok(w in got and (Mods.owned("eco_aguja") if w == 10 else (Mods.owned("corazon_aguja") if w == 20 else ("vigia" if w == 5 else "fractura") in Profile.d["cos"])), "hitos cobrados: %s" % str(got))
+	ok(Tower.run()["boons"].size() == 4, "%d mejoras acumuladas" % Tower.run()["boons"].size())
+func guardado(m: Node) -> void:
+	ok(Tower.starts() == [1, 21] and int(Tower.run()["pend"]) == 5, "con el jefe del 20 vencido se puede empezar en el 21, con 5 mejoras"); Tower.run()["n"] = 22; Tower.st()["best"] = 21
+	var code := Profile.code(); Profile.save(); Profile.d = {}; Profile.load_p(); ok(int(Tower.run()["n"]) == 22 and Tower.best() == 21, "la subida se guarda"); ok(int(Profile.peek(code)["d"]["tow"]["best"]) == 21, "y viaja en el código de partida")
+	while int(Tower.run()["pend"]) > 0: Tower.take(Tower.offer("sword")[0])
+	Tower.run()["hp"] = 0.8; m.start_mission("t", 0); await process_frame; ok(absf(m.player.hp / m.player.maxhp - 0.8) < 0.05 and float(Tower.run()["hp"]) < 0.6, "conservas la vida entre pisos; dejarlo a medias cuesta un 25 %")
+	ok(m.player.power > 0.0 and Rules.cur.size() == Tower.run()["boons"].size(), "las mejoras están activas"); m.mission.finish(false, "Has caído en combate"); ok(Tower.run().is_empty() and Tower.best() == 21, "al caer termina la subida y queda la mejor marca"); finish_ui(m)

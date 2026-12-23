@@ -142,6 +142,34 @@ const MUS = /*MUS*/{};
 	window.eclMusV = (v) => { vol = v; if (now) { fade(now.g, v, 0.2); } };
 	window.eclMusInfo = () => ({ ctx: ctx && ctx.state, want: want, playing: !!now, comb: comb, vol: vol });
 }());
+// --- copia de la partida (scripts/ui/settings_menu.gd): el navegador pone el cuadro de texto porque copiar y pegar en el móvil solo va bien en un campo de verdad
+(function () {
+	let res = '';
+	function box(title, info, text, btns) {
+		const el = (t, css, txt) => { const e = document.createElement(t); e.style.cssText = css; if (txt) { e.textContent = txt; } return e; };
+		const bg = el('div', 'position:fixed;inset:0;z-index:50;background:rgba(0,10,18,.88);display:flex;align-items:center;justify-content:center;font-family:sans-serif;touch-action:auto');
+		const p = el('div', 'box-sizing:border-box;width:min(720px,94vw);max-height:94vh;overflow:auto;padding:14px 16px;background:#06121a;border:2px solid #59e6ff;border-radius:14px 0 14px 0;color:#d9f6ff');
+		p.append(el('div', 'font-size:19px;font-weight:700;color:#59e6ff;margin-bottom:4px', title), el('div', 'font-size:14px;line-height:1.35;margin-bottom:8px', info));
+		const ta = el('textarea', 'box-sizing:border-box;width:100%;height:min(150px,30vh);background:#020a10;color:#bfefff;border:1px solid #2c6b7c;font:16px monospace;word-break:break-all;user-select:text;-webkit-user-select:text'); ta.value = text; ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('aria-label', title); if (text) { ta.readOnly = true; }
+		const msg = el('div', 'min-height:20px;margin:6px 0;font-size:14px;color:#ffe08a'), row = el('div', 'display:flex;gap:8px;flex-wrap:wrap'), close = () => { bg.remove(); document.getElementById('canvas').focus(); };
+		for (const [t, fn, main] of btns) { const b = el('button', 'flex:1 1 130px;min-height:48px;font-size:15px;font-weight:700;color:#fff;border:1px solid #59e6ff;border-radius:9px 0 9px 0;background:' + (main ? '#1d7f96' : '#0c2a36'), t); b.onclick = () => fn(ta, (m) => { msg.textContent = m; }, close); row.append(b); }
+		for (const ev of ['keydown', 'keyup', 'paste', 'copy']) { bg.addEventListener(ev, (e) => e.stopPropagation()); }
+		p.append(ta, msg, row); bg.append(p); document.body.append(bg); return ta;
+	}
+	const pick = (ta) => { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); };
+	window.eclSave = {
+		show: (code, info) => { box('CÓDIGO DE TU PARTIDA', info + '. Guárdalo donde no se pierda: una nota, un correo o un chat contigo.', code, [
+			['COPIAR', async (ta, say) => { let ok = false; pick(ta); try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (f) { ok = false; } } say(ok ? '✔ Copiado. Pégalo ahora donde quieras guardarlo.' : 'El navegador no deja copiar solo: el texto ya está marcado, mantén pulsado y elige Copiar.'); }, 1],
+			['GUARDAR ARCHIVO', (ta, say) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = 'eclipse-partida.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); say('Si no se ha descargado nada, usa COPIAR.'); }],
+			['CERRAR', (ta, say, close) => close()]]); },
+		ask: () => { res = ''; box('RECUPERAR UNA PARTIDA', 'Pega aquí el código que guardaste. Antes de cambiar nada verás qué partida es.', '', [
+			['CONTINUAR', (ta, say, close) => { if (!ta.value.trim()) { say('Falta el código.'); return; } res = ta.value; close(); }, 1],
+			['PEGAR', async (ta, say) => { try { ta.value = await navigator.clipboard.readText(); say(''); } catch (e) { ta.focus(); say('Mantén pulsado el cuadro y elige Pegar.'); } }],
+			['ABRIR ARCHIVO', (ta, say) => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.txt,text/plain'; f.onchange = async () => { ta.value = await f.files[0].text(); say(''); }; f.click(); }],
+			['CANCELAR', (ta, say, close) => close()]]); },
+		take: () => { const r = res; res = ''; return r; },
+	};
+}());
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {

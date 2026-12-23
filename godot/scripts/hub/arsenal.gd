@@ -23,8 +23,11 @@ const LOOKS := {
 	"medianoche": {"name": "Medianoche", "suit": Color(0.3, 0.45, 1), "k": 1.7, "trim": Color(0.6, 0.85, 1), "glow": Color(0.35, 0.7, 1)},
 	"marfil": {"name": "Marfil", "suit": Color(1, 0.98, 0.94), "k": 2.6, "trim": Color(0.4, 0.9, 0.85), "glow": Color(0.3, 1, 0.85)},
 	"dorado": {"name": "Leyenda Dorada", "suit": Color(1, 0.72, 0.25), "k": 2.0, "trim": Color(1, 0.95, 0.7), "glow": Color(1, 0.9, 0.45)},
-	"nebular": {"name": "Nebular", "suit": Color(0.75, 0.35, 0.95), "k": 1.8, "trim": Color(0.5, 0.95, 1), "glow": Color(1, 0.5, 0.9)}}
-const LOOK_SRC := {"carmesi": "Guardia del Alba · rango 3", "medianoche": "Archivo Velado · rango 3", "marfil": "Gremio Ferrum · rango 3", "esmeralda": "Mercado", "nebular": "Mercado", "dorado": "Logro «Maestro de armas»"}
+	"nebular": {"name": "Nebular", "suit": Color(0.75, 0.35, 0.95), "k": 1.8, "trim": Color(0.5, 0.95, 1), "glow": Color(1, 0.5, 0.9)},
+	"vigia": {"name": "Vigía de la Aguja", "suit": Color(0.5, 0.9, 0.85), "k": 2.1, "trim": Color(1, 0.6, 0.35), "glow": Color(1, 0.45, 0.3)},
+	"fractura": {"name": "Fractura", "suit": Color(0.32, 0.3, 0.38), "k": 1.3, "trim": Color(1, 0.35, 0.6), "glow": Color(0.35, 1, 0.95)},
+	"infinito": {"name": "Sin fin", "suit": Color(0.95, 0.9, 1), "k": 2.8, "trim": Color(0.65, 0.45, 1), "glow": Color(0.75, 1, 0.55)}}
+const LOOK_SRC := {"carmesi": "Guardia del Alba · rango 3", "medianoche": "Archivo Velado · rango 3", "marfil": "Gremio Ferrum · rango 3", "esmeralda": "Mercado", "nebular": "Mercado", "dorado": "Logro «Maestro de armas»", "vigia": "La Aguja · piso 5", "fractura": "La Aguja · piso 15", "infinito": "La Aguja · piso 30"}
 
 static func eq() -> Dictionary: Profile.load_p(); return Profile.d["eq"]
 static func fresh() -> Dictionary: return {"prim": "", "sec": "", "mel": "", "coraza": "", "arma": "", "acc": ["", "", ""], "traje": "traje_eclipse", "dron": "", "look": ""}
@@ -102,11 +105,12 @@ static func compute(wid: String, e := {}) -> Dictionary:
 	var q: Dictionary = e if not e.is_empty() else eq(); var ms := Mods.stats(wid); var su: String = q["traje"]; var add := func(f: Dictionary, k: float) -> void:
 		for x in f: ms[x] = float(ms.get(x, 0.0)) + float(f[x]) * (k if float(f[x]) > 0.0 else 1.0)
 	var drm := 1.0 - float(ms.get("dr", 0.0)); ms.erase("dr")   # las reducciones de daño se multiplican, no se suman
-	for f in [gear_fx(q), SUITS[su]["fx"], Research.fx(), WeaponDefs.def(wid).get("fx", {})]:
+	for f in [gear_fx(q), SUITS[su]["fx"], Research.fx(), WeaponDefs.def(wid).get("fx", {}), Rules.ms()]:
 		drm *= 1.0 - float(f.get("dr", 0.0)); add.call(f, suit_k(su) if f == SUITS[su]["fx"] else 1.0); ms.erase("dr")
 	var wv := WeaponDefs.def(wid); var o := {"ms": ms, "wv": wv, "rank": rank(wid) if wid != "" else 0, "el": String(wv.get("el", "fisico"))}
 	o["hp"] = 100.0 * Profile.hp_mul() * (1.0 + float(ms.get("hp", 0.0)) + 0.01 * rank(su)); o["dr"] = minf(0.6, 1.0 - drm); o["regen"] = float(ms.get("regen", 0.0)); o["spd"] = 1.0 + float(ms.get("spd", 0.0))
 	o["dmg"] = Profile.power() * (1.0 + float(ms.get("dmg", 0.0))) * float(wv.get("dmg", 1.0)) * (1.0 + 0.015 * int(o["rank"])); o["crit"] = float(wv.get("crit", 0.0)) + float(ms.get("crit", 0.0))
+	if Rules.cls != "" and wid != "" and Rules.cls == WeaponDefs.cls_of(wid): o["dmg"] *= 1.35
 	for k in ms.keys(): if absf(float(ms[k])) < 0.0001: ms.erase(k)
 	return o
 ## Daño por segundo aproximado del combo ligero contra una familia (con críticos y elementos).

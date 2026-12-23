@@ -62,6 +62,8 @@ const WMOD := {
 	"dagger": {"d": 1.0, "r": 0.78, "arc": 1.0, "dmg": 1.0, "kb": 0.7, "stg": 0.8},
 	"whip": {"d": 0.80, "r": 1.90, "arc": 0.60, "dmg": 0.72, "kb": 0.5, "stg": 0.7},
 }
+## Ajuste de daño contra JEFES por clase, medido con tests/balance.gd (objetivo: 40-55 s por jefe final con cualquier arma).
+const BOSS_K := {"pistol": 1.38, "spear": 1.22, "whip": 1.10, "scythe": 0.90, "dagger": 0.70}
 ## Habilidad de cada clase (tecla R / boton HAB): dmg = daño total, repartido entre los golpes del clip `skill`; cd = enfriamiento; wave = daño de la onda que lanza al final.
 const SKILL := {
 	"sword": {"name": "Tormenta de filos", "cd": 6.0, "dmg": [120.0], "wave": 45.0, "shape": "cone", "r": 3.3, "arc": 3.6, "kb": 2.0, "stg": 0.55, "shake": 2.5, "stop": 0.03},

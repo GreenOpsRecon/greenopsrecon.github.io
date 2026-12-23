@@ -265,6 +265,7 @@ static func pos(name: String) -> Vector2:
 	return v
 ## Estado: "done" | "open" | "locked" | "hidden" (secreta aun sin revelar)
 static func status(o: Dictionary) -> String:
+	if o.has("rules"): return "open" if (Tower.open() if o.has("tower") else Daily.open()) else "locked"
 	if o.get("rnd", false): return "open" if zone_open(int(o.get("zone", 1))) else "locked"
 	if test_all: return "done" if Profile.done(o["id"]) else "open"
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
@@ -272,6 +273,7 @@ static func status(o: Dictionary) -> String:
 	if o["req"].is_empty() and not zone_open(int(o.get("zone", 1))): return "locked"
 	return "done" if Profile.done(o["id"]) else "open"
 static func tier_ok(o: Dictionary, t: int) -> bool:
+	if o.has("rules"): return t == 0   # simulación diaria y Aguja: una sola dificultad
 	if test_all: return true
 	if o.get("rnd", false):   # contratos: hasta 1 nivel por encima de tu mejor dificultad en la campaña
 		var mb := 0; for q in zone_ops(int(o.get("zone", 1))): mb = maxi(mb, int(Profile.op(q["id"])["best"]) + 1)

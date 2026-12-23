@@ -20,7 +20,7 @@ var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var radio: Radio; var hub_btn: Button; var obj_btn: Button; var guide: Guide; var gear: Button; var pad: Pad; var hint: Label; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
 var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
-var ult_bar: ProgressBar; var ult_lbl: Label; var sk_bar: ProgressBar; var sk_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
+var st_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
 var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
 
 func _ready() -> void:
@@ -39,26 +39,20 @@ func _ready() -> void:
 	act_bar = ActionBar.make(self); ui.add_child(act_bar)
 	hub_btn = Button.new(); hub_btn.text = "◈ TERMINALES [Tab]"; hub_btn.position = Vector2(12, 12); hub_btn.custom_minimum_size = Vector2(230, 46); hub_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(hub_btn); hub_btn.pressed.connect(func(): open_term(last_term)); ui.add_child(hub_btn)
 	obj_btn = Button.new(); obj_btn.visible = false; obj_btn.position = Vector2(12, 66); obj_btn.custom_minimum_size = Vector2(330, 58); obj_btn.focus_mode = Control.FOCUS_NONE; obj_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.style(obj_btn, Color(1, 0.85, 0.4), 12); UiKit.fsz(obj_btn, 14); obj_btn.clip_text = true; obj_btn.tooltip_text = "Siguiente paso de la historia"
-	obj_btn.pressed.connect(func(): open_term("nav", Story.next().get("id"))); ui.add_child(obj_btn)
-	back = Button.new(); back.text = "↩ Volver a la nave"; back.visible = false; back.position = Vector2(1008, 14); back.custom_minimum_size = Vector2(200, 44); UiKit.style(back)
+	obj_btn.pressed.connect(func(): open_term("nav", Story.next().get("id", "tower"))); ui.add_child(obj_btn)
+	back = Button.new(); back.text = "↩ Nave"; back.tooltip_text = "Volver a la nave"; back.visible = false; back.position = Vector2(1108, 14); back.custom_minimum_size = Vector2(100, 44); UiKit.style(back)
 	back.pressed.connect(load_ship); ui.add_child(back); UiKit.pin(back, 1.0)
 	gear = SettingsMenu.gear(open_settings); gear.position = Vector2(1216, 14); ui.add_child(gear); UiKit.pin(gear, 1.0); pad = Pad.new(); pad.g = self; add_child(pad); radio = Radio.new(self); add_child(radio); guide = Guide.new(self); add_child(guide)
-	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(260, 18); hp_bar.size = Vector2(260, 18); hp_bar.show_percentage = false
+	hp_bar = ProgressBar.new(); hp_bar.position = Vector2(12, 12); hp_bar.custom_minimum_size = Vector2(270, 24); hp_bar.size = Vector2(270, 24); hp_bar.show_percentage = false
 	var fg := StyleBoxFlat.new(); fg.bg_color = Color(0.9, 0.25, 0.3); hp_bar.add_theme_stylebox_override("fill", fg)
 	var bgs := StyleBoxFlat.new(); bgs.bg_color = Color(0, 0, 0, 0.6); bgs.set_border_width_all(1); bgs.border_color = Color(1, 1, 1, 0.5); hp_bar.add_theme_stylebox_override("background", bgs)
 	hp_bar.visible = false; ui.add_child(hp_bar)
-	ult_bar = ProgressBar.new(); ult_bar.position = Vector2(12, 62); ult_bar.custom_minimum_size = Vector2(260, 10); ult_bar.show_percentage = false; ult_bar.size = Vector2(260, 10); ult_bar.max_value = 100.0
-	var ufg := StyleBoxFlat.new(); ufg.bg_color = Color(1, 0.8, 0.25); ult_bar.add_theme_stylebox_override("fill", ufg); ult_bar.add_theme_stylebox_override("background", bgs)
-	ult_bar.visible = false; ui.add_child(ult_bar)
-	ult_lbl = Label.new(); ult_lbl.position = Vector2(12, 72); UiKit.fsz(ult_lbl, 14); ui.add_child(ult_lbl)
-	sk_bar = ProgressBar.new(); sk_bar.position = Vector2(12, 96); sk_bar.custom_minimum_size = Vector2(260, 6); sk_bar.show_percentage = false; sk_bar.size = Vector2(260, 6); sk_bar.max_value = 1.0   # habilidad del arma (R)
-	var kfg := StyleBoxFlat.new(); kfg.bg_color = Color(0.35, 0.9, 1); sk_bar.add_theme_stylebox_override("fill", kfg); sk_bar.add_theme_stylebox_override("background", bgs); sk_bar.visible = false; ui.add_child(sk_bar)
-	sk_lbl = Label.new(); sk_lbl.position = Vector2(12, 102); UiKit.fsz(sk_lbl, 14); ui.add_child(sk_lbl)
-	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 34); hp_lbl.modulate = Color(1, 1, 1, 0.8); ui.add_child(hp_lbl)
-	banner = Label.new(); UiKit.fsz(banner, 40); banner.position = Vector2(320, 260); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_lbl = Label.new(); hp_lbl.position = Vector2(12, 11); hp_lbl.size = Vector2(270, 24); hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; UiKit.fsz(hp_lbl, 15); ui.add_child(hp_lbl)
+	st_lbl = Label.new(); st_lbl.position = Vector2(292, 11); UiKit.fsz(st_lbl, 15); st_lbl.modulate = Color(0.6, 1, 1); ui.add_child(st_lbl)   # estado del talento (ritmo, luna, filo…); la recarga de habilidad y ultimate va en sus botones
+	banner = Label.new(); UiKit.fsz(banner, 40); banner.position = Vector2(320, 200); banner.size = Vector2(640, 60); banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); banner.add_theme_color_override("font_outline_color", Color.BLACK); banner.add_theme_constant_override("outline_size", 8); banner.modulate.a = 0.0; ui.add_child(banner)
-	for b: ProgressBar in [hp_bar, ult_bar, sk_bar]: b.set_deferred("size", b.custom_minimum_size)   # (el alto mínimo de texto se recalcula en diferido)
-	for l: Label in [hp_lbl, ult_lbl, sk_lbl]: l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); l.add_theme_constant_override("outline_size", 5)
+	hp_bar.set_deferred("size", hp_bar.custom_minimum_size)   # (el alto mínimo de texto se recalcula en diferido)
+	for l: Label in [hp_lbl, st_lbl]: l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); l.add_theme_constant_override("outline_size", 5)
 	UiKit.pin(prompt, 0.5, 1.0); UiKit.pin(banner, 0.5, 0.5)
 	feed = LootFeed.new(); ui.add_child(feed); Pickup.feed = feed.push
 	int_btn = Button.new(); int_btn.visible = false; int_btn.position = Vector2(500, 540); int_btn.custom_minimum_size = Vector2(280, 52); int_btn.pressed.connect(do_interact); ui.add_child(int_btn); UiKit.pin(int_btn, 0.5, 1.0)
@@ -152,7 +146,8 @@ func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 
 ## Aplica nivel, equipo, traje, mods e investigación al jugador (Arsenal.compute es el único sitio donde se calculan).
 func apply_gear() -> void:
-	var c := Arsenal.compute(cur_wid); player.ms = c["ms"]; player.wv = c["wv"]; player.wid = cur_wid; player.el = c["el"]; player.wcrit = c["crit"]; player.wcol = c["wv"].get("col", Color(0.7, 1, 1))
+	var c := Arsenal.compute(cur_wid); player.ms = c["ms"]; player.wv = c["wv"]; if player.wid != cur_wid: player.wid = cur_wid; player.cmb.tal.load_class(player.cmb.cls)   # el arma puede transformar un talento
+	player.el = c["el"]; player.wcrit = c["crit"]; player.wcol = c["wv"].get("col", Color(0.7, 1, 1))
 	var f := player.hp / player.maxhp; player.maxhp = c["hp"]; player.hp = minf(player.maxhp, player.maxhp * f) if mode == "zone" and player.can_fight else minf(player.hp, player.maxhp)
 	base_pow = c["dmg"]; base_spd = c["spd"]; player.power = base_pow; player.spd_k = base_spd; player.dr = 1.0 - float(c["dr"]); player.regen = c["regen"]
 	HeroLook.cur = Arsenal.look(); player.spr.material = HeroLook.material(); player.cmb.load_moves()
@@ -163,6 +158,7 @@ func apply_gear() -> void:
 ## Consumibles fabricados: inyector (H), estimulante (T), barrera (Y) y carga (U); solo en zonas.
 func use_item(id: String) -> void:
 	if mode != "zone" or player == null or player.dead or int(Profile.d["items"].get(id, 0)) <= 0: return
+	if Rules.has("noitem"): say("Hoy no se pueden usar objetos", Color(1, 0.6, 0.45)); return
 	var so := player.map.sorter
 	match id:
 		"inyector":
@@ -189,7 +185,7 @@ func open_term(id: String, arg: Variant = null) -> void:
 		return
 	if id == "nav" and Profile.d["weapons"].is_empty(): id = "ars"; arg = null   # primera partida: antes de desplegar se elige arma
 	if id == "nav" and arg == null and not Profile.done("c1"): arg = "c1"
-	Guide.visit(Term.main(id))
+	Guide.visit(id if Term.OPEN.has(id) else Term.main(id))
 	if menu: menu.queue_free(); menu = null
 	var t := Term.create(id, self, arg); last_term = id; menu = t; ui.add_child(t); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false
 	t.go.connect(func(i: String, a: Variant): open_term(i, a)); t.closed.connect(func(): menu = null; apply_gear(); player.set_physics_process(true))
@@ -217,7 +213,7 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func load_ship(first := false) -> void:
-	_clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
+	_clear(); Rules.clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
 	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
 	var map := ShipMap.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
@@ -225,12 +221,12 @@ func load_ship(first := false) -> void:
 	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
 	elif Profile.d["weapons"].is_empty(): sp = WAKE
 	cur_wid = Arsenal.eq()["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); _build_touch(); hub_btn.visible = true; Profile.flush(true); _scd.clear()
-	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; ult_bar.visible = false; ult_lbl.text = ''; hp_lbl.text = '';
+	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ""
 	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
 	hol.z_index = 1; marks = []
 	for s in stations: var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s.get("new", Callable()); marks.append(mk)
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
-	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ Galaxia abierta"
+	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ La Aguja · %s" % ("mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin")
 	_story.call_deferred()
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
 func _story() -> void:
@@ -239,6 +235,8 @@ func _story() -> void:
 	if not s.is_empty(): radio.tale(s, func(): Story.mark(s["id"]); _story.call_deferred())
 ## Partida nueva desde Ajustes.
 func new_game() -> void: Profile.reset(); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true)
+## Partida recuperada con un código (o la anterior).
+func use_save(j: Dictionary) -> void: Profile.restore(j); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); say("PARTIDA RECUPERADA")
 
 var busy := false
 var _fight := 0.0; var _mt := 0.0   # segundos de tensión que quedan (capa de combate de la música)
@@ -261,7 +259,7 @@ const MIX := [["alien", "alien", "mech", "alien", "golem"], ["alien", "mech", "a
 ## Zona abierta (0 = zona 1 … 5 = zona 6) en despliegue libre.
 func load_zone(i: int) -> void:
 	if not await _travel(Packs.open_zone(i), i): return
-	Profile.sync = [3, 5, 8, 10, 12, 14][i] + 4; load_map("z%d" % (i + 1), true)
+	Rules.clear(); Profile.sync = [3, 5, 8, 10, 12, 14][i] + 4; load_map("z%d" % (i + 1), true)
 ## Descarga lo que falte para desplegar (web): zona, enemigos y armas equipadas. Sin nada pendiente responde en el acto.
 func _travel(l: Array, z: int) -> bool:
 	if busy: return false
@@ -276,7 +274,7 @@ func load_map(id: String, free := false) -> void:
 	var d := Zone.build(id); map_w = d["w"]; map_h = d["h"]; interact = d["interact"]
 	world = Node2D.new(); add_child(world); world.add_child(d["map"]); int_btn.visible = false
 	_spawn(d["grid"], d["map"], d["spawn_w"])
-	player.can_fight = true; hp_bar.visible = true; ult_bar.visible = true; _build_touch()
+	player.can_fight = true; hp_bar.visible = true; _build_touch()
 	Enemy.on_death = _free_drop; Pickup.sink = Profile.grant
 	if free:
 		dmod = {}; var mix: Array = MIX[cur_zone]   # reparto de tipos por posición
@@ -289,12 +287,12 @@ var mission: Mission = null; var res_ui: Control = null
 
 ## Despliega la operacion en su mapa (propio, mazmorra o zona abierta para los contratos) y arranca el gestor de misiones.
 func start_mission(id: String, tier_i: int) -> void:
-	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else MissionDefs.get_op(id).duplicate(true)
+	var od: Dictionary = MissionGen.build(int(id.substr(1)), MissionDefs.zone) if id.begins_with("r") else (Daily.op() if id.begins_with("h") else (Tower.op() if id.begins_with("t") else MissionDefs.get_op(id).duplicate(true)))
 	if not await _travel(Packs.op(od), int(od.get("zone", 1))): return
 	if id == "c1" and not Profile.d["tut"]: od["stages"].push_front({"k": "tut"})
 	MissionDefs.zone = int(od.get("zone", 1)); end_mission(); get_tree().paused = false
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
-	Profile.sync = int(od.get("rec", [3, 5, 8, 10, 12, 14][clampi(MissionDefs.zone, 0, 5)])) + 4; load_map(MissionDefs.map_of(od)); od["dmod"] = dmod
+	Profile.sync = int(od.get("rec", [3, 5, 8, 10, 12, 14][clampi(MissionDefs.zone, 0, 5)])) + 4; Rules.cur = od.get("rules", []).duplicate(); Rules.cls = od.get("cls", ""); load_map(MissionDefs.map_of(od)); od["dmod"] = dmod; mini_map.modulate.a = 0.0 if Rules.has("blind") else 1.0
 	mission = Mission.new(); add_child(mission); mini_map.mission = mission; mission.start(self, od, tier_i)
 
 ## Portal de una zona abierta: el mapa se detiene mientras eliges dificultad.
@@ -313,6 +311,7 @@ func show_results(r: Dictionary) -> void:
 	busy = true; Sfx.play(self, "gana" if r["ok"] else "pierde", 0.0); if mission: mission.cleanup(); mission = null
 	res_ui = ResultsScreen.new(r); ui.add_child(res_ui)
 	res_ui.back.connect(func(): busy = false; hp_keep = 100.0; load_ship())
+	res_ui.next.connect(func(): busy = false; hp_keep = 100.0; start_mission("t", 0))
 
 ## Objetos interactivos de la zona (ver Forest.interact): muestra el texto unos segundos.
 func do_interact() -> void:
@@ -333,7 +332,7 @@ func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTI
 func _process(_dt: float) -> void:
 	_music(_dt)
 	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()
-	hint.visible = menu == null and not DisplayServer.is_touchscreen_available(); hint.text = Pad.HINT[mode] if Pad.on else hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
+	hint.visible = menu == null and not DisplayServer.is_touchscreen_available() and (mode == "ship" or Term.ops_done() < 4); hint.text = Pad.HINT[mode] if Pad.on else hint.get_meta("n" if mode == "ship" else "z"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
 	obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús
@@ -343,15 +342,8 @@ func _process(_dt: float) -> void:
 		else: player.power = base_pow; player.spd_k = base_spd
 		if player.shield > 0.0: player.shield_t -= _dt; if player.shield_t <= 0.0: player.shield = 0.0
 	if player and hp_bar.visible:
-		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "%d / %d PV%s   ·   Bajas: %d" % [int(ceil(player.hp)), int(player.maxhp), "  +%d escudo" % int(player.shield) if player.shield > 0.0 else "", player.kills]
-		var rdy: bool = player.cmb.ult >= 100.0 and cur_class != ""
-		ult_bar.visible = cur_class != ""; ult_bar.value = player.cmb.ult
-		ult_lbl.text = ("ULTIMATE LISTA %s· " % Pad.tag("G") + String(CombatData.ULT["u_" + cur_class]["name"])) if rdy else "Ultimate %d %%" % int(player.cmb.ult)
-		ult_lbl.modulate = Color(1, 0.9, 0.4, 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012)) if rdy else Color(1, 1, 1, 0.6)
-	sk_bar.visible = player != null and hp_bar.visible and cur_class != ""; sk_lbl.visible = sk_bar.visible
-	if sk_bar.visible:
-		var sa := CombatData.atk(cur_class, "p360" if cur_class == "pistol" else "skill"); var cd: float = player.cmb.skill_cd; sk_bar.value = 1.0 - cd / player.cmb.skill_max()
-		sk_lbl.text = String(sa["name"]) + (" " + Pad.tag("R") if cd <= 0.0 else " · %.1f s" % cd) + player.cmb.tal.status(); sk_lbl.modulate = Color(0.6, 1, 1, 0.95) if cd <= 0.0 else Color(1, 1, 1, 0.55)
+		hp_bar.max_value = player.maxhp; hp_bar.value = player.hp; hp_lbl.text = "%d / %d%s" % [int(ceil(player.hp)), int(player.maxhp), "  +%d" % int(player.shield) if player.shield > 0.0 else ""]
+	st_lbl.text = player.cmb.tal.status().trim_prefix(" · ") if player and hp_bar.visible and cur_class != "" else ""
 	if mode == "zone" and player and not busy:
 		cur_int = null
 		for it in interact:

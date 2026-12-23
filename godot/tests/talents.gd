@@ -44,7 +44,7 @@ func t_scythe() -> void:
 func t_spear() -> void:
 	var l: Array = []; var hp0 := 0.0; var dd := 0.0
 	m.set_class("spear", true); await fr(3); reset(); set_tal("spear", [3, 0, 0]); l = foes(1, 7.0); await hit("l5"); await fr(30); ck("lanza: punta de luz", lost(l) > 10.0); reset(); l = foes(1, 1.8); c.last_hits = l; T.finish("h_charged", CombatData.atk("spear", "h_charged")); await fr(8); ck("lanza: empalar y muro", l[0].st in [Enemy.St.HIT, Enemy.St.AIR, Enemy.St.DOWN]); await fr(30); ck("lanza: hilera", lost(l) > 10.0); await snap("muro")
-	reset(); set_tal("spear", [0, 3, 0]); foes(1, 6.0); p.jv = 8.6; await fr(18); var y0 := p.jy; p.want_jump = true; await fr(8); ck("lanza: doble salto", p.jy > y0 and T.jumped); l = foes(2, 4.0); T.air_hit(); await fr(40); ck("lanza: ira del dragón", lost(l) > 30.0)
+	reset(); set_tal("spear", [0, 3, 0]); foes(1, 6.0); p.jv = 8.6; await fr(18); var y0 := p.jy; p.want_jump = true; await fr(8); ck("lanza: doble salto", p.jy > y0 and T.jumped == 1); l = foes(2, 4.0); T.air_hit(); await fr(40); ck("lanza: ira del dragón", lost(l) > 30.0)
 	reset(); set_tal("spear", [0, 0, 3]); l = foes(3, 3.0); T.finish("skill", CombatData.atk("spear", "skill")); await fr(70); ck("lanza: campo y tormenta", lost(l) > 40.0); await snap("tormenta"); l = foes(2, 3.0); T.parry(l[0]); ck("lanza: respuesta galvánica", lost(l) > 30.0)
 func t_whip() -> void:
 	var l: Array = []; var hp0 := 0.0; var dd := 0.0
@@ -58,6 +58,23 @@ func t_dagger() -> void:
 	reset(); set_tal("dagger", [0, 3, 0]); l = foes(2, 3.0); for e in l: e.speed = 3.0; e._set_state(Enemy.St.CHASE)
 	var at := p.world; T.dodge(); await fr(2); ck("dagas: señuelo", TalentFx.decoys.size() == 1); p.world = home + Vector2(0, 0); await fr(20); await snap("senuelo"); ck("dagas: lo persiguen", l.all(func(e): return e.tp.distance_to(at) < 0.6)); await fr(150); ck("dagas: copia inestable", lost(l) > 20.0 and TalentFx.decoys.is_empty())
 	reset(); set_tal("dagger", [0, 0, 3]); l = foes(2, 2.0); T.finish("skill", CombatData.atk("dagger", "skill")); await fr(60); ck("dagas: niebla mortal", lost(l) > 10.0)
+## Armas que transforman un talento: puesto de serie sin aprenderlo, transformado al aprenderlo.
+func res(wid: String, k: Array, mu := true) -> void: Profile.d["weapons"][wid] = true; m.set_class(wid, true); await fr(3); reset(); set_tal(WeaponDefs.cls_of(wid), k); ck("%s: %s" % [wid, "transformado" if mu else "de serie"], T.has(Talents.RES[wid][0]) and T.alt(Talents.RES[wid][0]) == mu)
+func fields(k: String) -> int: return p.map.sorter.get_children().filter(func(o): return o is TalentFx.Field and o.o.get(k, false)).size()
+func t_res() -> void:
+	var l: Array = []; var hp0 := 0.0; ck("cada resonancia es de un talento de su clase", Talents.RES.keys().all(func(w): return not Talents.step(WeaponDefs.cls_of(w), Talents.RES[w][0]).is_empty()) and WeaponDefs.BASE.all(func(b): return Talents.RES.keys().filter(func(w): return WeaponDefs.cls_of(w) == b).size() == 2))
+	await res("sword_nebula", [0, 0, 0], false); await res("sword_nebula", [0, 3, 0]); l = foes(1, 8.0); T.hits = 7; T.swing("l1", 1, CombatData.atk("sword", "l1")); ck("enjambre a los 8 golpes", fields("shoot") == 1); await fr(300); hp0 = lost(l); await fr(130); ck("las espadas salen disparadas", lost(l) > hp0 + 10.0)
+	await res("sword_seraph", [3, 0, 0]); l = foes(1, 5.0); T.perfect(l[0]); ck("la esquiva perfecta activa la postura", T.filo_t > 4.0); T.swing("l1", 1, CombatData.atk("sword", "l1")); await fr(2); ck("tres ondas", p.map.sorter.get_children().filter(func(o): return o is Bolt).size() >= 3)
+	await res("pistol_king", [0, 0, 2]); foes(0); T._turret(); await fr(5); p.world += Vector2(1.5, 0); await fr(60); ck("la torreta te sigue", T.turrets[0].w.distance_to(p.world) < 2.2); for t in T.turrets: t.end()
+	await res("pistol_magma", [2, 0, 0]); l = foes(1, 2.0); T.finish("pmega", CombatData.atk("pistol", "pmega")); await fr(225); hp0 = lost(l); await fr(30); ck("el rastro estalla", lost(l) > hp0 + 20.0)
+	await res("scythe_root", [1, 0, 0]); foes(1, 2.0); p.hp = p.maxhp * 0.4; hp0 = p.hp; T.soul(p.world); await fr(90); ck("las almas curan", p.hp >= hp0 + p.maxhp * 0.029)
+	await res("scythe_halo", [0, 0, 3]); l = foes(1, 1.8); T._ghost_hit(CombatData.atk("scythe", "l5")); await fr(38); hp0 = lost(l); await fr(30); ck("el eco golpea dos veces", hp0 > 5.0 and lost(l) > hp0 + 5.0)
+	await res("spear_levi", [0, 0, 3]); l = foes(1, 4.0); T.finish("skill", CombatData.atk("spear", "skill")); await fr(70); ck("la tormenta arrastra y congela", l[0].world.distance_to(p.world) < 3.4 and l[0].slow_t > 0.0)
+	await res("spear_wing", [0, 1, 0]); l = foes(1, 1.0); p.jy = 1.0; ck("tres saltos", T.air_jump() and T.air_jump() and not T.air_jump()); ck("con rayo debajo", lost(l) > 30.0)
+	await res("whip_scorp", [0, 0, 1]); l = foes(1, 1.6); T.poison(l[0]); c.last_hits = l; hp0 = lost(l); T.finish("h_charged", CombatData.atk("whip", "h_charged")); ck("el cargado estalla el veneno", lost(l) > hp0 + 30.0 and not l[0].has_meta("tox"))
+	await res("whip_spore", [0, 0, 2]); l = foes(1, 3.0); T.poison(l[0]); l[0].take_damage(99999.0, Vector2.ZERO); await fr(3); ck("nube de esporas al morir", fields("tox") == 1)
+	await res("dagger_queen", [0, 1, 0]); l = foes(1, 1.0); T.dodge(); await fr(60); ck("el señuelo apuñala", lost(l) > 20.0)
+	await res("dagger_chrono", [3, 0, 0]); l = foes(2, 3.0); T.kill(l[0]); ck("cada baja congela", l[1].slow_t > 1.0 and l[1].slow_k > 0.8); m.set_class("dagger", true); await fr(2); ck("al cambiar de arma se quita", T.mut == "")
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] != "-": pre = a[0]
 	var W := a.slice(1) if a.size() > 1 else PackedStringArray(WeaponDefs.BASE + ["menu"])

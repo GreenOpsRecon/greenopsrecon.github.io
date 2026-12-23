@@ -4,6 +4,7 @@ var pre := ""; var m: Node; var only := ""
 func snap(n: String) -> void:
 	for i in 26: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("%s_%s.png" % [pre, n])
+func finish_res() -> void: m.res_ui.queue_free(); m.res_ui = null; m.busy = false; m.load_ship()
 func want(n: String) -> bool: return only == "" or Array(only.split(",")).any(func(q): return n.begins_with(q))
 func term(i: String, a: Variant, n: String, fn := Callable()) -> void:
 	if not want(n): return
@@ -36,6 +37,11 @@ func _init() -> void:
 	await term("lab", null, "10_lab"); await term("mod", null, "11_mod", func(t): t.pick(Mods.loadout(t.cur)[0])); await term("inv", null, "12_inv"); await term("mer", null, "13_mer"); await term("mer", null, "14_mer_cat", func(t): t.open("cat"))
 	await term("tal", null, "20_tal"); await term("tal", "pistol", "20_tal_pis")
 	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod"); await term("cod", "ene", "18_cod_ene")
+	if want("21"):   # simulación diaria y Aguja
+		await term("nav", null, "21_dia", func(t): t.spec("daily")); d["ops"]["a8"] = {"done": true, "n": 1, "best": 0, "rank": "A", "time": 300}; Tower.start(1); await term("nav", null, "21_aguja_pick", func(t): Tower.run()["pend"] = 1; t.spec("tower"))
+		Tower.run()["boons"] = ["b_dmg", "b_dmg", "t:soul"]; Tower.run()["pend"] = 0; await term("nav", null, "21_aguja", func(t): t.spec("tower")); m.start_mission("t", 0); await snap("21_piso"); m.mission.finish(true, ""); await snap("21_piso_ok"); finish_res()
+		m.start_mission("t", 0); for i in 10: await process_frame
+		m.mission.finish(false, "Has caído en combate"); await snap("21_caida"); finish_res(); m.start_mission("h", 0); await snap("21_sim"); m.mission.t_run = 150.0; m.mission.finish(true, ""); await snap("21_sim_ok"); finish_res()
 	if want("19"):
 		m.start_mission("c1", 0); for i in 20: await process_frame
 		m.mission.loot["Quitina Abisal"] = 4; m.mission.extra["mods"].append(Mods.DEF.keys()[1]); m.mission.bp_drops.append("Plano: Espada Solar"); m.mission.finish(true, ""); await snap("19_resultados")

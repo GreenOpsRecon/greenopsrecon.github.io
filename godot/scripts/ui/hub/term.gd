@@ -1,19 +1,20 @@
 class_name Term
 extends Control
-## Base de los terminales de la nave: fondo holográfico, barra lateral con los 8 terminales (Arsenal incluye Talentos, Mercado incluye Facciones y Desafíos incluye el Códice), cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
+## Base de los terminales de la nave: fondo holográfico, barra lateral con los 6 terminales (Arsenal incluye Talentos; Taller = Fundición, Modificaciones e Investigación; Mercado incluye Facciones y Desafíos el Códice), cabecera (nivel, créditos, polvo), pie con ayudas y piezas de
 ## interfaz comunes (paneles, botones, fichas de objeto, barras, pestañas). Cada terminal hereda y rellena `body` en _build(); refresh() lo redibuja tras una acción.
 signal closed
 signal go(id: String, arg: Variant)
-const ORDER := ["nav", "ars", "fun", "mod", "inv", "lab", "mer", "ret"]
-const PAIR := {"ars": ["ars", "tal"], "mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con dos páginas
+const ORDER := ["nav", "ars", "fun", "inv", "mer", "ret"]
+const PAIR := {"ars": ["ars", "tal"], "fun": ["fun", "mod", "lab"], "mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con varias páginas
+const TAB := {"fun": "FUNDIR", "mod": "MODS", "lab": "INVESTIGAR"}   # rótulo corto de la página
 const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno
-static func main(i: String) -> String: return {"fac": "mer", "cod": "ret", "tal": "ars"}.get(i, i)
+static func main(i: String) -> String: return {"fac": "mer", "cod": "ret", "tal": "ars", "mod": "fun", "lab": "fun"}.get(i, i)
 static func ops_done() -> int: return Profile.d["ops"].values().filter(func(o): return bool(o.get("done", false))).size()
 ## Operaciones que faltan para abrir un terminal (0 = abierto).
-static func locked(i: String) -> int: return 0 if Profile.test() else maxi(0, int(OPEN.get(main(i), 0)) - ops_done())
-static func lock_txt(i: String) -> String: var n := locked(i); return "%s se abre cuando completes %d operaci%s más" % [NAME[main(i)], n, "ón" if n == 1 else "ones"]
+static func locked(i: String) -> int: return 0 if Profile.test() else maxi(0, int(OPEN.get(i, OPEN.get(main(i), 0))) - ops_done())
+static func lock_txt(i: String) -> String: var n := locked(i); return "%s se abre cuando completes %d operaci%s más" % [NAME[i if OPEN.has(i) else main(i)], n, "ón" if n == 1 else "ones"]
 const NAME := {"nav": "Navegación", "ars": "Arsenal", "tal": "Talentos", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice"}
-const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "tal": "TALENTOS", "fun": "FUNDIR", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
+const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "tal": "TALENTOS", "fun": "TALLER", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
 const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "tal": "Cómo peleas con cada arma", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto"}
 const COL := {"nav": Color(0.35, 0.9, 1), "ars": Color(0.45, 0.75, 1), "tal": Color(0.8, 0.7, 1), "fun": Color(1, 0.62, 0.25), "lab": Color(0.45, 1, 0.75), "mod": Color(0.8, 0.58, 1), "inv": Color(0.6, 0.85, 0.95), "mer": Color(1, 0.85, 0.35), "fac": Color(1, 0.55, 0.45), "ret": Color(0.65, 1, 0.45), "cod": Color(0.95, 0.6, 0.9)}
 const TXT := Color(0.82, 0.93, 0.97); const DIM := Color(0.52, 0.66, 0.73); const GOOD := Color(0.45, 1, 0.65); const BAD := Color(1, 0.45, 0.42); const GOLD := Color(1, 0.85, 0.42)
@@ -34,6 +35,7 @@ static func alert(i: String) -> bool:
 		"fun": return Foundry.ready() > 0
 		"lab": return not Research.current().is_empty() and Research.left() <= 0.0
 		"mod": return Mods.any_up()
+		"nav": return Daily.open() and int(Daily.st()["best"]) == 0 or Tower.open() and Tower.best() == 0 and Tower.run().is_empty()
 		"ret": return Challenges.pending()
 		"mer": return alert("fac")
 		"fac": return Factions.L.keys().any(func(f): return Factions.rank(f) > int(Profile.d["seen"].get("rank:" + f, 0)))
@@ -61,10 +63,11 @@ func _ready() -> void:
 	var ic := _icon("t_" + id, 44.0); hd.add_child(ic)
 	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", -5); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(tv)
 	lab(tv, NAME[id].to_upper(), 24, C, true).autowrap_mode = TextServer.AUTOWRAP_OFF; lab(tv, SUB[id], 13, DIM).autowrap_mode = TextServer.AUTOWRAP_OFF
-	if PAIR.has(main(id)):   # las dos páginas del terminal
+	if PAIR.has(main(id)):   # las páginas del terminal
 		var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 6); th.alignment = BoxContainer.ALIGNMENT_CENTER; hd.add_child(th); var tm := {}
-		for q: String in PAIR[main(id)]: var b := btn(th, NAME[q].to_upper(), Vector2(0, 40), func(): if q != id: go.emit(q, null), 2); b.clip_text = false; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tm[q] = b
+		for q: String in PAIR[main(id)]: var b := btn(th, TAB.get(q, NAME[q].to_upper()), Vector2(0, 40), func(): if q != id: go.emit(q, null), 2); b.clip_text = false; b.draw.connect(func(): if q != id and Term.alert(q): b.draw_circle(Vector2(b.size.x - 7, 7), 5.0, Color(1, 0.35, 0.3))); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tm[q] = b
 		mark(tm, id)
+		for q in tm: if locked(q) > 0: tm[q].modulate.a = 0.4
 	_chips = HBoxContainer.new(); _chips.add_theme_constant_override("separation", 8); hd.add_child(_chips)
 	var x := btn(hd, "✖", Vector2(48, 44), close); x.tooltip_text = "Cerrar [Esc]"
 	body = HBoxContainer.new(); body.add_theme_constant_override("separation", 12); _wrap.add_child(body)
@@ -87,13 +90,13 @@ func _layout() -> void:
 	for k in ORDER: _rail[k].position = Vector2(8, 8 + rh * i); _rail[k].size = Vector2(RAIL - 12.0, rh - 5.0); i += 1
 func _build_rail() -> void:
 	for k in ORDER:
-		var b := Button.new(); b.tooltip_text = NAME[k]; var on: bool = k == main(id); var c: Color = COL[k]
+		var b := Button.new(); b.tooltip_text = "Taller" if k == "fun" else NAME[k]; var on: bool = k == main(id); var c: Color = COL[k]
 		for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, UiKit.chamfer(Color(c.r * 0.22, c.g * 0.22, c.b * 0.26, 0.95) if on or st != "normal" else Color(0.04, 0.08, 0.11, 0.7), Color.WHITE if st == "focus" else (c if on or st != "normal" else Color(c, 0.28)), 2 if on or st == "focus" else 1, 8, 0))
 		b.pressed.connect(func(): if k != id: _sfx("ui_ok"); go.emit(k, null)); b.modulate.a = 0.35 if locked(k) > 0 else 1.0
 		b.draw.connect(func():
 			var s := b.size; var q := minf(s.y - 24.0, 34.0); b.draw_texture_rect(ItemIcon.item_tex("t_" + k), Rect2((s.x - q) / 2.0, 5, q, q), false, Color.WHITE if on else Color(1, 1, 1, 0.75))
 			b.draw_string(font(on), Vector2(0, s.y - 6), SHORT[k], HORIZONTAL_ALIGNMENT_CENTER, s.x, 11, c.lightened(0.45) if on else Color(c, 0.8))
-			if Term.alert(k): b.draw_circle(Vector2(s.x - 9, 10), 5.0, Color(1, 0.35, 0.3)))
+			if PAIR.get(k, [k]).any(Term.alert): b.draw_circle(Vector2(s.x - 9, 10), 5.0, Color(1, 0.35, 0.3)))
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(b); _rail[k] = b
 func _chip_refresh() -> void:
 	wipe(_chips); var xs := Profile.xp_span()

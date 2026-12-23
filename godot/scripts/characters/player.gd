@@ -214,6 +214,7 @@ func _exit_tree() -> void: Engine.time_scale = 1.0
 func strike(e: Node, dmg: float, kdir: Vector2, kb: float, stg: float, up := 0.0) -> Array:
 	var crit := randf() < CombatData.CRIT_CHANCE + wcrit; var big: bool = e.boss or e.elite; var de := El.main(el, ms); var k := El.mult(e.fam(), el, ms, evel); e.hit_tag(de, El.res(e.fam(), de) > 0.0)
 	k += float(ms.get("v_" + e.fam(), 0.0)) + (float(ms.get("v_boss", 0.0)) if big else 0.0)
+	if e.boss: k *= float(CombatData.BOSS_K.get(cmb.cls, 1.0))
 	if e.hp < e.max_hp * 0.3: k += float(ms.get("exec", 0.0))
 	if hp < maxhp * 0.4: k += float(ms.get("fury", 0.0))
 	if cmb.cur.begins_with("u_"): k += float(ms.get("ultd", 0.0))

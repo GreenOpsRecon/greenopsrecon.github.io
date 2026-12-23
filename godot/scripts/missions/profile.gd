@@ -11,7 +11,7 @@ static var _dirty := false; static var _last := 0
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
-		"test": QA, "tut": false, "guide": {}, "story": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": []}
+		"test": QA, "tut": false, "guide": {}, "story": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "news": [], "day": {}, "tow": {}}
 
 static func now() -> float: return Time.get_unix_time_from_system() + clock
 ## Modo pruebas (solo tests): armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.
@@ -40,9 +40,37 @@ static func load_p() -> void:
 
 ## Partida nueva (Ajustes): lo que había queda en .prev por si acaso.
 static func reset() -> void:
+	_stash(); d = {}; load_p(); save()
+## --- Copia con código: la partida entera comprimida en un texto (cabecera.suma.datos) que se puede pegar en otro dispositivo.
+const TAG := "ECLIPSE1"
+static func code() -> String:
+	flush(true); var fr := _fresh(); var o := {"v": V, "at": int(now())}
+	for k in d: if k != "test" and k != "news" and not (fr.has(k) and str(fr[k]) == str(d[k])): o[k] = d[k]
+	var b := Marshalls.raw_to_base64(JSON.stringify(o).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP)); return "%s.%s.%s" % [TAG, b.md5_text().left(8), b]
+## Lee un código sin tocar nada: {d, lv, ops, cap, at} o {err}.
+static func peek(t: String) -> Dictionary:
+	var c := ""
+	for q in t.strip_edges().split("\n"): c += q.strip_edges()
+	c = c.replace(" ", ""); var p := c.split(".")
+	if p.size() != 3 or not p[0].begins_with("ECLIPSE"): return {"err": "Eso no es un código de partida. Empieza por «%s.»" % TAG}
+	if p[0] != TAG: return {"err": "Este código es de una versión más nueva del juego. Recarga la página y prueba otra vez."}
+	if p[2].md5_text().left(8) != p[1]: return {"err": "El código está incompleto o cambiado. Cópialo entero, de principio a fin."}
+	var raw := Marshalls.base64_to_raw(p[2]).decompress_dynamic(4 << 20, FileAccess.COMPRESSION_GZIP); var j: Variant = JSON.parse_string(raw.get_string_from_utf8())
+	if not j is Dictionary or int(j.get("v", 0)) != V: return {"err": "Este código es de una versión del juego que ya no es compatible."}
+	return {"d": j}.merged(summary(j))
+static func summary(j: Dictionary) -> Dictionary:
+	return {"lv": mini(30, 1 + int(sqrt(float(j.get("xp", 0)) / XPK))), "ops": j.get("ops", {}).values().filter(func(o): return bool(o.get("done", false))).size(), "arm": j.get("weapons", {}).size(), "at": int(j.get("at", 0))}
+static func sum_txt(s: Dictionary) -> String: return "Nivel %d · %d operaciones · %d armas%s" % [s["lv"], s["ops"], s["arm"], " · copia del " + Time.get_date_string_from_unix_time(s["at"]) if int(s["at"]) > 0 else ""]
+## Sustituye la partida por la del código; la actual queda en .prev (prev() la recupera).
+static func restore(j: Dictionary) -> void:
+	_stash(); var f := FileAccess.open(PATH, FileAccess.WRITE); var o := j.duplicate(true); o.erase("at"); f.store_string(JSON.stringify(o)); f.close(); d = {}; load_p(); save()
+static func _stash() -> void:
 	flush(true); if FileAccess.file_exists(PATH): DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".prev"))
 	if FileAccess.file_exists(PATH + ".bak"): DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".bak"))
-	d = {}; load_p(); save()
+## Partida que se sustituyó la última vez (por un código o por «Partida nueva»).
+static func prev() -> Dictionary:
+	if not FileAccess.file_exists(PATH + ".prev"): return {}
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".prev")); return j if j is Dictionary and int(j.get("v", 0)) == V else {}
 static func save() -> void:
 	_dirty = false; _last = Time.get_ticks_msec(); var a := ProjectSettings.globalize_path(PATH); var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return
