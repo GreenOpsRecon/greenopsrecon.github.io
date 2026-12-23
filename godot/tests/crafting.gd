@@ -51,6 +51,7 @@ func _init() -> void:
 	Mods.add(me[1]); Mods.add(me[1]); ok(Mods.scrap(me[1]) == 2 * Mods.scrap_value(me[1]) and Mods.copies(me[1]) == 1, "desmontar repetidos conserva una copia y da polvo")
 	for k in Mods.DEF: if not Mods.DEF[k]["fx"].keys().all(func(f): return Mods.STAT.has(f)): ok(false, "mod con efecto sin nombre: " + k)
 	var got_m := {}; for s in Mats.SRC: for i in 400: got_m[Mods.roll(s, i % 4 == 0)] = true
+	ok(not got_m.has("eco_aguja") and not got_m.has("corazon_aguja"), "los mods de la Aguja no caen de enemigos"); for q in Tower.GOALS: for x in q[1].get("mods", []): got_m[x] = true
 	ok(got_m.size() == Mods.DEF.size(), "todos los mods se pueden conseguir (%d/%d)" % [got_m.size(), Mods.DEF.size()])
 	Mods.loadout("sword").clear(); Mods.loadout("traje").clear(); Profile.d["mats"] = {}
 	# --- aplicado al jugador ---
