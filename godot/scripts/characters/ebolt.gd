@@ -6,7 +6,7 @@ var h := 1.3; var col := Color(1, 0.6, 0.2); var _tp := 0.0;
 
 static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, color: Color, size: float, speed: float, from: Node) -> void:
 	var b := EBolt.new(); b.p = pl; b.world = at; b.dir = d.normalized(); b.dmg = damage; b.col = color; b.spd = speed; b.src = from; b.rad = 0.55 + size * 0.25
-	b.z_index = 6; pl.map.sorter.add_child(b); Fx2.play(b, "boltbig" if size >= 2.0 else "bolt", Vector2.ZERO, color, size * (0.45 if size >= 2.0 else 0.9), Fx2.scr(b.dir), 0); b._place()
+	b.z_index = 6; pl.map.sorter.add_child(b); Lighting.follow(b, color, 2.6 + size, 0.85); Fx2.play(b, "boltbig" if size >= 2.0 else "bolt", Vector2.ZERO, color, size * (0.45 if size >= 2.0 else 0.9), Fx2.scr(b.dir), 0); b._place()
 
 func _place() -> void:
 	position = Iso.to_px(world.x, world.y, h)

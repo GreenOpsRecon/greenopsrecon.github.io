@@ -6,7 +6,7 @@ var rib: Ribbon; var _tp := 0.0; var kb := 2.0; var stg := 0.15; var up := 0.0; 
 var _hit := {}; var _o := Vector2.ZERO   # _o = distancia en pantalla a la boca del arma: se corrige sobre la marcha
 
 static func _new(pl: Player, at: Vector2, d: Vector2, damage: float, fx: String, size: float) -> Bolt:
-	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.c = pl.cmb.col(); b.z_index = 6; pl.map.sorter.add_child(b)
+	var b := Bolt.new(); b.p = pl; b.world = at; b.dir = d; b.dmg = damage; b.c = pl.cmb.col(); b.z_index = 6; pl.map.sorter.add_child(b); Lighting.follow(b, b.c, 3.0 + size, 0.8)
 	b.spr = Fx2.play(b, fx, Vector2.ZERO, b.c, size, Fx2.scr(d), 0); return b
 static func spawn(pl: Player, at: Vector2, d: Vector2, damage: float, is_big: bool, a: Dictionary, muzzle := Vector2.INF, last := true) -> void:
 	var b := _new(pl, at, d, damage, "boltbig" if is_big else "bolt", 0.95 if is_big else 1.05); b.big = is_big; b.kb = float(a["kb"]); b.stg = float(a["stg"]); b.up = float(a["up"]) if last else 0.0; b.rad = 1.0 if is_big else 0.8; b.spd = 21.0

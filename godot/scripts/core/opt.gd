@@ -1,6 +1,6 @@
 class_name Opt
 ## Ajustes del jugador (user://ajustes.cfg). Se leen con Opt.v("mus"); el menú es scripts/ui/settings_menu.gd.
-const DEF := {"mus": 0.7, "sfx": 0.8, "shake": 1.0, "text": 1.0, "touch": 1.0, "gfx": 2}
+const DEF := {"mus": 0.7, "sfx": 0.8, "shake": 1.0, "text": 1.0, "touch": 1.0, "gfx": 2, "luz": 2}
 const PATH := "user://ajustes.cfg"
 static var _d := {}
 

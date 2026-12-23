@@ -29,7 +29,9 @@ static func play(parent: Node, id: String, pos: Vector2, col: Color, size := 1.0
 	var f := Fx2.new(); f.texture = _tx[id]; f.hframes = int(d["cols"]); f.vframes = int(d["rows"]); f.n = int(d["n"]); f.fps = float(d["fps"]); f.loop = bool(d["loop"])
 	f.centered = false; f.offset = -Vector2(d["piv"][0], d["piv"][1]); f.material = _mt; f.modulate = col; f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var k := size * Iso.S / 60.0; f.scale = Vector2(k, k); f.position = pos; f.rotation = rot; f.z_index = z; f.wait = delay; f.visible = delay <= 0.0
-	parent.add_child(f); return f
+	parent.add_child(f)
+	if Lighting.cur != null and parent == Lighting.cur.map.sorter and not id in ["dust", "crack"] and delay <= 0.0: Lighting.flash(pos, col, clampf(2.2 + size * 1.6, 2.5, 9.0), clampf(f.n / f.fps * 1.2, 0.15, 0.6), clampf(0.35 + size * 0.22, 0.4, 1.1))
+	return f
 
 ## Igual, en una posicion del mundo a `h` metros del suelo.
 static func at(parent: Node, id: String, w: Vector2, h: float, col: Color, size := 1.0, rot := 0.0, z := 9, delay := 0.0) -> Fx2:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Capturas de mapas (necesita pantalla: xvfb-run ...): -- PREFIJO mapa[:poi | :x,z] ...   Ej.: -- /tmp/a z1 z1:guarida d3:s2
+## Capturas de mapas (necesita pantalla: xvfb-run ...): -- PREFIJO mapa[:poi | :x,z] ...   Ej.: -- /tmp/a z1 z1:guarida d3:s2 · TOD=0.95 fija la hora
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var pre := a[0]
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
@@ -14,6 +14,7 @@ func _init() -> void:
 			if q.size() == 1: var po: Dictionary = MissionDefs.maps()[id]["pois"]; var w = po.get(q[0]); p.world = Vector2(w[0], w[1])
 			else: p.world = Vector2(float(q[0]), float(q[1]))
 			p._place(); m.cam.reset_smoothing()
+		if OS.get_environment("TOD") != "": Lighting.cur.tod = float(OS.get_environment("TOD"))   # hora del día (0-1)
 		for k in 30: await process_frame
 		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [pre, id, i])
 	quit()

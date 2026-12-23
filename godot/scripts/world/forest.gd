@@ -51,7 +51,7 @@ class ForestMap extends ShipMap:
 	var P: Dictionary = {}       # info de sprites
 	var mats: Dictionary = {}
 	var ground: Node2D; var deco: Node2D; var water_n: Node2D; var inter_n: Node2D; var fx_n: Node2D; var fore: Node2D
-	var cmod: CanvasModulate
+	var cmod: CanvasModulate; var light: Lighting; var fogm: ShaderMaterial; var shn: Node2D   # shn = sombras horneadas de los decorados: siguen al sol
 	var glows: Array = []; var flames: Array = []; var shafts: Array = []; var runes: Array = []; var marks: Array = []
 	var follow: Array = []; var anims: Array = []   # props animados del atlas común: [sprite, id, fotogramas, fase]
 	var t := 0.0
@@ -99,7 +99,7 @@ class ForestMap extends ShipMap:
 		# --- capas (orden de dibujado) ---
 		ground = Node2D.new(); ground.name = "Ground"; ground.z_index = -3; add_child(ground)
 		water_n = Node2D.new(); water_n.name = "Water"; water_n.z_index = -2; add_child(water_n)
-		deco = Node2D.new(); deco.name = "GroundDecoration"; deco.z_index = -1; add_child(deco)
+		deco = Node2D.new(); deco.name = "GroundDecoration"; deco.z_index = -1; add_child(deco); shn = Node2D.new(); deco.add_child(shn)
 		inter_n = Node2D.new(); inter_n.name = "Interaction"; inter_n.z_index = 0; add_child(inter_n)
 		fx_n = Node2D.new(); fx_n.name = "Effects"; fx_n.z_index = 30; add_child(fx_n)
 		fore = Node2D.new(); fore.name = "Foreground"; fore.z_index = 25; add_child(fore)
@@ -153,7 +153,7 @@ class ForestMap extends ShipMap:
 				if id.begins_with(f): flat = true
 			if cat == "small" and not id.begins_with("mush"): flat = true
 			if P.has(id + "_sh"):
-				var sd: Dictionary = P[id + "_sh"]; _sprite(id + "_sh", p[1], p[2], deco, null, float(sd.get("alpha", sh_a)))
+				var sd: Dictionary = P[id + "_sh"]; _sprite(id + "_sh", p[1], p[2], shn, null, float(sd.get("alpha", sh_a)))
 			var mat: Material = null
 			match cat:
 				"tree": mat = _mat(tsw, 1.0, 320.0, "veg")
@@ -191,7 +191,7 @@ class ForestMap extends ShipMap:
 		var fm := ShaderMaterial.new(); fm.shader = load(vdir + "Materials/fog.gdshader"); fm.set_shader_parameter("noise", load(vdir + "VFX/fog.png"))
 		if mood.has("fog"):
 			var fg: Array = mood["fog"]; fm.set_shader_parameter("tint", Color(fg[0], fg[1], fg[2])); fm.set_shader_parameter("density", fg[3])
-		fog.material = fm; cl.add_child(fog)
+		fog.material = fm; cl.add_child(fog); fogm = fm; light = Lighting.attach(self, L, fm.get_shader_parameter("noise"))
 		dbg = ColDebug.new(); dbg.visible = Forest.debug_collision; dbg.name = "Collision"; add_child(dbg)
 
 	func _flame(f: Dictionary) -> void:
@@ -246,13 +246,14 @@ class ForestMap extends ShipMap:
 		for k in mats: (mats[k] as ShaderMaterial).set_shader_parameter("ppos", pp)
 		amb.global_position = pp + Vector2(0, -60)
 		if sky: sky.set_shader_parameter("cam", pp)
+		var gk := 0.5 + 0.6 * light.dark; shn.modulate.a = 0.35 + 0.65 * light.day; fogm.set_shader_parameter("lum", clampf(light.amb.get_luminance() * 1.05, 0.3, 1.0))
 		for g in glows:
 			var fl: float = 0.88 + 0.12 * sin(t * 3.1 + g[2]) + 0.05 * sin(t * 7.3 + g[2] * 2.0)
-			(g[0] as Sprite2D).modulate.a = g[1] * fl
+			(g[0] as Sprite2D).modulate.a = g[1] * fl * gk
 		for f in flames:
 			var fi := int(t * 10.0 + f[1]) % 6
 			(f[0] as Sprite2D).texture = _flame_tex(fi)
-		for s in shafts: (s[0] as Sprite2D).modulate.a = 0.11 * (0.55 + 0.45 * sin(t * 0.5 + s[1]))
+		for s in shafts: (s[0] as Sprite2D).modulate.a = 0.15 * light.day * (0.55 + 0.45 * sin(t * 0.5 + s[1]))
 		var af := int(t * 8.0)
 		if af != _af:
 			_af = af

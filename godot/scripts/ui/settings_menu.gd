@@ -5,7 +5,7 @@ signal closed
 var g: Node; var _v: VBoxContainer
 const ROWS := [["mus", "Música", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.7, "75"], [1.0, "100"]]], ["sfx", "Efectos", [[0.0, "NO"], [0.25, "25"], [0.5, "50"], [0.8, "75"], [1.0, "100"]]],
 	["shake", "Sacudida de cámara", [[0.0, "NO"], [0.5, "SUAVE"], [1.0, "NORMAL"]]], ["text", "Tamaño del texto", [[1.0, "NORMAL"], [1.15, "GRANDE"], [1.3, "MUY GRANDE"]]],
-	["touch", "Botones táctiles", [[0.85, "PEQUEÑOS"], [1.0, "NORMAL"], [1.15, "GRANDES"], [1.3, "ENORMES"]]], ["gfx", "Calidad gráfica", [[0, "BAJA"], [1, "MEDIA"], [2, "ALTA"]]]]
+	["touch", "Botones táctiles", [[0.85, "PEQUEÑOS"], [1.0, "NORMAL"], [1.15, "GRANDES"], [1.3, "ENORMES"]]], ["gfx", "Calidad gráfica", [[0, "BAJA"], [1, "MEDIA"], [2, "ALTA"]]], ["luz", "Iluminación dinámica", [[0, "NO"], [1, "SUAVE"], [2, "COMPLETA"]]]]
 const KEYS := [["Mover", "WASD / flechas", "Palanca izquierda"], ["Correr", "Shift", "Palanca a fondo"], ["Combo", "J / clic", "X"], ["Pesado y carga", "K (mantener)", "Y (mantener)"], ["Esquivar", "Espacio", "B"], ["Bloquear y parar", "B / clic derecho", "LB"], ["Saltar", "F", "A"],
 	["Interactuar", "E", "A"], ["Habilidad", "R", "RB"], ["Ultimate", "G", "RT"], ["Cambiar arma", "X, 1-2-3", "LT"], ["Guardar arma", "Q", "L3"], ["Consumibles", "H T Y U", "Cruceta"], ["Terminales (nave)", "Tab", "Vista"], ["Pausa", "Esc", "Start"]]
 
