@@ -69,14 +69,33 @@ def wallseg(ax,L,h,t,mat,cap,seed,broken=0,blocks=4,rows=4):
             if broken and j+.5>rows*(1-broken*(.62+.38*sin((x0+x1)*.62+seed*1.7))): continue   # perfil roto continuo: ningún sillar queda en el aire
             q=((x0+x1)/2,r.uniform(-.03,.03),bh*(j+.5)); s=(x1-x0-.03,t+r.uniform(-.04,.04),bh-.03); box(q if ax=='x' else (q[1],q[0],q[2]),s if ax=='x' else (s[1],s[0],s[2]),mat,(0,0,r.uniform(-.02,.02)),.05)
     if cap and not broken: box((0,0,h+.10),(L,t+.22,.2) if ax=='x' else (t+.22,L,.2),cap,bev=.05)
-def bridge(ax,deck,rail,glow=None,rope=False):
-    """puente de 13 x 3,2 m (igual que el paso transitable) con barandillas bajas"""
-    L=13.2; X=lambda u,v,z:(u,v,z) if ax=='x' else (v,u,z); n=22
-    for k in range(n): u=-L/2+L*(k+.5)/n; box(X(u,0,.10),X(L/n-.05,3.1,.16),deck,(0,0,(-1)**k*.012),.03)
+def bridge(ax,deck,rail,glow=None,rope=False,base=None,stone=False):
+    """puente de 13,2 x 3,3 m (igual que el paso transitable): arco bajo el tablero, estribos de piedra en las dos orillas y losas de entrada a ras de suelo"""
+    L=13.2; X=lambda u,v,z:(u,v,z) if ax=='x' else (v,u,z); r=R(7); base=base or rail; ze=lambda u:-.26-.62*(abs(u)/4.4)**2.2   # intradós del arco
+    for k in range(22):   # arco (dovelas) sólo sobre el hueco; los extremos apoyan en tierra
+        u=-4.4+8.8*(k+.5)/22; d=ze(u); box(X(u,0,d/2),X(8.8/22-.02,3.25+r.uniform(-.03,.03),-d),base,bev=.02)
+    if stone:
+        n=17
+        for k in range(n):
+            u=-L/2+L*(k+.5)/n; c=r.uniform(-.35,.35); a=-1.55; 
+            for b in (c,1.55): box(X(u,(a+b)/2,.05),X(L/n-.035,b-a-.035,.14+r.uniform(-.015,.015)),deck,(0,0,r.uniform(-.008,.008)),.025); a=b
+    else:
+        n=30
+        for k in range(n): u=-L/2+L*(k+.5)/n; box(X(u,0,.05),X(L/n-.04,3.1,.14),deck,(0,0,(-1)**k*.008),.025)
     for s in (-1,1):
-        box(X(0,s*1.62,.16),X(L,.22,.34),rail,bev=.05)
-        for k in range(6): u=-L/2+.3+(L-.6)*k/5; box(X(u,s*1.62,.55),X(.26,.26,.9),rail,bev=.05); (sph(X(u,s*1.62,1.08),.11,glow,sub=2) if glow else 0)
-        for k in range(5): a=-L/2+.3+(L-.6)*k/5; b=a+(L-.6)/5; tube([X(a+(b-a)*t/5,s*1.62,.92-(.18*sin(pi*t/5) if rope else 0)) for t in range(6)],.045,rail,5)
+        if stone:   # pretil de sillares
+            for k in range(12): u=-L/2+.75+(L-1.5)*(k+.5)/12; box(X(u,s*1.62,.22),X((L-1.5)/12-.03,.28,.44+r.uniform(-.03,.03)),base,bev=.04)
+            box(X(0,s*1.62,.49),X(L-1.4,.36,.10),rail,bev=.03)
+        else:
+            box(X(0,s*1.62,.09),X(L,.20,.26),rail,bev=.04)
+            for k in range(1,5): u=-L/2+.4+(L-.8)*k/5; box(X(u,s*1.62,.38),X(.24,.25,.62),rail,bev=.04)
+            for k in range(5): a=-L/2+.4+(L-.8)*k/5; b=a+(L-.8)/5; tube([X(a+(b-a)*t/5,s*1.62,.64-(.12*sin(pi*t/5) if rope else 0)) for t in range(6)],.045,rail,5)
+        for e in (-1,1):   # pilares de los estribos, con lámpara
+            u=e*(L/2-.4); box(X(u,s*1.70,.30),X(.72,.62,.62),base,bev=.06); box(X(u,s*1.70,.66),X(.84,.74,.12),rail,bev=.04)
+            if glow: sph(X(u,s*1.70,.86),.16,glow,sub=2)
+    for e in (-1,1):   # umbral y losas sueltas que lo unen al camino
+        box(X(e*(L/2+.22),0,.03),X(.55,3.3,.08),base,bev=.03)
+        for k in range(9): u=e*(L/2+.78+.46*(k//3)+r.uniform(-.04,.04)); v=(k%3-1)*1.05+r.uniform(-.1,.1); q=.56-.12*(k//3); box(X(u,v,.004*k),X(q*.62,q*r.uniform(1.0,1.35),.05),rail if stone else base,(0,0,r.uniform(-.2,.2)),.03)
 def ringstone(z,R0,r,mat,glow=None): torus((0,0,z),R0,r,mat,(pi/2,0,pi/4),24,8); (torus((0,-.0,z),R0*.86,r*.25,glow,(pi/2,0,pi/4),24,6) if glow else 0)
 def crystals(c,seed,n,sz,g=1.0,base=None):
     r=R(seed); (rock((0,0,.06),.85*sz,base,seed,(1,1,.35)) if base else 0)
@@ -182,7 +201,7 @@ def vane():   # captador de viento
     sph((0,0,4.7),.14,TEAL(3),sub=2)
 add(3,'vane0','prop',(.5,),vane); add(3,'lantern','prop',(.25,),lambda:(tube([(0,0,0),(0,0,1.7),(.2,-.2,2.0)],.05,BRZ(),6),sph((.25,-.25,1.7),.2,M((1,.72,.28),3),(1,1,1.2),2)))
 add(3,'reeds0','small',None,lambda:grassy([(.36,.58,.34),(.50,.68,.38)],1,16,1.5,.05,.5)); add(3,'reeds1','small',None,lambda:grassy([(.42,.62,.36),(.60,.72,.40)],2,12,1.8,.05,.45))
-add(3,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',SST2(),SCAP(),TEAL(2.5))); add(3,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',SST2(),SCAP(),TEAL(2.5)))
+add(3,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',SST2(),SCAP(),TEAL(2.5),base=SST2())); add(3,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',SST2(),SCAP(),TEAL(2.5),base=SST2()))
 # ================================================= 4 · NIVARA: roca nevada, hielo azul, abetos, estación polar y monolitos con aurora
 SN=(.80,.87,.96); SRK=lambda:MT(((.22,.27,.38),(.36,.43,.55),(.50,.58,.70)),.7,.8,0,SN,.62); ICE=lambda:MT(((.34,.62,.84),(.55,.80,.94),(.80,.95,1.0)),.6,.25,0,SN,.78,rough=.3); ICED=lambda:MT(((.20,.44,.68),(.38,.68,.88)),.9,.3,0,(.80,.95,1),.86,rough=.3); AUR=lambda e=2:M((.30,1,.78),e); PNK=lambda e=2:M((.95,.45,1),e); PW=lambda:M(WHITE); 
 def peak(w,h,seed): [form([(0,w*q),(h*.28*q,w*.70*q),(h*.55*q,w*.42*q),(h*.8*q,w*.18*q),(h*q,w*.03*q)],SRK(),seed+k,(1,.9),26,.17,3,(x*w,y*w)) for k,(x,y,q) in enumerate([(0,.1,1),(.62,.0,.62),(-.55,-.12,.55),(.15,-.5,.42)])]
@@ -237,7 +256,7 @@ add(4,'beacon0','prop',(.5,),beacon4); add(4,'lantern','prop',(.25,),lambda:(tub
 def totem(): [box((0,0,.45+k*.85),(.95-.08*k,.85-.08*k,.80),NST() if k%2 else NCP(),(0,0,pi/4+.12*(-1)**k),.1) for k in range(4)]; [box((.33-.02*k,-.33+.02*k,.52+k*.85),(.42,.10,.16),PNK(2) if k%2 else AUR(2),(0,0,pi/4+.12*(-1)**k),0) for k in range(4)]; [tube([(e*.3,e*.3,3.6),(e*.8,e*.8,4.0),(e*.75,e*.75,4.7)],[.14,.10,.02],BONE(),6) for e in (-1,1)]
 add(4,'statue0','ruin',(.8,),totem); add(4,'urn','prop',(.45,),lambda:(cyl((0,0,.45),.42,.9,PW(),seg=12,bev=.06),torus((0,0,.45),.43,.05,M(ORANGE)),cyl((0,0,.94),.3,.08,AUR(1.5),seg=12))); add(4,'debris0','small',None,lambda:debris(NST(),1)); add(4,'debris1','small',None,lambda:debris(ICE(),2,6,.2,.7))
 add(4,'floe0','small',None,lambda:form([(0,.9),(.14,.86)],ICE(),3,(1,.7),7,.12)); add(4,'reeds0','small',None,lambda:[shard((.4*cos(k*2),.4*sin(k*2),0),.09,.8,M((.70,.93,1),.3),(.2*sin(k),.2*cos(k)),seg=5) for k in range(5)]); add(4,'reeds1','small',None,lambda:form([(0,.7),(.12,.66)],ICE(),5,(1,.8),6,.14))
-add(4,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',NCP(),NST(),AUR(3))); add(4,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',NCP(),NST(),AUR(3)))
+add(4,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',NST(),NCP(),AUR(3),base=NCP())); add(4,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',NST(),NCP(),AUR(3),base=NCP()))
 # ================================================= 5 · PYRAXIS: basalto, lava, ceniza y maquinaria de fundición
 LV=(1.0,.42,.08); BAS=lambda:MT(((.13,.12,.16),(.23,.21,.26),(.34,.31,.36)),1.0,.5); BAST=lambda:MT(((.16,.14,.18),(.26,.23,.28)),1.0,.5,0,(.42,.37,.38),.80); BLV=lambda:MT(((.11,.09,.12),(.21,.17,.20),(.30,.25,.27)),.9,.5,crack=LV,cs=.9,cw=.06); IRN=lambda:MT(((.28,.26,.30),(.42,.38,.40),(.56,.40,.32)),1.6,.25); BRS=lambda:M((.80,.56,.26),0,.5,.45); RUST=lambda:MT(((.42,.20,.13),(.62,.33,.19)),2,.3); EMB=lambda e=3:M((1,.48,.12),e)
 def volcano(w,h,seed): form([(0,w),(h*.35,w*.66),(h*.75,w*.36),(h*.97,w*.26),(h,w*.20)],BLV(),seed,(1,.95),34,.10,3,top=False); cyl((0,0,h*.9),w*.24,.1,EMB(4),seg=20); [tube([(w*.24*cos(a),w*.24*sin(a),h*.97),(w*.42*cos(a+.1),w*.42*sin(a+.1),h*.66),(w*.72*cos(a-.05),w*.72*sin(a-.05),h*.30),(w*.98*cos(a),w*.98*sin(a),.1)],[.16,.22,.28,.4],EMB(3),6) for a in (-.9,-.1,-1.8)]
@@ -343,7 +362,7 @@ def rotunda(): [cyl((0,0,.15+.25*k),2.9-.3*k,.3,MRC(),seg=16,bev=.05) for k in r
 add(6,'rotunda0','ruin',(3.0,),rotunda); add(6,'urn','prop',(.5,),lambda:(form([(0,.24),(.15,.18),(.5,.44),(.85,.36),(1.0,.44)],MRB(),1,n=16,jag=.0,smooth=True),bulbs(.5,2),[setattr(o,'location',(0,0,.0)) for o in ()])); add(6,'debris0','small',None,lambda:debris(MRB(),1)); add(6,'debris1','small',None,lambda:debris(MRB(),2,5,.18,.6))
 add(6,'lantern','prop',(.25,),lambda:(cyl((0,0,.1),.32,.2,MRC(),seg=8),tube([(0,0,0),(0,0,1.8),(.25,-.25,2.2)],.06,GLD(),6),sph((.3,-.3,1.85),.22,LUM(3.5),(1,1,1.2),2)))
 add(6,'reeds0','small',None,lambda:grassy([(.30,.72,.74),(.50,.86,.82)],1,14,1.3,.05,.45,.3)); add(6,'reeds1','small',None,lambda:(cyl((0,0,.03),.5,.05,M((.30,.70,.64)),seg=14),sph((0,0,.14),.16,M((1,.70,.90),1),(1,1,.8),2)))
-add(6,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',MRB(),GLD(),LUM(3))); add(6,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',MRB(),GLD(),LUM(3)))
+add(6,'bridge_x','bridge',('bridge','x'),lambda:bridge('x',MRB(),GLD(),LUM(3),base=MRC())); add(6,'bridge_z','bridge',('bridge','z'),lambda:bridge('z',MRB(),GLD(),LUM(3),base=MRC()))
 # ================================================= render con encuadre automático (el origen queda siempre centrado en horizontal)
 def frame(sc):
     bpy.context.view_layer.update(); up=Vector((-.70711*sin(EL),.70711*sin(EL),cos(EL))); rt=Vector((.70711,.70711,0)); r=u0=u1=0
@@ -357,4 +376,8 @@ def main():
         if (only and id not in only) or q%pt[1]!=pt[0]: continue
         _MT.clear(); big=cat=='cliff'; sc=scene(16 if big else 14,sun={4:2.25,6:2.4}.get(z,2.7),amb={4:.70,6:.72}.get(z,.80)); fn(); w,h,dn=frame(sc); lights(sc); ax,ay=iso_cam(sc,w,h,dn,1 if big else 2); shot(sc,f'{OUT}/{id}.png'); meta[id]={'anchor':[ax,ay],'cat':cat,'col':col,'ss':1 if big else 2}; print(z,id,'%.1fx%.1f m'%(w,h),flush=True)
     json.dump(meta,open(f'{OUT}/meta_{pt[0]}.json','w'))
+# zonas 1 y 2: sólo sus puentes (el resto de su arte sale de props_manifest.py); los empaqueta tools/zonefactory/bridge_patch.py
+def B1(ax): bridge(ax,MT(((.24,.20,.29),(.36,.31,.42),(.47,.42,.53)),1.3,.5),MT(((.34,.29,.40),(.50,.45,.57)),1.2,.4),M((.45,1,.25),2.5),base=MT(((.20,.16,.25),(.31,.26,.37),(.42,.37,.48)),1.1,.5,0,(.25,.36,.16),1.02),stone=True)
+def B2(ax): bridge(ax,MT(((.33,.33,.27),(.46,.45,.37),(.58,.56,.46)),1.3,.5,0,(.30,.40,.18),1.07),MT(((.44,.43,.36),(.60,.58,.49)),1.2,.4,0,(.30,.42,.18),1.03),M((.45,.95,1),2.2),base=MT(((.27,.28,.24),(.40,.40,.34),(.52,.51,.43)),1.1,.5,0,(.26,.38,.15),.99),stone=True)
+for _z,_f in ((1,B1),(2,B2)): P.setdefault(_z,{}); add(_z,'bridge_x','bridge',('bridge','x'),lambda f=_f:f('x')); add(_z,'bridge_z','bridge',('bridge','z'),lambda f=_f:f('z'))
 if __name__=='__main__': main()

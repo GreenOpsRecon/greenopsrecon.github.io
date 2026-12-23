@@ -267,7 +267,8 @@ class Gen:
     def finish(s):
         s.PL.carve(s.walk,s.FX,s.FZ); 
         for x,z,o in s.bridges:
-            hx,hz=(1.5,6.8) if o=='z' else (6.8,1.5); s.walk|=(np.abs(s.FX-x)<hx)&(np.abs(s.FZ-z)<hz); s.PL.put('bridge_'+o,x,z,None,False)
+            s.PL.put('bridge_'+o,x,z,None,False)
+        MC.bridge_walk(s.walk,s.bridges,CG)
         for x,z,r in s.keep: s.walk|=(np.hypot(s.FX-x,s.FZ-z)<1.4)&(s.wf<.45)
         lab,_=ndi.label(ndi.binary_erosion(s.walk,iterations=2)); e=s.pois['entry']; c=s.at(lab,e[0],e[1]); rep={k:bool(s.at(lab,v[0],v[1])==c and c>0) for k,v in s.pois.items()}; rep.update({'obj%d'%i:bool(s.at(lab,x,z)==c) for i,(x,z,r) in enumerate(s.keep)})
         route=[]; rt=s.sp.get('route')
@@ -283,7 +284,7 @@ class Gen:
         if s.cave: meta['cave']=True
         if s.sty: meta[s.sty]=True
         dr=lambda o:{k:(round(float(v),2) if isinstance(v,(float,np.floating)) else v) for k,v in o.items()}
-        json.dump({'meta':meta,'layers':{k:MC.hexs(MC.cellmask(s.lay[k])) for k in s.order},'water':MC.hexs(MC.cellmask(s.water)),'props':s.PL.props,**({'under':s.under} if s.under else {}),'deco':s.deco,'lights':[dr(l) for l in s.lights],'fx':[dr(f) for f in s.fx],'interact':[{**d,'x':s.pois[n][0]+dx,'z':s.pois[n][1]+dz} for n,dx,dz,d in s.sp.get('inter',[])],'enemies':s.enemies,'nodes':s.nodes},open(f'{OUT}/{s.oid}.json','w'),separators=(',',':'))
+        lay={'meta':meta,'layers':{k:MC.hexs(MC.cellmask(s.lay[k])) for k in s.order},'water':MC.hexs(MC.cellmask(s.water)),'props':s.PL.props,**({'under':s.under} if s.under else {}),'deco':s.deco,'lights':[dr(l) for l in s.lights],'fx':[dr(f) for f in s.fx],'interact':[{**d,'x':s.pois[n][0]+dx,'z':s.pois[n][1]+dz} for n,dx,dz,d in s.sp.get('inter',[])],'enemies':s.enemies,'nodes':s.nodes}; MC.bridge_banks(lay); json.dump(lay,open(f'{OUT}/{s.oid}.json','w'),separators=(',',':'))
         MC.write_collision(f'{OUT}/{s.oid}.bin',s.walk,CG); print('%-4s %3dm props %4d vetas %d transitable %.0f%% (%.0f m²) %s'%(s.oid,M,len(s.PL.props),len(s.nodes),100*s.walk.mean(),s.walk.sum()*CG*CG,'OK' if not d else 'SIN CONEXIÓN '+str(d)),flush=True)
         return {'size':M,'zone':s.zone,'pois':meta['pois'],'theme':s.sp['theme'],'name':s.sp['name'],'cave':s.cave,**({'route':meta['route'][::4]} if route else {})}, not d
 def run(oid):

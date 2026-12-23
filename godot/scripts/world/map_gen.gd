@@ -195,6 +195,9 @@ func _terrain() -> void:
 			var ed := minf(minf(p.x, p.y), minf(M - p.x, M - p.y))
 			var wk := dV[x] < wild * (0.6 + 0.8 * _nz(n0, i, j)) and ed > 4.0 and not hole
 			if sty == "sea": wa = wa or not wk
+			for b in bridges:   # orillas firmes: la tierra siempre llega bajo los dos extremos del puente
+				var bu: float = absf(p.x - b[0]) if b[2] == "x" else absf(p.y - b[1]); var bv: float = absf(p.y - b[1]) if b[2] == "x" else absf(p.x - b[0])
+				if bu >= 4.5 and bu <= 9.0 and bv <= 3.1: wa = false; wk = true
 			kV[x] = int(wk); wV[x] = int(wa); rockV[x] = int(not wk and not wa); land[x] = int(wk and not wa)
 	var nb := func(F: PackedByteArray, i: int, j: int, v: int) -> bool:
 		return (i > 0 and F[j * V + i - 1] == v) or (i < N and F[j * V + i + 1] == v) or (j > 0 and F[(j - 1) * V + i] == v) or (j < N and F[(j + 1) * V + i] == v)
@@ -256,7 +259,12 @@ func _ell(x: float, z: float, a: float, b: float, v: int, dry := false) -> void:
 			var u := ((i + 0.5) * CG - x) / a; var w := ((j + 0.5) * CG - z) / b
 			if u * u + w * w < 1.0 and not (dry and _s(wV, (i + 0.5) * CG, (j + 0.5) * CG) > 0.45): grid.g[j * NC + i] = v
 func _decks() -> void:
-	for b in bridges: _rect(b[0], b[1], 6.8 if b[2] == "x" else 1.5, 1.5 if b[2] == "x" else 6.8, 1)
+	for b in bridges:   # igual que mapcommon.bridge_walk: tablero, entradas anchas y pilares macizos
+		var o: bool = b[2] == "x"; var at := func(u: float, v: float, hu: float, hv: float, k: int) -> void: _rect(b[0] + (u if o else v), b[1] + (v if o else u), hu if o else hv, hv if o else hu, k)
+		at.call(0.0, 0.0, 6.9, 1.5, 1)
+		for e in [-1.0, 1.0]:
+			at.call(e * 7.65, 0.0, 0.85, 2.4, 1)
+			for q in [-1.0, 1.0]: at.call(e * 6.25, q * 1.85, 0.5, 0.35, 0)
 func _connected() -> bool:   # inundación con el ancho del jugador (nodos de 0,5 m) desde la entrada
 	var n := NC / 2; var seen := PackedByteArray(); seen.resize(n * n); var g := grid.g; var st := PackedInt32Array()
 	var ok := func(i: int, j: int) -> bool:

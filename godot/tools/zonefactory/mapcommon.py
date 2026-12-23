@@ -25,6 +25,22 @@ def cellmask(Vb):
     """máscara de 4 bits por celda a partir de un campo booleano por vértice ([j,i]: 1=(i,j) 2=(i+1,j) 4=(i+1,j+1) 8=(i,j+1))"""
     return Vb[:-1,:-1].astype(int)|(Vb[:-1,1:].astype(int)<<1)|(Vb[1:,1:].astype(int)<<2)|(Vb[1:,:-1].astype(int)<<3)
 hexs=lambda m:''.join('%x'%v for v in m.reshape(-1))
+def verts(h,N):
+    """inversa de hexs(cellmask()): campo booleano por vértice"""
+    m=np.array([int(c,16) for c in h]).reshape(N,N); V=np.zeros((N+1,N+1),bool); V[:-1,:-1]|=(m&1)>0; V[:-1,1:]|=(m&2)>0; V[1:,1:]|=(m&4)>0; V[1:,:-1]|=(m&8)>0; return V
+def bridge_banks(L,cell=2.0):
+    """orillas firmes en los dos extremos de cada puente (tierra desde 4,5 m del centro, camino hasta la entrada) y tablero sin decorados sueltos. L = layout JSON; se puede repetir"""
+    br=[(p[1],p[2],p[0][-1]) for p in L['props'] if p[0] in('bridge_x','bridge_z')]
+    if not br: return 0
+    M=L['meta']; N=M['N']; W=verts(L['water'],N); Y={k:verts(v,N) for k,v in L['layers'].items()}; G=np.arange(N+1)*cell; VX,VZ=np.meshgrid(G,G); void=bool(M.get('void')); n0=len(L['props'])
+    for x,z,o in br:
+        u,v=(VX-x,VZ-z) if o=='x' else (VZ-z,VX-x); a=np.abs(u); b=np.abs(v); land=(a>=4.5)&(a<=9.0)&(b<=3.1); W&=~land
+        for k in Y:
+            if k=='rockg': Y[k]=(Y[k]|land) if void else (Y[k]&~land)
+            elif k=='dirt': Y[k]|=land&(b<=2.1)&(a>=5.9)
+        keep=lambda p:p[0].startswith('bridge') or not p[0].startswith(('pebble','tuft','flower','fern','dry','debris')) or max(abs((p[1]-x) if o=='x' else (p[2]-z))-8.2,abs((p[2]-z) if o=='x' else (p[1]-x))-2.0)>0
+        L['props']=[p for p in L['props'] if keep(p)]
+    L['water']=hexs(cellmask(W)); L['layers']={k:hexs(cellmask(v)) for k,v in Y.items()}; return n0-len(L['props'])
 def rle(grid):
     out=bytearray(); flat=grid.reshape(-1); i=0
     while i<len(flat):
@@ -70,3 +86,12 @@ class Props:
             if b[0]=='circ': _,x,z,r=b; walk[(FX-x)**2+(FZ-z)**2<r*r]=False
             elif b[0]=='box': _,x,z,hx,hz=b; walk[(np.abs(FX-x)<hx)&(np.abs(FZ-z)<hz)]=False
             else: _,x,z,rx,rz=b; walk[((FX-x)/rx)**2+((FZ-z)/rz)**2<1]=False
+def bridge_walk(walk,br,cg):
+    """colisión de los puentes: tablero de 13,6 x 3 m, pilares de los estribos macizos y entrada ancha en las dos orillas"""
+    X,Z=np.meshgrid((np.arange(walk.shape[1])+.5)*cg,(np.arange(walk.shape[0])+.5)*cg)
+    for x,z,o in br:
+        a,b=(np.abs(X-x),np.abs(Z-z)) if o=='x' else (np.abs(Z-z),np.abs(X-x)); walk|=(a<6.9)&(b<1.5); walk|=(a>=6.8)&(a<8.5)&(b<2.4); walk&=~((a>5.75)&(a<6.75)&(b>=1.5)&(b<2.2))
+def read_collision(path):
+    b=open(path,'rb').read(); x0,z0,cg,nx,nz=struct.unpack('<5f',b[:20]); out=[]; i=20
+    while i<len(b): out.append(np.full(b[i+1]|(b[i+2]<<8),b[i],np.uint8)); i+=3
+    return np.concatenate(out).reshape(int(nz),int(nx))>0,cg
