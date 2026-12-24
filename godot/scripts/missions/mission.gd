@@ -162,6 +162,7 @@ func _enter(i: int) -> void:
 	g.radio.stage(self)
 
 func _next() -> void:
+	if si == 0 and op.get("dun", false): Pickup.burst(player, player.world, {"mats": {"Helio-3": 2, "Regolito Plateado": 2}})   # la luna paga su objetivo de superficie
 	if si + 1 < op["stages"].size(): _enter(si + 1)
 	else: finish(true, "")
 

@@ -73,6 +73,7 @@ func _use(o: MObj, dt: float) -> void:
 		"vein":
 			veins += 1; Track.add("vein"); var r := {"mats": {Mats.ore(): 1 + (1 if randf() < 0.45 + float(player.ms.get("loot", 0.0)) else 0)}}
 			if randf() < 0.10: r["mats"]["Cristal de Éter"] = 1
+			if src.begins_with("d"): r["mats"]["Regolito Plateado"] = 2 + randi() % 2
 			Pickup.burst(player, o.world, r)
 		"chest": chests += 1; Track.add("chest"); Pickup.burst(player, o.world, Crafting.chest(g.tier(), g.found_bps()))
 		"seal":

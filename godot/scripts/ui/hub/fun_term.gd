@@ -10,7 +10,7 @@ func _build() -> void:
 	var l := panel(h, "", 318.0); _of = btn(l, "", Vector2(0, 36), func(): only = not only; refresh(), 2); _lst = scroll(l); _inf = panel(h); _q = panel(h, "", 286.0)
 	if arg is String: var r := Crafting.get_r(arg); if not r.is_empty(): tab = _tab_of(r); sel = r["id"]
 static func _tab_of(r: Dictionary) -> String: return r["slot"] if r["kind"] == "gear" else r["kind"]
-func list() -> Array: return Crafting.RECIPES.filter(func(r): return _tab_of(r) == tab and (not only or Foundry.why(r).is_empty()))
+func list() -> Array: return Crafting.RECIPES.filter(func(r): return _tab_of(r) == tab and (not r.has("bot") or Bots.open()) and (not only or Foundry.why(r).is_empty()))
 func open(t: String) -> void: tab = t; n = 1; var l := list(); sel = l[0]["id"] if not l.is_empty() else ""; refresh()
 func pick(id: String) -> void: sel = id; n = 1; refresh()
 ## Estado de una receta: [texto, color]

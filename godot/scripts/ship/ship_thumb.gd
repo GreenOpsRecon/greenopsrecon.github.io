@@ -26,4 +26,4 @@ func _draw() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if k >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR; var o := (size - B.size * k) * 0.5
 	for e in L: draw_texture_rect_region(ShipDeck.kit_tex(), Rect2(o + (e[1] - B.position) * k, e[0].size * k), e[0], col)
 ## Mueble que resume cada sala en su maqueta.
-const REP := {"ope": "nav_mesa", "ars": "ars_pedestal", "tal": "impresora", "dor": "cama", "alm": "contenedor_a", "com": "mesa_comedor", "lab": "lab_mesa", "mod": "mod_banco", "nav": "piloto", "ent": "maniqui", "exh": "busto", "jar": "arbol", "med": "camilla", "obs": "telescopio", "exp": "exp_mesa", "tro": "st_queen", "anc": "anc_nucleo", "ene": "reactor2", "ina": "torre_datos", "rel": "re_z4"}
+const REP := {"bot": "biofab", "ope": "nav_mesa", "ars": "ars_pedestal", "tal": "impresora", "dor": "cama", "alm": "contenedor_a", "com": "mesa_comedor", "lab": "lab_mesa", "mod": "mod_banco", "nav": "piloto", "ent": "maniqui", "exh": "busto", "jar": "arbol", "med": "camilla", "obs": "telescopio", "exp": "exp_mesa", "tro": "st_queen", "anc": "anc_nucleo", "ene": "reactor2", "ina": "torre_datos", "rel": "re_z4"}

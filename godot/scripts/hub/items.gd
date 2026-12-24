@@ -17,7 +17,7 @@ static func all() -> Array:
 	for r in Crafting.RECIPES:
 		if r["kind"] == "gear": _all.append({"k": r["id"], "cat": "Especiales" if r["slot"] == "dron" else "Armaduras", "name": r["name"], "ic": r["id"], "rar": int(r["rar"]), "d": Arsenal.SUITS[r["id"]]["d"] if Arsenal.SUITS.has(r["id"]) else r["desc"]})
 		elif r["kind"] == "item": _all.append({"k": "item:" + r["id"], "cat": "Especiales" if r["id"] == "catalizador" else "Consumibles", "name": r["name"], "ic": r["id"], "rar": int(r["rar"]), "d": r["desc"]})
-	for m in Mats.COL: _all.append({"k": m, "cat": "Componentes" if m in Mats.COMPS else ("Recursos raros" if Mats.rar(m) >= 2 else "Materiales"), "name": m, "ic": m, "rar": Mats.rar(m), "d": Mats.DESC[m]})
+	for m in Mats.COL: _all.append({"k": m, "cat": "Componentes" if m in Mats.COMPS + Mats.BOTC else ("Recursos raros" if Mats.rar(m) >= 2 else "Materiales"), "name": m, "ic": m, "rar": Mats.rar(m), "d": Mats.DESC[m]})
 	for r in Crafting.RECIPES: if r["bp"] != "": _all.append({"k": "bp:" + r["bp"], "cat": "Planos", "name": String(r["bp"]).trim_prefix("Plano: "), "ic": "bp:" + r["id"], "rar": int(r["rar"]), "d": "Permite fabricar: %s." % r["name"]})
 	for m in Mods.DEF: _all.append({"k": "mod:" + m, "cat": "Modificaciones", "name": Mods.DEF[m]["name"], "ic": "m_" + String(Mods.DEF[m]["ic"]), "rar": int(Mods.DEF[m]["rar"]), "d": ""})
 	for c in Arsenal.LOOKS: if not c in ["base", "bastion", "espectro", "arcanista"]: _all.append({"k": "cos:" + c, "cat": "Especiales", "name": "Apariencia: " + String(Arsenal.LOOKS[c]["name"]), "ic": "pintura", "rar": 2, "d": "Cambia los colores del traje en el Arsenal."})

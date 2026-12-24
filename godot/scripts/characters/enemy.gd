@@ -62,7 +62,8 @@ static var META := {}; static var TEX := {}; static var MAT := {}
 ## Sistema de operaciones (scripts/missions): objetivos danables (nucleos) a los que atacan los enemigos `hunt`, alarma global y callback de muerte.
 var burn_t := 0.0; var burn_dps := 0.0; var _bt := 0.0   # quemadura/veneno de las variantes de arma
 static var biome := 0; var gift := ""; var bio := Color.WHITE; var _bl := 0.0   # planeta (PlanetOps.BIOME), rasgo de sus enemigos y tinte propio
-static var targets: Array = []; static var alarm_k := 1.0; static var on_death := Callable()
+static var targets: Array = []; static var allies: Array = []; var taunt_t := 0.0   # allies = robots de apoyo (SupportBot.L)
+static var alarm_k := 1.0; static var on_death := Callable()
 @export var kind := "alien"
 var role := "alien"   # alien | mech | golem ("" en los jefes finales); `kind` pasa a ser la especie de la zona (Mobs)
 var max_hp := 70.0; var speed := 3.2; var aggro := 9.0; var dmg := 14.0; var hp := 70.0
@@ -122,7 +123,7 @@ class Hazard extends Node2D:
 				for i in range(1, int(tl.len), 2): Fx2.at(e.map.sorter, "strike", w + tl.ang * i, 0.0, col, 0.7); Fx.sparks(e.map.sorter, w + tl.ang * i, col, 3)
 			else: Fx2.shock(e.map.sorter, w, r * 1.25, col, true); Fx2.at(e.map.sorter, "strike", w, 0.0, col, clampf(r / 2.4, 0.7, 1.4)); Fx.sparks(e.map.sorter, w, col, 12)
 			if not e.player.dead and _in(e.player.world): e.player.take_damage(dmg, (e.player.world - w).normalized(), e)
-			for tg in Enemy.targets: if tg.alive and _in(tg.world, tg.rad): tg.hurt(dmg)
+			for tg in Enemy.targets + Enemy.allies: if tg.alive and _in(tg.world, tg.rad): tg.hurt(dmg)
 			if linger > 0.0: after = linger; tl.tone = col
 		if linger > 0.0:   # charco que sigue quemando
 			tl.on = after > 0.0; tl.k = clampf(after / linger, 0.0, 1.0); _tk -= dt
@@ -238,6 +239,8 @@ func _physics_process(dt: float) -> void:
 		if bt != null and (player.world.distance_to(world) > 4.5 or player.dead): tp = bt.world; hunting = true
 	if not TalentFx.decoys.is_empty() and not boss:   # señuelo del jugador
 		for q in TalentFx.decoys: if q.w.distance_to(world) < 8.0: tp = q.w; break
+	taunt_t = maxf(0.0, taunt_t - dt)
+	if not allies.is_empty() and not hunting and not flee and st != St.IDLE: var ab := SupportBot.bait(self, player.world.distance_to(world)); if ab != null: tp = ab.world
 	var to_p := tp - world; var d := to_p.length()
 	var seen := hunting or (d < aggro * aggro_k * alarm_k and not player.dead and player.hp > 0.0)
 	match st:
@@ -575,7 +578,7 @@ func _near_target() -> Variant:
 	return best
 
 func _hit_targets(c: Vector2, r: float, m: float) -> void:
-	for tg in targets:
+	for tg in targets + allies:
 		if tg.alive and tg.world.distance_to(c) < r + tg.rad: tg.hurt(dmg * m)
 
 ## Jefe: mas grande (sprite, sombra, barra de vida) y con nombre para la barra superior.

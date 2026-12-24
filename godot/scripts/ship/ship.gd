@@ -83,6 +83,7 @@ static func _ok1(q: String) -> bool:
 		"lab": return Research.done(a[1])
 		"t": return Term.locked(a[1]) == 0
 		"tr": return trophies().size() >= int(a[1])
+		"mn": return moons() >= int(a[1])
 	if a[0][0] == "z": return done_n(int(a[0].substr(1)) - 1) >= int(a[1])
 	return a[0][0] == "d" and Profile.done(a[0])
 ## Requisito en palabras (lo que falta por hacer).
@@ -99,10 +100,12 @@ static func why(req: String) -> String:
 			"lab": o.append("Investiga «%s»" % Research.L[a[1]]["name"])
 			"t": o.append(Term.lock_txt(a[1]))
 			"tr": o.append("Consigue tu primer trofeo de jefe")
+			"mn": o.append("Conquista %s (llevas %d)" % ["tu primera luna" if a[1] == "1" else a[1] + " lunas", moons()])
 			_:
 				if a[0][0] == "z": o.append("Completa %s operaciones en %s (llevas %d)" % [a[1], ShipCat._pl(int(a[0].substr(1)) - 1), done_n(int(a[0].substr(1)) - 1)])
 				else: o.append("Plano de nave: supera «%s»" % Items.nice(String(MissionDefs.dungeon(a[0])["name"])))
 	return " · ".join(o)
+static func moons() -> int: return MissionDefs.DUNGEONS.filter(func(q): return Profile.done(q["id"])).size()
 ## Jefes con trofeo conseguido: [z1, d3…]
 static func trophies() -> Array: return Mats.SRC.keys().filter(func(s): return Profile.test() or (boss(int(s.substr(1)) - 1) if s[0] == "z" else Profile.done(s)))
 static func crew() -> Array:   # tripulantes a bordo: los contactos que ya conoces, tantos como camas haya
@@ -382,6 +385,7 @@ static func sync() -> Array:
 	for i in ShipCat.STYLES: if ShipCat.STYLES[i][3] != "" and ok(ShipCat.STYLES[i][3]): L.append(["s:" + i, "Estilo: " + ShipCat.STYLES[i][0]])
 	for q in L: if not q[0] in s["seen"]: s["seen"].append(q[0]); ch = true; if not quiet: o.append(q[1]); s.get_or_add("new", []).append(q[0])
 	if int(s.get("lvl", 1)) < level(): s["lvl"] = level(); ch = true; if not quiet: o.push_front("NAVE DE NIVEL %s: más casco y más losas" % ShipCat.LEVELS[level()][0].to_upper())
+	var bf := Bots.install(); if bf != "": ch = true; if not quiet: o.push_front(bf)
 	if s.has("first"): s.erase("first"); ch = true
 	if ch: changed()
 	return o

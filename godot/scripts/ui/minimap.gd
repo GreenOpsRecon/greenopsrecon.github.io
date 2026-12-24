@@ -34,6 +34,7 @@ func _draw() -> void:
 				"seal": _dot(q.world, Color(1, 0.45, 0.35), 4.0, true)
 				"altar": _dot(q.world, Color(1, 0.9, 0.4), 5.0, q.act)
 	for e in get_tree().get_nodes_in_group("enemies"): if e.world.distance_to(player.world) < 40.0: _dot(e.world, Color(1, 0.25, 0.25), 4.0 if e.boss else 2.0)
+	for b in SupportBot.L: if is_instance_valid(b): _dot(b.world, b.K["col"] if b.alive else Color(0.6, 0.6, 0.6), 2.8)
 	if ev and is_instance_valid(ev) and ev.sup.cur == "thief": _dot(ev.sup.at, Color(1, 0.88, 0.3), 4.5, true)
 	if mission and is_instance_valid(mission):
 		var p := 0.5 + 0.5 * sin(_t * 5.0)

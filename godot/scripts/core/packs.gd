@@ -34,7 +34,7 @@ static func weapon(wid: String) -> Array:
 static func weapons() -> Array:
 	var q := Arsenal.eq(); var l: Array = []
 	for s in Arsenal.WSLOTS: for n in weapon(q[s]): if not n in l: l.append(n)
-	return l
+	return l + Bots.packs()
 ## Arte de la zona z (0-5) y sus tres especies; `extra` = guardianes o jefes.
 static func zone(z: int, extra: Array = [], art := -1) -> Array:
 	var l: Array = ["p_z%d" % ((art if art >= 0 else z) + 1)]

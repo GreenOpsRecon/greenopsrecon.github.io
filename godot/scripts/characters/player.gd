@@ -181,7 +181,7 @@ func _place() -> void:
 var shown := "S"                  # direccion mostrada
 
 func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
-	amount *= dr
+	amount *= dr * SupportBot.guard(world)
 	if shield > 0.0 and cmb.vulnerable(kdir):
 		var a := minf(shield, amount); shield -= a; amount -= a; Fx.pop(map.sorter, world, "ESCUDO −%d" % int(a), Color(0.5, 0.85, 1)); flash = 0.08
 		if amount <= 0.0: inv = maxf(inv, 0.12); return
@@ -190,6 +190,7 @@ func take_damage(amount: float, kdir: Vector2, attacker: Node = null) -> void:
 	if hp < hp0 and ms.has("thorn") and attacker != null and is_instance_valid(attacker) and attacker.is_in_group("enemies") and attacker.world.distance_to(world) < 4.5: attacker.take_damage((hp0 - hp) * float(ms["thorn"]), -kdir, 1.0, 0.0)
 	if fell and ms.has("revive") and not revived:   # mod Segundo Aliento
 		revived = true; hp = maxhp * float(ms["revive"]); inv = 2.5; Fx.pop(map.sorter, world, "¡SEGUNDO ALIENTO!", Color(1, 0.5, 0.9)); screen_flash(0.6, Color(1, 0.6, 0.95), 0.4); fell = false
+	if fell and SupportBot.rescue(self): fell = false
 	if fell:
 		dead = true; spr.modulate = Color.WHITE; died.emit()
 

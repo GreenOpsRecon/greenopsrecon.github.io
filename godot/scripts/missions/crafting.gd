@@ -82,6 +82,14 @@ const RECIPES := [
 	{"id": "celula", "rar": 2, "time": 90, "kind": "comp", "lab": "mat2", "name": "Célula de Éter", "cost": {"Cristal de Éter": 4, "Savia Estelar": 1}, "bp": ""},
 	{"id": "bioservo", "rar": 2, "time": 90, "kind": "comp", "lab": "mat2", "name": "Servomotor Biónico", "cost": {"Núcleo Biomecánico": 2, "Componente Tecnológico": 3, "Ámbar de Colmena": 1}, "bp": ""},
 	{"id": "placacrio", "rar": 2, "time": 90, "kind": "comp", "lab": "mat2", "name": "Placa Criogénica", "cost": {"Escarcha Eterna": 3, "Componente Tecnológico": 3}, "bp": ""},
+	# piezas de la Biofábrica: aparecen en la fundición cuando la máquina llega a la nave
+	{"id": "chasis", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Chasis Lunar", "cost": {"Regolito Plateado": 6, "Componente Tecnológico": 4}, "bp": ""},
+	{"id": "articulacion", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Articulación Magnética", "cost": {"Regolito Plateado": 4, "Núcleo Biomecánico": 1}, "bp": ""},
+	{"id": "celhelio", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Célula de Helio", "cost": {"Helio-3": 3, "Cristal de Éter": 1}, "bp": ""},
+	{"id": "modtiro", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Módulo de Tiro", "cost": {"Ámbar de Colmena": 4, "Datos del Nido": 2}, "bp": ""},
+	{"id": "modfilo", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Módulo de Filo", "cost": {"Obsidiana Umbral": 4, "Datos del Nido": 2}, "bp": ""},
+	{"id": "modmedico", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Módulo Médico", "cost": {"Cuarzo Resonante": 4, "Datos del Nido": 2}, "bp": ""},
+	{"id": "modescudo", "rar": 2, "time": 0, "kind": "comp", "bot": true, "name": "Módulo de Escudo", "cost": {"Hierro Ígneo": 4, "Datos del Nido": 2}, "bp": ""},
 	# ---- armaduras y acoples elementales
 	{"id": "manto", "rar": 2, "time": 360, "cr": 900, "kind": "gear", "slot": "coraza", "tier": 2, "lab": "cor1", "name": "Manto Umbral", "desc": "Armadura ligera: +16 % de vida, +7 % de velocidad, +5 % de crítico y −6 % de daño recibido.", "cost": {"Fibra Umbral": 2, "Sello de la Cripta": 1, "Resina Antigua": 6}, "bp": "Plano: Manto Umbral", "fx": {"hp": 0.16, "spd": 0.07, "crit": 0.05, "dr": 0.06}},
 	{"id": "egida", "rar": 3, "time": 600, "cr": 1800, "kind": "gear", "slot": "coraza", "tier": 3, "lab": "cor2", "lvl": 6, "name": "Égida Glacial", "desc": "Armadura pesada: +42 % de vida, −18 % de daño recibido y +8 % de daño de hielo.", "cost": {"Placa Criogénica": 2, "Esquirla Glacial": 1, "Aleación Estelar": 2}, "bp": "Plano: Égida Glacial", "fx": {"hp": 0.42, "dr": 0.18, "e_hielo": 0.08}},
@@ -207,9 +215,11 @@ static func roll(e: Enemy, tier: int, exclude: Array = [], mult := 1.0) -> Dicti
 	if randf() < (0.3 if big else 0.10) * tm * mult: _m(r, here["ore"], 1)
 	if e.D.has("drop") and e.D["drop"][0] != main[0] and randf() < float(e.D["drop"][1]) * tm * mult: _m(r, e.D["drop"][0], 1 + (2 if e.boss else 0))   # material propio de la especie
 	if big and randf() < 0.22 * lk * mult: _m(r, "Datos del Nido", 1)
+	if src.begins_with("d") and randf() < (0.5 if big else 0.2) * tm * mult: _m(r, "Regolito Plateado", 1 + randi() % 2)
 	if e.boss:
 		_m(r, here["ore"], 3 + randi() % 2); _m(r, "Cristal de Éter", 1 + randi() % 2)
 		if e.final_boss and here.has("boss"): _m(r, here["boss"], 1)
+		if e.final_boss and src.begins_with("d"): _m(r, "Núcleo Cognitivo", 1 + (1 if randf() < 0.12 * tier else 0))
 		if e.final_boss and randf() < 0.2 * lk: r["items"]["catalizador"] = 1
 	# planos
 	var pool := "boss" if e.boss else ("elite" if big else "normal")
@@ -232,6 +242,7 @@ static func roll(e: Enemy, tier: int, exclude: Array = [], mult := 1.0) -> Dicti
 static func chest(tier: int, exclude: Array = []) -> Dictionary:
 	var src := Mats.src; var r := {"mats": {Mats.ore(): 1 + randi() % 2, "Cristal de Éter": 1}, "bps": [], "mods": [], "dust": randi_range(25, 45), "cr": randi_range(60, 130) * (1 + tier), "hp": 25, "items": {}}
 	if randf() < 0.4: _m(r, "Datos del Nido", 1)
+	if src.begins_with("d"): _m(r, "Helio-3", 1 + randi() % 2); _m(r, "Regolito Plateado", 1)
 	if randf() < 0.30 + 0.05 * tier: var c := _cand(BP_SRC.get(src, POOLS["elite"]), exclude); if not c.is_empty(): r["bps"].append(c[randi() % c.size()])
 	if randf() < 0.5 + 0.05 * tier: r["mods"].append(Mods.roll(src, false))
 	return r

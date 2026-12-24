@@ -56,6 +56,8 @@ static func load_p() -> void:
 	for k in fr: if not d.has(k) or typeof(d[k]) != typeof(fr[k]) and not (d[k] is float and fr[k] is int): d[k] = fr[k]
 	for k in fr["eq"]: if not d["eq"].has(k): d["eq"][k] = fr["eq"][k]
 	if SB and d["weapons"].is_empty(): _fill(); _dirty = true
+	if SB: for m in Mats.COL: if not d["mats"].has(m): d["mats"][m] = 999; d["seen"][m] = true   # materiales añadidos después de crear la partida de prueba
+	if SB and d["bots"].is_empty(): d["bots"] = {"own": {"rifle": 1}, "on": ["rifle"], "job": {}}
 	if d["mods"].is_empty():   # mods de iniciación: la mesa de mods tiene sentido desde el primer momento
 		for m in ["vitalidad", "filo"]: Mods.add(m)
 	if d["contracts"].size() < 3: fill_contracts()

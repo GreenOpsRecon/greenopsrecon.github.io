@@ -2,11 +2,11 @@ class_name Pad
 extends Node
 ## Mando: traduce botones a las teclas del juego (así todo lo que responde al teclado responde al mando) y la palanca izquierda a Player.joy.
 ## En los menús, la cruceta, la palanca y A funcionan como en cualquier interfaz (acciones ui_* de Godot); aquí solo se cuida de que siempre haya algo seleccionado.
-const MAP := {JOY_BUTTON_B: KEY_SPACE, JOY_BUTTON_X: KEY_J, JOY_BUTTON_Y: KEY_K, JOY_BUTTON_LEFT_SHOULDER: KEY_B, JOY_BUTTON_RIGHT_SHOULDER: KEY_R, JOY_BUTTON_LEFT_STICK: KEY_Q,
+const MAP := {JOY_BUTTON_B: KEY_SPACE, JOY_BUTTON_X: KEY_J, JOY_BUTTON_Y: KEY_K, JOY_BUTTON_LEFT_SHOULDER: KEY_B, JOY_BUTTON_RIGHT_SHOULDER: KEY_R, JOY_BUTTON_LEFT_STICK: KEY_Q, JOY_BUTTON_RIGHT_STICK: KEY_V,
 	JOY_BUTTON_DPAD_UP: KEY_H, JOY_BUTTON_DPAD_LEFT: KEY_T, JOY_BUTTON_DPAD_RIGHT: KEY_Y, JOY_BUTTON_DPAD_DOWN: KEY_U, JOY_BUTTON_BACK: KEY_TAB, JOY_BUTTON_START: KEY_ESCAPE}
 const MENU := {JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_LEFT_SHOULDER: -KEY_TAB, JOY_BUTTON_RIGHT_SHOULDER: KEY_TAB}
 const TRIG := {JOY_AXIS_TRIGGER_LEFT: KEY_X, JOY_AXIS_TRIGGER_RIGHT: KEY_G}
-const NAME := {"E": "A", "G": "RT", "R": "RB", "J": "X", "K": "Y", "Espacio": "B", "F": "A", "B": "LB", "X": "LT", "Q": "L3", "Tab": "Vista", "Esc": "Start", "WASD": "la palanca izquierda", "Shift": "la palanca a fondo", "H": "↑", "T": "←", "Y": "→", "U": "↓"}
+const NAME := {"E": "A", "G": "RT", "R": "RB", "J": "X", "K": "Y", "Espacio": "B", "F": "A", "B": "LB", "X": "LT", "Q": "L3", "Tab": "Vista", "N": "Vista", "V": "R3", "Esc": "Start", "WASD": "la palanca izquierda", "Shift": "la palanca a fondo", "H": "↑", "T": "←", "Y": "→", "U": "↓"}
 const HINT := {"ship": "Palanca: mover · A: interactuar · Vista: terminales · Start: ajustes"}
 static var on := false      # lo último que se ha usado es un mando
 var g: Node; var _down := {}; var _joy := false; var _foc := Vector2(640, 360)

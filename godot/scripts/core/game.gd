@@ -8,7 +8,7 @@ var map_h := 1449.0; var map_w := 2576.0
 var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
 var radio: Radio; var hub_btn: Button; var obj_btn: Button; var guide: Guide; var gear: Button; var pad: Pad; var hint: Label; var help_btn: Button; var last_term := "nav"; var prompt: Button; var menu: Control; var joy_ui: TouchJoystick; var back: Button
-var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
+var act_bar: ActionBar; var bot_hud: BotHud = null; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
 var st_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
 var ship_spawn := Vector2.ZERO; var build_btn: Button; var editor: ShipEdit = null
@@ -94,11 +94,11 @@ func swap_next() -> void:
 var tbtns: Array = []; var tfing := {}   # boton tactil por dedo (se pueden pulsar varios a la vez, tambien con el joystick)
 func _input(e: InputEvent) -> void:
 	if player == null: return
-	if tbtns.is_empty() and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and act_bar.press(e.position): get_viewport().set_input_as_handled(); return
+	if tbtns.is_empty() and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and (act_bar.press(e.position) or bot_hud != null and bot_hud.press(e.position)): get_viewport().set_input_as_handled(); return
 	if e is InputEventScreenTouch and not tbtns.is_empty():
 		if e.pressed:
 			if menu != null: return   # con un menu abierto los botones de combate no reciben toques
-			if act_bar.press(e.position): return
+			if act_bar.press(e.position) or bot_hud != null and bot_hud.press(e.position): return
 			for tb in tbtns:
 				if Rect2(tb.position, tb.size).grow(10.0).has_point(e.position):
 					tfing[e.index] = tb; tb.down = true
@@ -115,14 +115,15 @@ func _clear() -> void:
 	if mission and is_instance_valid(mission) and mode == "zone": end_mission()
 	if events: events.queue_free(); events = null
 	if mini_map: mini_map.queue_free(); mini_map = null
-	drone = null
+	drone = null; SupportBot.L = []; Enemy.allies = []
+	if bot_hud: bot_hud.queue_free(); bot_hud = null
 	if world: remove_child(world); world.queue_free()
 	if menu: menu.queue_free(); menu = null
 
 func _spawn(grid: ShipGrid, map: ShipMap, sp: Vector2) -> void:
 	player = Player.new(); player.map = map; map.sorter.add_child(player)
 	player.setup(grid, _free_spawn(grid, map, sp)); map.player = player
-	player.evel = Events.fx(cur_zone).get("el", {}) if mode == "zone" else {}; apply_gear(); buff_t = 0.0; player.hp = minf(hp_hp(), player.maxhp); player.died.connect(_on_died)
+	player.evel = Events.fx(cur_zone).get("el", {}) if mode == "zone" else {}; apply_gear(); buff_t = 0.0; player.hp = minf(hp_hp(), player.maxhp); player.died.connect(_on_died); SupportBot.deploy(self)
 	cam = Camera2D.new(); cam.zoom = Vector2(1.1, 1.1)
 	cam.limit_left = 0; cam.limit_top = 0; cam.limit_right = int(map_w); cam.limit_bottom = int(map_h)
 	cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 8.0
@@ -312,6 +313,7 @@ func load_map(id: String, free := false) -> void:
 			var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
 	events = ZoneEvents.new(); add_child(events); events.setup(self, d["nodes"], free, dmod)
 	mini_map = MiniMap.new(); ui.add_child(mini_map); ui.move_child(mini_map, 0); mini_map.setup(player, events)
+	if not SupportBot.L.is_empty(): bot_hud = BotHud.make(self)
 	moon = null; Moon.grav = 0.62 if Moon.M.has(id) else 1.0
 	if Moon.M.has(id): moon = Moon.new(); moon.setup(self, id)
 
@@ -397,6 +399,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode == KEY_C and menu == null and not DisplayServer.is_touchscreen_available(): open_help(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_B and mode == "ship" and menu == null: open_build(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_X and menu == null: swap_next()
+		if e.keycode in [KEY_N, KEY_TAB] and menu == null and mode == "zone": SupportBot.toggle(self)
+		if e.keycode == KEY_V and menu == null and mode == "zone": SupportBot.command()
 		for i in 3: if e.keycode == KEY_1 + i and menu == null: swap_to(Arsenal.eq()[Arsenal.WSLOTS[i]])
 		for it in ActionBar.ITEMS: if e.keycode == OS.find_keycode_from_string(it[1]) and menu == null: use_item(it[0])
 	if e is InputEventMouseButton and e.pressed:

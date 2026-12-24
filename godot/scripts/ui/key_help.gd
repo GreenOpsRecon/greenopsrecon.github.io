@@ -52,5 +52,6 @@ static func build(v: VBoxContainer, g: Node) -> void:
 	row(b, ["Espacio", "J"], "Voltereta y ataque a la carrera."); row(b, ["F", "J"], "En el aire: lluvia de disparos." if gun else "En el aire: golpe en picado con onda.")
 	row(b, ["B", "justo antes del golpe"], "Parada: no recibes daño y contraatacas."); row(b, ["Espacio", "justo antes del golpe", "J"], "Esquiva perfecta: cámara lenta y contraataque.")
 	row(b, ["Espacio", "sin moverte"], "Mortal hacia atrás para salir del peligro.")
+	if not SupportBot.L.is_empty(): row(b, ["N"], "Tus robots: al ataque o pegados a ti."); row(b, ["V"], "Tus robots usan ya su habilidad.")
 	var tl: Array = Talents.active(c).keys().map(func(k): return Talents.step(c, k)[1])
 	if not tl.is_empty(): UiKit.label(b, "Talentos activos: " + ", ".join(tl) + ".", 14, Color(0.7, 1, 0.85))
