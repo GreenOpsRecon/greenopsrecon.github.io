@@ -110,7 +110,7 @@ class ForestMap extends ShipMap:
 		var tsT := Forest.tileset(dir + "Tilesets/terrain_atlas.png", false)
 		var tsW := Forest.tileset(dir + "Tilesets/water_atlas.png", true)
 		var void_m: bool = L["meta"].get("void", false)   # islas flotantes: sin suelo base, cielo con estrellas y nubes de fondo
-		if void_m: _sky(mood.get("sky", [0.1, 0.1, 0.3, 0.5, 0.4, 0.7]))
+		if void_m: _sky(mood.get("sky", [0.1, 0.1, 0.3, 0.5, 0.4, 0.7]), mood.get("pl", []))
 		if L.has("under"):
 			var un := Node2D.new(); un.name = "Under"; un.z_index = -4; add_child(un)
 			for p in L["under"]: _sprite(p[0], p[1], p[2], un, _mat(0.0, 0.0, 300.0, "rock"))
@@ -169,6 +169,7 @@ class ForestMap extends ShipMap:
 					if theme.has("rock") and not ob.has(id): mat = _mat(0.0, 0.0, 300.0, "rock")
 				"crystal", "prop": mat = null
 				"cave": mat = null
+			if id.begins_with("pebble_cr"): mat = _mat(0.0, 0.0, 300.0, "ground")   # los cráteres toman el color del suelo
 			if id.begins_with("reeds") or id.begins_with("lily"): mat = _mat(3.0, 0.0, 90.0)
 			if id.begins_with("bridge"): flat = true
 			if mat == null and hz in [0, 4]: mat = _mat(0.0, 0.0, 300.0)   # vetas de lava y de icor que laten
@@ -239,9 +240,10 @@ class ForestMap extends ShipMap:
 		if q["t"] == "firefly": p.material = add_mat
 		amb.add_child(p)
 	## Fondo del vacío (Aetheris): degradado, estrellas, dos planetas y bancos de nubes con paralaje
-	func _sky(c: Array) -> void:
+	func _sky(c: Array, pl: Array) -> void:
 		var cl := CanvasLayer.new(); cl.layer = -10; add_child(cl); var q := ColorRect.new(); q.set_anchors_preset(Control.PRESET_FULL_RECT); q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sky = ShaderMaterial.new(); sky.shader = preload("res://scripts/world/void_sky.gdshader"); sky.set_shader_parameter("top", Color(c[0], c[1], c[2])); sky.set_shader_parameter("low", Color(c[3], c[4], c[5])); sky.set_shader_parameter("noise", load(vdir + "VFX/fog.png"))
+		if not pl.is_empty(): sky.set_shader_parameter("pl", Vector4(pl[0], pl[1], pl[2], pl[3]))   # el planeta que orbita la luna
 		q.material = sky; cl.add_child(q)
 	var sky: ShaderMaterial = null
 

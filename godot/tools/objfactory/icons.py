@@ -259,6 +259,23 @@ def items3():
 ITEMS3=['capa_arena','vidrio','aguijon','tendon','zafiro','colmillo','escoria','rubi','magma','pluma','perla','halo','oro','mascara','cobalto','ojo','acero','yunque','lagrima','sigilo','caparazon','aguijoncar','lentebor','corabis','corforja','piston','prismaser','alaseter','reloj',
     'topacio','garra','turquesa','caliz','titanio','nucleotit','aurora','campana','azufre','brasa','iridio','engranaje','espora','micelio','cronita','pendulo','broca','anfora','exotitan','carillon','sulfuro','volante','mantomic','cronometro',
     'urticante','colmespino','lamina','elitro','alma','pelaje','valvula','capvolc','iris','fragcel']
+# ------------------------------ 0.67: materiales lunares, componentes y módulos de los robots de apoyo
+def items4():
+    hexa=lambda r,n=6,o=0:[(r*cos(o+2*pi*k/n),r*sin(o+2*pi*k/n)) for k in range(n)]; WH=lambda:M((.88,.90,.95)); GR=lambda:M((.46,.51,.60),metal=.3); DK=lambda:M((.14,.17,.24)); OR=lambda:M(ORANGE); TQ=lambda e=1.6:M((.35,1,.78),e)
+    def regolito(): [rock((x,y,z),r,M(c),k) for k,(x,y,z,r,c) in enumerate(((-.26,-.14,0,.40,(.74,.77,.84)),(.30,-.20,0,.34,(.60,.63,.72)),(.02,.26,.05,.38,(.84,.87,.94)),(-.50,.30,0,.18,(.62,.65,.74)),(.52,.22,0,.20,(.76,.79,.88))))]; [sph((x,y,z),.055,M((.80,.92,1),2.2),sub=2) for x,y,z in ((-.20,-.10,.36),(.10,.30,.42),(.34,-.16,.32),(-.38,.02,.28))]
+    def helio3(): cyl((0,-.02,0),.33,.92,M((.95,.86,.35),1.1),seg=20,rot=(pi/2,0,0)); [cyl((0,s*.52,0),.40,.20,WH(),seg=12,rot=(pi/2,0,0),bev=.03) for s in (-1,1)]; [torus((0,s*.40,0),.40,.035,OR(),(pi/2,0,0),24,6) for s in (-1,1)]; [sph((x,y,.28),r,M((1,1,.8),2.6),sub=2) for x,y,r in ((-.10,.18,.07),(.12,-.06,.05),(-.04,-.24,.06),(.10,.26,.04))]; cyl((0,.68,0),.12,.12,GR(),seg=8,rot=(pi/2,0,0))
+    def cognitivo(): sph((0,.02,0),.46,M((.20,.26,.42)),(1.05,.95,.8),3); [tube([(.46*cos(a),.44*sin(a)+.02,.04),(.24*cos(a+.5),.24*sin(a+.5)+.02,.36),(0,.02,.40)],[.045,.04,.03],M((.45,.80,1),2.0),6) for a in [2*pi*k/6 for k in range(6)]]; sph((0,.02,.36),.15,M((.85,.97,1),2.8)); torus((0,.02,0),.56,.05,WH(),(0,0,0),30,8); [box((.62*cos(a),.62*sin(a)+.02,0),(.16,.12,.14),OR(),(0,0,a),bev=.02) for a in (.5,2.6,4.7)]
+    def chasis(): poly([(-.44,-.50),(.44,-.50),(.56,.10),(.34,.52),(-.34,.52),(-.56,.10)],.26,WH(),0,bev=.07); poly([(-.26,-.34),(.26,-.34),(.32,.06),(.18,.30),(-.18,.30),(-.32,.06)],.08,DK(),.26,bev=.02); torus((0,-.02,.35),.15,.045,TQ(),(0,0,0),24,6); [cyl((s*.52,.34,.12),.17,.28,GR(),seg=12,bev=.03) for s in (-1,1)]; [box((s*.32,-.44,.28),(.16,.06,.04),OR(),bev=.01) for s in (-1,1)]
+    def articulacion(): tube([(-.56,-.52,0),(-.10,-.06,.06)],[.17,.13],WH(),10); tube([(.08,.08,.06),(.50,.54,0)],[.13,.17],WH(),10); sph((0,0,.08),.26,DK(),sub=3); torus((0,0,.10),.29,.06,M((.35,.70,1),1.9),(.5,-.5,0),28,8); [sph((x,y,0),.20,GR(),sub=3) for x,y in ((-.58,-.54),(.54,.58))]; tube([(-.44,-.20,.16),(-.30,.24,.22),(.16,.42,.16)],.035,OR(),6)
+    def celhelio(): poly(hexa(.50,6,pi/6),.30,DK(),0,bev=.06); poly(hexa(.38,6,pi/6),.10,M((1,.88,.35),1.7),.30,bev=.02); [box((.50*cos(a),.50*sin(a),.18),(.12,.26,.40),WH(),(0,0,a),bev=.04) for a in [pi*k/3 for k in range(6)]]; poly([(-.06,.26),(.14,.26),(.03,.05),(.16,.05),(-.10,-.28),(-.02,-.03),(-.16,-.03)],.05,M((1,1,.92),2.6),.41,bev=0)
+    def mod(c,g):
+        def f(): box((0,0,0),(1.02,1.12,.16),WH(),bev=.08); box((0,0,.10),(.80,.90,.05),M((.10,.13,.20)),bev=.03); [box((-.30+.20*k,-.60,0),(.11,.12,.10),M(GOLD,metal=.4),bev=0) for k in range(4)]; box((0,.52,.10),(.5,.05,.06),M(c,1.8),bev=0); g(M(c,1.7))
+        return f
+    tiro=lambda m:(torus((0,-.02,.16),.24,.045,m,(0,0,0),28,6),[box((.30*cos(a),.30*sin(a)-.02,.16),(.20,.055,.05),m,(0,0,a),bev=0) for a in [pi*k/2 for k in range(4)]],sph((0,-.02,.17),.06,m))
+    filo=lambda m:(poly([(-.05,-.10),(.05,-.10),(.07,.30),(0,.40),(-.07,.30)],.06,m,.13,bev=.01),box((0,-.12,.15),(.30,.06,.07),WH(),bev=.01),box((0,-.26,.15),(.07,.20,.06),M(ORANGE),bev=.01))
+    escudo=lambda m:poly([(-.26,.26),(0,.36),(.26,.26),(.24,-.08),(0,-.36),(-.24,-.08)],.07,m,.13,bev=.02)
+    cruz=lambda m:(box((0,0,.16),(.18,.56,.08),m,bev=.02),box((0,0,.16),(.56,.18,.08),m,bev=.02))
+    return {'regolito':regolito,'helio3':helio3,'cognitivo':cognitivo,'chasis':chasis,'articulacion':articulacion,'celhelio':celhelio,'modtiro':mod((1,.60,.20),tiro),'modfilo':mod((1,.35,.45),filo),'modescudo':mod((1,.82,.25),escudo),'modmedico':mod((.35,1,.70),cruz)}
 # ------------------------------ glifos nuevos: elementos, habilidades, apoyo y terminales de la nave (prefijo t_)
 def glyph2(k):
     n=48; s=6; im=Image.new('RGBA',(n*s,n*s),(0,0,0,0)); d=ImageDraw.Draw(im); u=n*s/100; P=lambda *a:[(a[i]*u,a[i+1]*u) for i in range(0,len(a),2)]
@@ -286,22 +303,23 @@ def glyph2(k):
     elif k=='t_exp': el(50,50,17); el(50,50,9,W8); [ln(50+12*sx,50+10*sy,50+34*sx,50+28*sy,ww=int(6*u)) for sx in (-1,1) for sy in (-1,1)]; [arc(50+34*sx,50+28*sy,13,0,360,c=(255,200,90),ww=int(5*u)) for sx in (-1,1) for sy in (-1,1)]
     elif k=='t_anc': pl(50,6,78,50,50,94,22,50,c=(150,120,255)); pl(50,20,66,50,50,80,34,50,c=(60,34,130)); el(50,50,10,(190,255,240)); [ln(*q,c=(255,205,110),ww=int(5*u)) for q in ((8,26,22,34),(92,26,78,34),(8,74,22,66),(92,74,78,66))]
     elif k=='t_rea': [d.line(P(*[v for a in range(0,361,12) for v in (50+42*cos(a*pi/180)*cos(r)-15*sin(a*pi/180)*sin(r),50+42*cos(a*pi/180)*sin(r)+15*sin(a*pi/180)*cos(r))]),fill=col,width=int(5*u)) for r in (0,pi/3,2*pi/3)]; el(50,50,13,(255,190,80)); el(50,50,6,(255,250,220))
+    elif k=='t_bot': ln(50,4,50,20,ww=int(5*u)); el(50,6,6,(255,200,90)); pl(22,20,78,20,86,30,86,58,76,68,24,68,14,58,14,30); pl(24,32,76,32,76,50,24,50,c=(14,40,44)); el(37,41,6,(190,255,235)); el(63,41,6,(190,255,235)); pl(28,74,72,74,80,96,20,96,c=W8); bx(42,80,58,88,(255,200,90))
     elif k=='t_ent': arc(50,50,40,0,360,c=(255,120,90)); arc(50,50,24,0,360,c=W8,ww=int(7*u)); el(50,50,10,(255,120,90)); [ln(*q,c=W8,ww=int(5*u)) for q in ((50,2,50,18),(50,82,50,98),(2,50,18,50),(82,50,98,50))]
     elif k=='t_test': pl(50,8,94,86,6,86); pl(50,26,78,78,22,78,c=(60,40,10)); bx(46,42,54,62,(255,200,90)); el(50,70,4,(255,200,90))
     im=im.resize((n,n),Image.BOX); a=np.asarray(im).copy(); m=a[...,3]>110; p=np.pad(m,1); nb=(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])&~m; a[...,3]=np.where(m,255,0); a[nb]=(12,14,26,255); return Image.fromarray(a,'RGBA')
-G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test','t_col','t_exp','t_anc','t_rea','t_ent']
+G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test','t_col','t_exp','t_anc','t_rea','t_ent','t_bot']
 def portrait(k):
     """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
     d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=bins.read(k,'idle').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255
     f=lambda v:np.asarray(Image.fromarray(v.astype(np.float32)).resize((max(1,round(im.width*z)),max(1,round(im.height*z))),Image.BOX)); al=f(a[...,0]); o=np.stack([f(q[...,i]*a[...,0])/np.maximum(al,1e-3) for i in range(3)]+[np.where(al>.45,255,0)],-1); return Image.fromarray(o.clip(0,255).astype(np.uint8),'RGBA')
-MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro','fund','ent','rey','campa','molde','reloj']
+MOBS=['mantis','mush','boar','worm','anub','scarab','wolf','wisp','yeti','salam','boiler','tort','manta','eye','astro','fund','ent','rey','campa','molde','reloj','bot_rifle','bot_sword','bot_tank','bot_medic']
 def atlas(ims,n,cols,path):
     o=Image.new('RGBA',(cols*n,((len(ims)+cols-1)//cols)*n)); 
     for i,im in enumerate(ims): o.paste(im,((i%cols)*n+(n-im.width)//2,(i//cols)*n+(n-im.height)//2))
     o.save(path,optimize=True)
 if __name__=='__main__':
     sp.loader.exec_module(W); WIDS=['sword','sword_solar','sword_umbra','sword_nebula','pistol','pistol_arc','pistol_inc','scythe','scythe_blood','scythe_void','spear','spear_storm','spear_thorn','whip','whip_venom','whip_aurora','dagger','dagger_umbra','dagger_ember','dagger_frost']+[k for k in W.DESIGN if k in ('dagger_queen','scythe_root','whip_scorp','spear_levi','pistol_magma','sword_seraph')]+list(W.RECOLOR); WIDS+=[k for k in W.DESIGN if k not in WIDS]
-    IT=items(); IT.update(items2()); IT.update(items3()); redo='--pack' not in sys.argv; only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None   # --only a,b: vuelve a renderizar solo esos (el resto sale de RAWDIR)
+    IT=items(); IT.update(items2()); IT.update(items3()); IT.update(items4()); redo='--pack' not in sys.argv; only=sys.argv[sys.argv.index('--only')+1].split(',') if '--only' in sys.argv else None   # --only a,b: vuelve a renderizar solo esos (el resto sale de RAWDIR)
     if redo:
         for w in WIDS:
             if only and w not in only: continue

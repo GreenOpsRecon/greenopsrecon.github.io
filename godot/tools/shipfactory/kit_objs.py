@@ -88,6 +88,23 @@ def reactor(lv):
         [torus((0,0,.80+(H-1.5)*(k+.5)/lv+.05*sin(a0+k*2)),.62,.045,G() if lv==3 else S(),(.10*sin(a0+k),.10*cos(a0+k),0),28,6) for k in range(lv)]
         if lv==3: [shard((.86*cos(a0/3+2*pi*k/3),.86*sin(a0/3+2*pi*k/3),1.2+.12*sin(a0+k*2)),.08,.34,g) for k in range(3)]
     return fn
+def biofab(f):   # Biofábrica: pórtico con dos brazos que montan un robot dentro de la cápsula; tolva de regolito a un lado y pupitre al otro
+    a0=2*pi*f; T=(.40,1,.80); g=E(T,1.8,3); hz=lambda x,y,w,d:[b(x-w/2+w*(k+.5)/8,y,.145,w/16,d,.012,M((.98,.74,.16)),0) for k in range(8)]
+    poly([(-1.46,-.70),(-1.20,-.96),(1.20,-.96),(1.46,-.70),(1.46,.70),(1.20,.96),(-1.20,.96),(-1.46,.70)],.14,D(),0,bev=.03); hz(0,-.86,2.2,.12)
+    c(0,.05,.14,.74,.16,W(),seg=16); torus((0,.05,.30),.66,.035,g,seg=32,sides=5); c(0,.05,.30,.56,.05,E((.10,.42,.36),.8,3),seg=20,bev=0)
+    # robot a medio montar: torso, hombros, cabeza y armazón holográfico de las piernas
+    z=.70; b(0,.05,z,.40,.28,.40,W(),.06); b(0,-.10,z+.12,.22,.03,.16,E((1,.62,.2),1.8,3),0); [sph((s*.29,.05,z+.34),.13,W(),sub=2) for s in (-1,1)]; [tube([(s*.29,.05,z+.30),(s*.36,.02,z+.08),(s*.32,-.12,z-.08)],[.055,.05,.06],S(),6) for s in (-1,1)]
+    b(0,.05,z+.42,.24,.22,.19,W(),.06); b(0,-.07,z+.48,.17,.03,.07,E(CY,1.4+.8*sin(a0),4),0); [tube([(s*.12,.05,z),(s*.15,.05,.52),(s*.15,.02,.36)],[.05,.045,.06],HO(T),6) for s in (-1,1)]
+    zz=.92+.46*sin(a0); torus((0,.05,zz),.50,.022,E(T,2,2),seg=28,sides=5); c(0,.05,zz-.01,.48,.02,HO(T),seg=20,bev=0)
+    ring(3,.60,lambda x,y,a:b(x,y+.05,.30,.05,.05,1.42,GL(),0,a),pi/2); c(0,.05,1.70,.66,.10,D2(),seg=16); c(0,.05,1.80,.52,.14,W(),.40,16); torus((0,.05,1.72),.64,.03,g,seg=28,sides=5)
+    # pórtico
+    [(b(s*.98,.34,.14,.24,.36,1.86,W2(),.05),b(s*.98,.14,.34,.10,.04,1.30,g,0),b(s*.98,.34,.60,.30,.42,.14,O(),.04)) for s in (-1,1)]; b(0,.34,1.96,2.30,.40,.22,W(),.05); b(0,.12,2.02,1.60,.05,.09,E((1,.62,.2),1.8,3),0); [c(s*.50,.34,2.18,.10,.20,D2(),seg=10) for s in (-1,1)]; [c(s*.50,.34,2.38,.055,.06,E((1,.35,.3) if s<0 else T,2,4),seg=8,bev=0) for s in (-1,1)]
+    for s in (-1,1):   # brazos soldadores
+        q=a0+(0 if s<0 else pi); sh=Vector((s*.80,.20,1.72)); el=Vector((s*(.78+.05*sin(q)),-.42,1.58+.10*cos(q))); tp=Vector((s*(.34+.06*sin(q)),-.34,.98+.16*cos(q)))
+        sph(sh,.13,O(),sub=2); tube([tuple(sh),tuple(el)],[.075,.06],W(),8); sph(el,.09,D2(),sub=2); tube([tuple(el),tuple(tp)],[.055,.03],O(),8); sph(tp,.045+.03*(sin(a0*2+s)>0),E((.75,.95,1),2.6,4),sub=2)
+    # tolva de regolito y pupitre
+    b(-1.16,-.46,.14,.50,.56,.46,W2(),.05); c(-1.16,-.46,.60,.22,.34,S(),.34,8); [sph((-1.16+.17*cos(k*1.3),-.46+.17*sin(k*1.3),.92+.03*(k%3)),.10,M([(.72,.74,.80),(.58,.60,.68)][k%2]),(1,1,.8),1,.12,k) for k in range(6)]; b(-1.16,-.75,.26,.30,.02,.16,g,0); tube([(-1.16,-.18,.40),(-.92,-.06,.30),(-.66,0,.24)],.06,D2(),8)
+    b(1.14,-.50,.14,.46,.40,.62,W2(),.05); scr(1.14,-.56,1.06,.56,.40,T,.30,2); keys(1.14,-.70,.77,.38,.14); b(1.14,-.71,.24,.30,.02,.34,O(),.02)
 def maniqui(f):
     c(0,0,0,.44,.08,D(),seg=12); torus((0,0,.09),.38,.025,LO(),seg=24,sides=5); c(0,0,.08,.07,.42,S(),seg=8); tube([(0,0,.45),(0,0,.72),(0,0,1.18),(0,0,1.30)],[.13,.18,.24,.12],M((.80,.62,.38)),12); sph((0,0,1.48),.15,M((.80,.62,.38)),(1,1,1.15),3); [tube([(s*.20,0,1.16),(s*.44,0,1.12),(s*.56,-.05,1.10)],[.08,.07,.06],M((.80,.62,.38)),8) for s in (-1,1)]
     torus((0,-.20,1.0),.12,.022,E((1,.35,.3),1.8,3),(pi/2,0,0),18,5); sph((0,-.22,1.0),.035,E((1,.35,.3),2,4),sub=2); b(0,-.14,1.50,.18,.03,.05,LC(),0); torus((0,0,.76),.19,.02,D(),seg=16,sides=5)
@@ -246,7 +263,7 @@ def w_trofeo_marco(f): b(0,-.05,1.0,.92,.10,1.20,WD2(),.04); b(0,-.10,1.10,.74,.
 E=E
 add('nav_mesa',3,3,1.1,nav_mesa); add('piloto',2.5,1,1.3,piloto); add('ars_pedestal',3,3,1.1,ars_pedestal); add('lab_mesa',2.5,1,1.5,lab_mesa); add('mod_banco',2,1,1.4,mod_banco)
 add('mer_term',1,1,1.5,terminal((1,.85,.35),1)); add('inv_term',1,1,1.6,inv_term); add('ret_arcade',1,1,1.9,arcade); add('cod_archivo',1.5,1.5,1.8,archivo); add('tal_neuro',1.5,1.5,1.9,neuro); add('fac_com',2,1,2.0,comunica); add('exp_mesa',2.5,2,1.3,expedi); add('anc_nucleo',2,2,2.1,ancestral,8,1)
-[add('reactor%d'%k,3,3,2.2+.35*k,reactor(k),8,1) for k in (1,2,3)]; add('ent_term',1,1,1.5,terminal((1,.55,.35),2,lambda:M((.35,.40,.50)))); add('col_term',1,1,1.5,terminal((1,.78,.35),0,G)); add('maniqui',1,1,1.7,maniqui); add('telar',1.5,1,2.2,telar); add('gramola',1,1,1.6,gramola)
+[add('reactor%d'%k,3,3,2.2+.35*k,reactor(k),8,1) for k in (1,2,3)]; add('ent_term',1,1,1.5,terminal((1,.55,.35),2,lambda:M((.35,.40,.50)))); add('col_term',1,1,1.5,terminal((1,.78,.35),0,G)); add('maniqui',1,1,1.7,maniqui); add('telar',1.5,1,2.2,telar); add('gramola',1,1,1.6,gramola); add('biofab',3,2,2.5,biofab,8,2)
 add('silla',.5,.5,1.1,silla); add('silla_mando',1,1,1.6,silla_mando); add('taburete',.5,.5,.7,taburete); add('sofa2',2,1,.9,sofa(2)); add('sofa3',3,1,.9,sofa(3)); add('sofa2b',2,1,.9,sofa(2,2)); add('sofa_esq',1,1,.9,sofa_esq); add('sillon',1,1,.95,sillon); add('silla_colgante',1,1.5,2.1,silla_colgante)
 add('mesa_centro',1.5,1,.5,mesa_centro); add('mesa_comedor',2,1,.95,mesa_comedor); add('mesilla',.5,.5,.8,mesilla); add('escritorio',2,1,1.4,escritorio); add('cama',1,2,1.0,cama(0)); add('cama2',1.5,2,1.0,cama(3,True)); add('litera',1,2,1.9,litera); add('capsula',1.5,1.5,2.1,capsula)
 add('taquilla',1,.5,1.95,taquilla); add('armario',1.5,1,2.0,armario); add('estante_l',2,.5,1.85,estante(0)); add('estante_c',2,.5,1.85,estante(1)); add('cocina',2,1,1.5,cocina); add('barra',2,1,1.4,barra); add('expendedora',1,1,2.0,maquina_exp); add('biombo',2,.5,1.75,biombo); add('lavabo',1,1,1.95,lavabo)

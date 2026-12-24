@@ -456,7 +456,7 @@ func launch(kdir: Vector2, kb: float, up: float) -> bool:
 
 ## Vuelo: gravedad, choque con paredes (rebota hacia atrás) y caída con un rebote en el suelo antes de quedar tendido.
 func _fly(dt: float) -> void:
-	kt += dt; vy -= GRAV * dt; hh = maxf(0.0, hh + vy * dt); vel *= 1.0 - 0.5 * dt
+	kt += dt; vy -= GRAV * Moon.grav * dt; hh = maxf(0.0, hh + vy * dt); vel *= 1.0 - 0.5 * dt
 	var q := world + vel * dt
 	if _free(q.x, q.y): world = q
 	elif vel.length() > 0.4:

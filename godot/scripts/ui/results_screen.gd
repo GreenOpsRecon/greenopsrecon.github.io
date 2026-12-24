@@ -6,7 +6,7 @@ signal next   # Aguja: siguiente piso
 func _init(r: Dictionary) -> void:
 	var ok: bool = r["ok"]; var c := Color(0.4, 1, 0.7) if ok else Color(1, 0.4, 0.35); var dun: bool = r["op"].get("dun", false)
 	var tw_: bool = r["op"].has("tower"); var tt := "%s %s" % ["LA AGUJA · PISO", "%d SUPERADO" % int(r["op"]["tower"]) if ok else "%d · HAS CAÍDO" % int(r["op"]["tower"])] if tw_ else ""
-	var v := UiKit.window(self, tt if tw_ else ("MAZMORRA " if dun else ("SIMULACIÓN " if r["op"].has("daily") else "OPERACIÓN ")) + ("COMPLETADA" if ok else "FALLIDA"), Rect2(290, 40, 700, 600), c); (v.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; UiKit.fsz(v.get_child(0), 28)
+	var v := UiKit.window(self, tt if tw_ else ("LUNA " if dun else ("SIMULACIÓN " if r["op"].has("daily") else "OPERACIÓN ")) + (("CONQUISTADA" if dun else "COMPLETADA") if ok else "FALLIDA"), Rect2(290, 40, 700, 600), c); (v.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; UiKit.fsz(v.get_child(0), 28)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 22); v.add_child(hb)
 	if ok:
 		var rl := Term.lab(hb, r["rank"] if not tw_ else str(r["op"]["tower"]), 92, Color(1, 0.85, 0.4) if r["rank"] == "S" else c, true); rl.custom_minimum_size.x = 96; rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; rl.pivot_offset = Vector2(48, 60); rl.scale = Vector2(2.2, 2.2); rl.modulate.a = 0.0
@@ -29,7 +29,7 @@ func _init(r: Dictionary) -> void:
 	for f in rw.get("rep", {}): Term.lab(v, "%s · rango %s" % [Factions.L[f]["name"], Factions.RANKS[Factions.rank(f)]], 14, Factions.L[f]["col"])
 	if r["lvl1"] > r["lvl0"]: Term.lab(v, "▲ ¡NIVEL %d! (+6 %% vida, +4 %% daño y +2 de capacidad de mods por nivel)" % r["lvl1"], 16, Color(1, 0.9, 0.4), true)
 	if ok:
-		for u in r["unlocked"]: Term.lab(v, "NUEVA OPERACIÓN: %s" % u, 15, Color(0.5, 1, 0.8), true)
+		for u in r["unlocked"]: Term.lab(v, ("NUEVA: %s" if u.begins_with("luna ") else "NUEVA OPERACIÓN: %s") % u, 15, Color(0.5, 1, 0.8), true)
 		if r["lore"] != "": Term.lab(v, "«%s»" % r["lore"], 14, Color(0.7, 0.85, 0.9))
 	v = sc.get_parent()
 	if tw_ and ok:

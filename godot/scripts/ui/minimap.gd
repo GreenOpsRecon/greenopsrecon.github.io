@@ -1,6 +1,6 @@
 class_name MiniMap
 extends Control
-## Minimapa isométrico (arriba a la derecha): suelo transitable, vetas, cofres, portales, sellos/altar, objetivos y enemigos cercanos.
+## Minimapa isométrico (arriba a la derecha): suelo transitable, vetas, cofres, sellos/altar, objetivos y enemigos cercanos.
 const W := 200.0; const H := 116.0; const K := 1.7   # tamaño y píxeles por metro
 var player: Player; var ev: ZoneEvents; var mission: Mission; var tex: ImageTexture; var _t := 0.0; var _d := 0.0
 func setup(p: Player, e: ZoneEvents) -> void:
@@ -31,7 +31,6 @@ func _draw() -> void:
 				"vein": _dot(q.world, q.col, 2.2)
 				"chest": _dot(q.world, q.col, 3.0)
 				"merc", "cchest": _dot(q.world, q.col, 4.5, true)
-				"portal": _dot(q.world, Color(0.8, 0.55, 1), 4.5)
 				"seal": _dot(q.world, Color(1, 0.45, 0.35), 4.0, true)
 				"altar": _dot(q.world, Color(1, 0.9, 0.4), 5.0, q.act)
 	for e in get_tree().get_nodes_in_group("enemies"): if e.world.distance_to(player.world) < 40.0: _dot(e.world, Color(1, 0.25, 0.25), 4.0 if e.boss else 2.0)

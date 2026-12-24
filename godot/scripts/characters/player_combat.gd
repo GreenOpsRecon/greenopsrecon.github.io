@@ -391,7 +391,7 @@ func _air(dt: float, j_ev: bool) -> void:
 		p.jv = 8.6; land_t = 0.0; charging = false; Sfx.play(p.get_parent(), "jump", -11.0); Fx2.dust(_par(), p.world, 0.9)
 	elif j_ev and p.jy > 0.3 and not diving and p.stun <= 0.0 and tal.air_jump(): p.jv = 8.2; Fx2.shock(_par(), p.world, 1.6, col()); Sfx.play(p.get_parent(), "jump", -9.0, 1.25)
 	if p.jy > 0.0 or p.jv > 0.0:
-		p.jv -= 26.0 * dt; p.jy += p.jv * dt
+		p.jv -= 26.0 * Moon.grav * dt; p.jy += p.jv * dt
 		if p.jy <= 0.0:
 			p.jy = 0.0; p.jv = 0.0; land_t = _cd("land", 0.25) if armed else 0.25
 			if cur == "pair": cur = ""

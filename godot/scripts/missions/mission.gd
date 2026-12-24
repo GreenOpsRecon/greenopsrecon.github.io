@@ -25,7 +25,7 @@ func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
 	Enemy.on_death = _on_death; Pickup.sink = _collect; Enemy.targets.clear(); Enemy.alarm_k = 1.0
 	_build_hud(); active = true; _enter(0)
-	var dm: Dictionary = op.get("dmod", {}); _announce(("%s: %s\n%s" if not op.has("daily") else "%s%s\n%s") % ["MAZMORRA" if op.get("dun", false) else ("LA AGUJA" if op.has("tower") else ("" if op.has("daily") else "OPERACIÓN")), op["name"], op["mode"] if op.has("tower") else " + ".join(op["rules"].map(func(q): return Rules.info(q)["n"])) if op.has("daily") else "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
+	var dm: Dictionary = op.get("dmod", {}); _announce(("%s: %s\n%s" if not op.has("daily") else "%s%s\n%s") % ["LUNA " + Moon.nm(op["id"]) if op.get("dun", false) else ("LA AGUJA" if op.has("tower") else ("" if op.has("daily") else "OPERACIÓN")), op["name"], op["mode"] if op.has("tower") else " + ".join(op["rules"].map(func(q): return Rules.info(q)["n"])) if op.has("daily") else "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
 
 func cleanup() -> void:
 	set_process(false)
@@ -515,6 +515,7 @@ func finish(ok: bool, why: String) -> void:
 			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
 			if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
 			for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
+			for mn in MissionDefs.new_moons(): res["unlocked"].append("luna avistada · " + Moon.nm(mn))
 		elif not op.has("rules"): Profile.contract_done(op["id"])
 		for i in MissionDefs.OPS.size():
 			var st := MissionDefs.status(MissionDefs.OPS[i])

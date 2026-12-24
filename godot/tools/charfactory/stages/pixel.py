@@ -7,6 +7,8 @@ def opt(a,k,d): return a[a.index(k)+1] if k in a else d
 def grade(rgb):
     """los renders Workbench salen oscuros/planos: sube luz, saturación y contraste antes de cuantizar (look anime)"""
     x=rgb.astype(np.float32)/255.0
+    if os.environ.get('GRADE')=='claro':   # carrocerías blancas: sin subir la luz, sombras azuladas y volumen marcado
+        l=x.max(2,keepdims=True); x=x*(.52+.48*l**1.6); g=x.mean(2,keepdims=True); x=g+(x-g)*1.45; return (np.clip((x-.5)*1.10+.5,0,1)*255+.5).astype(np.uint8)
     x=np.clip(x*1.32,0,1)**0.86
     g=x.mean(2,keepdims=True); x=np.clip(g+(x-g)*1.28,0,1)
     x=np.clip((x-.5)*1.12+.5,0,1)

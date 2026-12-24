@@ -175,17 +175,15 @@ func contratos(m: Node) -> void:
 
 ## Mazmorras completas (cámaras, vetas, cofres, guardián) y jefe final de cada zona abierta (sellos → altar → jefe).
 func mazmorras(m: Node) -> void:
-	ok(MissionDefs.status(MissionDefs.get_op("d1")) == "locked", "mazmorra d1 bloqueada hasta su operación"); MissionDefs.test_all = true
+	ok(MissionDefs.status(MissionDefs.get_op("d1")) == "locked", "luna d1 sin avistar al empezar"); MissionDefs.test_all = true
 	for d in MissionDefs.DUNGEONS:
-		var kk := await play(m, d["id"]); ok(Profile.done(d["id"]) and kk == ["delve", "boss", "extract"] and m.cur_map == d["id"], "%s %s completada (%s)" % [d["id"], d["name"], str(kk)])
+		var kk := await play(m, d["id"]); ok(Profile.done(d["id"]) and kk.slice(-3) == ["delve", "boss", "extract"] and kk.size() == 4 and m.cur_map == d["id"], "%s %s completada (%s)" % [d["id"], d["name"], str(kk)])
 		ok(int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0)) > 0, "   da su mineral propio: %s ×%d" % [Mats.SRC[d["id"]]["ore"], int(Profile.d["mats"].get(Mats.SRC[d["id"]]["ore"], 0))]); finish_ui(m)
-	m.load_zone(0); await process_frame; m.open_dungeon("d1"); await process_frame; ok(paused and m.menu is OpsMenu, "el portal abre el menú de la mazmorra con el juego en pausa")
-	m.menu.start.emit("d1", 0); await process_frame; ok(not paused and m.cur_map == "d1" and m.mission.active, "y entra en la mazmorra"); m.load_ship(); await process_frame
 ## Jefe final de cada zona abierta: portales, veta, tres sellos, altar, tres fases y botín.
 func jefes(m: Node, zs: Array) -> void:
 	for z in zs:
 		m.load_zone(z); await process_frame; var ev: ZoneEvents = m.events; var p: Player = m.player; p.inv = 1.0e9
-		var por := ev.objs.filter(func(o): return o.kind == "portal").size(); var np := MissionDefs.DUNGEONS.filter(func(d): return int(d["zone"]) == z).size(); ok(por == np and ev.seals_left() == 3 and not ev.altar.act, "zona %d: %d portales, 3 sellos y altar cerrado" % [z + 1, por])
+		var por := ev.objs.filter(func(o): return o.kind == "portal").size(); ok(por == 0 and ev.seals_left() == 3 and not ev.altar.act, "zona %d: sin portales, 3 sellos y altar cerrado" % (z + 1))
 		var v: MObj = ev.objs.filter(func(o): return o.kind == "vein")[0]; var ore := Mats.ore(); var had := int(Profile.d["mats"].get(ore, 0)); p.world = v.world; ev.hold = true
 		for i in 100: ev.hold = true; await process_frame
 		ok(v.done, "zona %d: veta extraída manteniendo E" % (z + 1)); Pickup.collect_all(self); ok(int(Profile.d["mats"].get(ore, 0)) > had, "   la veta da %s" % ore)

@@ -36,14 +36,14 @@ static func weapons() -> Array:
 	for s in Arsenal.WSLOTS: for n in weapon(q[s]): if not n in l: l.append(n)
 	return l
 ## Arte de la zona z (0-5) y sus tres especies; `extra` = guardianes o jefes.
-static func zone(z: int, extra: Array = []) -> Array:
-	var l: Array = ["p_z%d" % (z + 1)]
+static func zone(z: int, extra: Array = [], art := -1) -> Array:
+	var l: Array = ["p_z%d" % ((art if art >= 0 else z) + 1)]
 	for r: String in ["alien", "mech", "golem"] + extra: var n := "e_" + (r.substr(1) if r.begins_with("=") else Mobs.pick(r, z)); if not n in l: l.append(n)
 	return l
 static func open_zone(z: int) -> Array: return zone(z, [ZoneEvents.BOSS["z%d" % (z + 1)][0]])
 static func op(od: Dictionary) -> Array:
 	var ex: Array = []; for s in od.get("stages", []): if s.has("kind"): ex.append(s["kind"])
-	return zone(int(od.get("zone", 1)), ex)
+	return zone(int(od.get("zone", 1)), ex, 6 if od.get("dun", false) else -1)   # las lunas comparten arte propio (p_z7)
 
 static func _js(n: String) -> float:
 	var q: Variant = JavaScriptBridge.eval("window.eclPacks && window.eclPacks['%s'] !== undefined ? window.eclPacks['%s'] : -1" % [n, n], true); return float(q) if q != null else -1.0

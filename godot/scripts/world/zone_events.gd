@@ -1,7 +1,7 @@
 class_name ZoneEvents
 extends Node
-## Lo que hay en el mapa además de enemigos (lista `nodes` del layout): VETAS del mineral propio del lugar, COFRES, PORTALES a mazmorras y,
-## en las zonas abiertas, los tres SELLOS y el ALTAR que invoca al JEFE FINAL. En operaciones y mazmorras solo hay vetas y cofres.
+## Lo que hay en el mapa además de enemigos (lista `nodes` del layout): VETAS del mineral propio del lugar, COFRES y,
+## en las zonas abiertas, los tres SELLOS y el ALTAR que invoca al JEFE FINAL. En operaciones y lunas solo hay vetas y cofres.
 const BOSS := {"z1": ["queen", "REINA DE LA COLMENA", Color(1, 0.4, 0.85), "sellos de biomasa"], "z2": ["root", "COLOSO DE RAÍZ", Color(0.6, 1, 0.4), "nudos de raíz"],
 	"z3": ["scorp", "EMPERATRIZ ESCORPIÓN", Color(1, 0.75, 0.3), "faros de arena"], "z4": ["levi", "LEVIATÁN GLACIAL", Color(0.5, 0.9, 1), "sellos de hielo"], "z5": ["magma", "COLOSO DE MAGMA", Color(1, 0.5, 0.2), "válvulas de lava"], "z6": ["seraph", "SERAFÍN DEL VACÍO", Color(0.85, 0.7, 1), "astrolabios"]}
 var g: Node; var player: Player; var map: ShipMap; var free := true
@@ -17,8 +17,6 @@ func setup(game: Node, nodes: Array, free_roam: bool, dmod: Dictionary) -> void:
 		match n["k"]:
 			"vein": if randf() < float(dmod.get("vein", 0.75)) + evv: o = MObj.make(map, "vein", w, 1.7, Mats.color(Mats.ore()), "veta_" + ore); o.label = "Extraer " + Mats.ore()
 			"chest": if randf() < float(dmod.get("chest", 0.8)): o = MObj.make(map, "chest", w, 1.7, Color(1, 0.8, 0.35)); o.label = "Abrir cofre"
-			"portal":
-				if free: o = MObj.make(map, "portal", w, 2.6, Color(0.8, 0.6, 1), "portal_" + String(n["to"])); o.set_meta("to", n["to"]); var d := MissionDefs.dungeon(n["to"]); o.label = "Mazmorra: %s · nivel %d" % [d["name"], d["rec"]]
 			"seal": if free: o = MObj.make(map, "seal", w, 2.2, BOSS[src][2]); o.label = "Romper sello"; o.warn = 0.0
 			"altar":
 				if free: o = MObj.make(map, "altar", w, 2.6, BOSS[src][2]); o.act = false; o.label = "Invocar: " + String(BOSS[src][1]); altar = o; boss_at = Vector2(n["bx"], n["bz"])
@@ -65,7 +63,6 @@ func _process(dt: float) -> void:
 func _use(o: MObj, dt: float) -> void:
 	if sup.use(o, dt): return
 	match o.kind:
-		"portal": hold = false; g.open_dungeon(o.get_meta("to")); return
 		"altar": _summon(); return
 		"seal":
 			if o.warn == 0.0: o.warn = 1.0; _guards(o.world, ["alien", "alien", "mech"]); g.say("¡El sello despierta a sus guardianes!", Color(1, 0.6, 0.4))

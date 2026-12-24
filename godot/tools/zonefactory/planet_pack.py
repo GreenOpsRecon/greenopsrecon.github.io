@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.abspath(f'{HERE}/../..'); Z,RAW=int(sys.argv[1]),sys.argv[2]; sys.argv=sys.argv[:1]; sys.path.insert(0,HERE)
 import terrain_tiles as TT
 from terrain_tiles import W,H,PER,CELL,coords,noise,samp,field,marks
-TX=f'{ROOT}/zone_src/planets/textures'; DIRS={3:'Zone_03_Sahir',4:'Zone_04_Nivara',5:'Zone_05_Pyraxis',6:'Zone_06_Aetheris'}; OUT=f'{ROOT}/zones/{DIRS[Z]}'; PAR=[(0,0),(1,0),(0,1),(1,1)]
+TX=f'{ROOT}/zone_src/planets/textures'; DIRS={3:'Zone_03_Sahir',4:'Zone_04_Nivara',5:'Zone_05_Pyraxis',6:'Zone_06_Aetheris',7:'Zone_07_Moons'}; OUT=f'{ROOT}/zones/{DIRS[Z]}'; PAR=[(0,0),(1,0),(0,1),(1,1)]
 LAY=['dirt','sand','forest','stone','moss','rockg']; H8=lambda s:np.array([int(s[i:i+2],16)/255 for i in (0,2,4)],np.float32); G=lambda *a:[H8(x) for x in a]; _t={}
 def tex(n):
     if n not in _t: a=np.asarray(Image.open(f'{TX}/{n}.jpg').convert('L')).astype(np.float32)/255; _t[n]=((a-a.mean())/(a.std()+1e-5))[...,None]
@@ -32,6 +32,9 @@ def ground(sp,par,ss=3):
         if fx=='ice': c=c*(.90+.2*q)[...,None]; e2,_=voro(X,Y,7,sp['seed']+9); lk=noise(X,Y,sp['seed']+3)>.46; c[(e2<.02)&lk]=c[(e2<.02)&lk]*.75+H8('d8f4ff')*.25; m=(e<w*.8)&lk; c[m]=c[m]*.45+H8('e4f8ff')*.55; m=(e>=w*.8)&(e<w*1.8)&lk; c[m]=c[m]*.84
         elif fx=='lava': g=np.clip(1-e/w,0,1)[...,None]*(noise(X,Y,sp['seed']+3)>.44)[...,None]; c=c*(1-g)+ramp(g[...,0],G('c22a10','ff6a18','ffd25a'))*g
         else: c=c*(.90+.2*q)[...,None]; c[e<w]=c[e<w]*.66
+    if fx=='crater':   # microcráteres: borde claro y fondo en sombra
+        for cx,cy,q in np.random.RandomState(sp['seed']+21).rand(7,3)*np.array([PER,PER,1]):
+            dx=(X-cx+PER/2)%PER-PER/2; dy=(Y-cy+PER/2)%PER-PER/2; rr=np.hypot(dx,dy)/(.12+.30*q*q); m=rr<.80; c[m]=c[m]*(.80+.12*(dx+dy)[m]/(.12+.30*q*q))[...,None]; m=(rr>=.80)&(rr<1.12); c[m]=c[m]*(1.10-.16*(dx+dy)[m]/(.12+.30*q*q))[...,None]
     if fx=='plate':   # planchas remachadas de 1 m
         u=X%1.0; v=Y%1.0; q=((np.floor(X)+np.floor(Y))%2); c=c*(.93+.1*q)[...,None]; m=(u<.05)|(v<.05); c[m]=c[m]*.55; m=((np.abs(u-.14)<.035)|(np.abs(u-.90)<.035))&((np.abs(v-.14)<.035)|(np.abs(v-.90)<.035)); c[m]=c[m]*1.45
     if fx=='slab':   # losas de 1x1 m a tresbolillo con junta clara/dorada
@@ -56,8 +59,13 @@ SP={
 6:{'base':dict(tx='leafy_grass',st=G('1f6a72','35978c','6cc49e'),k=.10,seed=3,mk=[(60,'8fe0b0','175560',B,5),(14,'c8f4d0','1f6a6c',B,9)]),
    'dirt':dict(tx='coast_sand_01',st=G('9688b4','bcb0d2','e0d8ec'),seed=11,wob=.30,mk=[(24,'f4f0fa','7a6c9c',Q,14)]),'sand':dict(tx='forest_leaves_02',st=G('c0628e','e08fb4','f8c4d8'),k=.12,seed=23,wob=.42,mk=[(22,'ffe2ec','a04c7c',Q,26)]),
    'forest':dict(tx='aerial_grass_rock',st=G('45408c','6a62b8','9a94dc'),k=.10,seed=31,wob=.42,mk=[(50,'b8b4f4','36327a',B,34)]),'stone':dict(tx='marble_tiles',st=G('b4aecb','d6d2e4','f2f0f8'),k=.05,n=.4,seed=41,wob=.08,fx='slab',joint='d8a850'),
-   'moss':dict(tx='leafy_grass',st=G('1c7f92','35b4b4','86ead0'),seed=53,wob=.40,mk=[(44,'c4fff0','14687c',B,56)]),'rockg':dict(tx='leafy_grass',st=G('1f6a72','35978c','6cc49e'),k=.10,seed=3,wob=.26,mk=[(60,'8fe0b0','175560',B,5),(14,'c8f4d0','1f6a6c',B,9)])}}[Z]
-LQ={3:(G('0c5a6a','1c8c96','5cd0c0'),'f0fff4'),4:(G('0a1e36','15385a','3c7c9e'),'e8f8ff'),5:None,6:(G('28307c','3e6cc4','6cdcf0'),'ffe9ff')}[Z]
+   'moss':dict(tx='leafy_grass',st=G('1c7f92','35b4b4','86ead0'),seed=53,wob=.40,mk=[(44,'c4fff0','14687c',B,56)]),'rockg':dict(tx='leafy_grass',st=G('1f6a72','35978c','6cc49e'),k=.10,seed=3,wob=.26,mk=[(60,'8fe0b0','175560',B,5),(14,'c8f4d0','1f6a6c',B,9)])},
+# lunas: gris neutro (cada mapa lo tiñe con su tema)
+7:{'base':dict(tx='dark_rock_02',st=G('5c5c62','82828a','a6a6ae'),k=.09,n=.5,seed=3,fx='crater',mk=[(26,'c6c6ce','4c4c54',Q,5)]),
+   'dirt':dict(tx='sandy_gravel',st=G('74747a','9a9aa2','bebec6'),k=.10,n=.35,seed=11,wob=.30,mk=[(22,'d6d6de','5c5c64',Q,14)]),'sand':dict(tx='dark_rock',st=G('3a3a42','54545c','72727a'),seed=23,wob=.32,mk=[(14,'8c8c94','2a2a30',Q,26)]),
+   'forest':dict(tx='gravel_stones',st=G('4a4a52','6a6a72','8e8e96'),seed=31,wob=.42,fx='crater',mk=[(24,'b0b0b8','3a3a42',Q,34)]),'stone':dict(tx='metal_plate',st=G('56565e','7a7a84','a4a4ae'),k=.10,n=.3,seed=41,wob=.06,fx='plate'),
+   'moss':dict(tx='marble_tiles',st=G('6a6a74','94949e','c6c6d0'),k=.05,n=.5,seed=53,wob=.40,fx='tile'),'rockg':dict(tx='dark_rock_02',st=G('50505a','74747e','989aa2'),k=.10,n=.5,seed=3,wob=.26,fx='crater',mk=[(20,'b8b8c0','40404a',Q,5)])}}[Z]
+LQ={3:(G('0c5a6a','1c8c96','5cd0c0'),'f0fff4'),4:(G('0a1e36','15385a','3c7c9e'),'e8f8ff'),5:None,6:(G('28307c','3e6cc4','6cdcf0'),'ffe9ff'),7:(G('3c3c44','70707a','aeaeb8'),'f4f4fa')}[Z]
 def liquid(m,par,fr):
     g,ins=field(m,par,71,ss=1,wob=.36); a,b,_=coords(1); X=a+CELL*par[0]; Y=b+CELL*par[1]; ph=2*math.pi*fr/8; n1=noise(X,Y,72); tp=2*math.pi/PER; al=(g>0)&ins
     if Z==5:   # lava: placas de costra oscura sobre roca fundida que late
@@ -77,8 +85,8 @@ rng=np.random.RandomState(1); smp=[]
 for rgb,al,_,v in PR.values(): q=rgb[al]; smp.append(q[rng.choice(len(q),min(len(q),1500),replace=False)])
 for l in TL.values(): smp+=[c.reshape(-1,3)[::4] for c in l]
 smp+=[liquid(15,p,0)[0].reshape(-1,3)[::5] for p in PAR]
-S8=(np.clip(np.concatenate(smp),0,1)*255).astype(np.uint8); q=Image.fromarray(S8.reshape(1,-1,3)).quantize(colors=84,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE); pal=np.array(q.getpalette()[:252],np.uint8).reshape(-1,3)
-FIX={3:['20140f','fff3d0','40e0d4','ffb040','ff6a80','2c5a48'],4:['0c1424','ffffff','4cffc8','f070ff','ff9030','30e8ff'],5:['0c0a0e','ffe890','ff7018','ffb040','c89050','401410'],6:['140f2c','ffffff','60f4ff','c880ff','ffc850','ff90c8']}[Z]
+S8=(np.clip(np.concatenate(smp),0,1)*255).astype(np.uint8); q=Image.fromarray(S8.reshape(1,-1,3)).quantize(colors=84 if Z<7 else 180,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE); pal=np.array(q.getpalette()[:252 if Z<7 else 540],np.uint8).reshape(-1,3)
+FIX={3:['20140f','fff3d0','40e0d4','ffb040','ff6a80','2c5a48'],4:['0c1424','ffffff','4cffc8','f070ff','ff9030','30e8ff'],5:['0c0a0e','ffe890','ff7018','ffb040','c89050','401410'],7:['0a0a10','ffffff','40f0ff','ff8a28','ffc850','c070ff','58ff9a','ff5a8a','2f56b4','60aaff','ff5040','30d8c0'],6:['140f2c','ffffff','60f4ff','c880ff','ffc850','ff90c8']}[Z]
 pal=np.concatenate([pal,(np.stack([H8(x) for x in FIX])*255).astype(np.uint8)]); K=np.array([.9,1.15,.7],np.float32); tree=cKDTree(pal.astype(np.float32)*K)
 def quant(x): sh=x.shape[:-1]; _,i=tree.query((np.clip(x,0,1).reshape(-1,3)*255).astype(np.float32)*K); return pal[i].reshape(*sh,3)
 def outline(q8,a): p=np.pad(a,1); bd=a&~(p[:-2,1:-1]&p[2:,1:-1]&p[1:-1,:-2]&p[1:-1,2:]); o=q8.copy(); o[bd]=quant(q8.astype(np.float32)/255*np.array([.40,.42,.55]))[bd]; return o

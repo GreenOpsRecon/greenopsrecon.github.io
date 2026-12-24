@@ -1,0 +1,84 @@
+{
+ "mirror": true,
+ "hpk": 1.082,
+ "px_per_m": 62.0,
+ "clips": {
+  "idle": {
+   "frames": 6,
+   "fps": 7,
+   "loop": true,
+   "fw": 110,
+   "fh": 134,
+   "pv": [
+    31.0,
+    122
+   ]
+  },
+  "walk": {
+   "frames": 8,
+   "fps": 11,
+   "loop": true,
+   "fw": 110,
+   "fh": 139,
+   "pv": [
+    31.0,
+    122
+   ]
+  },
+  "hit": {
+   "frames": 3,
+   "fps": 10,
+   "loop": false,
+   "fw": 106,
+   "fh": 133,
+   "pv": [
+    31.0,
+    122
+   ]
+  },
+  "down": {
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "fw": 107,
+   "fh": 170,
+   "pv": [
+    32.0,
+    122
+   ]
+  },
+  "rise": {
+   "frames": 8,
+   "fps": 10,
+   "loop": false,
+   "fw": 107,
+   "fh": 170,
+   "pv": [
+    32.0,
+    122
+   ]
+  },
+  "shoot": {
+   "frames": 12,
+   "fps": 13,
+   "loop": false,
+   "fw": 117,
+   "fh": 134,
+   "pv": [
+    31.0,
+    122
+   ]
+  },
+  "skill": {
+   "frames": 12,
+   "fps": 11,
+   "loop": false,
+   "fw": 127,
+   "fh": 134,
+   "pv": [
+    31.0,
+    122
+   ]
+  }
+ }
+}

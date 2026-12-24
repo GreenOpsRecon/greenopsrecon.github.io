@@ -14,9 +14,10 @@ func _init() -> void:
 			if q.size() == 1: var po: Dictionary = MissionDefs.maps()[id]["pois"]; var w = po.get(q[0]); p.world = Vector2(w[0], w[1])
 			else: p.world = Vector2(float(q[0]), float(q[1]))
 			p._place(); m.cam.reset_smoothing()
+		if OS.get_environment("ZOOM") != "": m.cam.zoom = Vector2.ONE * float(OS.get_environment("ZOOM")); m.ui.visible = false; m.set_process(false)   # vista general
 		if OS.get_environment("TOD") != "": Lighting.cur.tod = float(OS.get_environment("TOD"))   # hora del día (0-1)
 		for k in 30: await process_frame
-		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [pre, id, i])
+		root.get_viewport().get_texture().get_image().save_png("%s_%s_%d.png" % [pre, a[i].replace(":", "-").replace(",", "x"), i])
 		if OS.get_environment("SEQ") != "":   # segunda captura N fotogramas después (movimiento de líquidos y luces)
 			for k in int(OS.get_environment("SEQ")): await process_frame
 			root.get_viewport().get_texture().get_image().save_png("%s_%s_%d_b.png" % [pre, id, i])

@@ -1,6 +1,6 @@
 extends SceneTree
 ## QA de los 111 mapas de zones/ops (zonas abiertas, uno por operación y mazmorras): carga, límites, inicio, colisión de troncos, BFS real (nodos de 0,5 m) hasta
-## cada punto de interés, veta, cofre, portal, sello, enemigo, interactivo y objetivo de misión, ruta del cargamento, espacio de combate y paseo del jugador.
+## cada punto de interés, veta, cofre, sello, enemigo, interactivo y objetivo de misión, ruta del cargamento, espacio de combate y paseo del jugador.
 ## godot --headless --fixed-fps 60 --path . -s tests/maps.gd -- <parte> <partes>   (las partes pueden correr a la vez)
 var fails := 0
 func ok(c: bool, msg: String, loud := false) -> void:

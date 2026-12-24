@@ -205,7 +205,7 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 
 func load_ship(first := false) -> void:
 	if mode == "zone" and Ship.d().has("meal"): Ship.d().erase("meal"); Ship.changed()   # el plato ya ha hecho efecto
-	_clear(); Rules.clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
+	_clear(); moon = null; Moon.grav = 1.0; Rules.clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
 	Iso.setup(ShipDeck.PROJ); map_w = ShipDeck.SIZE.x; map_h = ShipDeck.SIZE.y; var nw := Ship.sync()
 	var map := ShipDeck.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
@@ -248,9 +248,19 @@ func open_build(pick := "") -> void:
 	if pick != "": editor._choose.call_deferred(pick)
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
 func _story() -> void:
+	if Profile.test() and not Profile.QA: _sight()   # en la partida de prueba también se enseñan
 	if mode != "ship" or menu != null or radio.on or Profile.QA or Profile.test(): return
 	var s := Story.pending()
-	if not s.is_empty(): radio.tale(s, func(): Story.mark(s["id"]); _story.call_deferred())
+	if not s.is_empty(): radio.tale(s, func(): Story.mark(s["id"]); _story.call_deferred()); return
+	_sight()
+## Lunas recién avistadas: aviso y el mapa de despliegue se abre solo para enseñarlas.
+func _sight() -> void:
+	var l := MissionDefs.new_moons()
+	if l.is_empty() or mode != "ship" or menu != null or radio.on or Term.locked("nav") > 0: return
+	Sfx.play(self, "aviso", -4.0, 0.8); say("NUEVA LUNA AVISTADA\n" + " · ".join(l.map(func(i): return Moon.nm(i))), Color(0.75, 0.9, 1)); player.set_physics_process(false)
+	await get_tree().create_timer(1.5).timeout
+	if mode == "ship" and menu == null and not radio.on: open_term("nav", "lunas")
+	elif is_instance_valid(player) and menu == null: player.set_physics_process(true)
 ## Entrar o salir de la partida de prueba (Ajustes).
 func set_demo(on: bool) -> void: Profile.demo(on); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); if not on: say("TU PARTIDA")
 ## Partida nueva desde Ajustes.
@@ -287,7 +297,7 @@ func _travel(l: Array, z: int) -> bool:
 	if Packs.missing(l).is_empty(): return true
 	busy = true; var ok := await Packs.fetch(l, ui, "SALTO A " + String(MissionDefs.ZONE_OF[z]).split(" · ")[-1].split(",")[0]); busy = false; return ok
 
-## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, portales, sellos y altar del jefe final.
+## Carga un mapa (zona abierta, operación o mazmorra). free = despliegue libre: patrullas que reaparecen, sellos y altar del jefe final.
 func load_map(id: String, free := false) -> void:
 	_clear(); Sfx.play(self, "portal", -6.0); mode = "zone"; back.visible = true; prompt.visible = false; hub_btn.visible = false
 	cur_map = id; cur_zone = int(MissionDefs.maps()[id]["zone"]); Enemy.biome = cur_zone; Sfx.suelo = "stone" if id.begins_with("d") else Sfx.SUELO[cur_zone]; Mats.src = id if id.begins_with("d") else "z%d" % (cur_zone + 1)
@@ -302,8 +312,10 @@ func load_map(id: String, free := false) -> void:
 			var en := Enemy.new(); en.kind = mix[k % mix.size()]; d["map"].sorter.add_child(en); en.setup(d["grid"], d["map"], player, d["enemies"][k])
 	events = ZoneEvents.new(); add_child(events); events.setup(self, d["nodes"], free, dmod)
 	mini_map = MiniMap.new(); ui.add_child(mini_map); ui.move_child(mini_map, 0); mini_map.setup(player, events)
+	moon = null; Moon.grav = 0.62 if Moon.M.has(id) else 1.0
+	if Moon.M.has(id): moon = Moon.new(); moon.setup(self, id)
 
-var mission: Mission = null; var res_ui: Control = null
+var moon: Moon = null; var mission: Mission = null; var res_ui: Control = null
 
 ## Despliega la operacion en su mapa (propio, mazmorra o zona abierta para los contratos) y arranca el gestor de misiones.
 func start_mission(id: String, tier_i: int) -> void:
@@ -314,14 +326,6 @@ func start_mission(id: String, tier_i: int) -> void:
 	dmod = MissionDefs.DUN_MODS[randi() % MissionDefs.DUN_MODS.size()] if od.get("dun", false) else {}
 	Profile.sync = int(od.get("rec", [3, 5, 8, 10, 12, 14][clampi(MissionDefs.zone, 0, 5)])) + 4; Rules.cur = od.get("rules", []).duplicate(); Rules.cls = od.get("cls", ""); load_map(MissionDefs.map_of(od)); od["dmod"] = dmod; mini_map.modulate.a = 0.0 if Rules.has("blind") else 1.0
 	mission = Mission.new(); add_child(mission); mini_map.mission = mission; mission.start(self, od, tier_i)
-
-## Portal de una zona abierta: el mapa se detiene mientras eliges dificultad.
-func open_dungeon(id: String) -> void:
-	if menu or busy: return
-	MissionDefs.zone = cur_zone; get_tree().paused = true
-	var om := OpsMenu.new(); om.only = id; om.single = true; om.process_mode = Node.PROCESS_MODE_ALWAYS; menu = om; ui.add_child(om)
-	om.start.connect(func(op: String, t: int): start_mission(op, t))
-	om.closed.connect(func(): menu = null; get_tree().paused = false)
 
 func end_mission() -> void:
 	if mission and is_instance_valid(mission): mission.cleanup()
