@@ -24,15 +24,21 @@ class DeckGrid extends ShipGrid:
 	func at(i: int, j: int) -> int: return 1 if t.has(Vector2i(i, j)) else 0
 
 func build() -> void:
-	l = Ship.lay(); K = ShipCat.art()["s"]; _space(); tex = load(DIR + "kit.png"); mat = ShaderMaterial.new(); mat.shader = Shader.new(); mat.shader.code = FXS; mat.set_shader_parameter("fx", load(DIR + "kit_fx.png")); dgrid = DeckGrid.new(); dgrid.cell = 2.0
+	l = Ship.lay(); K = ShipCat.art()["s"]; _space(); tex = kit_tex(); mat = kit_mat(); dgrid = DeckGrid.new(); dgrid.cell = 2.0
 	fl = Node2D.new(); fo = Node2D.new(); ao = Node2D.new()
 	for n: Node2D in [fl, fo, ao]: n.z_index = -1; add_child(n)
 	fl.material = mat; fo.material = mat; fl.draw.connect(_draw_floor); fo.draw.connect(_draw_flats); ao.draw.connect(_draw_ao)
 	sorter = Node2D.new(); sorter.y_sort_enabled = true; sorter.z_index = 10; add_child(sorter)
 	refresh()
+static var _km: ShaderMaterial
+static func kit_tex() -> Texture2D: return load(DIR + "kit.png")
+static func kit_mat() -> ShaderMaterial:
+	if _km == null: _km = ShaderMaterial.new(); _km.shader = Shader.new(); _km.shader.code = FXS; _km.set_shader_parameter("fx", load(DIR + "kit_fx.png"))
+	return _km
 static func art_tex(p: String) -> Texture2D: return load("res://assets/anim/" + p + ".png")
 
 func refresh() -> void:
+	l = Ship.lay()
 	for n in walls: for s in n.get("n", []): s.queue_free()
 	for p in posts: p[0].queue_free(); p[1].queue_free()
 	for q in _doors: if q["spr"] != null: q["spr"].queue_free()
@@ -40,6 +46,7 @@ func refresh() -> void:
 	for r in l["rooms"]: grp[int(r["i"])] = {"a": 1.0, "full": [], "cut": []}; for j in int(r["d"]): for i in int(r["w"]): dgrid.t[Vector2i(int(r["x"]) + i, int(r["z"]) + j)] = int(r["i"])
 	_walls_(); fl.queue_redraw(); refresh_objs()
 func refresh_objs() -> void:
+	l = Ship.lay()
 	for i in onode: for s in onode[i]: s.queue_free()
 	onode.clear(); anims.clear(); owalls.clear(); hash_.clear()
 	for w in walls: _solid_wall(w)

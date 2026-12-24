@@ -236,7 +236,7 @@ func station(id: String) -> Dictionary:
 	return {}
 ## Modo construcción (tecla B o botón).
 func open_build() -> void:
-	if mode != "ship" or menu != null or editor != null or busy or radio.on or Profile.d["weapons"].is_empty(): return
+	if mode != "ship" or menu != null or editor != null or busy or radio.on: return
 	editor = ShipEdit.new(self); add_child(editor); menu = editor.ui; Guide.visit("con"); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false; build_btn.visible = false
 	editor.closed.connect(func(): editor.queue_free(); editor = null; menu = null; hub_btn.visible = true; player.set_physics_process(true); player.world = _free_spawn(player.map.dgrid, player.map, player.world if player.map.room_of(player.world) >= 0 else _ship_spawn("nav_mesa")); player._place(); make_stations(); apply_gear(); player.cam.make_current(); player.cam.reset_smoothing())
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
@@ -348,7 +348,7 @@ func _process(_dt: float) -> void:
 	help_btn.visible = menu == null and not DisplayServer.is_touchscreen_available() and not is_instance_valid(res_ui); help_btn.text = "Start · Teclas" if Pad.on else "[C] Teclas"
 	hint.visible = help_btn.visible and mode == "ship"; hint.text = Pad.HINT["ship"] if Pad.on else hint.get_meta("n"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
-	build_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
+	build_btn.visible = mode == "ship" and menu == null and not busy and not radio.on; obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús
 	if player and mode == "zone" and not player.dead:
 		if player.regen > 0.0: player.hp = minf(player.maxhp, player.hp + player.regen * _dt)

@@ -269,6 +269,11 @@ static var lost := 0
 static func set_room(l: Dictionary, i: int, R: Rect2i) -> String:
 	var r := room(l, i); var e := check_room(l, r["t"], R, i); if e != "": return e
 	e = _pay_room(l, "", R, rrect(r).get_area()); if e != "": return e
+	var dv := (Vector2i(int(r["x"]), int(r["z"])) - R.position) * 4 if R.size != rrect(r).size else Vector2i.ZERO   # al ampliar, los muebles no se mueven de su sitio (los colgados siguen a su muro)
+	for o in l["obj"]:
+		if int(o["r"]) != i: continue
+		var wl: bool = ShipCat.info(o["o"])["mt"] == "wall"; if not (wl and int(o["q"]) == 1): o["x"] = int(o["x"]) + dv.x
+		if not (wl and int(o["q"]) == 0): o["z"] = int(o["z"]) + dv.y
 	r["x"] = R.position.x; r["z"] = R.position.y; r["w"] = R.size.x; r["d"] = R.size.y; settle(l); return ""
 static func take_room(l: Dictionary, i: int) -> String:
 	if l["rooms"].size() < 2: return "La nave necesita al menos una sala"

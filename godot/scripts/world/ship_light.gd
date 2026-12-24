@@ -20,6 +20,7 @@ static func on_ship(m: ShipDeck) -> ShipLight:
 	var o := ShipLight.new(); o.map = m; o.dk = m; o.name = "Lighting"; o.process_priority = 1000; o._base(null); o._silh(); o._init_(); o.replan(); m.add_child(o); cur = o; return o
 func _init_() -> void:
 	cave = true; mod = Color.WHITE; la = 0.0; var add := CanvasItemMaterial.new(); add.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; cv.material = add; vp.transparent_bg = true; bg.visible = false
+	ma = _mat("blend_add", "max(L - vec3(1.0), vec3(0.0)) * 0.13", null); ad.material = ma   # suelos claros: que la luz no los queme
 ## Vuelve a leer salas, muros y objetos (tras editar la nave).
 func replan() -> void:
 	lamps.clear(); walls.clear(); gates.clear(); welds.clear(); box = Rect2()
@@ -80,7 +81,7 @@ func _draw_a() -> void:
 func _hour(dt: float) -> void:
 	_pw += dt; var i := int(_pw / PASS) % SUNS.size(); var f := fposmod(_pw / PASS, 1.0); day = 0.0; var s: Color = SUNS[i]; var up := sin(f * PI)
 	amb = Color(0.40, 0.43, 0.56).lerp(Color(0.46, 0.46, 0.54) * s.lerp(Color.WHITE, 0.45), up * 0.6) * (1.0 + 0.05 * up)
-	if dk.edit: amb = amb.lerp(Color(0.95, 0.95, 0.97), 0.45)
+	if dk.edit: amb = amb.lerp(Color(0.95, 0.95, 0.97), 0.22)
 	if int(Opt.v("luz")) == 1: amb = amb.lerp(Color(0.95, 0.95, 0.97), 0.5)
 	amb.a = 1.0; dark = clampf(1.15 - amb.get_luminance() * 1.15, 0.0, 1.0)
 	for m: ShaderMaterial in sils: m.set_shader_parameter("amb", Vector3(amb.r, amb.g, amb.b) * 0.5)
@@ -91,7 +92,7 @@ func _hour(dt: float) -> void:
 func _collect(view: Rect2, gfx: int) -> void:
 	super(view, gfx)
 	for g in gates:   # luz del marco: tenue cerrada, viva abierta
-		var d: Dictionary = g[0]; var o := clampf(float(d["f"]) / 6.0, 0.0, 1.0); var c: Vector2 = d["c"]; vis.append([Iso.to_px(c.x, c.y, 1.0), c, 2.2 + 1.8 * o, Color(0.45, 0.92, 1.0), 0.18 + 0.45 * o, null, 4])
+		var d: Dictionary = g[0]; var o := clampf(float(d["f"]) / 6.0, 0.0, 1.0); var c: Vector2 = d["c"]; vis.append([Iso.to_px(c.x, c.y, 1.0), c, 2.2 + 1.8 * o, Color(0.45, 0.92, 1.0), 0.15 + (0.0 if dk.edit else 0.30) * o, null, 4])
 	var f := fposmod(_pw / PASS, 1.0); var s: Color = SUNS[int(_pw / PASS) % SUNS.size()]; var up := sin(f * PI)
 	for i in 3:   # el resplandor del planeta cruza la nave en tres franjas
 		var q := Vector2(lerpf(box.position.x - 500.0, box.end.x + 500.0, f) + (i - 1) * 300.0, box.position.y + box.size.y * (0.2 + 0.3 * i)); if view.grow(12.0 * Iso.S).has_point(q): vis.append([q, _w(q), 11.0, s, 0.13 * up, null, 5])
