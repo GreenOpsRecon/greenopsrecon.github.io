@@ -75,9 +75,9 @@ func _init() -> void:
 	for q in Loot.RARE: for z in Loot.RARE[q]: all.append(String(z[0]).trim_prefix("bp:"))
 	ok(Crafting.get_r("hoja")["bp"] in all and Crafting.get_r("blindaje")["bp"] in all and Crafting.get_r("jaula")["bp"] in all, "todos los planos de forja tienen fuente de botín")
 	# --- botín en el suelo ---
-	Mats.src = "d4"; var h0 := mat("Hierro Ígneo"); Pickup.sink = Profile.grant; Pickup.burst(m.player, m.player.world + Vector2(1, 0), {"mats": {"Hierro Ígneo": 3}, "dust": 10, "mods": [me[0]]}); await process_frame
-	ok(get_nodes_in_group("pickups").size() >= 3 and mat("Hierro Ígneo") == h0, "el botín cae al suelo antes de contarse"); for i in 150: await process_frame
-	ok(mat("Hierro Ígneo") == h0 + 3 and get_nodes_in_group("pickups").is_empty(), "al acercarte se recoge y llega al perfil")
+	Mats.src = "d4"; var h0 := mat("Ámbar de Colmena"); Pickup.sink = Profile.grant; Pickup.burst(m.player, m.player.world + Vector2(1, 0), {"mats": {"Ámbar de Colmena": 3}, "dust": 10, "mods": [me[0]]}); await process_frame
+	ok(get_nodes_in_group("pickups").size() >= 3 and mat("Ámbar de Colmena") == h0, "el botín cae al suelo antes de contarse"); for i in 150: await process_frame
+	ok(mat("Ámbar de Colmena") == h0 + 3 and get_nodes_in_group("pickups").is_empty(), "al acercarte se recoge y llega al perfil")
 	# --- efecto de los mods en el combate ---
 	var vit: String = tr.filter(func(q): return Mods.DEF[q]["fx"].has("hp"))[0]; var mh: float = m.player.maxhp; Mods.equip(vit, "traje"); m.apply_gear(); ok(m.player.maxhp > mh, "mod de vida: %d → %d PV" % [mh, m.player.maxhp]); Mods.loadout("traje").clear(); m.apply_gear()
 	# --- generador de contratos ---

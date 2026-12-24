@@ -5,8 +5,8 @@ extends RefCounted
 ## Coste: «c4 e1» = letra de MAT + cantidad. Requisito («» = desde el principio, varios con +): op:N operaciones · lv:N nivel de la nave · z:N operaciones en el mundo z (z3:4) · dN mazmorra superada (plano de nave) ·
 ## b:zN jefe final vencido · m:nombre material visto · lab:id investigación · tr:N trofeos distintos · t:id terminal abierto.
 const CATS := [["hab", "Habitaciones"], ["est", "Estructuras"], ["wrk", "Estaciones"], ["mob", "Mobiliario"], ["tec", "Tecnología"], ["luz", "Iluminación"], ["dec", "Decoración"], ["int", "Interactivos"], ["esp", "Especiales"]]
-const MAT := {"c": "Componente Tecnológico", "q": "Quitina Abisal", "b": "Núcleo Biomecánico", "d": "Datos del Nido", "e": "Cristal de Éter", "r": "Resina Antigua", "f": "Fragmento de Cristal", "i": "Icor Cristalizado", "A": "Aleación Estelar", "N": "Núcleo Tecnológico", "M": "Matriz Resonante", "K": "Célula de Éter", "U": "Fibra Umbral",
-	"v": "Vidrio de Duna", "o": "Oro Funerario", "t": "Turquesa Real", "z": "Zafiro Boreal", "h": "Titanio Boreal", "a": "Cristal de Aurora", "y": "Rubí Volcánico", "p": "Acero Primordial", "w": "Iridio Fundido", "x": "Perla del Vacío", "l": "Lágrima Astral", "n": "Cronita", "j": "Ámbar de Colmena", "s": "Savia Estelar", "g": "Cuarzo Resonante", "k": "Escarcha Eterna", "u": "Hierro Ígneo", "O": "Obsidiana Umbral", "R": "Regolito Plateado", "H": "Helio-3"}
+const MAT := {"c": "Componente Tecnológico", "q": "Quitina Abisal", "b": "Núcleo Biomecánico", "d": "Datos del Nido", "e": "Cristal de Éter", "r": "Resina Antigua", "f": "Fragmento de Cristal", "i": "Icor Cristalizado", "A": "Aleación Estelar", "N": "Núcleo Tecnológico", "M": "Célula de Éter", "K": "Célula de Éter", "U": "Aleación Estelar",
+	"v": "Vidrio de Duna", "o": "Oro Funerario", "t": "Oro Funerario", "z": "Zafiro Boreal", "h": "Cobalto Abisal", "a": "Cobalto Abisal", "y": "Rubí Volcánico", "p": "Acero Primordial", "w": "Acero Primordial", "x": "Perla del Vacío", "l": "Lágrima Astral", "n": "Lágrima Astral", "j": "Ámbar de Colmena", "s": "Savia Estelar", "g": "Savia Estelar", "k": "Savia Estelar", "u": "Ámbar de Colmena", "O": "Ámbar de Colmena", "R": "Regolito Plateado", "H": "Helio-3"}
 const LEVELS := [["", 0, 0, 0, 0], ["Inicial", 0, 12, 46, 70], ["Intermedia", 22, 16, 92, 140], ["Avanzada", 65, 20, 150, 220], ["Legendaria", 130, 24, 230, 320]]   # nombre, puntos, lado del casco (losas), losas de sala, objetos
 
 ## --- Salas: nombre, texto, estilo de muro, suelo, luz, tamaño inicial / mínimo / máximo (losas de 2 m), créditos, coste, requisito, equipo que la activa [[ids], cantidad] y bonificación permanente.
@@ -111,7 +111,7 @@ static func style(s: String) -> String: return ALIAS.get(s, s)
 static func cost(s: String) -> Dictionary:
 	if _cs.has(s): return _cs[s]
 	var o := {}
-	for p in s.split(" ", false): o[MAT[p[0]]] = int(p.substr(1))
+	for p in s.split(" ", false): o[MAT[p[0]]] = int(o.get(MAT[p[0]], 0)) + int(p.substr(1))
 	_cs[s] = o; return o
 ## Terminal que abre cada objeto (Term.create).
 const TERM := {"nav_mesa": "nav", "piloto": "nav", "ars_pedestal": "ars", "tal_neuro": "tal", "forja": "fun", "horno": "fun", "lab_mesa": "lab", "mod_banco": "mod", "inv_term": "inv", "mer_term": "mer", "fac_com": "fac", "ret_arcade": "ret", "cod_archivo": "cod", "col_term": "col", "exp_mesa": "exp", "biofab": "bot", "anc_nucleo": "anc", "reactor1": "rea", "reactor2": "rea", "reactor3": "rea"}

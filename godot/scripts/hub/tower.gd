@@ -41,7 +41,7 @@ static func op() -> Dictionary:
 	return {"id": "t%d" % sd, "rnd": true, "tower": n, "name": nm, "mode": md, "zone": z, "rec": 17 + n / 2, "par": 150, "req": [], "spots": [], "stages": [st_], "opt": [], "T": T, "rules": r["boons"], "desc": "", "lore": "", "reward": pay(n)}
 static func pay(n: int) -> Dictionary:
 	var o := {"xp": 70 + 14 * n, "cr": 120 + 30 * n, "dust": 12 + 3 * n, "mats": {}}
-	if n % 5 == 0: o["mats"] = {"Célula de Éter": 1 + n / 20, "Matriz Resonante": 1 + n / 20}
+	if n % 5 == 0: o["mats"] = {"Célula de Éter": 2 + n / 10}
 	return o
 static func next_goal() -> Array:
 	for q in GOALS: if best() < int(q[0]): return q

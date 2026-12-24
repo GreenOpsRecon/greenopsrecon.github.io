@@ -36,6 +36,7 @@ func _detail(e: Dictionary) -> void:
 	elif r.get("kind", "") == "weapon" and Arsenal.eq()["prim"] != "" and k != Arsenal.eq()["prim"]:
 		var p: String = Arsenal.eq()["prim"]; var a := Arsenal.dps(p, Arsenal.compute(p)); var b := Arsenal.dps(k, Arsenal.compute(k)); head(v, "FRENTE A " + Arsenal.name_of(p).to_upper()); rich(v, "Daño por segundo %d → %s" % [a, col("%d" % b, GOOD if b >= a else BAD)])
 	head(v, "PROCEDENCIA"); lab(v, "\n".join(Items.sources(k).map(func(t): return "◇ " + String(t))), 13)
+	if Mats.COL.has(k): btn(v, "◎ ¿DÓNDE LO CONSIGO?", Vector2(0, 42), find.bind([k]), 0, GOLD)
 	if Mats.COL.has(k): var us := Crafting.RECIPES.filter(func(q): return q["cost"].has(k)); if not us.is_empty(): head(v, "SE USA EN"); var f := HFlowContainer.new(); v.add_child(f); for q in us: tile(f, q["id"], func(): go.emit("fun", q["id"]), Vector2(50, 50), {"c": Mods.RCOL[int(q["rar"])], "ok": Crafting.owned(q)}).tooltip_text = q["name"]
 	if Mats.COL.has(k) and c > 0:
 		n = clampi(n, 1, c); var lk: bool = k in Profile.d["lock"]; var b := HBoxContainer.new(); _inf.add_child(b); btn(b, "−", Vector2(42, 46), func(): n = maxi(1, n - 1); refresh(), 2); lab(b, str(n), 17, Color.WHITE, true).custom_minimum_size.x = 34; btn(b, "+", Vector2(42, 46), func(): n += 1; refresh(), 2); btn(b, "TODO", Vector2(62, 46), func(): n = c; refresh(), 2)

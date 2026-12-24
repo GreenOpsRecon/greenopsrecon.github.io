@@ -51,7 +51,7 @@ func _build_list() -> void:
 	UiKit.button(_lst, "↻ Renovar contratos", Vector2(0, 40), func(): Profile.renew_contracts(); _build_list(); _pick(_ops.size() - 3))
 func _add_btn(i: int) -> void:
 	var b := UiKit.button(_lst, "", Vector2(0, 52), _pick.bind(i)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; _btns.append(b)
-	if _ops[i].get("dun", false): UiKit.style(b, CY, 54); var ic := ItemIcon.make(Mats.ore(_ops[i]["id"]), 40.0); ic.position = Vector2(8, 6); b.add_child(ic)
+	if _ops[i].get("dun", false): UiKit.style(b, CY, 54); var ic := ItemIcon.make(Mats.SRC[_ops[i]["id"]]["boss"], 40.0); ic.position = Vector2(8, 6); b.add_child(ic)
 
 func _tier(t: int) -> void: tier = t; _refresh()
 func _pick(i: int) -> void:

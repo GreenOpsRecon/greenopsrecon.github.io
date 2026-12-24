@@ -3,6 +3,7 @@ extends Term
 ## Mercado: ofertas del día (rotan a las 00:00 UTC, existencias limitadas), artículos fijos y catálogo completo que indica cómo se consigue cada cosa.
 var tab := "hoy"; var sel := 0; var _tb := {}; var _g: Container; var _inf: VBoxContainer; var _hd: Label; var cs := "sword"
 func _build() -> void:
+	if arg in ["hoy", "fijo", "cat"]: tab = arg
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 10); body.add_child(v); _tb = tabs(v, [["hoy", "OFERTAS DEL DÍA"], ["fijo", "ARTÍCULOS FIJOS"], ["cat", "CATÁLOGO: CÓMO CONSEGUIRLO"]], open); var p := panel(v); _hd = head(p, ""); _g = scroll(p, true); _inf = panel(body, "", 372.0)
 func open(t: String) -> void: tab = t; sel = 0; refresh()
 func pick(i: int) -> void: sel = i; refresh()

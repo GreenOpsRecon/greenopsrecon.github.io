@@ -55,6 +55,11 @@ static func load_p() -> void:
 	var fr := _fresh()
 	for k in fr: if not d.has(k) or typeof(d[k]) != typeof(fr[k]) and not (d[k] is float and fr[k] is int): d[k] = fr[k]
 	for k in fr["eq"]: if not d["eq"].has(k): d["eq"][k] = fr["eq"][k]
+	for m in Mats.OLD:   # materiales unidos en 0.69
+		if d["mats"].has(m): var nw: String = Mats.OLD[m]; d["mats"][nw] = int(d["mats"].get(nw, 0)) + int(d["mats"][m]); d["mats"].erase(m); _dirty = true
+		if d["seen"].has(m): d["seen"].erase(m); d["seen"][Mats.OLD[m]] = true
+		if m in d["lock"]: d["lock"].erase(m); if not Mats.OLD[m] in d["lock"]: d["lock"].append(Mats.OLD[m])
+	for q in d["fab"]: q["id"] = Mats.OLD_R.get(q["id"], q["id"])
 	if SB and d["weapons"].is_empty(): _fill(); _dirty = true
 	if SB: for m in Mats.COL: if not d["mats"].has(m): d["mats"][m] = 999; d["seen"][m] = true   # materiales añadidos después de crear la partida de prueba
 	if SB and d["bots"].is_empty(): d["bots"] = {"own": {"rifle": 1}, "on": ["rifle"], "job": {}}

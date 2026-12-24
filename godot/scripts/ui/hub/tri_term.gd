@@ -53,7 +53,7 @@ func _gifts(c: Color) -> void:
 		var n := int(Profile.d["mats"].get(m, 0)); var k := Bond.gift_n(m); tile(f, m, _give.bind(m), Vector2(112, 118), {"nm": m, "foot": "%d / %d" % [n, k], "footc": GOOD if n >= k else BAD, "tag": "♥" if m in Bond.L[who]["fav"] else "", "lockd": n < k}).tooltip_text = m
 func _give(m: String) -> void:
 	var n := Bond.gift(who, m)
-	if n == 0: toast("Te faltan %s. %s" % [m, Items.cap(Mats.where(m))], BAD, 4.0); return
+	if n == 0: find([m]); return
 	_mode = "hola"; _q = [[Bond.L[who]["ok" if n == Bond.FAV else "say"], 1]]; done(); _plus(n)
 func _chat() -> void: var q: Array = Bond.L[who]["c"][Bond.lv(who)]; _mode = "charla"; _q = q[1].duplicate(true); _ask = q.slice(2); _say(_q[0]); _buttons()
 func _more() -> void:

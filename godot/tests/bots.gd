@@ -71,6 +71,6 @@ func t_mision(a: Array) -> void:
 	own({"tank": 3, "medic": 3}); m.start_mission("d1", 0); await fr(200); await snap(a[0] + "_m0"); m.player.world += Vector2(3, 0); await fr(120); await snap(a[0] + "_m1")
 func t_menu(a: Array) -> void:
 	Profile.d["bots"] = {"own": {"rifle": 1, "tank": 3}, "on": ["rifle"], "job": {}}; m.load_ship(); await fr(10); m.open_term("bot"); await fr(100); await snap(a[0] + "_0"); var t: BotTerm = m.menu
-	t.pick("sword"); await fr(30); await snap(a[0] + "_1"); Profile.d["mats"][Bots.CH] = 0; Profile.d["mats"][Bots.AR] = 0; t.refresh(); await fr(5); await snap(a[0] + "_2"); t.parts(); t.make(); Bots.job()["t0"] = Profile.now() - 8.0; await fr(20); await snap(a[0] + "_3"); Bots.rush(); await fr(70); await snap(a[0] + "_4"); t.claim(); await fr(20); await snap(a[0] + "_5"); t.close(); await fr(20)
+	t.pick("sword"); await fr(30); await snap(a[0] + "_1"); Profile.d["mats"][Bots.CH] = 0; t.refresh(); await fr(5); await snap(a[0] + "_2"); t.parts(); t.make(); Bots.job()["t0"] = Profile.now() - 8.0; await fr(20); await snap(a[0] + "_3"); Bots.rush(); await fr(70); await snap(a[0] + "_4"); t.claim(); await fr(20); await snap(a[0] + "_5"); t.close(); await fr(20)
 	var s: Dictionary = m.station("bot"); ck(not s.is_empty(), "la máquina está en la nave")
 	if not s.is_empty(): m.player.world = m._free_spawn(m.player.map.dgrid, m.player.map, Vector2(s["at"].x, s["at"].y) + Vector2(0.5, 2.0)); m.player._place(); m.cam.reset_smoothing(); await fr(100); await snap(a[0] + "_6")

@@ -5,18 +5,18 @@ extends RefCounted
 const MAX := 5
 ## hp/dmg = base a nivel 1 · res = parte del daño que encaja · rate = pausa entre ataques · cd = recarga de la habilidad · step = metros por ciclo de pasos · fly = flota
 const B := {
-	"rifle": {"n": "VIGÍA", "rol": "Fusil de asalto", "col": Color(1, 0.62, 0.22), "hp": 130.0, "dmg": 7.5, "res": 0.85, "speed": 5.0, "h": 1.0, "rate": 0.55, "cd": 14.0, "step": 1.9, "mod": "Módulo de Tiro",
+	"rifle": {"n": "VIGÍA", "rol": "Fusil de asalto", "col": Color(1, 0.62, 0.22), "hp": 130.0, "dmg": 7.5, "res": 0.85, "speed": 5.0, "h": 1.0, "rate": 0.55, "cd": 14.0, "step": 1.9, "mod": "Módulo de Oficio",
 		"d": "Mantiene la distancia y dispara ráfagas de tres.", "sk": "RAYO PERFORANTE", "skd": "Carga el fusil y atraviesa a todos los enemigos en línea.", "p3": "Sus disparos marcan: el objetivo recibe un 12 % más de daño de todos.", "p5": "El rayo se abre en tres."},
-	"sword": {"n": "FILO", "rol": "Espada", "col": Color(1, 0.38, 0.52), "hp": 170.0, "dmg": 16.0, "res": 0.8, "speed": 5.9, "h": 1.0, "rate": 0.28, "cd": 12.0, "step": 2.2, "mod": "Módulo de Filo",
+	"sword": {"n": "FILO", "rol": "Espada", "col": Color(1, 0.38, 0.52), "hp": 170.0, "dmg": 16.0, "res": 0.8, "speed": 5.9, "h": 1.0, "rate": 0.28, "cd": 12.0, "step": 2.2, "mod": "Módulo de Oficio",
 		"d": "Se lanza sobre el enemigo y encadena cortes.", "sk": "TORBELLINO", "skd": "Embiste y gira tres veces; el último giro lanza por los aires.", "p3": "Sus cortes dejan sangrando 3 segundos.", "p5": "El torbellino es más ancho y pega doble."},
-	"tank": {"n": "BASTIÓN", "rol": "Tanque", "col": Color(1, 0.84, 0.32), "hp": 360.0, "dmg": 13.0, "res": 0.5, "speed": 4.3, "h": 1.0, "rate": 0.9, "cd": 15.0, "step": 1.6, "mod": "Módulo de Escudo",
+	"tank": {"n": "BASTIÓN", "rol": "Tanque", "col": Color(1, 0.84, 0.32), "hp": 360.0, "dmg": 13.0, "res": 0.5, "speed": 4.3, "h": 1.0, "rate": 0.9, "cd": 15.0, "step": 1.6, "mod": "Módulo de Oficio",
 		"d": "Se planta entre los enemigos y tú, y los provoca a escudazos.", "sk": "CÚPULA", "skd": "Clava el escudo: aturde, provoca a todos y crea una cúpula de 6 s donde recibes un 40 % menos de daño.", "p3": "La cúpula ralentiza a los enemigos que entran.", "p5": "Dentro de la cúpula recuperas vida."},
-	"medic": {"n": "ALIVIO", "rol": "Sanador", "col": Color(0.42, 1, 0.68), "hp": 120.0, "dmg": 6.0, "res": 0.85, "speed": 5.4, "h": 1.0, "rate": 1.0, "cd": 20.0, "step": 1.6, "fly": 0.35, "mod": "Módulo Médico",
+	"medic": {"n": "ALIVIO", "rol": "Sanador", "col": Color(0.42, 1, 0.68), "hp": 120.0, "dmg": 6.0, "res": 0.85, "speed": 5.4, "h": 1.0, "rate": 1.0, "cd": 20.0, "step": 1.6, "fly": 0.35, "mod": "Módulo de Oficio",
 		"d": "Flota a tu lado y te cura en cuanto bajas del 85 % de vida.", "sk": "PULSO VITAL", "skd": "Te cura de golpe, repara a los demás robots y levanta a los caídos.", "p3": "El pulso apaga el fuego y el hielo y te da un escudo.", "p5": "Una vez por misión te levanta cuando caes."}}
-const CH := "Chasis Lunar"; const AR := "Articulación Magnética"; const CE := "Célula de Helio"; const NU := "Núcleo Cognitivo"
+const CH := "Chasis Lunar"; const CE := "Célula de Helio"; const NU := "Núcleo Cognitivo"
 ## Piezas, créditos y segundos para llegar a cada nivel ("*" = el módulo de su oficio).
-const LV := [{}, {"c": {CH: 1, AR: 2, CE: 1, "*": 1, NU: 1}, "cr": 800, "t": 300}, {"c": {CH: 1, AR: 1, CE: 1}, "cr": 1200, "t": 600}, {"c": {CH: 1, AR: 2, CE: 2, "*": 1, NU: 1}, "cr": 2200, "t": 1200},
-	{"c": {CH: 2, AR: 2, CE: 2}, "cr": 3500, "t": 1800}, {"c": {CH: 2, AR: 3, CE: 3, "*": 1, NU: 2}, "cr": 5000, "t": 3600}]
+const LV := [{}, {"c": {CH: 3, CE: 1, "*": 1, NU: 1}, "cr": 800, "t": 300}, {"c": {CH: 2, CE: 1}, "cr": 1200, "t": 600}, {"c": {CH: 3, CE: 2, "*": 1, NU: 1}, "cr": 2200, "t": 1200},
+	{"c": {CH: 4, CE: 2}, "cr": 3500, "t": 1800}, {"c": {CH: 5, CE: 3, "*": 1, NU: 2}, "cr": 5000, "t": 3600}]
 static func d() -> Dictionary:
 	Profile.load_p(); var o: Dictionary = Profile.d["bots"]
 	if not o.has("own"): o["own"] = {}; o["on"] = []; o["job"] = {}

@@ -42,6 +42,8 @@ func _detail(r: Dictionary) -> void:
 	if r.has("lvl"): rq.append([Profile.level() >= int(r["lvl"]), "Nivel %d" % int(r["lvl"]), "Completa operaciones"])
 	if rq.is_empty(): lab(v, "Sin plano ni investigación: solo materiales.", 13, DIM)
 	for q in rq: rich(v, "%s %s%s" % [col("✔" if q[0] else "✖", GOOD if q[0] else BAD), q[1], "" if q[0] else "\n" + col("     " + String(q[2]), DIM.lightened(0.15))])
+	if r["bp"] != "" and not rq[0][0]: btn(v, "◎ ¿DÓNDE CONSIGO EL PLANO?", Vector2(0, 44), find.bind([r["bp"]]), 0, GOLD)
+	if r.has("lab") and not Research.done(r["lab"]): btn(v, "▶ IR A LA INVESTIGACIÓN", Vector2(0, 40), func(): go.emit("lab", r["lab"]), 0, COL["lab"])
 	if not Crafting.owned(r):
 		head(v, "MATERIALES" + (" × %d" % n if n > 1 else "")); var ct := {}
 		for m in r["cost"]: ct[m] = int(r["cost"][m]) * n

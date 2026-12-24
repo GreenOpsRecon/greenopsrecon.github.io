@@ -225,14 +225,35 @@ func row(par: Node, ic: String, t1: String, t2: String, fn: Callable, o := {}) -
 			b.draw_string(font(), Vector2(x, h / 2.0 + 14), t2, HORIZONTAL_ALIGNMENT_LEFT, w, 12, Color(DIM.lightened(0.15), a))
 		if nt != "": b.draw_string(font(), Vector2(b.size.x - nw - 9, h / 2.0 + 5), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, o.get("note_c", c)))
 	par.add_child(b); return b
-## Lista de costes: icono + «tienes / necesitas» en verde o rojo; al tocar uno muestra dónde se consigue.
+## Lista de costes: icono + «tienes / necesitas» en verde o rojo; al tocar uno, o el botón de lo que falta, se abre «¿Dónde lo consigo?».
 func costs(par: Node, cost: Dictionary, cr := 0, dust := 0) -> void:
 	var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 8); f.add_theme_constant_override("v_separation", 8); par.add_child(f); var l: Array = cost.keys().map(func(m): return [m, int(Profile.d["mats"].get(m, 0)), int(cost[m]), m])
 	if cr > 0: l.append(["credito", int(Profile.d["cr"]), cr, "Créditos"])
 	if dust > 0: l.append(["polvo", int(Profile.d["dust"]), dust, "Polvo de éter"])
 	for q in l:
-		var ok: bool = q[1] >= q[2]; var c := GOOD if ok else BAD; var b := Button.new(); b.custom_minimum_size = Vector2(172, 46); paint(b, c, 2, 48); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.fsz(b, 12); b.clip_text = true; b.text = "%s\n%s / %s" % [q[3], num(q[1]), num(q[2])]; b.tooltip_text = "%s\n%s" % [q[3], "Se consigue en: " + Mats.where(q[0]) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas"]
-		var ic := _icon(q[0], 36.0); ic.position = Vector2(6, 5); b.add_child(ic); f.add_child(b); b.pressed.connect(func(): toast(Items.cap(Mats.where(q[0])) if Mats.COL.has(q[0]) else "Operaciones, contratos y ventas", C, 4.0))
+		var ok: bool = q[1] >= q[2]; var c := GOOD if ok else BAD; var b := Button.new(); b.custom_minimum_size = Vector2(172, 46); paint(b, c, 2, 48); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.fsz(b, 12); b.clip_text = true; b.text = "%s\n%s / %s" % [q[3], num(q[1]), num(q[2])]; b.tooltip_text = "%s\n%s" % [q[3], "Toca para ver dónde se consigue"]
+		var ic := _icon(q[0], 36.0); ic.position = Vector2(6, 5); b.add_child(ic); f.add_child(b); b.pressed.connect(find.bind([q[0]]), CONNECT_DEFERRED)
+	var ms := l.filter(func(q): return q[1] < q[2]).map(func(q): return q[0])
+	if not ms.is_empty(): btn(par, "◎ ¿DÓNDE LO CONSIGO?" if ms.size() == 1 else "◎ ¿DÓNDE CONSIGO LO QUE FALTA?", Vector2(0, 44), find.bind(ms), 0, GOLD)
+## Ventana «¿Dónde lo consigo?» (Find): sitios de cada cosa; tocar uno lleva al terminal o a la misión.
+var _fd: Control
+func find(ks: Array) -> void:
+	if _fd: _fd.queue_free()
+	_fd = ColorRect.new(); _fd.color = Color(0, 0.02, 0.04, 0.72); _fd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _fd.z_index = 40; add_child(_fd); _sfx("ui_abre")
+	_fd.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: unfind())
+	var vs := get_viewport_rect().size; var w := minf(680.0, vs.x - 40.0); var nr := 0; var mx := 6 if ks.size() == 1 else 2; var ls: Array = ks.map(func(k): return Find.of(k))
+	for l in ls: nr += mini(l.size(), mx) + 1
+	var h := minf(vs.y - 24.0, 118.0 + 58.0 * nr); var p := PanelContainer.new(); p.position = ((vs - Vector2(w, h)) / 2.0).round(); p.size = Vector2(w, h)
+	p.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.025, 0.055, 0.082, 0.98), Color(C, 0.8), 2, 14, 14)); _fd.add_child(p); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); p.add_child(v)
+	var hd := HBoxContainer.new(); v.add_child(hd); lab(hd, "¿DÓNDE LO CONSIGO?", 21, C, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL; btn(hd, "✖", Vector2(48, 44), unfind)
+	var sc := scroll(v)
+	for k: String in ks:
+		var l: Array = ls[ks.find(k)]; var t := HBoxContainer.new(); t.add_theme_constant_override("separation", 10); sc.add_child(t); t.add_child(_icon(k if not k.begins_with("Plano: ") else String(Crafting.by_bp(k)["id"]), 38.0)); lab(t, Find.name_of(k), 17, GOLD, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if l.is_empty(): lab(sc, "Cae en operaciones de cualquier planeta.", 13, DIM)
+		for q in l.slice(0, mx): row(sc, q["ic"], q["t"], q["s"], func(): unfind(); go.emit(q["go"][0], q["go"][1]), {"c": C if q["ok"] else Color(0.6, 0.65, 0.7), "h": 54.0, "dim": not q["ok"], "note": "IR ▶" if q["ok"] else "✖", "note_c": GOOD if q["ok"] else BAD})
+		if l.size() > mx and ks.size() > 1: var b := btn(sc, "Ver los %d sitios" % l.size(), Vector2(0, 36), find.bind([k]), 2); UiKit.fsz(b, 12)
+	var f := _first(sc); if f and Pad.on: f.grab_focus()
+func unfind() -> void: if _fd: _fd.queue_free(); _fd = null
 func toast(t: String, c := GOOD, secs := 2.2) -> void:
 	if c == BAD: _sfx("ui_no")
 	elif c == GOOD: _sfx({"fun": "ui_forja", "mer": "ui_compra", "ars": "ui_equipa", "mod": "ui_equipa"}.get(id, "ui_ok"))
@@ -252,7 +273,10 @@ func _process(dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed) or is_queued_for_deletion(): return
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit
-	if e.keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); close()
+	if e.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		if _fd: unfind()
+		else: close()
 	elif e.keycode == KEY_TAB and not e.echo: get_viewport().set_input_as_handled(); var l := ORDER.filter(func(q): return locked(q) == 0); go.emit(l[posmod(l.find(main(id)) + (-1 if e.shift_pressed else 1), l.size())], null)
 	elif e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT] and get_viewport().gui_get_focus_owner() == null and not typing: var b := _first(body); if b: b.grab_focus(); get_viewport().set_input_as_handled()
 func _first(n: Node) -> Button:
