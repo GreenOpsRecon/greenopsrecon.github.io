@@ -201,8 +201,8 @@ func juego() -> void:
 	while qi < qu.size():
 		var c: Vector2i = qu[qi]; qi += 1
 		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var nn: Vector2i = c + dv; var x := nn.x * 0.15; var z := nn.y * 0.15; if not seen.has(nn) and g.walkable(x, z) and not map.blocked(x, z, g.height(x, z), 0.24): seen[nn] = true; qu.append(nn)
-	ok(m.stations.size() == 8, "8 puestos en la nave")
-	for s in m.stations:
+	m.get_tree().get_nodes_in_group("crew").map(func(n): n.set_physics_process(false)); ok(["nav", "ars", "fun", "mod", "inv", "mer"].all(func(k): return not m.station(k).is_empty()), "puestos esenciales en la nave inicial")
+	for s in m.stations.filter(func(q): return not q.has("npc")):
 		var best := 99.0; var at := Vector2(s["at"].x, s["at"].y); var bp := Vector2.ZERO
 		for k in seen: var dd := (Vector2(k) * 0.15).distance_to(at); if dd < best: best = dd; bp = Vector2(k) * 0.15
 		m.player.world = bp; await fr(4); ok(best < float(s["r"]) and m.near_st >= 0 and m.stations[m.near_st]["t"] == s["t"], "%s se alcanza (%.2f m, aviso «%s»)" % [s["t"], best, m.prompt.text])

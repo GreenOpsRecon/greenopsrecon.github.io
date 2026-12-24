@@ -168,18 +168,23 @@ func _draw_flats() -> void:
 		var I := ShipCat.info(o["o"]); if I["mt"] != "flat": continue
 		var c := Ship.center(l, o); _blit(fo, art(o["o"], int(o["q"]), 0), Iso.to_px(c.x, c.y), ShipCat.TINTS[int(o.get("c", 0))] if I["tint"] else Color.WHITE)
 ## Sombra de contacto de muebles y muros.
+## Sombras de contacto: todas en una sola malla (una llamada de dibujo en vez de cientos).
 func _draw_ao() -> void:
+	var V := PackedVector2Array(); var C := PackedColorArray(); var X := PackedInt32Array()
+	var add := func(p: PackedVector2Array, c: PackedColorArray) -> void:
+		var b := V.size(); V.append_array(p); C.append_array(c); for k in range(1, p.size() - 1): X.append_array([b, b + k, b + k + 1])
 	for w in walls:
 		if w["b"] < 0 or w["door"] != null: continue
 		var a := Vector2(w["i"], w["j"]) * 2.0; var z: bool = w["ax"] == "z"; var t := Vector2(2, 0) if z else Vector2(0, 2); var n := Vector2(0, 0.95) if z else Vector2(0.95, 0); var P := [a, a + t, a + t + n, a + n].map(func(v): return Iso.to_px(v.x, v.y))
-		ao.draw_polygon(PackedVector2Array(P), PackedColorArray([Color(0, 0, 0.04, 0.42), Color(0, 0, 0.04, 0.42), Color(0, 0, 0.04, 0), Color(0, 0, 0.04, 0)]))
+		add.call(PackedVector2Array(P), PackedColorArray([Color(0, 0, 0.04, 0.42), Color(0, 0, 0.04, 0.42), Color(0, 0, 0.04, 0), Color(0, 0, 0.04, 0)]))
 	for o in l["obj"]:
 		var I := ShipCat.info(o["o"]); if I["mt"] != "floor": continue
 		var c := Ship.center(l, o); var S := Vector2(Ship.size(o["o"], int(o["q"]))) * 0.25
 		for g in [0.10, -0.06]:
 			var h := S + Vector2(g, g); var b := minf(h.x, h.y) * 0.45; var P := PackedVector2Array()
 			for v in [[-1, -1, 1, 0], [1, -1, -1, 0], [1, -1, 0, 1], [1, 1, 0, -1], [1, 1, -1, 0], [-1, 1, 1, 0], [-1, 1, 0, -1], [-1, -1, 0, 1]]: var p := c + Vector2(v[0] * h.x + v[2] * b, v[1] * h.y + v[3] * b); P.append(Iso.to_px(p.x, p.y))
-			ao.draw_colored_polygon(P, Color(0, 0, 0.05, 0.20))
+			var K := PackedColorArray(); K.resize(8); K.fill(Color(0, 0, 0.05, 0.20)); add.call(P, K)
+	if not X.is_empty(): RenderingServer.canvas_item_add_triangle_array(ao.get_canvas_item(), X, V, C)
 
 # ------------------------------------------------------------------ cada fotograma
 func _process(dt: float) -> void:

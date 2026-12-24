@@ -18,9 +18,12 @@ Copia de seguridad de la nave anterior: commit 6ce5099.
 |---|---|
 | `scripts/ship/ship_cat.gd` | Catálogo (datos): salas, objetos, estilos, costes, requisitos |
 | `scripts/ship/ship.gd` | Estado y reglas, sin interfaz: colocar, mover, girar, quitar, comprar, validar, niveles, bonos, trofeos, distribuciones |
-| `scripts/world/ship_map.gd` | Dibuja la nave desde el estado (muros que se recortan, puertas, animaciones, colisión) |
+| `scripts/world/ship_deck.gd` | Dibuja la nave desde el estado (muros que se recortan, puertas, animaciones, colisión) |
 | `scripts/ship/ship_edit.gd` | Editor (ratón, teclado, táctil, mando) |
-| `scripts/ship/ship_life.gd` | Tripulación y robots |
+| `scripts/ship/ship_life.gd` | Tripulación, robots y partículas de ambiente |
+| `scripts/ship/ship_use.gd`, `ship_train.gd`, `ship_dummy.gd` | Lo que hace cada objeto y el entrenamiento |
+| `scripts/ui/hub/{col,exp,anc,rea}_term.gd` | Colección, expediciones, artefacto y reactor |
+| `scripts/ship/ship_demo.gd` | Nave de muestra (ranura 1 del modo prueba) |
 | `tools/shipfactory/kit_*.py` | Arte: modelos → `assets/ship/kit.png` |
 
 ## Guardado `Profile.d["ship"]`

@@ -8,7 +8,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var id := a[0] if a.size() > 0 else "z2"; var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m)
 	Profile.load_p(); Profile.d["weapons"]["sword"] = true
 	await process_frame; await process_frame
-	ck(Lighting.cur is ShipLight and Lighting.cur.lamps.size() > 5, "la nave lleva su propia luz")
+	ck(Lighting.cur is ShipLight and Lighting.cur.lamps.values().reduce(func(a, q): return a + q.size(), 0) > 12, "la nave lleva su propia luz")
 	m.load_map(id, true); await process_frame; var L := Lighting.cur; var p: Player = m.player; p.inv = 1.0e9
 	ck(L != null and L.zone == m.cur_zone, id + ": luz de la zona " + str(m.cur_zone + 1)); var n := 0; var nw := 0
 	for k in L.lamps: n += L.lamps[k].size()

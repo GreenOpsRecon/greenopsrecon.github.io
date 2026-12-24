@@ -252,7 +252,8 @@ func marca(m: Node) -> void:
 	var x0 := int(Profile.d["dust"]); var seen := await play(m, "h"); var s := Daily.st(); ok(int(s["best"]) > 4000 and int(s["n"]) == 1, "completada (%s): marca %d" % [", ".join(seen), int(s["best"])]); ok(m.res_ui != null, "pantalla de resultados"); finish_ui(m)
 	ok(Daily.medals(int(s["best"])) == int(s["got"]) and int(Profile.d["dust"]) > x0 and Track.n("contract") == 0 and Track.n("daily") == 1, "paga %d medallas y no cuenta como contrato" % int(s["got"]))
 	var rr := {"cr": 0, "dust": 0, "mats": {}, "items": {}}; var bs := int(s["best"]); Daily.finish(4100, rr); ok(int(s["best"]) == bs and int(rr["cr"]) == 0, "una marca peor no baja la mejor ni vuelve a pagar")
-	Daily.finish(11000, rr); ok(int(s["best"]) == 11000 and int(s["got"]) == 3 and int(s["rec"]) == 11000, "una marca mejor sube el récord y paga lo que falte (%s)" % str(rr))
+	s["best"] = 5000; s["got"] = 1; s["rec"] = 5000   # la marca real depende del día
+	Daily.finish(11000, rr); ok(int(rr["dust"]) > 0 and int(s["best"]) == 11000 and int(s["got"]) == 3 and int(s["rec"]) == 11000, "una marca mejor sube el récord y paga lo que falte (%s)" % str(rr))
 	Profile.clock += 86400.0; var s2 := Daily.st(); ok(int(s2["best"]) == 0 and int(s2["got"]) == 0 and int(s2["rec"]) == 11000 and s2["hist"].size() == 1, "mañana empieza otra, con récord e historial"); Profile.clock -= 86400.0
 	ok(Daily.score(60, 300, 0.0, 2, 10) <= 12000 and Daily.score(900, 300, 5.0, 0, 0) == 4000, "marca entre 4000 y 12000")
 

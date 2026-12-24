@@ -259,15 +259,21 @@ func _collect(view: Rect2, gfx: int) -> void:
 func _dyn(view: Rect2, px: Vector2, r: float, c: Color, k: float) -> void:
 	if view.grow(r * Iso.S).has_point(px): vis.append([px, _w(px + Vector2(0, 30)), r, c, k, null, 4])
 
-func _draw_lamps() -> void:
-	var ci := cv.get_canvas_item(); var tr := tex.get_rid()
+func _draw_lamps() -> void:   # primero los halos (mismo dibujo: un lote) y luego todos los abanicos en una sola malla
+	var fans: Array = []
 	for l in vis:
 		var R: float = l[2] * Iso.S; var c: Color = l[3]; var k: float = l[4] * 0.5
-		if l[5] == null: cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * k, c.g * k, c.b * k, la)); continue
-		var a := k * 0.34; cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * a, c.g * a, c.b * a, la))   # penumbra: lo que rebota
-		var b := k * 0.78; var fan: PackedVector2Array = l[5]; var pts := PackedVector2Array(); var uv := PackedVector2Array(); var o: Vector2 = l[0]
-		for q in fan: pts.append(o + Vector2((q.x - q.y) * Iso.C, (q.x + q.y) * Iso.C * 0.62) * R); uv.append(Vector2(0.5, 0.5) + q * 0.5)
-		RenderingServer.canvas_item_add_triangle_array(ci, ix, pts, PackedColorArray([Color(c.r * b, c.g * b, c.b * b, la)]), uv, PackedInt32Array(), PackedFloat32Array(), tr)
+		if l[5] != null: fans.append(l); k *= 0.34   # penumbra: lo que rebota
+		cv.draw_texture_rect(tex, Rect2(l[0] - Vector2(R, R * 0.66), Vector2(R * 2.0, R * 1.32)), false, Color(c.r * k, c.g * k, c.b * k, la))
+	if fans.is_empty(): return
+	var pts := PackedVector2Array(); var uv := PackedVector2Array(); var col := PackedColorArray(); var m := ix.size(); var nv := RAYS + 1
+	while ixs.size() < fans.size() * m: var b := ixs.size() / m * nv; for q in ix: ixs.append(q + b)
+	for l in fans:
+		var R: float = l[2] * Iso.S; var c: Color = l[3]; var b: float = l[4] * 0.39; var fan: PackedVector2Array = l[5]; var cc := PackedColorArray(); cc.resize(nv); cc.fill(Color(c.r * b, c.g * b, c.b * b, la)); col.append_array(cc)
+		pts.append_array(Transform2D(Vector2(Iso.C, Iso.C * 0.62) * R, Vector2(-Iso.C, Iso.C * 0.62) * R, l[0]) * fan); uv.append_array(HALF * fan)
+	RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), ixs.slice(0, fans.size() * m), pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+const HALF := Transform2D(Vector2(0.5, 0), Vector2(0, 0.5), Vector2(0.5, 0.5))
+var ixs := PackedInt32Array()
 
 ## Sombra de cada personaje: se aleja de la luz que más le da (suavizada para que no salte al cambiar de luz).
 func _actors(dt: float) -> void:

@@ -1,13 +1,14 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.65)
-Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_AUDITORIA.md`.
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.66)
+Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_SANDBOX.md`.
 ## Contenido
-- **Nave** con ocho puestos que abren seis terminales (Taller = Fundición + Modificaciones + Investigación) (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
+- **Nave** que construye el jugador (salas, muebles, trofeos, tripulación; `scripts/ship`), con sus terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
 - 111 mapas hechos con `tools/zonefactory/opgen.py`: 6 zonas abiertas, 87 operaciones (una por mapa) y 18 mazmorras. Los contratos generan el suyo (`scripts/world/map_gen.gd`).
 - 55 armas de 6 clases, cada variante con combate y animaciones propias (`styles.gd`), clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra (6 con cuerpo propio) y 6 jefes finales. Radio e historia por planeta, primera misión guiada, ajustes y mando. Talentos por arma, sucesos inesperados y jefes con puntos débiles. Simulación diaria (`daily.gd`) y La Aguja, torre sin fin tras la historia (`tower.gd`).
 ## Añadir contenido
 - Operación: datos en `mission_defs.gd` / `planet_ops.gd`, mapa en `opspecs.py` / `planet_specs.py`, `python3 opgen.py <id>` y `map_check.py` (parecido entre mapas).
 - Criatura: modelo y clips en `tools/objfactory/mobs.py`, `python3 tools/enemyfactory/pack.py ID RAW --mirror`, `bins.py ID`, ficha en `mobs.gd` (rol, botín, ataques) y su material en `mats.gd`; `icons.py` saca el retrato de la hoja.
 - Arma: diseño en `weapons.py` (`DESIGN` con `render_moves.py` + `pack_moves.py --solo-armas`, o `RECOLOR` con `recolor.py`), ficha en `weapons.gd` receta en `crafting.gd` y estilo en `styles.gd` (`DEF`; `BAL` tras `tests/balance.gd`). Se comprueba con `tests/styles.gd`.
+- Objeto de la nave: modelo en `tools/shipfactory/kit_*.py` y una línea en `ship_cat.gd` (si abre algo, en `TERM` o `ShipUse.ACT`). Sala: una línea en `ShipCat.ROOMS`. Comprobar con `tests/ship.gd` y `tests/ship_life.gd`.
 - Lugares o decorados de contratos: `planet_kits.py` → `zones/ops/kits.json`.
 - Guardián: rol `guard` en `mobs.py`, ficha en `Mobs.GK`, `gk` en `DUNGEONS`, texto en `radio.gd`; se prueba con `tests/guardians.gd`.
 - Talento: nodo en `talents.gd` y su efecto en `talent_fx.gd`. Suceso: `surprises.gd`. Combate de jefe: `BossFight.DEF` y su `_a_<jefe>`.

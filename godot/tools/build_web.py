@@ -40,7 +40,7 @@ def pck(path,files):
         o.write(struct.pack('<4sIIIIIQ',b'GDPC',2,4,3,0,0,base)+b'\0'*64+struct.pack('<I',len(L))+d); o.write(b'\0'*(base-o.tell()))
         for n,b in L: o.write(b+b'\0'*(-len(b)%16))
 opts=open('export_presets.cfg').read().split('[preset.0.options]')[1].split('[preset.1]')[0]
-excl=f'tools/*,tests/*,docs/*,assets/ship_empty.jpg,assets/props_sheet.jpg,build/*,{SHEETS}/Idle/*_combat_idle.png,{MOVES}/*/*.bin,assets/enemies/*/*.bin,assets/music/*,zones/*.png,zones/*.jpg,'+','.join(f'{SHEETS}/{x}' for x in SOBRA)
+excl=f'tools/*,tests/*,docs/*,assets/ship25.*,assets/pieces.json,assets/props_sheet.jpg,build/*,{SHEETS}/Idle/*_combat_idle.png,{MOVES}/*/*.bin,assets/enemies/*/*.bin,assets/music/*,zones/*.png,zones/*.jpg,'+','.join(f'{SHEETS}/{x}' for x in SOBRA)
 open('export_presets.cfg','w').write(f'''[preset.0]
 
 name="Web"

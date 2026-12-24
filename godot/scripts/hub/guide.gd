@@ -25,7 +25,7 @@ class Line extends Node2D:
 		var y := goal + Vector2(0, -up - 46.0 + 8.0 * sin(t * 5.0)); draw_colored_polygon(PackedVector2Array([y + Vector2(-15, -12), y + Vector2(15, -12), y + Vector2(0, 12)]), c)
 
 func _init(game: Node) -> void:
-	g = game; card = PanelContainer.new(); card.position = Vector2(370, 14); card.custom_minimum_size = Vector2(540, 0); card.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.02, 0.08, 0.12, 0.92), Color(1, 0.85, 0.4), 2, 14, 12)); card.theme = Term.theme_(); card.visible = false
+	g = game; card = PanelContainer.new(); card.position = Vector2(452, 12); card.custom_minimum_size = Vector2(540, 0); card.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.02, 0.08, 0.12, 0.92), Color(1, 0.85, 0.4), 2, 14, 12)); card.theme = Term.theme_(); card.visible = false
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); card.add_child(h); var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(v)
 	_n = Term.lab(v, "", 12, Term.DIM); _h = Term.lab(v, "", 19, Color(1, 0.85, 0.42), true); _x = Term.lab(v, "", 15, Color.WHITE); _b = ProgressBar.new(); _b.show_percentage = false; _b.max_value = 1.0; _b.custom_minimum_size = Vector2(0, 6); v.add_child(_b)
 	var s := UiKit.button(h, "SALTAR", Vector2(92, 44), func(): st()["off"] = true; Profile.save()); s.focus_mode = Control.FOCUS_NONE; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER

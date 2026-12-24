@@ -53,6 +53,6 @@ func _go() -> void:
 	ck("expedición", Ship.xgo(0, 0) == "" and Ship.xgo(0, 0) != ""); Profile.clock += 99999; ck("vuelve con botín", not Ship.xclaim(0).get("mats", {}).is_empty() and Ship.d()["xp"].is_empty())
 	ck("ancestral pide reliquia", Ship.anc_do("a1").contains("Capullo")); l = Ship.lay(); ck("reliquia", Ship.put(l, "re_z1", l["rooms"][-1]["i"], 1, 8, 0) == "", Ship.check_obj(l, "re_z1", l["rooms"][-1]["i"], 1, 8, 0)); ck("tecnología", Ship.anc_do("a1") == "" and Ship.fx()["loot"] > f0["loot"])
 	ck("reactor II pide mazmorra", Ship.rea_up() != ""); Profile.op("d9")["done"] = true; ck("reactor II", Ship.rea_up() == "" and Ship.d()["rea"] == 2)
-	Profile.set_test(true); ck("modo prueba: todo abierto", ShipCat.all().keys().all(func(i): return ShipCat.info(i)["req"] == "never" or Ship.ok(ShipCat.info(i)["req"]))); ck("nave de muestra", Ship.expand(ShipDemo.LAY)["obj"].size() == ShipDemo.LAY["obj"].size(), "%d de %d" % [Ship.expand(ShipDemo.LAY)["obj"].size(), ShipDemo.LAY["obj"].size()])
+	Profile.set_test(true); ck("modo prueba: todo abierto", ShipCat.all().keys().all(func(i): return ShipCat.info(i)["req"] == "never" or Ship.ok(ShipCat.info(i)["req"]))); ck("nave de muestra", Ship.expand(ShipDemo.lay())["obj"].size() == ShipDemo.lay()["obj"].size(), "%d de %d" % [Ship.expand(ShipDemo.lay())["obj"].size(), ShipDemo.lay()["obj"].size()])
 	Profile.reset(); print("%d comprobaciones, %d fallos" % [n, bad]); print("SHIP ", "TODO OK" if bad == 0 else "CON FALLOS"); quit()
 func _norm(t: String) -> String: return t.replace(".0", "")

@@ -37,6 +37,11 @@ func _init() -> void:
 	await term("lab", null, "10_lab"); await term("mod", null, "11_mod", func(t): t.pick(Mods.loadout(t.cur)[0])); await term("inv", null, "12_inv"); await term("mer", null, "13_mer"); await term("mer", null, "14_mer_cat", func(t): t.open("cat"))
 	await term("tal", null, "20_tal"); await term("tal", "pistol", "20_tal_pis")
 	await term("fac", null, "15_fac"); await term("ret", null, "16_ret"); await term("ret", "ach", "17_ret_logros"); await term("cod", null, "18_cod"); await term("cod", "ene", "18_cod_ene")
+	if want("30"):   # nave: colección, expediciones, reactor, artefacto y ventanas pequeñas
+		Ship.d()["lay"] = Ship.expand(ShipDemo.lay()); for q in ["c5", "c6", "c7", "f1", "f2", "s1", "d4"]: d["ops"][q] = {"done": true, "n": 1, "best": 0, "rank": "B", "time": 200}
+		for z in 3: Ship.xgo(z, z)
+		await term("col", null, "30_col"); await term("col", "rel", "30_col_rel"); await term("col", "sal", "30_col_sal"); await term("exp", null, "30_exp"); await term("anc", null, "30_anc"); await term("rea", null, "30_rea"); m.load_ship(); for i in 4: await process_frame
+		for q in ["telescopio", "gramola", "cocina", "ent_term"]: m.set_meta("use_t", 0); m.station(q)["fn"].call(); await snap("30_" + q); m.menu.queue_free(); m.menu = null; await process_frame
 	if want("21"):   # simulación diaria y Aguja
 		await term("nav", null, "21_dia", func(t): t.spec("daily")); d["ops"]["a8"] = {"done": true, "n": 1, "best": 0, "rank": "A", "time": 300}; Tower.start(1); await term("nav", null, "21_aguja_pick", func(t): Tower.run()["pend"] = 1; t.spec("tower"))
 		Tower.run()["boons"] = ["b_dmg", "b_dmg", "t:soul"]; Tower.run()["pend"] = 0; await term("nav", null, "21_aguja", func(t): t.spec("tower")); m.start_mission("t", 0); await snap("21_piso"); m.mission.finish(true, ""); await snap("21_piso_ok"); finish_res()

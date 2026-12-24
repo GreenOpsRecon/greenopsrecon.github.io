@@ -336,6 +336,17 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.66
+- **La nave se construye**: ya no es un mapa fijo. `Profile.d["ship"]` guarda salas, muebles, puertas, estilos y luces, y `ship_deck.gd` la compone en tiempo real (muros que se apartan, puertas automáticas, pantallas animadas, luz por sala). Reglas sin interfaz en `ship.gd`, catálogo en `ship_cat.gd`: 22 salas, unos 190 objetos en 4 giros, 16 estilos.
+- **Editor** (`ship_edit.gd`, tecla B o CONSTRUIR): colocar, mover, girar, guardar, comprar, ampliar y mover salas, puertas, muros, suelos y luz de cada sala, deshacer/rehacer, tres distribuciones guardadas. Ratón, teclado, táctil y mando. Todo lo quitado vuelve al almacén: almacén = comprado − colocado, así que nada se duplica ni se pierde.
+- **Progresión**: cuatro niveles de nave (casco, losas y objetos), requisitos por operaciones, mundos, jefes y mazmorras, planos de nave en las mazmorras y salas con bonificación al equiparlas.
+- **Trofeos, reliquias y muestras** de los 6 mundos, 18 mazmorras y sus jefes: se entregan una vez, con fecha, y se colocan. Registro en el terminal Colección.
+- **Salas con función**: entrenamiento con maniquíes y prueba de 10 s (`ship_train.gd`), expediciones de drones en tiempo real, artefacto ancestral (6 mejoras permanentes), reactor de 3 fases que cambia de aspecto, comedor, gramola, telescopio, piano… (`ship_use.gd`).
+- **Vida a bordo** (`ship_life.gd`): los contactos de la historia viven en la nave (uno por plaza de cama), pasean, trabajan en sus muebles, charlan y hablan contigo; robots de limpieza y carga; partículas propias de reactor, reliquias, jardín y trofeos.
+- **Rendimiento**: sombras de contacto y abanicos de luz en una sola malla cada uno; la nave más cargada (21 salas, 309 objetos) pasa de 1101 a 150 llamadas de dibujo. La mejora de luces vale para todas las zonas.
+- Retirado: la nave dibujada de una pieza (`assets/ship/atlas*`, `floor`, `ship.json`) y `tests/reach.gd`.
+- Pruebas: `tests/ship.gd` (reglas), `tests/ship_life.gd` (vida y uso), `tests/edit.gd` (editor con entrada real; necesita ventana). Capturas: `ship_shot.gd`, `edit_shot.gd`, `menu_shots.gd -- carpeta 30`.
+
 ## 0.65
 - **Cada variante de arma se juega distinta** (`scripts/characters/styles.gd` = datos, `style_fx.gd` = lógica): las 49 variantes tienen postura, combo, pesado, mecánica, habilidad y ultimate propios. Las seis armas iniciales conservan los suyos. Se explica en Arsenal («Estilo propio») y en la ayuda de teclas. Prueba: `tests/styles.gd`.
 - **Animaciones propias por variante** (`tools/charfactory/stages`, `pack_moves.py --propias` → `assets/characters/Eclipse/Moves/own`), con las páginas en índices de 8 bits y brotli.

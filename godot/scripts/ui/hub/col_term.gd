@@ -2,8 +2,8 @@ class_name ColTerm
 extends Term
 ## Registro de colección: todo lo que se puede ganar para la nave (jefes, reliquias, muestras, tecnologías, planos, salas, arte de cada mundo y estilos), con lo que falta para cada pieza.
 ## Nada se pierde: lo guardado sigue siendo tuyo aunque no esté colocado. COLOCAR abre el editor con la pieza en la mano.
-const CATS := [["tro", "Jefes y trofeos", "corona"], ["rel", "Reliquias", "t_anc"], ["ore", "Muestras", "eter"], ["tec", "Tecnologías", "t_rea"], ["pla", "Planos recuperados", "t_fun"], ["sal", "Salas", "t_inv"], ["mun", "Arte de los mundos", "t_nav"], ["est", "Muros y suelos", "t_mod"]]
-var cat := "tro"; var sel := 0; var _c: Container; var _g: Container; var _inf: VBoxContainer; var _hd: Label
+const CATS := [["tro", "Jefes y trofeos", "corona"], ["rel", "Reliquias", "t_anc"], ["ore", "Muestras", "eter"], ["tec", "Tecnologías", "t_rea"], ["pla", "Planos de nave", "t_fun"], ["sal", "Salas", "t_inv"], ["mun", "Arte de mundos", "t_nav"], ["est", "Muros y suelos", "t_mod"]]
+const DARK := Color(0.2, 0.26, 0.38); var cat := "tro"; var sel := 0; var _c: Container; var _g: Container; var _inf: VBoxContainer; var _hd: Label
 ## Fichas de una categoría: {id, n, d, on, hint, th (miniatura), obj (se puede colocar)}
 static func list(c: String) -> Array:
 	var A := ShipCat.all(); var o: Array = []
@@ -24,6 +24,7 @@ static func total() -> Array:
 	var a := 0; var b := 0; for c in CATS: for e in list(c[0]): b += 1; a += 1 if e["on"] else 0
 	return [a, b]
 func _build() -> void: _c = scroll(panel(body, "", 244.0)); var p := panel(body); _hd = head(p, ""); _g = scroll(p, true); _inf = panel(body, "", 372.0); if arg is String and CATS.any(func(q): return q[0] == arg): cat = arg
+func _dark(t: ShipThumb, on: bool) -> void: if not on: t.material = null; t.tint = DARK   # silueta: el material de la nave ignora el tinte
 func open(c: String) -> void: cat = c; sel = 0; refresh()
 func pick(i: int) -> void: sel = i; refresh()
 func refresh() -> void:
@@ -32,9 +33,9 @@ func refresh() -> void:
 	head(_c, "NAVE DE NIVEL " + String(ShipCat.LEVELS[Ship.level()][0]).to_upper()); var nx := mini(Ship.level() + 1, 4); bar(_c, Ship.points(), ShipCat.LEVELS[nx][1], GOLD); lab(_c, "%d puntos de nave%s" % [Ship.points(), "" if Ship.level() == 4 else " de %d. Suben con operaciones, jefes, mazmorras y salas equipadas." % ShipCat.LEVELS[nx][1]], 12, DIM)
 	var l := ColTerm.list(cat); _hd.text = CATS.filter(func(q): return q[0] == cat)[0][1].to_upper(); sel = mini(sel, l.size() - 1)
 	for i in l.size():
-		var e: Dictionary = l[i]; var t := tile(_g, " ", pick.bind(i), Vector2(116, 124), {"nm": e["n"] if e["on"] else "???", "lockd": not e["on"], "sel": i == sel, "c": C if e["on"] else DIM}); t.tooltip_text = e["n"] if e["on"] else e["hint"]
-		var th := ShipThumb.make(e["th"], Vector2(100, 84)); th.position = Vector2(8, 6); th.modulate = Color.WHITE if e["on"] else Color(0.05, 0.07, 0.10, 0.9); t.add_child(th)
-	var e: Dictionary = l[sel]; var v := scroll(_inf); var b := ShipThumb.make(e["th"], Vector2(330, 210)); b.modulate = Color.WHITE if e["on"] else Color(0.05, 0.07, 0.10); v.add_child(b)
+		var e: Dictionary = l[i]; var t := tile(_g, " ", pick.bind(i), Vector2(112, 122), {"nm": e["n"] if e["on"] else "???", "lockd": not e["on"], "sel": i == sel, "c": C if e["on"] else DIM}); t.tooltip_text = e["n"] if e["on"] else e["hint"]
+		var th := ShipThumb.make(e["th"], Vector2(96, 82)); th.position = Vector2(8, 6); _dark(th, e["on"]); t.add_child(th)
+	var e: Dictionary = l[sel]; var v := scroll(_inf); var b := ShipThumb.make(e["th"], Vector2(330, 210)); _dark(b, e["on"]); v.add_child(b)
 	lab(v, e["n"] if e["on"] else "POR DESCUBRIR", 21, C if e["on"] else DIM, true); lab(v, e["d"] if e["on"] else e["hint"], 14)
 	var at := int(Ship.d()["tro"].get(String(e["id"]).trim_prefix("tr_"), 0)) if cat == "tro" else 0
 	if e["on"] and at > 0: lab(v, "Derrotado el " + Time.get_date_string_from_unix_time(at).split("-")[2] + "/" + Time.get_date_string_from_unix_time(at).split("-")[1] + "/" + Time.get_date_string_from_unix_time(at).split("-")[0], 13, GOLD)
