@@ -39,7 +39,7 @@ static func _mat(m: String) -> Array:
 	var o := _shop("mat:" + m)
 	for r in Crafting.RECIPES: if r["kind"] == "comp" and r["name"] == m: o.append(_p("t_fun", "Fabricarlo en la fundición", ", ".join(r["cost"].keys()), ["fun", r["id"]], true, 0.0))
 	for id in Loot.ops_with("mat:" + m):
-		var pr := float(Loot.RARE[id].filter(func(q): return q[0] == "mat:" + m)[0][1]); o.append(_op(id, "%d %% de las veces" % int(pr * 100.0), -pr * 6.0))
+		var pr := float(Loot.RARE[id].filter(func(q): return q[0] == "mat:" + m)[0][1]); o.append(_op(id, "%d %% de las veces" % int(pr * 100.0), 9.0 - pr * 6.0))
 	for s in Mats.SRC:
 		var d: Dictionary = Mats.SRC[s]; var z := int(s.substr(1)) - 1
 		if s.begins_with("z"):

@@ -16,7 +16,17 @@ func check(k: String, tag: String, need_ok := false) -> void:
 		if t == "nav": ok(String(x).begins_with("zona:") or not MissionDefs.get_op(x).is_empty(), "misión " + str(x))
 		if t == "fun": ok(not Crafting.get_r(x).is_empty(), "receta " + str(x))
 	if need_ok: ok(free, "%s: nada accesible para %s" % [tag, k])
+func scripts(d: String) -> Array:
+	var o: Array = Array(DirAccess.get_files_at(d)).filter(func(f): return f.ends_with(".gd")).map(func(f): return d + "/" + f)
+	for q in DirAccess.get_directories_at(d): o.append_array(scripts(d + "/" + q))
+	return o
 func datos() -> void:
+	# en la web no hay fuentes del sistema: todo símbolo de los textos tiene que estar en las fuentes del juego
+	var fs: Array = ["Medium", "Bold"].map(func(n): return load("res://assets/fonts/ChakraPetch-%s.ttf" % n)) + [ThemeDB.fallback_font, load("res://assets/fonts/simbolos.ttf")]; var re := RegEx.create_from_string("\"[^\"]*\""); var no := {}
+	for p in scripts("res://scripts"):
+		for l in FileAccess.get_file_as_string(p).split("\n"):
+			for h in re.search_all(l.get_slice("   # ", 0)): for ch in h.get_string(): if ch.unicode_at(0) > 126 and not fs.any(func(f): return f.has_char(ch.unicode_at(0))): no[ch] = p.get_file()
+	ok(no.is_empty(), "símbolos sin fuente: " + str(no))
 	Profile.load_p(); Profile.d["test"] = true; MissionDefs.test_all = true
 	for k in Mats.COL: check(k, "todo abierto", true)
 	for r in Crafting.RECIPES:
