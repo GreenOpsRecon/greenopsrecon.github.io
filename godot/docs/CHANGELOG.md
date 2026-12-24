@@ -336,6 +336,9 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.68
+- **Personajes mejor hechos**, con el mismo diseño, colores y pixel art: retratos de radio y escenas (`tools/objfactory/faces.py`: cabeza de una sola piel, párpados, pestañas, labios, mechones con volumen, ropa con costuras y placas; paleta de 40 colores repartida por tono) y cuerpos a bordo (`tools/shipfactory/crew.py`: torso, brazos, manos y botas con forma, hombreras, faldas y capa con pliegues, sin blancos quemados). También los robots de limpieza y carga.
+- El retrato de la radio se ve a su tamaño exacto (96 px); antes se encogía a 52 y perdía detalle.
 ## 0.67
 - **18 lunas**: las mazmorras salen de las zonas y pasan a ser lunas de los seis planetas, cada una con superficie e interior propios (arte lunar, gravedad baja y un peligro distinto). `zones/Zone_07_Moons`, `scripts/world/moon.gd`, `tools/zonefactory`.
 - **Nueva luna avistada**: la primera luna de un planeta aparece con 2 operaciones; la segunda, con más operaciones, y la tercera pide además conquistar la primera (`MissionDefs.sighted`). Al volver a la nave se abre el mapa de despliegue con la animación (`nav_term.gd`).

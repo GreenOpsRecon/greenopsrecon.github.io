@@ -73,8 +73,8 @@ func _show(r: Array) -> void:
 	cur = r; var w: Array = WHO[r[0]]; nm.text = w[0] if r[0] != "" else String(boss.get_meta("nm", "")) ; nm.add_theme_color_override("font_color", w[1]); tx.text = r[1]; pic.visible = r[0] != ""; pic.texture = face(r[0]) if r[0] != "" else null; tx.visible_characters = 0
 	card.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.02, 0.06, 0.10, 0.90), w[1], 2, 14, 10)); card.visible = true; _lay(); Sfx.play(self, "radio" if r[0] != "" else "jefe_m", -10.0 if r[0] != "" else -4.0)
 func _lay() -> void:
-	var s := root.get_viewport_rect().size; var w := minf(640.0 if on else 440.0, s.x - 40.0); pic.custom_minimum_size = Vector2.ONE * (96.0 if on else 52.0); tx.custom_minimum_size.x = w - 44.0 - (pic.custom_minimum_size.x + 12.0 if pic.visible else 0.0); card.custom_minimum_size = Vector2(w, 0); card.size = Vector2(w, 0)
-	card.position = Vector2((s.x - w) / 2.0, s.y - 150.0 if on else 92.0).floor()
+	var s := root.get_viewport_rect().size; var w := minf(640.0 if on else 440.0, s.x - 40.0); pic.custom_minimum_size = Vector2.ONE * 96.0; tx.custom_minimum_size.x = w - 44.0 - (pic.custom_minimum_size.x + 12.0 if pic.visible else 0.0); card.custom_minimum_size = Vector2(w, 0); card.size = Vector2(w, 0)
+	card.position = Vector2((s.x - w) / 2.0, s.y - 150.0 if on else 84.0).floor()
 	if on:
 		top.position = Vector2.ZERO; top.size = Vector2(s.x, 84); bot.size = Vector2(s.x, 170); bot.position = Vector2(0, s.y - 170); _skip.position = Vector2(s.x - 140, 18); _h.size.x = s.x; _h.position = Vector2(0, s.y - 28)
 		ttl.size.x = s.x; sub.size.x = s.x; ttl.position = Vector2(0, s.y - 290); sub.position = Vector2(0, s.y - 226)
