@@ -282,9 +282,14 @@ def glyph2(k):
     elif k=='t_fac': ln(24,8,24,94,c=W8); pl(28,12,88,12,72,32,88,54,28,54); star(50,33,16,5,(255,200,90),-pi/2)
     elif k=='t_lab': pl(40,8,60,8,60,38,86,82,76,92,24,92,14,82,40,38); pl(33,62,67,62,78,82,72,86,28,86,22,82,c=(110,255,170)); el(44,74,5,W8); el(58,68,4,W8); ln(34,10,66,10,c=W8)
     elif k=='t_ret': arc(50,50,38,0,360); arc(50,50,22,0,360,c=W8,ww=int(6*u)); el(50,50,8,(255,190,80)); ln(50,50,88,12,c=(255,190,80),ww=int(5*u)); pl(78,6,94,6,94,22)
+    elif k=='t_col': pl(26,12,74,12,70,48,58,60,58,72,42,72,42,60,30,48,c=(255,200,90)); arc(24,28,14,60,300,c=(255,200,90),ww=int(6*u)); arc(76,28,14,-120,120,c=(255,200,90),ww=int(6*u)); bx(26,74,74,88); star(50,32,14,5,(255,250,220),-pi/2)
+    elif k=='t_exp': el(50,50,17); el(50,50,9,W8); [ln(50+12*sx,50+10*sy,50+34*sx,50+28*sy,ww=int(6*u)) for sx in (-1,1) for sy in (-1,1)]; [arc(50+34*sx,50+28*sy,13,0,360,c=(255,200,90),ww=int(5*u)) for sx in (-1,1) for sy in (-1,1)]
+    elif k=='t_anc': pl(50,6,78,50,50,94,22,50,c=(150,120,255)); pl(50,20,66,50,50,80,34,50,c=(60,34,130)); el(50,50,10,(190,255,240)); [ln(*q,c=(255,205,110),ww=int(5*u)) for q in ((8,26,22,34),(92,26,78,34),(8,74,22,66),(92,74,78,66))]
+    elif k=='t_rea': [d.line(P(*[v for a in range(0,361,12) for v in (50+42*cos(a*pi/180)*cos(r)-15*sin(a*pi/180)*sin(r),50+42*cos(a*pi/180)*sin(r)+15*sin(a*pi/180)*cos(r))]),fill=col,width=int(5*u)) for r in (0,pi/3,2*pi/3)]; el(50,50,13,(255,190,80)); el(50,50,6,(255,250,220))
+    elif k=='t_ent': arc(50,50,40,0,360,c=(255,120,90)); arc(50,50,24,0,360,c=W8,ww=int(7*u)); el(50,50,10,(255,120,90)); [ln(*q,c=W8,ww=int(5*u)) for q in ((50,2,50,18),(50,82,50,98),(2,50,18,50),(82,50,98,50))]
     elif k=='t_test': pl(50,8,94,86,6,86); pl(50,26,78,78,22,78,c=(60,40,10)); bx(46,42,54,62,(255,200,90)); el(50,70,4,(255,200,90))
     im=im.resize((n,n),Image.BOX); a=np.asarray(im).copy(); m=a[...,3]>110; p=np.pad(m,1); nb=(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])&~m; a[...,3]=np.where(m,255,0); a[nb]=(12,14,26,255); return Image.fromarray(a,'RGBA')
-G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test']
+G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test','t_col','t_exp','t_anc','t_rea','t_ent']
 def portrait(k):
     """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
     d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=bins.read(k,'idle').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255

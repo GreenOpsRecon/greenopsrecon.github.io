@@ -203,6 +203,7 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 	_btw = create_tween(); _btw.tween_property(banner, "modulate:a", 1.0, 0.25); _btw.tween_interval(2.4); _btw.tween_property(banner, "modulate:a", 0.0, 0.8)
 
 func load_ship(first := false) -> void:
+	if mode == "zone" and Ship.d().has("meal"): Ship.d().erase("meal"); Ship.changed()   # el plato ya ha hecho efecto
 	_clear(); Rules.clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
 	Iso.setup(ShipDeck.PROJ); map_w = ShipDeck.SIZE.x; map_h = ShipDeck.SIZE.y; var nw := Ship.sync()
 	var map := ShipDeck.new(); map.build()
@@ -229,16 +230,21 @@ func make_stations() -> void:
 		var c := Ship.center(l, o); var R := Vector2(Ship.size(id, int(o["q"]))) * 0.5; var h: float = ShipCat.info(id)["k"]["h"]
 		var s := {"id": t if t != "" else id, "at": Vector3(c.x, c.y, 0), "r": maxf(R.x, R.y) * 0.5 + 1.3, "t": Term.NAME[t] if t != "" else ShipUse.ACT[id][0], "fn": open_term.bind(t) if t != "" else ShipUse.go.bind(self, o), "c": Term.COL[t] if t != "" else ShipUse.ACT[id][1], "ic": "t_" + t if t != "" else "", "up": h * 44.0 + 46.0, "new": Term.alert.bind(t) if t != "" else Callable()}
 		stations.append(s)
-		if t == "": continue
+		if t == "" or marks.any(func(k): return stations[k.st]["id"] == t): continue   # un solo rótulo por terminal, aunque haya varias consolas
 		var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s["new"]; mk.st = stations.size() - 1; marks.append(mk)
+	ShipLife.clear(map); var life := ShipLife.make(self)
+	for n in life.npcs: stations.append({"id": "npc", "npc": n, "at": Vector3.ZERO, "r": 1.7, "t": ("Saludar a " if n.bot else "Hablar con ") + ShipLife.NAMES[n.id], "fn": n.talk, "up": 90.0})
+## Redibuja la nave cuando cambia algo que se ve (fase del reactor).
+func redeck() -> void: if player and player.map is ShipDeck: player.map.refresh_objs(); make_stations()
 func station(id: String) -> Dictionary:
 	for s in stations: if s["id"] == id: return s
 	return {}
 ## Modo construcción (tecla B o botón).
-func open_build() -> void:
+func open_build(pick := "") -> void:
 	if mode != "ship" or menu != null or editor != null or busy or radio.on: return
-	editor = ShipEdit.new(self); add_child(editor); menu = editor.ui; Guide.visit("con"); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false; build_btn.visible = false
+	ShipLife.clear(player.map); editor = ShipEdit.new(self); add_child(editor); menu = editor.ui; Guide.visit("con"); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false; build_btn.visible = false
 	editor.closed.connect(func(): editor.queue_free(); editor = null; menu = null; hub_btn.visible = true; player.set_physics_process(true); player.world = _free_spawn(player.map.dgrid, player.map, player.world if player.map.room_of(player.world) >= 0 else _ship_spawn("nav_mesa")); player._place(); make_stations(); apply_gear(); player.cam.make_current(); player.cam.reset_smoothing())
+	if pick != "": editor._choose.call_deferred(pick)
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
 func _story() -> void:
 	if mode != "ship" or menu != null or radio.on or Profile.QA or Profile.test(): return
@@ -257,7 +263,7 @@ var _fight := 0.0; var _mt := 0.0   # segundos de tensión que quedan (capa de c
 func _music(dt: float) -> void:
 	_mt -= dt; _fight = maxf(0.0, _fight - dt)
 	if _mt <= 0.0 and player:
-		_mt = 0.3; var th := "ship"; var bo: Enemy = null
+		_mt = 0.3; var th := ShipUse.song(); var bo: Enemy = null
 		if mode == "zone":
 			th = "dun" if cur_map.begins_with("d") else "z%d" % (cur_zone + 1)
 			for e in get_tree().get_nodes_in_group("enemies"):
@@ -370,7 +376,8 @@ func _process(_dt: float) -> void:
 	if mode != "ship" or player == null or menu: return
 	near_st = -1; var bd := 1.0e9
 	for i in stations.size():
-		var s: Dictionary = stations[i]; var w: Vector3 = s["at"]; var d := player.world.distance_to(Vector2(w.x, w.y))
+		var s: Dictionary = stations[i]; if s.has("npc"): s["at"] = Vector3(s["npc"].world.x, s["npc"].world.y, 0)
+		var w: Vector3 = s["at"]; var d := player.world.distance_to(Vector2(w.x, w.y)) + (0.5 if s.has("npc") else 0.0)
 		if d < float(s["r"]) and d < bd and absf(player.height - w.z) < 1.0: bd = d; near_st = i
 	for m in marks: m.update(player, m.st == near_st, _dt); m.modulate.a = 0.3 if Term.locked(stations[m.st]["id"]) > 0 else 1.0
 	prompt.visible = near_st >= 0

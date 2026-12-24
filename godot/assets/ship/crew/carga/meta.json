@@ -1,0 +1,29 @@
+{
+ "mirror": true,
+ "hpk": 0.647,
+ "px_per_m": 62.0,
+ "clips": {
+  "idle": {
+   "frames": 8,
+   "fps": 6,
+   "loop": true,
+   "fw": 61,
+   "fh": 85,
+   "pv": [
+    25.0,
+    73
+   ]
+  },
+  "walk": {
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "fw": 61,
+   "fh": 90,
+   "pv": [
+    25.0,
+    74
+   ]
+  }
+ }
+}

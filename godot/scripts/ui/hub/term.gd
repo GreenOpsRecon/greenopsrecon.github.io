@@ -5,18 +5,18 @@ extends Control
 signal closed
 signal go(id: String, arg: Variant)
 const ORDER := ["nav", "ars", "fun", "inv", "mer", "ret"]
-const PAIR := {"ars": ["ars", "tal"], "fun": ["fun", "mod", "lab"], "mer": ["mer", "fac"], "ret": ["ret", "cod"]}   # terminales con varias páginas
+const PAIR := {"nav": ["nav", "exp"], "ars": ["ars", "tal"], "fun": ["fun", "mod", "lab"], "mer": ["mer", "fac"], "ret": ["ret", "cod", "col"]}   # terminales con varias páginas
 const TAB := {"fun": "FUNDIR", "mod": "MODS", "lab": "INVESTIGAR"}   # rótulo corto de la página
-const OPEN := {"fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno
-static func main(i: String) -> String: return {"fac": "mer", "cod": "ret", "tal": "ars", "mod": "fun", "lab": "fun"}.get(i, i)
+const OPEN := {"col": 1, "exp": 9, "fun": 1, "inv": 1, "mod": 2, "lab": 3, "mer": 4, "ret": 5}   # operaciones completadas que hacen falta para abrir cada uno
+static func main(i: String) -> String: return {"fac": "mer", "exp": "nav", "col": "ret", "anc": "fun", "rea": "fun", "cod": "ret", "tal": "ars", "mod": "fun", "lab": "fun"}.get(i, i)
 static func ops_done() -> int: return Profile.d["ops"].values().filter(func(o): return bool(o.get("done", false))).size()
 ## Operaciones que faltan para abrir un terminal (0 = abierto).
 static func locked(i: String) -> int: return 0 if Profile.test() else maxi(0, int(OPEN.get(i, OPEN.get(main(i), 0))) - ops_done())
 static func lock_txt(i: String) -> String: var n := locked(i); return "%s se abre cuando completes %d operaci%s más" % [NAME[i if OPEN.has(i) else main(i)], n, "ón" if n == 1 else "ones"]
-const NAME := {"nav": "Navegación", "ars": "Arsenal", "tal": "Talentos", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice"}
-const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "tal": "TALENTOS", "fun": "TALLER", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE"}
-const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "tal": "Cómo peleas con cada arma", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto"}
-const COL := {"nav": Color(0.35, 0.9, 1), "ars": Color(0.45, 0.75, 1), "tal": Color(0.8, 0.7, 1), "fun": Color(1, 0.62, 0.25), "lab": Color(0.45, 1, 0.75), "mod": Color(0.8, 0.58, 1), "inv": Color(0.6, 0.85, 0.95), "mer": Color(1, 0.85, 0.35), "fac": Color(1, 0.55, 0.45), "ret": Color(0.65, 1, 0.45), "cod": Color(0.95, 0.6, 0.9)}
+const NAME := {"nav": "Navegación", "ars": "Arsenal", "tal": "Talentos", "fun": "Fundición", "lab": "Investigación", "mod": "Modificaciones", "inv": "Inventario", "mer": "Mercado", "fac": "Facciones", "ret": "Desafíos", "cod": "Códice", "col": "Colección", "exp": "Expediciones", "anc": "Artefacto ancestral", "rea": "Reactor"}
+const SHORT := {"nav": "NAVE", "ars": "ARSENAL", "tal": "TALENTOS", "fun": "TALLER", "lab": "INVEST.", "mod": "MODS", "inv": "ALMACÉN", "mer": "MERCADO", "fac": "FACCIÓN", "ret": "RETOS", "cod": "CÓDICE", "col": "COLECCIÓN", "exp": "DRONES", "anc": "ANCESTRAL", "rea": "REACTOR"}
+const SUB := {"nav": "Mapa galáctico y operaciones", "ars": "Armas, trajes y configuraciones", "tal": "Cómo peleas con cada arma", "fun": "Planos, componentes y fabricación", "lab": "Proyectos y mejoras permanentes", "mod": "Mejora armas y traje", "inv": "Todo lo que has reunido", "mer": "Ofertas diarias y catálogo", "fac": "Reputación, encargos y comerciantes", "ret": "Diarios, semanales y logros", "cod": "Archivo de lo descubierto", "col": "Todo lo que has ganado para la nave", "exp": "Drones que recogen materiales por ti", "anc": "Tecnologías que nadie recuerda haber inventado", "rea": "El corazón de la nave"}
+const COL := {"nav": Color(0.35, 0.9, 1), "ars": Color(0.45, 0.75, 1), "tal": Color(0.8, 0.7, 1), "fun": Color(1, 0.62, 0.25), "lab": Color(0.45, 1, 0.75), "mod": Color(0.8, 0.58, 1), "inv": Color(0.6, 0.85, 0.95), "mer": Color(1, 0.85, 0.35), "fac": Color(1, 0.55, 0.45), "ret": Color(0.65, 1, 0.45), "cod": Color(0.95, 0.6, 0.9), "col": Color(1, 0.8, 0.4), "exp": Color(0.5, 0.9, 0.85), "anc": Color(0.72, 0.6, 1), "rea": Color(1, 0.72, 0.35)}
 const TXT := Color(0.82, 0.93, 0.97); const DIM := Color(0.52, 0.66, 0.73); const GOOD := Color(0.45, 1, 0.65); const BAD := Color(1, 0.45, 0.42); const GOLD := Color(1, 0.85, 0.42)
 const BG := "shader_type canvas_item; uniform vec3 c; uniform float t; uniform vec2 sz; float hx(vec2 p){ p = abs(p); return max(p.x * .5 + p.y * .866, p.x); } void fragment(){ vec2 q = UV * sz; vec2 r = vec2(1., 1.732) * 26.; vec2 a = mod(q, r) - r * .5; vec2 b = mod(q + r * .5, r) - r * .5; vec2 g = dot(a, a) < dot(b, b) ? a : b; float e = smoothstep(12.2, 13., hx(g)); vec2 id = q - g; float tw = .5 + .5 * sin(t * .8 + id.x * .011 + id.y * .017); float v = length((UV - vec2(.55, .45)) * vec2(1.1, 1.)); vec3 base = mix(vec3(.022, .042, .066) + c * .05, vec3(.006, .010, .020), smoothstep(.1, .85, v)); base += c * e * .045 * (.4 + tw); float sc = exp(-abs(fract(UV.y - t * .05) - .5) * 60.); base += c * sc * .035; COLOR = vec4(base, .965); }"
 static var _fm: Font; static var _fb: Font; static var _th: Theme
@@ -24,7 +24,7 @@ var id := "nav"; var g: Node; var arg: Variant = null; var C := Color.WHITE; var
 var _bg: ColorRect; var _chips: HBoxContainer; var _toast: Label; var _tt := 0.0; var _tw: Tween; var _rail := {}; var _wrap: Control; var _slow := 0.0; var _rl := false
 
 static func create(i: String, game: Node, a: Variant = null) -> Term:
-	var t: Term = {"nav": NavTerm, "ars": ArsTerm, "tal": TalTerm, "fun": FunTerm, "lab": LabTerm, "mod": ModTerm, "inv": InvTerm, "mer": MerTerm, "fac": FacTerm, "ret": RetTerm, "cod": CodTerm}[i].new()
+	var t: Term = {"nav": NavTerm, "ars": ArsTerm, "tal": TalTerm, "fun": FunTerm, "lab": LabTerm, "mod": ModTerm, "inv": InvTerm, "mer": MerTerm, "fac": FacTerm, "ret": RetTerm, "cod": CodTerm, "col": ColTerm, "exp": ExpTerm, "anc": AncTerm, "rea": ReaTerm}[i].new()
 	t.id = i; t.g = game; t.arg = a; t.C = COL[i]; return t
 ## Hay algo pendiente en ese terminal (marcadores de la nave y barra lateral).
 static func alert(i: String) -> bool:
@@ -35,7 +35,9 @@ static func alert(i: String) -> bool:
 		"fun": return Foundry.ready() > 0
 		"lab": return not Research.current().is_empty() and Research.left() <= 0.0
 		"mod": return Mods.any_up()
-		"nav": return Daily.open() and int(Daily.st()["best"]) == 0 or Tower.open() and Tower.best() == 0 and Tower.run().is_empty()
+		"exp": return Ship.xready() > 0
+		"rea": return Ship.rea_why() == ""
+		"nav": return alert("exp") or Daily.open() and int(Daily.st()["best"]) == 0 or Tower.open() and Tower.best() == 0 and Tower.run().is_empty()
 		"ret": return Challenges.pending()
 		"mer": return alert("fac")
 		"fac": return Factions.L.keys().any(func(f): return Factions.rank(f) > int(Profile.d["seen"].get("rank:" + f, 0)))
@@ -178,7 +180,7 @@ class Tile extends Button:
 		if k.begins_with("bp:"):
 			draw_rect(Rect2(o, Vector2(ih, ih)), Color(0.05, 0.2, 0.42, a)); for q in range(1, 5): var z := ih * q / 5.0; draw_line(o + Vector2(z, 0), o + Vector2(z, ih), Color(0.5, 0.8, 1, 0.2)); draw_line(o + Vector2(0, z), o + Vector2(ih, z), Color(0.5, 0.8, 1, 0.2))
 			draw_rect(Rect2(o, Vector2(ih, ih)), Color(0.6, 0.88, 1, a), false, 1.5)
-		var t := ItemIcon.item_tex(k.trim_prefix("bp:")) if k != "" else null
+		var t := ItemIcon.item_tex(k.trim_prefix("bp:")) if k.strip_edges() != "" else null
 		if t: draw_texture_rect(t, Rect2(o, Vector2(ih, ih)), false, Color(1, 1, 1, a))
 		if k == "": draw_string(f, Vector2(0, s.y / 2.0 + 8), "+", HORIZONTAL_ALIGNMENT_CENTER, s.x, 26, Color(1, 1, 1, 0.3))
 		draw_rect(Rect2(8, s.y - 3, s.x - 16, 2), Color(c, 0.9 * a))

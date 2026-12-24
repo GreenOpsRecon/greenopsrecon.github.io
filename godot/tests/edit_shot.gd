@@ -7,7 +7,7 @@ func shot(nm: String) -> void:
 	root.get_texture().get_image().save_png("%s/e%d_%s.png" % [out, n, nm]); n += 1
 func _go() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[0]; Profile.test(); Profile._fill(); Profile.d["ship"] = {}; Ship.d()
-	if "muestra" in a: Ship.d()["lay"] = Ship.expand(ShipDemo.LAY)
+	if "muestra" in a: Ship.d()["lay"] = Ship.expand(ShipDemo.lay())
 	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); for i in 8: await process_frame
 	if m.menu: m.menu.queue_free(); m.menu = null
 	m.radio.on = false; m.busy = false; m.open_build(); var e: ShipEdit = m.editor

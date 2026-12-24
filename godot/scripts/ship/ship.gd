@@ -21,7 +21,7 @@ static func d() -> Dictionary:
 		s["lay"] = expand(START); s["own"] = {}; s["rown"] = {}; s["tiles"] = 0; s["sty"] = []; s["slots"] = [{}, {}, {}]; s["seen"] = []; s["tro"] = {}; s["rea"] = 1; s["anc"] = []; s["xp"] = []; s["first"] = true
 		for o in s["lay"]["obj"]: s["own"][o["o"]] = int(s["own"].get(o["o"], 0)) + 1
 		for r in s["lay"]["rooms"]: s["rown"][r["t"]] = int(s["rown"].get(r["t"], 0)) + 1; s["tiles"] = int(s["tiles"]) + int(r["w"]) * int(r["d"])
-		if Profile.test(): s["slots"][0] = {"n": "Nave de muestra", "lay": expand(ShipDemo.LAY)}
+		if Profile.test(): s["slots"][0] = {"n": "Nave de muestra", "lay": expand(ShipDemo.lay())}
 		Profile.touch()
 	return s
 static func lay() -> Dictionary: return d()["lay"]
@@ -333,6 +333,7 @@ static func fx() -> Dictionary:
 	for r in l["rooms"]: if not seen.has(r["t"]) and active(l, r): seen[r["t"]] = true; add.call(ShipCat.ROOMS[r["t"]]["fx"])
 	if placed(l, "reactor1") > 0: add.call(REA[int(d()["rea"])][2])
 	for a in d()["anc"]: add.call(ANC[a]["fx"])
+	if d().has("meal"): add.call(ShipUse.MEAL[int(d()["meal"])][2])
 	o["ship"] = seen.size(); _fx = o; _frev = _rev; return o
 const REA := [[], ["Contenido", "La fundición tarda un 5 % menos", {"ftime": 0.05}, 0, "", ""], ["Estable", "La fundición tarda un 10 % menos y los drones pegan un 10 % más", {"ftime": 0.10, "dron": 0.10}, 4000, "p6 u6 N2", "d9"], ["Desatado", "Fundición −15 %, drones +15 % y otra ranura de fabricación", {"ftime": 0.15, "dron": 0.15, "slot": 1}, 9000, "n6 l4 K3", "d18"]]
 ## Tecnologías ancestrales: cada una pide tener expuesta la reliquia de su mundo.

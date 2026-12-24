@@ -7,6 +7,7 @@ const TX := {"mv": ["MUÉVETE POR LA NAVE", "Usa WASD o las flechas. Con Shift c
 	"nav": ["SAL A TU PRIMERA MISIÓN", "Sigue la línea hasta la mesa de Navegación. «Primer contacto» ya estará marcada: solo tienes que iniciarla."],
 	"fun": ["TERMINAL NUEVO: FUNDICIÓN", "Aquí conviertes planos y materiales en armas y equipo. Mira qué le falta a cada plano."], "inv": ["TERMINAL NUEVO: INVENTARIO", "Todo lo que recoges acaba en la bodega. También puedes vender lo que te sobre."],
 	"mod": ["TERMINAL NUEVO: MODIFICACIONES", "Coloca mods en tu arma y tu traje para hacerlos más fuertes. Ya tienes un par para empezar."], "lab": ["TERMINAL NUEVO: INVESTIGACIÓN", "Los proyectos dan mejoras permanentes. Siempre conviene tener uno en marcha."],
+	"con": ["ESTA NAVE ES TUYA", "Pulsa CONSTRUIR (arriba, o la tecla B): mueve muebles, compra otros, amplía las salas y añade nuevas. Nada se pierde al quitarlo: vuelve al almacén."],
 	"mer": ["TERMINAL NUEVO: MERCADO", "Ofertas que cambian cada día y las facciones que has ido conociendo."], "ret": ["TERMINAL NUEVO: DESAFÍOS", "Encargos diarios y semanales con premio. Al lado tienes el Códice, donde puedes volver a ver la historia."]}
 var g: Node; var card: PanelContainer; var line: Line; var step := ""; var _h: Label; var _x: Label; var _b: ProgressBar; var _n: Label; var _mv := 0.0; var _last := Vector2.ZERO; var _w := 0.0
 
@@ -37,7 +38,7 @@ static func now() -> String:
 	if Profile.d["weapons"].is_empty(): return "arma" if st().get("mv", false) or st().get("off", false) else "mv"
 	if st().get("off", false): return ""
 	if not Profile.done("c1"): return "nav"
-	for q in ["fun", "inv", "mod", "lab", "mer", "ret"]: if Term.locked(q) == 0 and not q in st().get("seen", []): return q
+	for q in ["fun", "con", "inv", "mod", "lab", "mer", "ret"]: if (q == "con" or Term.locked(q) == 0) and not q in st().get("seen", []): return q
 	return ""
 func _goal() -> Dictionary:
 	var id: String = {"arma": "ars"}.get(step, step)
@@ -55,7 +56,7 @@ func _process(dt: float) -> void:
 		if not is_instance_valid(line): line = Line.new(); line.z_index = 15; p.map.add_child(line)
 		if n != "":
 			var t: Array = TX[n]; var k := 1 if t.size() == 2 or not (Pad.on or DisplayServer.is_touchscreen_available()) else (2 if Pad.on else 3); var i := ["mv", "arma", "nav", "fun"].find(n)
-			_n.text = "PRIMEROS PASOS · %d / 4" % (i + 1) if i >= 0 else "GUÍA DE LA NAVE"; _h.text = t[0]; _x.text = t[k]; _b.visible = n == "mv"; card.size = Vector2(540, 0)
+			_n.text = "PRIMEROS PASOS · %d / 4" % (i + 1) if i >= 0 else "GUÍA DE LA NAVE"; _h.text = t[0]; _x.text = t[k] if i >= 0 or n == "con" or not _goal().is_empty() else "Aún no tienes dónde usarlo. Pulsa CONSTRUIR y coloca «%s», o entra desde otro terminal con las pestañas." % ShipCat.info(ShipCat.TERM.find_key(n))["n"]; _b.visible = n == "mv"; card.size = Vector2(540, 0)
 	if card.visible: card.size.y = 0.0   # alto justo del texto
 	card.visible = step != "" and not is_instance_valid(g.res_ui); line.visible = card.visible
 	if step == "": return
@@ -65,7 +66,8 @@ func _process(dt: float) -> void:
 		return
 	_w -= dt
 	if _w > 0.0: return
-	_w = 0.25; var s := _goal(); var a: Vector3 = s["at"]; line.goal = Iso.to_px(a.x, a.y, a.z); line.up = s["up"]; line.pts = path(a, p)
+	_w = 0.25; var s := _goal(); line.pts = PackedVector2Array(); if s.is_empty(): return
+	var a: Vector3 = s["at"]; line.goal = Iso.to_px(a.x, a.y, a.z); line.up = s["up"]; line.pts = path(a, p)
 
 # ------------------------------------------------------------------ ruta por la nave
 const CS := 0.2

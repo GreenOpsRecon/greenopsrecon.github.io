@@ -10,7 +10,7 @@ sp=importlib.util.spec_from_file_location('pixel',os.path.join(HERE,'..','charfa
 MIR='--mirror' in sys.argv   # criaturas de tools/objfactory/mobs.py: 5 direcciones (el juego refleja las del oeste) y recorte propio por clip
 DIRS=['S','SE','E','NE','N','NW','W','SW'][:5 if MIR else 8]
 EID,RAW=sys.argv[1],sys.argv[2]; info=json.load(open(RAW+'/render_info.json')); SIZE=info['size']
-OUT=f'{ROOT}/assets/enemies/{EID}'; os.makedirs(OUT,exist_ok=True)
+OUT=f'{ROOT}/{os.environ.get("PACK_OUT","assets/enemies")}/{EID}'; os.makedirs(OUT,exist_ok=True)
 ADD=sys.argv[sys.argv.index('--add')+1].split(',') if '--add' in sys.argv else []
 if ADD:
     old=json.load(open(OUT+'/meta.json')); cnt={}

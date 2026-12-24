@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void: _go.call_deferred()
 func _go() -> void:
 	var a := OS.get_cmdline_user_args(); var out: String = a[0]; Profile.test(); var demo := "muestra" in a
-	if demo: Ship.d()["lay"] = Ship.expand(ShipDemo.LAY)
+	if demo: Ship.d()["lay"] = Ship.expand(ShipDemo.lay())
 	else: Profile.d["ship"] = {}; Ship.d()
 	var m: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(m); for i in 8: await process_frame
 	if m.menu: m.menu.queue_free(); m.menu = null

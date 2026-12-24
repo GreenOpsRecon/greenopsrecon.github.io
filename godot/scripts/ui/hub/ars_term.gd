@@ -14,7 +14,8 @@ func _build() -> void:
 	var bl := btn(top, "↻", Vector2(44, 40), func(): _spin = false; _d = (_d + 1) % 8, 2); bl.position = Vector2(4, 4); bl.tooltip_text = "Girar"
 	_chead = head(m, ""); _cand = scroll(m, true); _pre = HBoxContainer.new(); _pre.add_theme_constant_override("separation", 6); m.add_child(_pre); _inf = panel(body, "", 388.0)
 	_open("prim")
-	if arg is String and arg != "": var r := Crafting.get_r(arg); _open("traje" if r.is_empty() else ("prim" if r["kind"] == "weapon" else String(r["slot"]))); sel = arg
+	if arg == "aspecto": _open("look")
+	elif arg is String and arg != "": var r := Crafting.get_r(arg); _open("traje" if r.is_empty() else ("prim" if r["kind"] == "weapon" else String(r["slot"]))); sel = arg
 func first() -> bool: return Profile.d["weapons"].is_empty()
 func cur(s := slot, i := ai) -> String: var q := Arsenal.eq(); return q["acc"][i] if s == "acc" else String(q[s])
 func _open(s: String, i := 0) -> void: slot = s; ai = i; sel = cur(); conf = false; if sel == "" and s in Arsenal.WSLOTS and first(): sel = "sword"

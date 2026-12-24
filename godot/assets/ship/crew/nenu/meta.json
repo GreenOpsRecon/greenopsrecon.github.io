@@ -1,0 +1,51 @@
+{
+ "mirror": true,
+ "hpk": 0.958,
+ "px_per_m": 62.0,
+ "clips": {
+  "idle": {
+   "frames": 8,
+   "fps": 6,
+   "loop": true,
+   "fw": 50,
+   "fh": 119,
+   "pv": [
+    26.0,
+    108
+   ]
+  },
+  "walk": {
+   "frames": 8,
+   "fps": 10,
+   "loop": true,
+   "fw": 59,
+   "fh": 125,
+   "pv": [
+    27.0,
+    108
+   ]
+  },
+  "work": {
+   "frames": 6,
+   "fps": 8,
+   "loop": true,
+   "fw": 54,
+   "fh": 118,
+   "pv": [
+    26.0,
+    107
+   ]
+  },
+  "talk": {
+   "frames": 8,
+   "fps": 8,
+   "loop": true,
+   "fw": 66,
+   "fh": 118,
+   "pv": [
+    31.0,
+    107
+   ]
+  }
+ }
+}

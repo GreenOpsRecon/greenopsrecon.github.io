@@ -39,7 +39,7 @@ static func missing(id: String) -> Array:   # lo que impide empezar
 static func start(id: String) -> bool:
 	if status(id) != "open" or not current().is_empty() or not missing(id).is_empty(): return false
 	Profile.d["cr"] = int(Profile.d["cr"]) - int(L[id]["cr"]); Crafting.pay(L[id]["cost"])
-	_r()["cur"] = {"id": id, "t0": Profile.now(), "dur": Foundry.scaled(float(L[id]["time"]))}; Profile.save(); return true
+	_r()["cur"] = {"id": id, "t0": Profile.now(), "dur": Foundry.scaled(float(L[id]["time"]) * (1.0 - float(Ship.fx().get("ltime", 0.0))))}; Profile.save(); return true
 ## Completa el proyecto en curso si ya ha pasado el tiempo.
 static func claim() -> String:
 	var c := current()
@@ -48,6 +48,7 @@ static func claim() -> String:
 static func fx() -> Dictionary:
 	var o := {}
 	for id in _r()["done"]: if L.has(id): for k in L[id].get("fx", {}): o[k] = float(o.get(k, 0.0)) + float(L[id]["fx"][k])
+	var sf := Ship.fx(); for k in sf: if k != "ltime" and k != "ship": o[k] = float(o.get(k, 0.0)) + float(sf[k])   # bonificaciones de la nave
 	return o
 ## Recetas que abre un proyecto.
 static func unlocks(id: String) -> Array: return Crafting.RECIPES.filter(func(r): return r.get("lab", "") == id)
