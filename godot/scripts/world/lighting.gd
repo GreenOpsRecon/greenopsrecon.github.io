@@ -56,7 +56,7 @@ uniform vec2 cam; uniform vec2 sz;
 uniform float cloud = 0.0;
 uniform vec4 aur = vec4(0.0);
 void fragment() {
-	vec4 l0 = texture(lm, SCREEN_UV); vec3 L = l0.rgb * 2.0 + vec3(1.0 - l0.a); vec2 w = cam + SCREEN_UV * sz;
+	vec4 l0 = texture(lm, SCREEN_UV); vec3 L = mix(vec3(1.0), l0.rgb * 2.0, l0.a); vec2 w = cam + SCREEN_UV * sz;
 	if (cloud > 0.0) { L *= 1.0 - cloud * smoothstep(0.40, 0.62, texture(noise, w * vec2(0.00026, 0.00045) + TIME * vec2(0.006, 0.0035)).r); }
 	if (aur.a > 0.0) {
 		float n = texture(noise, w * vec2(0.00022, 0.0001) + TIME * vec2(0.004, 0.002)).r;

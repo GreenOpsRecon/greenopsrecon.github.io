@@ -4,16 +4,6 @@ var cam: Camera2D
 var player: Player
 var map_h := 1449.0; var map_w := 2576.0
 
-const ARMORY := Vector3(-4.217, 15.147, 0.0)   # pedestal holografico de la armeria
-const FORGE := Vector3(1.7, 3.8, 0.0)   # brazo robotico de la fundicion (forja)
-const FABTABLE := Vector3(-14.8, 14.45, 1.4)   # panel holografico junto a las camaras de estasis (mesa de fabricacion de armas)
-const LAB := FABTABLE
-const WAKE := Vector2(-12.6, 14.6)   # junto a las cápsulas de estasis: donde despiertas en una partida nueva
-const CARGO := Vector3(19.0, 24.6, 0.0)    # terminal de la bodega (inventario)
-const KIOSK := Vector3(15.4, 11.6, 0.0)     # mostrador del salón (mercado y facciones)
-const ARCADE := Vector3(1.6, 9.2, 0.0)     # recreativa (desafíos y códice)
-const TABLE := Vector3(-11.14, 8.57, 2.8)   # mesa holografica del puente de mando
-const MODTABLE := Vector3(-14.95, 16.85, 1.4)   # mesa de mods (sala de fabricación)
 ## Estaciones de la nave (todo objeto que abre un menú): posición, radio, texto del botón, función, color, icono y altura del marcador (px).
 var stations: Array = []; var marks: Array = []; var near_st := -1
 var ui: CanvasLayer; var world: Node2D; var mode := "ship"
@@ -21,24 +11,20 @@ var radio: Radio; var hub_btn: Button; var obj_btn: Button; var guide: Guide; va
 var act_bar: ActionBar; var drone: Drone = null; var _scd := {}; var swap_cd := 0.0; var _clk := 0.0; var buff_t := 0.0; var base_pow := 1.0; var base_spd := 1.0
 var cur_zone := 0; var cur_map := "z1"; var hp_keep := 100.0; var events: ZoneEvents = null; var mini_map: MiniMap = null; var feed: LootFeed; var dmod: Dictionary = {}
 var st_lbl: Label; var hp_bar: ProgressBar; var hp_lbl: Label; var banner: Label; 
-var ship_json: Dictionary; var ship_grid: ShipGrid; var ship_spawn := Vector2.ZERO
+var ship_spawn := Vector2.ZERO; var build_btn: Button; var editor: ShipEdit = null
 
 func _ready() -> void:
 	Opt.apply()
 	ThemeDB.fallback_font.fallbacks = [load("res://assets/fonts/simbolos.ttf")]   # en web no hay fuentes del sistema para ▶ ◈ ✔…
-	ship_json = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ship25.json"))
-	ship_grid = ShipGrid.new(); ship_grid.load_file("res://assets/ship25.bin")
 	ThemeDB.get_default_theme().default_font = Term.font()   # misma tipografía en todo el juego
 	ui = CanvasLayer.new(); add_child(ui)
 	hint = Label.new(); UiKit.fsz(hint, 15); hint.set_meta("n", "WASD: mover · Shift: correr · E: usar el terminal cercano · Tab: abrir los terminales desde cualquier sitio")
 	hint.position = Vector2(162, 687); hint.modulate = Color(1, 1, 1, 0.8); hint.add_theme_color_override("font_outline_color", Color.BLACK); hint.add_theme_constant_override("outline_size", 5); ui.add_child(hint); UiKit.pin(hint, 0.0, 1.0)
 	help_btn = UiKit.button(ui, "", Vector2(140, 36), open_help); help_btn.position = Vector2(12, 672); help_btn.focus_mode = Control.FOCUS_NONE; help_btn.tooltip_text = "Teclas, habilidades y combos del arma que llevas"; UiKit.pin(help_btn, 0.0, 1.0)
 	prompt = Button.new(); prompt.visible = false; prompt.position = Vector2(480, 600); prompt.custom_minimum_size = Vector2(320, 52); UiKit.style(prompt); prompt.pressed.connect(func(): if near_st >= 0: stations[near_st]["fn"].call()); ui.add_child(prompt)
-	var st := func(at: Vector3, id: String, up: float, r := 2.6) -> Dictionary: return {"id": id, "at": at, "r": r, "t": Term.NAME[id], "fn": open_term.bind(id), "c": Term.COL[id], "ic": "t_" + id, "up": up, "new": Term.alert.bind(id)}
-	stations = [st.call(TABLE, "nav", 190.0, 3.2), st.call(ARMORY, "ars", 190.0, 2.8), st.call(FORGE, "fun", 170.0, 2.8), st.call(LAB, "lab", 150.0), st.call(MODTABLE, "mod", 130.0, 2.4),
-		st.call(CARGO, "inv", 140.0), st.call(KIOSK, "mer", 150.0), st.call(ARCADE, "ret", 140.0)]
 	act_bar = ActionBar.make(self); ui.add_child(act_bar)
 	hub_btn = Button.new(); hub_btn.text = "◈ TERMINALES [Tab]"; hub_btn.position = Vector2(12, 12); hub_btn.custom_minimum_size = Vector2(230, 46); hub_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(hub_btn); hub_btn.pressed.connect(func(): open_term(last_term)); ui.add_child(hub_btn)
+	build_btn = Button.new(); build_btn.text = "⚒ CONSTRUIR [B]"; build_btn.position = Vector2(250, 12); build_btn.custom_minimum_size = Vector2(190, 46); build_btn.focus_mode = Control.FOCUS_NONE; build_btn.tooltip_text = "Cambia tu nave: salas, muebles, estaciones, luces y trofeos"; UiKit.style(build_btn, Color(0.55, 1, 0.65)); build_btn.pressed.connect(open_build); ui.add_child(build_btn)
 	obj_btn = Button.new(); obj_btn.visible = false; obj_btn.position = Vector2(12, 66); obj_btn.custom_minimum_size = Vector2(330, 58); obj_btn.focus_mode = Control.FOCUS_NONE; obj_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.style(obj_btn, Color(1, 0.85, 0.4), 12); UiKit.fsz(obj_btn, 14); obj_btn.clip_text = true; obj_btn.tooltip_text = "Siguiente paso de la historia"
 	obj_btn.pressed.connect(func(): open_term("nav", null if Profile.SB else Story.next().get("id", "tower"))); ui.add_child(obj_btn)
 	back = Button.new(); back.text = "↩ Nave"; back.tooltip_text = "Volver a la nave"; back.visible = false; back.position = Vector2(1108, 14); back.custom_minimum_size = Vector2(100, 44); UiKit.style(back)
@@ -218,21 +204,41 @@ func say(txt: String, c := Color(0.5, 1, 0.8)) -> void:
 
 func load_ship(first := false) -> void:
 	_clear(); Rules.clear(); Profile.sync = 0; cur_map = ""; RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")); mode = "ship"; Sfx.suelo = "metal"; back.visible = false
-	var j := ship_json; Iso.setup(j); map_w = j["W"]; map_h = j["H"]
-	var map := ShipMap.new(); map.build()
+	Iso.setup(ShipDeck.PROJ); map_w = ShipDeck.SIZE.x; map_h = ShipDeck.SIZE.y; var nw := Ship.sync()
+	var map := ShipDeck.new(); map.build()
 	world = Node2D.new(); add_child(world); world.add_child(map)
-	var sp := Vector2(j["spawn"][0], j["spawn"][1])
-	if not first: sp = Vector2(TABLE.x + 2.2, TABLE.y + 2.2)   # al volver apareces junto a la mesa
-	elif Profile.d["weapons"].is_empty(): sp = WAKE
+	var sp := _ship_spawn("capsula" if first else "nav_mesa")
 	cur_wid = Arsenal.eq()["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); _build_touch(); hub_btn.visible = true; Profile.flush(true); _scd.clear()
-	hp_keep = 100.0; ship_spawn = sp; _spawn(ship_grid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ""
-	var hol := HoloTable.new(); hol.position = Iso.to_px(TABLE.x, TABLE.y, TABLE.z + 0.2); map.sorter.add_child(hol)
-	hol.z_index = 1; marks = []
-	for s in stations: var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s.get("new", Callable()); marks.append(mk)
+	hp_keep = 100.0; ship_spawn = sp; _spawn(map.dgrid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ""
+	make_stations(); for x in nw: Profile.d["news"].append("⚒ " + x)
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
 	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ La Aguja · %s" % ("mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin")
 	if Profile.SB: obj_btn.text = "MODO PRUEBA · todo desbloqueado\n▶ Se quita en Ajustes"
 	_story.call_deferred()
+## Junto a qué mueble apareces (si no está colocado, en la sala de operaciones).
+func _ship_spawn(id: String) -> Vector2:
+	var l := Ship.lay()
+	for o in l["obj"]: if o["o"] == id: var r := Ship.orect(l, o); return Vector2(r.position.x + r.size.x * 0.5, r.end.y + 1.0) * 0.5
+	var r: Dictionary = l["rooms"][0]; return Vector2(r["x"] * 2.0 + r["w"], r["z"] * 2.0 + r["d"])
+## Puntos de uso de la nave: uno por cada objeto colocado que hace algo.
+func make_stations() -> void:
+	for m in marks: if is_instance_valid(m): m.queue_free()
+	marks = []; stations = []; near_st = -1; var map: ShipDeck = player.map; var l := Ship.lay(); Guide.forget()
+	for o in l["obj"]:
+		var id: String = o["o"]; var t: String = ShipCat.TERM.get(id, ""); if t == "" and not ShipUse.ACT.has(id): continue
+		var c := Ship.center(l, o); var R := Vector2(Ship.size(id, int(o["q"]))) * 0.5; var h: float = ShipCat.info(id)["k"]["h"]
+		var s := {"id": t if t != "" else id, "at": Vector3(c.x, c.y, 0), "r": maxf(R.x, R.y) * 0.5 + 1.3, "t": Term.NAME[t] if t != "" else ShipUse.ACT[id][0], "fn": open_term.bind(t) if t != "" else ShipUse.go.bind(self, o), "c": Term.COL[t] if t != "" else ShipUse.ACT[id][1], "ic": "t_" + t if t != "" else "", "up": h * 44.0 + 46.0, "new": Term.alert.bind(t) if t != "" else Callable()}
+		stations.append(s)
+		if t == "": continue
+		var mk := StationMarker.make(map, s["at"], s["t"], s["c"], s["ic"], s["up"]); mk.alert = s["new"]; mk.st = stations.size() - 1; marks.append(mk)
+func station(id: String) -> Dictionary:
+	for s in stations: if s["id"] == id: return s
+	return {}
+## Modo construcción (tecla B o botón).
+func open_build() -> void:
+	if mode != "ship" or menu != null or editor != null or busy or radio.on or Profile.d["weapons"].is_empty(): return
+	editor = ShipEdit.new(self); add_child(editor); menu = editor.ui; Guide.visit("con"); player.set_physics_process(false); prompt.visible = false; hub_btn.visible = false; build_btn.visible = false
+	editor.closed.connect(func(): editor.queue_free(); editor = null; menu = null; hub_btn.visible = true; player.set_physics_process(true); player.world = _free_spawn(player.map.dgrid, player.map, player.world if player.map.room_of(player.world) >= 0 else _ship_spawn("nav_mesa")); player._place(); make_stations(); apply_gear(); player.cam.make_current(); player.cam.reset_smoothing())
 ## Escenas de la historia pendientes (al despertar y al volver de una misión clave), una detrás de otra.
 func _story() -> void:
 	if mode != "ship" or menu != null or radio.on or Profile.QA or Profile.test(): return
@@ -342,7 +348,7 @@ func _process(_dt: float) -> void:
 	help_btn.visible = menu == null and not DisplayServer.is_touchscreen_available() and not is_instance_valid(res_ui); help_btn.text = "Start · Teclas" if Pad.on else "[C] Teclas"
 	hint.visible = help_btn.visible and mode == "ship"; hint.text = Pad.HINT["ship"] if Pad.on else hint.get_meta("n"); swap_cd = maxf(0.0, swap_cd - _dt); _clk -= _dt
 	if _clk <= 0.0: _clk = 1.0; Profile.flush()
-	obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
+	build_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; obj_btn.visible = mode == "ship" and menu == null and not busy and cur_class != ""; gear.visible = menu == null and not is_instance_valid(res_ui)
 	for tb in tbtns: tb.visible = menu == null and not is_instance_valid(res_ui)   # sin botones de combate encima de los menús
 	if player and mode == "zone" and not player.dead:
 		if player.regen > 0.0: player.hp = minf(player.maxhp, player.hp + player.regen * _dt)
@@ -362,11 +368,11 @@ func _process(_dt: float) -> void:
 		if cur_int != null and Input.is_physical_key_pressed(KEY_E): do_interact()
 		return
 	if mode != "ship" or player == null or menu: return
-	near_st = -1; var bd := 1.0e9; var ids: Array = stations.map(func(q): return q["id"])
+	near_st = -1; var bd := 1.0e9
 	for i in stations.size():
 		var s: Dictionary = stations[i]; var w: Vector3 = s["at"]; var d := player.world.distance_to(Vector2(w.x, w.y))
 		if d < float(s["r"]) and d < bd and absf(player.height - w.z) < 1.0: bd = d; near_st = i
-	for i in marks.size(): marks[i].update(player, i == near_st, _dt); marks[i].modulate.a = 0.3 if Term.locked(ids[i]) > 0 else 1.0
+	for m in marks: m.update(player, m.st == near_st, _dt); m.modulate.a = 0.3 if Term.locked(stations[m.st]["id"]) > 0 else 1.0
 	prompt.visible = near_st >= 0
 	if near_st >= 0:
 		prompt.text = Pad.tag("E") + String(stations[near_st]["t"])
@@ -377,6 +383,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode == KEY_ESCAPE and menu == null: open_settings(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_TAB and mode == "ship" and menu == null: open_term(last_term); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_C and menu == null and not DisplayServer.is_touchscreen_available(): open_help(); get_viewport().set_input_as_handled(); return
+		if e.keycode == KEY_B and mode == "ship" and menu == null: open_build(); get_viewport().set_input_as_handled(); return
 		if e.keycode == KEY_X and menu == null: swap_next()
 		for i in 3: if e.keycode == KEY_1 + i and menu == null: swap_to(Arsenal.eq()[Arsenal.WSLOTS[i]])
 		for it in ActionBar.ITEMS: if e.keycode == OS.find_keycode_from_string(it[1]) and menu == null: use_item(it[0])

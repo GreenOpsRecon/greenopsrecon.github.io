@@ -45,7 +45,7 @@ func _goal() -> Dictionary:
 	return {}
 func _process(dt: float) -> void:
 	var on: bool = g.mode == "ship" and g.menu == null and not g.busy and not g.radio.on and g.player != null and not Profile.test()
-	if g.radio.on and g.mode == "ship" and g.player and _fld.is_empty() and Profile.d["weapons"].is_empty(): field(g.ARMORY, g.player)   # se calcula tras el telón del prólogo, sin tirón
+	if g.radio.on and g.mode == "ship" and g.player and _fld.is_empty() and Profile.d["weapons"].is_empty(): field(g.station("ars").get("at", Vector3.ZERO), g.player)   # se calcula tras el telón del prólogo, sin tirón
 	if not on: card.visible = false; if is_instance_valid(line): line.visible = false
 	if not on: return
 	var n := now(); var p: Player = g.player
@@ -79,6 +79,7 @@ static func _h_of(p: Player, c: Vector2i) -> float:
 		_hc[c] = h if ok and not p.map.blocked(w.x, w.y, h, 0.27) else -1.0
 	return _hc[c]
 static var _tc := {}
+static func forget() -> void: _fld.clear(); _hc.clear(); _tc.clear()   # la nave ha cambiado
 static func _tight(p: Player, c: Vector2i) -> int:
 	if not _tc.has(c):
 		var n := 0; for s in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]: n += 1 if _h_of(p, c + s) < 0.0 else 0
