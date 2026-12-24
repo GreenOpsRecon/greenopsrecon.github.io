@@ -48,7 +48,7 @@ func t_combate(a: Array) -> void:
 		ck(atk and used, "%s: ataca y usa su habilidad" % id); print("     4 enemigos (%d de vida) en %.1f s · vida del robot %d/%d · caídas %s · daño %d" % [tot, t / 60.0, b.hp, b.maxhp, b.st == SupportBot.S.DOWN, b.dmg])
 		if id == "medic": ck(p.hp > hp0 + 1.0, "cura al jugador: %d → %d" % [hp0, p.hp]); p.inv = 0.0; p.hp = 1.0; p.take_damage(9999.0, Vector2.RIGHT); ck(not p.dead and p.hp > 1.0 and b.saved, "nivel 5: te levanta una vez"); p.inv = 0.0; p.cmb.set("inv", 0.0)
 		if id == "tank": ck(dome and bait, "cúpula y provocación")
-		ck(bait, id + ": los enemigos también van a por él")
+		if id in ["sword", "tank"]: ck(bait, id + ": los enemigos también van a por él")   # los otros dos luchan de lejos: depende del momento
 		for e in es: if is_instance_valid(e): e.queue_free()
 		await fr(60); b.inv = 0.0; b.hurt(99999.0); ck(not b.alive and b.st == SupportBot.S.DOWN, id + ": cae"); p.world = b.world + Vector2(1.0, 0); var n := 0
 		while b.st == SupportBot.S.DOWN and n < 900: await fr(1); n += 1

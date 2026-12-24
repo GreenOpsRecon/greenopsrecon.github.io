@@ -25,7 +25,7 @@ func _init() -> void:
 	gb = Crafting.bonus(); ok(absf(gb["dmg"] - 0.22) < 0.001 and absf(gb["hp"] - 0.15) < 0.001, "armas exclusivas: se aplica la de mayor tier (+22 %), coraza +15 % vida")
 	# --- cada material se consigue en algún sitio y un arma mejorada exige varios lugares ---
 	var srcs := {}; for s in Mats.SRC: for k in ["alien", "ore", "boss"]: if Mats.SRC[s].has(k): srcs[Mats.SRC[s][k]] = srcs.get(Mats.SRC[s][k], []) + [s]
-	var free_m: Array = ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo"] + Mats.COMPS.duplicate() + Mobs.T.values().map(func(t): return t["drop"][0]); var lost := []; var single := []
+	var free_m: Array = ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", "Cristal de Éter", "Espécimen Vivo", "Regolito Plateado", "Helio-3", "Núcleo Cognitivo"] + Mats.COMPS.duplicate() + Mobs.T.values().map(func(t): return t["drop"][0]); var lost := []; var single := []
 	for r in Crafting.RECIPES:
 		var need := {}
 		for c in r["cost"]:

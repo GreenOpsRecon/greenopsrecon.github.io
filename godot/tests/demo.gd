@@ -16,6 +16,8 @@ func _init() -> void:
 	var f := FileAccess.open(Profile.PATH, FileAccess.WRITE); f.store_string(JSON.stringify(mine)); f.close()
 	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await fr(20)
 	ck("arranca en la partida de prueba, sin prólogo ni guía", Profile.SB and Profile.test() and not m.radio.on and not m.guide.card.visible and m.cur_wid == "sword"); await snap("nave")
+	ck("Biofábrica puesta y VIGÍA contigo", Ship.placed(Ship.lay(), "biofab") == 1 and SupportBot.L.size() == 1 and int(Profile.d["mats"].get("Helio-3", 0)) == 999); var bq: Dictionary = m.station("bot"); ck("se llega a la Biofábrica", not bq.is_empty() and Ship.reach(Ship.lay()) == "")
+	if pre != "" and not bq.is_empty(): m.player.world = m._free_spawn(m.player.map.dgrid, m.player.map, Vector2(bq["at"].x, bq["at"].y) + Vector2(0.5, 2.0)); m.player._place(); m.cam.reset_smoothing(); await fr(60); await snap("bio")
 	ck("seis planetas", range(6).all(func(z): return MissionDefs.zone_open(z)))
 	var ops: Array = MissionDefs.OPS; ck("%d operaciones abiertas en todas las dificultades" % ops.size(), ops.all(func(o): return MissionDefs.status(o) == "open" and range(MissionDefs.TIERS.size()).all(func(t): return MissionDefs.tier_ok(o, t))))
 	ck("mazmorras, simulación y Aguja", range(1, 19).all(func(i): return MissionDefs.status(MissionDefs.get_op("d%d" % i)) == "open") and Daily.open() and Tower.open() and Tower.starts().size() == 4)
