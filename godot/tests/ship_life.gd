@@ -29,7 +29,7 @@ func _go() -> void:
 		for q in life.npcs: st[q.st] = true
 	ck("nadie atraviesa muebles ni salta", out == 0, str(out)); ck("todos se mueven", dist.values().all(func(a): return a > 3.0), str(dist)); ck("pasean, trabajan y charlan", st.size() == 4, str(st.keys()))
 	# --- hablar
-	var ps: Array = life.npcs.filter(func(q): return not q.bot); for q in ps: for k in 6: m.set_meta("use_t", 0); m.radio.on = false; q.talk()
+	var ps: Array = life.npcs.filter(func(q): return not q.bot); for q in ps: for k in 2: m.set_meta("use_t", 0); m.radio.on = false; q.talk(); await process_frame; ck("%s abre su ficha" % q.id, is_instance_valid(m.menu) and m.menu is TriTerm); m.menu.queue_free(); m.menu = null; await process_frame
 	ck("cada uno con sus frases", ps.all(func(q): return q.said >= 0)); m.radio.queue_free() if false else null; await w(2)
 	# --- cada objeto con uso
 	for id in ShipUse.ACT:

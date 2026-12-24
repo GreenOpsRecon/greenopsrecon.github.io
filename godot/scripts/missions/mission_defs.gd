@@ -10,7 +10,7 @@ static var cur_map := "z1"      # mapa cargado: sus puntos de interés resuelven
 static func maps() -> Dictionary:
 	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://zones/ops/index.json"))
 	return _idx
-static func map_of(o: Dictionary) -> String: return MapGen.ensure(int(String(o["id"]).substr(1)), int(o["zone"])) if o.get("rnd", false) else o["id"] if maps().has(o["id"]) else "z%d" % (int(o.get("zone", 1)) + 1)
+static func map_of(o: Dictionary) -> String: return MapGen.ensure(int(o["seed"]), int(o["zone"])) if o.has("seed") else MapGen.ensure(int(String(o["id"]).substr(1)), int(o["zone"])) if o.get("rnd", false) else o["id"] if maps().has(o["id"]) else "z%d" % (int(o.get("zone", 1)) + 1)
 const ZONE_OF := {0: "ZONA 1 · PLAZA DEL ECLIPSE", 1: "ZONA 2 · BOSQUE DE LAS RUINAS", 2: "ZONA 3 · SAHIR, MAR DE DUNAS", 3: "ZONA 4 · NIVARA, CAMPOS DE ESCARCHA", 4: "ZONA 5 · PYRAXIS, ARCHIPIÉLAGO ÍGNEO", 5: "ZONA 6 · AETHERIS, JARDÍN SUSPENDIDO"}
 const NZ := 6      # número de zonas
 static var test_all := false     # modo pruebas (game.gd TEST_UNLOCK_ALL): todo abierto
@@ -266,6 +266,7 @@ static func zone_open(z: int) -> bool: return z < 1 or test_all or Profile.done(
 static func zone_ops(z: int) -> Array: return OPS.filter(func(o): return int(o.get("zone", 1)) == z)
 static func get_op(id: String) -> Dictionary:
 	for o in OPS: if o["id"] == id: return o
+	for o in Bond.OPS: if o["id"] == id: return o   # misiones personales de la tripulación
 	return dungeon_op(id)
 ## "poi" o "poi:dx,dz" (desplazamiento en metros respecto al punto de interes)
 static func pos(name: String) -> Vector2:
@@ -277,6 +278,7 @@ static func status(o: Dictionary) -> String:
 	if o.has("rules"): return "open" if (Tower.open() if o.has("tower") else Daily.open()) else "locked"
 	if o.get("rnd", false): return "open" if zone_open(int(o.get("zone", 1))) else "locked"
 	if test_all: return "done" if Profile.done(o["id"]) else "open"
+	if o.has("bond"): return "done" if Profile.done(o["id"]) else ("open" if Bond.own_open(o["bond"]) else "locked")
 	if o.get("dun", false): return "done" if Profile.done(o["id"]) else ("open" if sighted(o["id"]) else "locked")
 	if o.get("secret", false) and not Profile.revealed(o["id"]): return "hidden"
 	for r in o["req"]: if not Profile.done(r): return "locked"

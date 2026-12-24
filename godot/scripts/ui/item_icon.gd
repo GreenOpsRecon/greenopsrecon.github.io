@@ -9,7 +9,7 @@ static var _idx: Dictionary = {}; static var _c: Dictionary = {}
 ## Textura de un icono: id de arma, de equipo/consumible, clave de material, nombre de material o "m_<glifo>" de mod.
 static func item_tex(k: String) -> Texture2D:
 	if _c.has(k): return _c[k]
-	if k.begins_with("face_"): return Radio.face(k.substr(5))
+	if k.begins_with("face_"): return Face.tex(k.substr(5))
 	if _idx.is_empty(): _idx = JSON.parse_string(FileAccess.get_file_as_string("res://assets/icons/icons.json"))
 	var q: String = Mats.ICON.get(k, k)
 	for a in ["weapons", "items", "acts"]:

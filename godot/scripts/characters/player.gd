@@ -92,7 +92,7 @@ func punch(k: float) -> void:
 
 ## Imagen residual: silueta de energia del fotograma actual (cuerpo y arma) que se desvanece.
 static var _gm: ShaderMaterial
-func ghost() -> void:
+func ghost(off := Vector2.ZERO) -> void:
 	if _gm == null:
 		var sh := Shader.new(); sh.code = "shader_type canvas_item; render_mode blend_add; varying vec4 m; void vertex(){ m = COLOR; } void fragment(){ float l = dot(texture(TEXTURE, UV).rgb, vec3(.33)); COLOR = vec4(m.rgb * (.45 + l), texture(TEXTURE, UV).a * m.a); }"; _gm = ShaderMaterial.new(); _gm.shader = sh
 	var col := Color(cmb.col(), 0.55) if cmb.cls != "" else Color(0.35, 0.8, 1.0, 0.5)
@@ -100,7 +100,7 @@ func ghost() -> void:
 		var g := Sprite2D.new(); g.centered = s.centered; g.offset = s.offset
 		if s == spr: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)
 		else: g.texture = s.texture; g.region_enabled = true; g.region_rect = s.region_rect
-		g.material = _gm if s == spr else cmb.mv.ghost_mat(s == mvw); g.modulate = col; g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; map.sorter.add_child(g); g.global_transform = s.global_transform; g.z_index = -1
+		g.material = _gm if s == spr else cmb.mv.ghost_mat(s == mvw); g.modulate = col; g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; map.sorter.add_child(g); g.global_transform = s.global_transform; g.global_position += off; g.z_index = -1
 		var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.24); tw.tween_callback(g.queue_free)
 
 var vel := Vector2.ZERO     # velocidad en el mundo (m/s), con aceleracion

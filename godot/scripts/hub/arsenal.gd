@@ -105,7 +105,7 @@ static func compute(wid: String, e := {}) -> Dictionary:
 	var q: Dictionary = e if not e.is_empty() else eq(); var ms := Mods.stats(wid); var su: String = q["traje"]; var add := func(f: Dictionary, k: float) -> void:
 		for x in f: ms[x] = float(ms.get(x, 0.0)) + float(f[x]) * (k if float(f[x]) > 0.0 else 1.0)
 	var drm := 1.0 - float(ms.get("dr", 0.0)); ms.erase("dr")   # las reducciones de daño se multiplican, no se suman
-	for f in [gear_fx(q), SUITS[su]["fx"], Research.fx(), WeaponDefs.def(wid).get("fx", {}), Rules.ms()]:
+	for f in [gear_fx(q), SUITS[su]["fx"], Research.fx(), Bond.fx(), WeaponDefs.def(wid).get("fx", {}), Rules.ms()]:
 		drm *= 1.0 - float(f.get("dr", 0.0)); add.call(f, suit_k(su) if f == SUITS[su]["fx"] else 1.0); ms.erase("dr")
 	var wv := WeaponDefs.def(wid); var o := {"ms": ms, "wv": wv, "rank": rank(wid) if wid != "" else 0, "el": String(wv.get("el", "fisico"))}
 	o["hp"] = 100.0 * Profile.hp_mul() * (1.0 + float(ms.get("hp", 0.0)) + 0.01 * rank(su)); o["dr"] = minf(0.6, 1.0 - drm); o["regen"] = float(ms.get("regen", 0.0)); o["spd"] = 1.0 + float(ms.get("spd", 0.0))

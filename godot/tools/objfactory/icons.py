@@ -305,9 +305,10 @@ def glyph2(k):
     elif k=='t_rea': [d.line(P(*[v for a in range(0,361,12) for v in (50+42*cos(a*pi/180)*cos(r)-15*sin(a*pi/180)*sin(r),50+42*cos(a*pi/180)*sin(r)+15*sin(a*pi/180)*cos(r))]),fill=col,width=int(5*u)) for r in (0,pi/3,2*pi/3)]; el(50,50,13,(255,190,80)); el(50,50,6,(255,250,220))
     elif k=='t_bot': ln(50,4,50,20,ww=int(5*u)); el(50,6,6,(255,200,90)); pl(22,20,78,20,86,30,86,58,76,68,24,68,14,58,14,30); pl(24,32,76,32,76,50,24,50,c=(14,40,44)); el(37,41,6,(190,255,235)); el(63,41,6,(190,255,235)); pl(28,74,72,74,80,96,20,96,c=W8); bx(42,80,58,88,(255,200,90))
     elif k=='t_ent': arc(50,50,40,0,360,c=(255,120,90)); arc(50,50,24,0,360,c=W8,ww=int(7*u)); el(50,50,10,(255,120,90)); [ln(*q,c=W8,ww=int(5*u)) for q in ((50,2,50,18),(50,82,50,98),(2,50,18,50),(82,50,98,50))]
+    elif k=='t_tri': el(28,34,13); pl(6,84,8,62,20,52,38,52,44,62,44,84); el(72,34,13); pl(56,84,56,62,62,52,80,52,92,62,94,84); el(50,40,15,W8); pl(24,94,26,72,40,60,60,60,74,72,76,94,c=W8); pl(50,90,38,79,38,73,43,70,50,75,57,70,62,73,62,79,c=(255,110,110))
     elif k=='t_test': pl(50,8,94,86,6,86); pl(50,26,78,78,22,78,c=(60,40,10)); bx(46,42,54,62,(255,200,90)); el(50,70,4,(255,200,90))
     im=im.resize((n,n),Image.BOX); a=np.asarray(im).copy(); m=a[...,3]>110; p=np.pad(m,1); nb=(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])&~m; a[...,3]=np.where(m,255,0); a[nb]=(12,14,26,255); return Image.fromarray(a,'RGBA')
-G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test','t_col','t_exp','t_anc','t_rea','t_ent','t_bot']
+G2=['arc','dark','skill','skcd','drone','weak','cap']; T2=['t_nav','t_ars','t_fun','t_inv','t_mod','t_cod','t_mer','t_fac','t_lab','t_ret','t_test','t_col','t_exp','t_anc','t_rea','t_ent','t_bot','t_tri']
 def portrait(k):
     """retrato de una criatura de zona: primer fotograma de reposo (vista SE) de su hoja, encajado en la casilla"""
     d=f'{ROOT}/assets/enemies/{k}'; c=json.load(open(d+'/meta.json'))['clips']['idle']; w,h=c['fw'],c['fh']; im=bins.read(k,'idle').crop((0,h,w,2*h)); im=im.crop(im.getbbox()); z=min(1,62/max(im.size)); q=np.asarray(im).astype(float); a=q[...,3:]/255

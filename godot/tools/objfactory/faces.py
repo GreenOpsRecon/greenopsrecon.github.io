@@ -1,4 +1,5 @@
-# Retratos de los personajes que hablan por radio (busto 3D procedural -> pixel art 96x96). uso: python3 faces.py RAWDIR [id,id]  -> assets/icons/faces/<id>.png
+# Retratos de los personajes que hablan por radio (busto 3D procedural -> pixel art 96x96). Hoja 4x4: filas = gesto (neutro, alegre, serio, preocupado), columnas = normal, boca entreabierta, boca abierta, ojos cerrados.
+# uso: python3 faces.py RAWDIR [id,id] [gestos 0123]  (dibuja)  ·  python3 faces.py RAWDIR ids pack  -> assets/icons/faces/<id>.png
 from kit import *
 from kit import _new
 import numpy as np
@@ -30,18 +31,27 @@ def fuse(objs,m,vox=.022,it=7):
     for o in objs: me=o.data.copy(); me.transform(o.matrix_basis); bm.from_mesh(me); bpy.data.objects.remove(o)
     o=_new(bm,m,True); r=o.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=vox; r=o.modifiers.new('s','SMOOTH'); r.factor=.5; r.iterations=it
     me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data=me; [setattr(q,'use_smooth',True) for q in me.polygons]; return o
+GEST=[dict(),dict(sm=.9,br=.022,sq=.88),dict(an=.36,br=-.030,sm=-.8,sq=.92),dict(an=-.60,br=.016,sm=-.6)]; E=dict(an=0,br=0,sm=0,sq=1,o=0,b=0)   # gesto y fotograma que se dibuja: cejas, boca y párpados
+def gape(w,y,z,c):
+    """boca abierta: hueco oscuro, dientes y labio inferior"""
+    d=.10*E['o']; sph((0,y,z-d*.55),w,M((.20,.05,.07)),(1,.10,(.014+d*.55)/w),3); sph((0,y-.008,z-.012),w*.72,WHT,(1,.08,.17),2); tube([(-w,y+.01,z-.004),(-w*.6,y-.012,z-d*.80),(0,y-.018,z-.018-d),(w*.6,y-.012,z-d*.80),(w,y+.01,z-.004)],[.006,.014,.018,.014,.006],M(tuple(min(1,v*1.18+.03) for v in c)),7)
 def eyes(c,brow,h=.13,ang=.12,z=.06,sk=None):
+    h*=E['sq']; ang+=E['an']; zb=z+E['br']-.012*E['b']
     for s in(-1,1):
-        sph((s*.17,-.425,z),.112,WHT,(1,.35,h/.112),3); sph((s*.165,-.460,z-.004),.070,M(dk(c,.42),.2),(1,.3,1.22),3); sph((s*.165,-.468,z-.012),.056,M(c,.55),(1,.3,1.18),3); sph((s*.165,-.473,z-.038),.036,M(tuple(min(1,v*1.25+.12) for v in c),.9),(1,.3,.62),2); sph((s*.165,-.484,z-.002),.030,INK,(1,.3,1.35),2); sph((s*.165+.026,-.494,z+.036),.019,WHT,(1,.3,1),1)
-        tube([(s*.055,-.470,z+h*.55),(s*.10,-.487,z+h*.93),(s*.18,-.485,z+h*1.08),(s*.26,-.450,z+h*.82),(s*.305,-.412,z+h*.62)],[.010,.018,.024,.022,.006],INK,7)   # pestaña con rabillo
+        if E['b']: sph((s*.17,-.425,z),.116,M(sk or (.8,.7,.6)),(1.02,.36,h/.112),3); tube([(s*.055,-.468,z-h*.10),(s*.11,-.484,z-h*.42),(s*.18,-.484,z-h*.55),(s*.26,-.450,z-h*.38),(s*.305,-.412,z-h*.08)],[.008,.014,.018,.016,.006],INK,7)
+        else: sph((s*.17,-.425,z),.112,WHT,(1,.35,h/.112),3); sph((s*.165,-.460,z-.004),.070,M(dk(c,.42),.2),(1,.3,1.22),3); sph((s*.165,-.468,z-.012),.056,M(c,.55),(1,.3,1.18),3); sph((s*.165,-.473,z-.038),.036,M(tuple(min(1,v*1.25+.12) for v in c),.9),(1,.3,.62),2); sph((s*.165,-.484,z-.002),.030,INK,(1,.3,1.35),2); sph((s*.165+.026,-.494,z+.036),.019,WHT,(1,.3,1),1)
+        if not E['b']: tube([(s*.055,-.470,z+h*.55),(s*.10,-.487,z+h*.93),(s*.18,-.485,z+h*1.08),(s*.26,-.450,z+h*.82),(s*.305,-.412,z+h*.62)],[.010,.018,.024,.022,.006],INK,7)   # pestaña con rabillo
         if sk: tube([(s*.09,-.468,z-h*.80),(s*.18,-.468,z-h*.98),(s*.26,-.430,z-h*.72)],[.005,.010,.005],M(dk(sk,.66)),6); tube([(s*.08,-.470,z+h*1.28),(s*.18,-.468,z+h*1.46),(s*.27,-.425,z+h*1.16)],[.004,.009,.004],M(dk(sk,.72)),6)   # párpado
-        tube([(s*.065,-.485,z+.205-ang*.30),(s*.13,-.492,z+.232-ang*.12),(s*.20,-.478,z+.240+ang*.06),(s*.305,-.415,z+.200+ang*.16)],[.018,.027,.022,.007],M(brow),7)
+        tube([(s*.065,-.485,zb+.205-ang*.30),(s*.13,-.492,zb+.232-ang*.12),(s*.20,-.478,zb+.240+ang*.06),(s*.305,-.415,zb+.200+ang*.16)],[.018,.027,.022,.007],M(brow),7)
 def head(sk,mouth=(.62,.25,.24),smile=0.0):
+    smile+=E['sm']
     m=M(sk); D=M(dk(sk,.70)); fuse([sph((0,0,.10),.50,m,(.92,.95,1.0),4),sph((0,-.10,-.18),.36,m,(.95,.95,1.0),4),sph((0,-.17,-.445),.115,m,(1.1,.95,.80),3),*[sph((s*.21,-.315,-.12),.105,m,(1,.70,.72),3) for s in(-1,1)],tube([(-.26,-.405,.185),(0,-.455,.170),(.26,-.405,.185)],[.045,.052,.045],m,8),tube([(0,-.44,.12),(0,-.495,.00),(0,-.535,-.085)],[.030,.034,.046],m,10),*[sph((s*.040,-.485,-.105),.034,m,(1,1,.8),2) for s in(-1,1)],sph((0,-.440,-.27),.085,m,(1.2,.55,.75),3)],m)
     cyl((0,.05,-.62),.165,.5,M(dk(sk,.82)),r2=.150,seg=22,smooth=True)
     for s in(-1,1):
         sph((s*.47,.03,-.01),.105,m,(.42,.75,1.25),3); sph((s*.495,.005,.0),.062,D,(.35,.62,1.25),2); sph((s*.032,-.518,-.135),.013,D,(1.2,1,.7),1)
-    w=.092; L=M(mouth); tube([(-w,-.462,-.268+.010*smile),(-.040,-.496,-.262),(0,-.500,-.270),(.040,-.496,-.262),(w,-.462,-.268+.040*smile)],[.006,.017,.015,.017,.006],L,7); tube([(-w*.72,-.474,-.290+.008*smile),(0,-.500,-.306),(w*.72,-.474,-.290+.030*smile)],[.007,.021,.007],M(tuple(min(1,v*1.18+.03) for v in mouth)),7); tube([(-w*1.02,-.470,-.279+.012*smile),(0,-.508,-.287),(w*1.02,-.470,-.279+.046*smile)],[.005,.008,.005],M(dk(mouth,.40)),6)
+    w=.092; L=M(mouth); tube([(-w,-.462,-.268+(.010*smile if E['sm']==0 else .052*smile)),(-.040,-.496,-.262),(0,-.500,-.270),(.040,-.496,-.262),(w,-.462,-.268+.046*smile)],[.006,.017,.015,.017,.006],L,7)
+    if E['o']: gape(w*.88,-.502,-.272,mouth); return
+    tube([(-w*.72,-.474,-.290+.008*smile),(0,-.500,-.306),(w*.72,-.474,-.290+.030*smile)],[.007,.021,.007],M(tuple(min(1,v*1.18+.03) for v in mouth)),7); tube([(-w*1.02,-.470,-.279+(.012*smile if E['sm']==0 else .058*smile)),(0,-.508,-.287),(w*1.02,-.470,-.279+.046*smile)],[.005,.008,.005],M(dk(mouth,.40)),6)
 def lock(pts,r,m): tube(pts,[r*k for k in([.55,1,.8,.12] if len(pts)==4 else [.7,1,.1])],m,8)
 def bz(*q,n=8):
     """curva suave por 3 o 4 puntos de control"""
@@ -108,13 +118,16 @@ def bruno():   # maestro forjador: barba trenzada roja, calva con runas, ojo mec
     cyl((.175,-.485,.055),.150,.10,G,seg=28,rot=(pi/2,0,0),bev=.02); torus((.175,-.535,.055),.112,.020,Gd,(pi/2,0,0),28,8); cyl((.175,-.545,.055),.098,.03,M((.12,.10,.12)),seg=26,rot=(pi/2,0,0)); torus((.175,-.560,.055),.066,.010,M((1,.45,.12),1.2),(pi/2,0,0),22,6); sph((.175,-.562,.055),.042,M((1,.55,.16),2.6),(1,.4,1),2); [sph((.175+.128*cos(a),-.540,.055+.128*sin(a)),.014,Gd,sub=1) for a in(.8,2.35,3.93,5.5)]; tube(bz((.31,-.42,.08),(.46,-.30,.12),(.50,-.02,.08)),.022,Gd,7)
     for x,z,q in((-.20,.40,((0,.07),(0,-.07))),(-.20,.40,((0,.03),(.05,.07))),(-.03,.44,((0,.08),(0,-.07))),(-.03,.44,((-.05,.02),(0,-.03),(.05,.02))),(.14,.42,((0,.07),(0,-.07))),(.14,.42,((0,-.02),(.05,-.06)))):   # runas
         tube([((x+a),-.95*(max(.02,.250-(x+a)**2*1.18-(z+b-.10)**2))**.5-.004,z+b) for a,b in q],.0125,M((1,.6,.2),1.8),5)
+    if E['o']: gape(.085,-.625,-.295,(.62,.30,.26))
     torso((.36,.24,.18),(.44,.30,.24),1.35,(.30,.20,.15)); [pad(s*.70,1,(.52,.52,.58),(.85,.65,.30),2,.30) for s in(-1,1)]; [tube(bz((s*.34,-.10,-.80),(s*.36,-.44,-.92),(s*.30,-.46,-1.3)),.040,M((.24,.16,.12)),8) for s in(-1,1)]; box((0,-.44,-1.22),(.66,.06,.30),M((.52,.34,.22)),(-.05,0,0),.03); [cyl((s*.30,-.475,-1.12),.030,.03,G,seg=14,rot=(pi/2,0,0)) for s in(-1,1)]
 def sexta():   # jardinera autómata de Aetheris: porcelana, grietas de oro, flor en la sien, tres pares de ojos
     P=M((.93,.92,.98),rough=.3); G=M((1,.80,.36),.3); L=M((.55,.95,1),2.2); L2=M((.20,.62,.85),1.0); V=[M(c) for c in((.36,.28,.62),(.46,.37,.74),(.27,.20,.50))]; Ln=M((.62,.58,.76))
     fuse([sph((0,0,.12),.50,P,(.88,.9,1.08),4),sph((0,-.10,-.19),.34,P,(.90,.92,1.1),4),sph((0,-.17,-.46),.10,P,(1.1,.9,.8),3),*[sph((s*.21,-.29,-.14),.12,P,(1,.72,.8),3) for s in(-1,1)],tube([(0,-.43,.12),(0,-.475,.0),(0,-.505,-.085)],[.024,.026,.036],P,10)],P); cyl((0,.05,-.62),.11,.5,V[2],seg=18); [torus((0,.05,-.54-.075*k),.135,.026,G,(0,0,0),26,8) for k in range(4)]
     for s in(-1,1):
         for k,(x,z,r) in enumerate(((.17,.025,.078),(.205,.185,.054),(.18,.315,.038))):
-            y=-.455+.03*k; sph((s*x,y,z),r*1.22,L2,(1.3,.30,.80),3); sph((s*x,y-.012,z),r*.98,L,(1.25,.35,.72),3); sph((s*x,y-.040,z),r*.34,M((.08,.22,.36)),(1,.3,1.3),2); tube(bz((s*(x-r*1.4),y+.005,z+r*.45),(s*x,y-.045,z+r*1.75),(s*(x+r*1.55),y+.035,z+r*.45)),[.004,.009,.012,.013,.013,.013,.012,.009,.004],V[2],6)
+            y=-.455+.03*k; tl=s*x
+            if E['b']: sph((tl,y,z),r*1.22,P,(1.3,.30,.80),3); tube([(s*(x-r*1.3),y-.022,z+r*.10),(tl,y-.045,z-r*.38),(s*(x+r*1.4),y+.005,z+r*.10)],[.006,.013,.006],V[2],6); continue
+            sph((s*x,y,z),r*1.22,L2,(1.3,.30,.80),3); sph((s*x,y-.012,z),r*.98,L,(1.25,.35,.72*E['sq']**2),3); sph((s*x,y-.040,z),r*.34,M((.08,.22,.36)),(1,.3,1.3),2); tube(bz((s*(x-r*1.4),y+.005,z+r*(.45-E['an']*1.6)),(s*x,y-.045,z+r*1.75*E['sq']),(s*(x+r*1.55),y+.035,z+r*(.45+E['an']*1.2))),[.004,.009,.012,.013,.013,.013,.012,.009,.004],V[2],6)
         sph((s*.235,-.350,-.150),.080,M((1,.62,.80),0,0,.8,.45),(1,.42,.60),2); tube(bz((s*.135,-.425,-.20),(s*.150,-.43,-.32),(s*.125,-.36,-.44)),.007,Ln,5)
         tube([(s*.44,-.02,.30),(s*.70,.02,.55),(s*.74,.04,.92)],[.05,.035,.006],G,8); torus((s*.56,.0,.42),.052,.013,G,(0,s*.8,0),16,6)
         for k in range(5): strand(.078,V[(k+(s>0))%3],(s*.22,-.16+.14*k,.66),(s*.60,-.20+.15*k,.56),(s*.62,-.18+.14*k,-.10),(s*(.47+.04*(k%2)),-.14+.12*k,-.70+.06*(k%3)))
@@ -122,22 +135,33 @@ def sexta():   # jardinera autómata de Aetheris: porcelana, grietas de oro, flo
     for s in(-1,1): [strand(.075,V[k],(s*.04,-.10+.10*k,.74),(s*.30,-.34+.10*k,.72),(s*.46,-.30+.10*k,.48),(s*.47,-.20+.08*k,.20)) for k in range(2)]
     torus((0,.30,.30),.78,.03,G,(pi/2,0,0),60,8); torus((0,.30,.30),.66,.015,L,(pi/2,0,0),60,6); [box((.80*cos(a),.30,.30+.80*sin(a)),(.13,.03,.035),G,(0,-a,0),.01) for a in[pi*q/8 for q in range(9)]]
     [tube(q,[.012,.015,.012,.004][:len(q)],G,6) for q in([(-.05,-.470,.42),(.015,-.485,.30),(-.02,-.480,.20),(-.045,-.475,.10)],[(-.02,-.480,.20),(-.075,-.470,.15),(-.09,-.462,.12)],[(-.32,-.33,-.03),(-.235,-.412,-.12),(-.255,-.405,-.21),(-.20,-.400,-.30)],[(-.235,-.412,-.12),(-.18,-.435,-.14),(-.15,-.44,-.17)])]
-    tube([(-.062,-.462,-.272),(-.022,-.482,-.262),(0,-.480,-.268),(.022,-.482,-.262),(.062,-.462,-.272)],[.005,.013,.011,.013,.005],M((.74,.42,.62)),7); tube([(-.045,-.468,-.290),(0,-.482,-.300),(.045,-.468,-.290)],[.005,.015,.005],M((.86,.54,.72)),7)
+    e=E['sm']; tube([(-.062,-.462,-.272+.045*e),(-.022,-.482,-.262),(0,-.480,-.268),(.022,-.482,-.262),(.062,-.462,-.272+.045*e)],[.005,.013,.011,.013,.005],M((.74,.42,.62)),7)
+    if E['o']: gape(.060,-.488,-.274,(.74,.42,.62))
+    else: tube([(-.045,-.468,-.290),(0,-.482,-.300),(.045,-.468,-.290)],[.005,.015,.005],M((.86,.54,.72)),7)
     FL=M((1,.62,.86)); FD=M((.92,.44,.72)); c=Vector((.40,-.38,.34))
     for k in range(5): a=2*pi*k/5+.3; sph(c+Vector((.105*cos(a),.0,.105*sin(a))),.080,FL,(1,.42,1),3); tube([c+Vector((.03*cos(a),-.035,.03*sin(a))),c+Vector((.13*cos(a),-.040,.13*sin(a)))],[.016,.004],FD,5)
     sph(c+Vector((0,-.045,0)),.045,G,sub=2); [sph((.50+.07*k,-.28+.03*k,.18-.11*k),.040,FL,(1,.5,1),2) for k in range(2)]
     torso((.93,.92,.98),(.36,.28,.62),.86,(1,.80,.36)); [torus((s*.55,.07,-1.02),.225,.020,G,(0,s*.5,0),30,6) for s in(-1,1)]; [tube(bz((s*.08,-.24,-.80),(s*.24,-.42,-.95),(s*.10,-.44,-1.28)),.014,G,6) for s in(-1,1)]; torus((0,-.385,-1.0),.105,.018,G,(pi/2-.1,0,0),24,8); sph((0,-.385,-1.0),.088,L,(1,.6,1),3)
 def oraculo():   # holograma de la nave: un eclipse con párpados de luz
-    C=M((.30,.95,1),2.0); C2=M((.20,.55,.85),.9); D=M((.03,.06,.12)); G=M((1,.80,.35),2.2); sph((0,0,-.10),.46,D,sub=4); torus((0,-.02,-.10),.50,.05,G,(pi/2,0,0),48,8); torus((0,.05,-.10),.70,.022,C,(pi/2,.0,0),48,6); torus((0,.05,-.10),.84,.012,C2,(pi/2,0,0),48,5)
-    sph((0,-.42,-.10),.13,C2,(2.0,.4,.86),3); sph((0,-.445,-.10),.098,C,(1.95,.4,.80),3); sph((0,-.485,-.10),.062,M((.85,1,1),2.4),(1,.4,1.15),3); sph((0,-.510,-.10),.028,D,(1,.4,1.5),2); [tube(bz((-.30,-.36,-.10),(0,-.52,-.10+s*.30),(.30,-.36,-.10)),[.004,.010,.014,.016,.016,.016,.014,.010,.004],C,6) for s in(-1,1)]; [tube([(.50*cos(a),0,-.10+.50*sin(a)),(.50*cos(a+.05)*(1.10+.07*(k%3)),0,-.10+.50*sin(a+.05)*(1.10+.07*(k%3)))],[.026,.004],G,5) for k,a in enumerate([2*pi*q/22 for q in range(22)])]
+    cc=(.30,.95,1) if E['an']==0 and E['sm']==0 else ((.45,1,.72) if E['sm']>0 else ((1,.52,.28) if E['an']>0 else (.66,.60,1))); q=(.16 if E['b'] else E['sq']**2)*(1+.10*E['o']); w=1+.16*E['o']; C=M(cc,2.0+.8*E['o']); C2=M(dk(cc,.62) if cc!=(.30,.95,1) else (.20,.55,.85),.9); D=M((.03,.06,.12)); G=M((1,.80,.35),2.2); sph((0,0,-.10),.46,D,sub=4); torus((0,-.02,-.10),.50,.05,G,(pi/2,0,0),48,8); torus((0,.05,-.10),.70,.022,C,(pi/2,.0,0),48,6); torus((0,.05,-.10),.84,.012,C2,(pi/2,0,0),48,5)
+    sph((0,-.42,-.10),.13,C2,(2.0,.4,.86*q),3); sph((0,-.445,-.10),.098,C,(1.95,.4,.80*q),3)
+    if not E['b']: sph((0,-.485,-.10),.062*w,M((.85,1,1),2.4),(1,.4,1.15),3); sph((0,-.510,-.10),.028*w,D,(1,.4,1.5),2)
+    [tube(bz((-.30,-.36,-.10+E['an']*.12),(0,-.52,-.10+s*.30*q),(.30,-.36,-.10+E['an']*.12)),[.004,.010,.014,.016,.016,.016,.014,.010,.004],C,6) for s in(-1,1)]; [tube([(.50*cos(a),0,-.10+.50*sin(a)),(.50*cos(a+.05)*(1.10+.07*(k%3)),0,-.10+.50*sin(a+.05)*(1.10+.07*(k%3)))],[.026,.004],G,5) for k,a in enumerate([2*pi*q/22 for q in range(22)])]
     for k in range(12): a=2*pi*k/12; box((.84*cos(a),.05,-.10+.84*sin(a)),(.10,.02,.03),C if k%3==0 else C2,(0,-a,0),0)
     for k in range(5): box((0,.02,-1.02-.09*k),(1.1-.22*k,.02,.03),C2,bev=0)
 F={'iria':iria,'nenu':nenu,'zahra':zahra,'brim':brim,'bruno':bruno,'sexta':sexta,'oraculo':oraculo}
 BG={'iria':((.30,.16,.08),(.08,.07,.13)),'nenu':((.24,.14,.38),(.06,.05,.12)),'zahra':((.42,.28,.12),(.12,.07,.08)),'brim':((.16,.36,.52),(.05,.08,.16)),'bruno':((.42,.14,.06),(.10,.04,.06)),'sexta':((.30,.26,.52),(.08,.07,.18)),'oraculo':((.05,.20,.28),(.02,.04,.09))}
-for i in (sys.argv[2].split(',') if len(sys.argv)>2 else F):
+IDS=sys.argv[2].split(',') if len(sys.argv)>2 else list(F); ARG=sys.argv[3] if len(sys.argv)>3 else '0123'; FR=(dict(),dict(o=.45),dict(o=1),dict(b=1)); n=96
+for i,g,k in [(i,int(g),k) for i in IDS for g in ARG for k in range(4)] if ARG!='pack' else []:
+    E.update(dict(an=0,br=0,sm=0,sq=1,o=0,b=0)|GEST[g]|FR[k])
     sc=scene(32,2.4,.75); INK=M((.07,.06,.10)); WHT=M((.97,.97,1),.25); F[i](); cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=1.95; d=Vector((-.42 if i!='oraculo' else 0,-1,.10)).normalized(); cam.location=d*10+Vector((0,0,-.20)); cam.rotation_euler=d.to_track_quat('Z','Y').to_euler()
     for e,c,v in((2.9,(1,.94,.86),(-.55,-1,.32)),(1.8,BG[i][0] if i!='oraculo' else (.3,.8,1),(.9,.5,.3))): l=bpy.data.lights.new('s','SUN'); l.energy=e; l.color=c; l.angle=.9; o=bpy.data.objects.new("s",l); sc.collection.objects.link(o); o.rotation_euler=Vector(v).to_track_quat('Z','Y').to_euler()
-    sc.render.resolution_x=sc.render.resolution_y=384; sc.render.resolution_percentage=100; shot(sc,f'{RAW}/{i}.png'); n=96
-    im=Image.open(f'{RAW}/{i}.png').convert('RGBa').resize((n,n),Image.BOX).convert('RGBA'); a=np.asarray(im).astype(float); m=a[...,3]>110; f=a[...,:3].copy(); f=(f-f.mean(2,keepdims=True))*1.15+f.mean(2,keepdims=True); f[~m]=f[m].mean(0)
-    f=np.clip(f,0,255); pal=palette(f[m],40); q=pal[snap(f,pal)]; p=np.pad(m,1); nb=p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]
-    t=(np.arange(n)//8*8/n)[:,None,None]; c0,c1=(np.array(c)*255 for c in BG[i]); o=np.broadcast_to(c0*(1-t)+c1*t,(n,n,3)).copy(); o[nb&~m]=(12,12,22); o[m]=q[m]; Image.fromarray(o.astype(np.uint8)).save(f'{OUT}/{i}.png'); print(i)
+    sc.render.resolution_x=sc.render.resolution_y=384; sc.render.resolution_percentage=100; shot(sc,f'{RAW}/{i}_{g}{k}.png')
+def read(f):
+    a=np.asarray(Image.open(f).convert('RGBa').resize((n,n),Image.BOX).convert('RGBA')).astype(float); m=a[...,3]>110; f=a[...,:3].copy(); f=(f-f.mean(2,keepdims=True))*1.15+f.mean(2,keepdims=True); f[~m]=f[m].mean(0); return np.clip(f,0,255),m
+for i in IDS if ARG=='pack' else []:
+    L=[read(f'{RAW}/{i}_{g}{k}.png') for g in range(4) for k in range(4)]; f0,m0=L[0]; pal=palette(f0[m0],40); d=[(np.abs(f-f0).max(2)>14)&m for f,m in L]; nu=np.concatenate([f[x] for (f,m),x in zip(L,d)]); pal=np.concatenate([pal,palette(nu,12)]); base=snap(f0,pal[:40]); S=Image.new('RGB',(4*n,4*n))
+    t=(np.arange(n)//8*8/n)[:,None,None]; c0,c1=(np.array(c)*255 for c in BG[i]); B=np.broadcast_to(c0*(1-t)+c1*t,(n,n,3))
+    for j,((f,m),x) in enumerate(zip(L,d)):   # lo que no cambia conserva el píxel del retrato base: nada tiembla al hablar
+        q=pal[np.where(x|~m0,snap(f,pal),base)]; p=np.pad(m,1); nb=p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]; o=B.copy(); o[nb&~m]=(12,12,22); o[m]=q[m]; S.paste(Image.fromarray(o.astype(np.uint8)),(j%4*n,j//4*n))
+    S.quantize(256,dither=0).save(f'{OUT}/{i}.png',optimize=True); print(i)

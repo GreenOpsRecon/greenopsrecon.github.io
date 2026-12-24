@@ -18,6 +18,12 @@ const SAY := {
 ## Frases que dependen de lo que tienes colocado: id del objeto -> [quién, frase].
 const SEE := {"st_queen": ["iria", "¿Una estatua de la Reina? Ponla lejos de mi cama."], "re_z2": ["nenu", "El portal de las ruinas… No te acerques demasiado cuando se quede callado."], "tr_z3": ["zahra", "El aguijón de la Emperatriz. Mi madre habría pagado por verlo."], "st_levi": ["brim", "Qué bien lo han esculpido. Parece que vaya a dar otra vuelta."],
 	"reactor1": ["bruno", "¡Un núcleo de la Forja en casa! No soples fuerte."], "arbol": ["sexta", "Has plantado una semilla del bosque. Ahora eres jardinero. Lo siento: es para siempre."], "piano": ["nenu", "Toca algo. Lo que sea. Llevo meses escuchando a Bruno."], "peluche": ["zahra", "¿De quién es el acechador de peluche? Pregunto por una amiga."], "fuente": ["sexta", "Agua que vuelve a caer. Los constructores también hacían fuentes."], "ajedrez": ["iria", "ORÁCULO hace trampas al ajedrez. No puedo demostrarlo."]}
+## Frase de saludo: primero lo que ve en la nave y luego lo suyo, sin repetir seguido.
+static var _said := {}
+static func hello(id: String) -> String:
+	var l: Array = SAY[id].duplicate(); var sl := Ship.lay()
+	for o in SEE: if SEE[o][0] == id and Ship.placed(sl, o) > 0: l.push_front(SEE[o][1])
+	_said[id] = (int(_said[id]) + 1) % l.size() if _said.has(id) else (0 if l.size() > SAY[id].size() else randi() % l.size()); return l[_said[id]]
 var g: Node; var map: ShipDeck; var nav := AStar2D.new(); var own := {}; var spots: Array = []; var npcs: Array = []; var free: Array = []
 
 static func make(game: Node) -> ShipLife:
@@ -134,9 +140,7 @@ class Npc extends Node2D:
 	func talk() -> void:
 		if bot: bip(); return
 		var g: Node = life.g; if Time.get_ticks_msec() < int(g.get_meta("use_t", 0)): return
-		g.set_meta("use_t", Time.get_ticks_msec() + 700); var L: Array = ShipLife.SAY[id].duplicate(); var l := Ship.lay()
-		for o in ShipLife.SEE: if ShipLife.SEE[o][0] == id and Ship.placed(l, o) > 0: L.push_front(ShipLife.SEE[o][1])
-		said = (said + 1) % L.size() if said >= 0 else (0 if L.size() > ShipLife.SAY[id].size() else randi() % L.size()); pal = null; spot = {}; _go(CHAT, 4.5, "talk"); g.radio.say(id, L[said], true)
+		g.set_meta("use_t", Time.get_ticks_msec() + 700); said += 1; pal = null; spot = {}; _go(CHAT, 4.5, "talk"); g.open_term("tri", id)
 	func bip() -> void:
 		if Time.get_ticks_msec() < int(life.g.get_meta("use_t", 0)): return
 		life.g.set_meta("use_t", Time.get_ticks_msec() + 700); ShipLife.emote(life.map.sorter, world, "bip", Color(0.45, 0.95, 1), 1.2); Sfx.play(self, "ui_ok", -8.0, randf_range(1.5, 2.1)); face = (life.g.player.world - world).normalized(); spot = {}; _go(CHAT, 1.6, "idle")

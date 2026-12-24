@@ -14,7 +14,7 @@ func _init() -> void:
 	var miss: Array = []; for z in 6: for k in ["kill", "tech", "take", "guard", "walk", "hold", "extract", "low", "alarm", "win"]: if not Radio.L[z].has(k): miss.append([z, k])
 	for d in MissionDefs.DUNGEONS: if not Radio.GUARD.has(d["id"]): miss.append(d["id"])
 	for o in MissionDefs.OPS: for q in o["stages"]: if q["k"] != "boss" and not Radio.KIND.has(q["k"]): miss.append(q["k"])
-	ck("textos de todos los planetas, etapas y guardianes %s" % [miss], miss.is_empty()); ck("retratos", Radio.WHO.keys().all(func(k): return k == "" or Radio.face(k) != null))
+	ck("textos de todos los planetas, etapas y guardianes %s" % [miss], miss.is_empty()); ck("retratos", Radio.WHO.keys().all(func(k): return k == "" or Face.tex(k).atlas.get_size() == Vector2(384, 384)))
 	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await fr(5)
 	await m.start_mission("s2", 0); await fr(2); ck("presentación de Zahra en cola", m.radio.q[0][0] == "zahra" and Profile.d["radio"].has("h2")); m.radio.gap = 0.0; await fr(4); m.radio.tx.visible_characters = -1; await fr(2); ck("retrato visible", m.radio.card.visible); snap("radio")
 	for op in (["c12", "a8", "d7"] if pre != "" else ["c12", "f17", "s8", "n8", "p8", "a8", "d7", "d18"]):

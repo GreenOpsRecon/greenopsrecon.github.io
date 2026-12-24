@@ -34,17 +34,20 @@ const TITLE := {"queen": "Madre del enjambre", "root": "El carcelero del bosque"
 const GUARD := {"d1": "Shhh. Acaban de dormirse. Los has despertado a todos.", "d2": "La cripta ya está completa. Haremos sitio.", "d3": "Tu latido desafina.", "d4": "Falta un ingrediente en la mezcla.", "d5": "Nadie ha pasado. Nadie pasa.", "d6": "Fui bosque. Fui sombra. Seré tu techo.",
 	"d7": "Di tu nombre. Lo tallaré debajo del mío.", "d8": "Te he visto caer desde que entraste.", "d9": "Pieza defectuosa detectada. A la colada.", "d10": "El vacío me manda a preguntar tu nombre.", "d11": "No te veo. Te noto cavar en mi arena.", "d12": "Bebe con los reyes. Todos aceptaron.",
 	"d13": "Reactor en línea. Protocolo: aplastar.", "d14": "Una campanada por cada intruso. Queda una.", "d15": "Llevo ardiendo desde antes del sol.", "d16": "Yo iba a ser tú.", "d17": "Respira hondo. Ya formas parte de nosotros.", "d18": "Llegas exactamente cuando te toca morir."}
-var g: Node; var q: Array = []; var t := 0.0; var gap := 2.5; var card: PanelContainer; var pic: TextureRect; var nm: Label; var tx: Label; var cur: Array = []; var _lowt := 0.0; var _used := {}
+var g: Node; var q: Array = []; var t := 0.0; var gap := 2.5; var card: PanelContainer; var pic: Face; var nm: Label; var tx: Label; var cur: Array = []; var _lowt := 0.0; var _used := {}
 var sc: Array = []; var si := 0; var on := false; var root: Control; var top: ColorRect; var bot: ColorRect; var ttl: Label; var sub: Label; var boss: Enemy; var _h: Label; var _skip: Button; var _cam0 := Vector2.ZERO; var _tw: Tween; var _hold := 0.0; var done := Callable()
 
-static func face(id: String) -> Texture2D: return load("res://assets/icons/faces/%s.png" % id)
+## Gesto de cada frase: por tipo de aviso, y uno por línea (0 normal, 1 alegre, 2 serio, 3 preocupado) en las escenas de jefe.
+const KM := {"kill": 2, "take": 1, "guard": 3, "hold": 2, "extract": 1, "low": 3, "alarm": 2, "win": 1}
+const SM := {"queen": "302", "root": "300", "scorp": "203", "levi": "303", "magma": "101", "seraph": "0033"}
+const HM := [3, 1, 1, 3, 1, 0]
 func _init(game: Node) -> void: g = game; layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS
 func _ready() -> void:
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.theme = Term.theme_(); add_child(root)
 	top = _bar(0.0); bot = _bar(1.0)
 	card = PanelContainer.new(); card.mouse_filter = Control.MOUSE_FILTER_IGNORE; card.visible = false; root.add_child(card); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; card.add_child(h)
-	pic = TextureRect.new(); pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; h.add_child(pic)
-	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(v); nm = Term.lab(v, "", 15, Color.WHITE, true); tx = Term.lab(v, "", 17, Color.WHITE)
+	pic = Face.new(); h.add_child(pic)
+	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(v); nm = Term.lab(v, "", 15, Color.WHITE, true); tx = Term.lab(v, "", 17, Color.WHITE); pic.tx = tx
 	ttl = _big(46, Color(1, 0.86, 0.5)); sub = _big(20, Color(0.92, 0.95, 1)); _h = _big(14, Color(0.7, 0.85, 0.95))
 	_skip = UiKit.button(root, "SALTAR ▶", Vector2(120, 48), func(): _end()); _skip.visible = false; _skip.focus_mode = Control.FOCUS_NONE
 func _bar(_a: float) -> ColorRect: var c := ColorRect.new(); c.color = Color(0, 0, 0, 0.92); c.visible = false; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(c); return c
@@ -54,23 +57,28 @@ func _big(s: int, c: Color) -> Label: var l := Label.new(); UiKit.fsz(l, s); l.a
 func heard(k: String) -> bool: return Profile.d["radio"].has(k)
 func hear(k: String) -> void: if not heard(k): Profile.d["radio"][k] = 1; Profile.touch()
 ## Encola una frase; `now` tira lo pendiente (avisos urgentes).
-func say(who: String, text: String, now := false) -> void:
+func say(who: String, text: String, now := false, mood := 0) -> void:
 	if now: q.clear(); if not on: t = minf(t, 0.15); gap = 0.0
-	if q.size() < 3: q.append([who, text])
+	if q.size() < 3: q.append([who, text, mood])
 func line(z: int, k: String, now := false) -> void:
-	var l: Array = L[z][k]; var u := "%d%s" % [z, k]; var n: int = int(_used.get(u, randi() % l.size())); _used[u] = (n + 1) % l.size(); say(HOST[z], l[n], now)
+	var l: Array = L[z][k]; var u := "%d%s" % [z, k]; var n: int = int(_used.get(u, randi() % l.size())); _used[u] = (n + 1) % l.size(); say(HOST[z], l[n], now, KM.get(k, 0))
 func stage(m: Mission) -> void:
 	var z := clampi(int(m.op.get("zone", 1)), 0, 5); var k: String = m.stage["k"]
 	if k == "tut": return
+	if m.op.has("say"): var r: Array = m.op["say"][m.si]; say(m.op["bond"], r[0], true, r[1]); return   # misión personal: habla su protagonista
 	if not m.op.has("rules") and (m.si == 0 or m.op["stages"][0]["k"] == "tut" and m.si == 1):
 		if not heard("h%d" % z):
-			if not Story.seen("in%d" % z if z else "pro"): for r in HELLO[z]: say(r[0], r[1])   # ya se ha presentado en la escena de la nave
+			if not Story.seen("in%d" % z if z else "pro"): for r in HELLO[z]: say(r[0], r[1], false, HM[z])   # ya se ha presentado en la escena de la nave
 			hear("h%d" % z)
 	if KIND.has(k): line(z, KIND[k])
 func alarm(z: int) -> void: line(z, "alarm", true)
-func clear() -> void: q.clear(); cur = []; card.visible = false; if on: _end()
+func clear() -> void:
+	asking = false; sc = []; q.clear(); cur = []; card.visible = false
+	if opts: opts.queue_free(); opts = null
+	if on: _end()
 func _show(r: Array) -> void:
-	cur = r; var w: Array = WHO[r[0]]; nm.text = w[0] if r[0] != "" else String(boss.get_meta("nm", "")) ; nm.add_theme_color_override("font_color", w[1]); tx.text = r[1]; pic.visible = r[0] != ""; pic.texture = face(r[0]) if r[0] != "" else null; tx.visible_characters = 0
+	cur = r; var w: Array = WHO[r[0]]; nm.text = w[0] if r[0] != "" else String(boss.get_meta("nm", "")) ; nm.add_theme_color_override("font_color", w[1]); tx.text = r[1]; pic.visible = r[0] != ""; if r[0] != "": pic.put(r[0], int(r[2]) if r.size() > 2 else 0)
+	tx.visible_characters = 0
 	card.add_theme_stylebox_override("panel", UiKit.chamfer(Color(0.02, 0.06, 0.10, 0.90), w[1], 2, 14, 10)); card.visible = true; _lay(); Sfx.play(self, "radio" if r[0] != "" else "jefe_m", -10.0 if r[0] != "" else -4.0)
 func _lay() -> void:
 	var s := root.get_viewport_rect().size; var w := minf(640.0 if on else 440.0, s.x - 40.0); pic.custom_minimum_size = Vector2.ONE * 96.0; tx.custom_minimum_size.x = w - 44.0 - (pic.custom_minimum_size.x + 12.0 if pic.visible else 0.0); card.custom_minimum_size = Vector2(w, 0); card.size = Vector2(w, 0)
@@ -96,7 +104,7 @@ func _process(dt: float) -> void:
 func scene(b: Enemy, name_: String, id: String, end := Callable()) -> void:
 	if on: return
 	tl = {}
-	q.clear(); cur = []; card.visible = false; on = true; boss = b; b.set_meta("nm", name_); done = end; si = -1; _hold = 0.0; var key := "b" + id; sc = [] if heard(key) else (SCENE[id].duplicate() if SCENE.has(id) else ([["", GUARD[id]]] if GUARD.has(id) else [])); hear(key)
+	q.clear(); cur = []; card.visible = false; on = true; boss = b; b.set_meta("nm", name_); done = end; si = -1; _hold = 0.0; var key := "b" + id; sc = [] if heard(key) else (range(SCENE[id].size()).map(func(i): return SCENE[id][i] + [int(SM[id][i])]) if SCENE.has(id) else ([["", GUARD[id]]] if GUARD.has(id) else [])); hear(key)
 	ttl.text = name_; sub.text = TITLE.get(id, "Guardián de " + Items.nice(String(MissionDefs.dungeon(id).get("name", ""))) if id.begins_with("d") else "")
 	get_tree().paused = true; g.ui.visible = false; Input.flush_buffered_events(); b.dir = 0; b._set_state(Enemy.St.ALERT)
 	for n: Control in [top, bot, ttl, sub, _skip]: n.visible = true
@@ -113,18 +121,21 @@ func _scene(dt: float) -> void:
 		boss.t += dt; boss._anim(dt)
 		if boss.st == Enemy.St.ALERT and boss.t > 0.95: boss._set_state(Enemy.St.IDLE)
 	var pr := _press(); var hit := pr and not _was; _was = pr
+	if asking:
+		var n0 := tx.text.length(); if tx.visible_characters < n0: tx.visible_characters = mini(n0, int(_hold * 42.0))
+		return
 	if Input.is_physical_key_pressed(KEY_ESCAPE): _end(); return
 	if si < 0:   # nombre del jefe
 		if _hold > (2.3 if sc.is_empty() else 2.6) + (1.0 if is_instance_valid(boss) and boss.fight else 0.0) or (hit and _hold > 0.9): _adv()
 		return
 	var n := tx.text.length()
 	if tx.visible_characters < n: tx.visible_characters = n if hit else mini(n, int(_hold * 42.0))
-	elif hit or _hold > n / 42.0 + 2.6: _adv()
+	elif hit or _hold > n / 42.0 + (2.6 if sc[si][0] != "#" else 6.0): _adv()
 ## Escena de la historia en la nave: planeta de fondo, título y diálogo ({z, t, s, l}). `end` al terminar o saltar.
 var tl := {}; var bk: Control
 func tale(s: Dictionary, end := Callable()) -> void:
 	if on: return
-	q.clear(); cur = []; card.visible = false; on = true; boss = null; tl = s; done = end; si = -1; _hold = 0.0; _was = true; sc = s["l"].duplicate(); ttl.text = s["t"]; sub.text = s["s"]
+	q.clear(); cur = []; card.visible = false; on = true; boss = null; tl = s; done = end; si = -1; _hold = 0.0; _was = true; sc = Story.rows(s); ttl.text = s["t"]; sub.text = s["s"]
 	if bk == null:
 		bk = Control.new(); bk.set_anchors_preset(Control.PRESET_FULL_RECT); bk.mouse_filter = Control.MOUSE_FILTER_STOP; bk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bk.draw.connect(_sky); root.add_child(bk); root.move_child(bk, 0)
 	get_tree().paused = true; g.ui.visible = false; Input.flush_buffered_events()
@@ -139,11 +150,28 @@ func _sky() -> void:
 	var dk := Vector2(w, h) / h * d; bk.draw_circle(c, d * 0.56, Color(P["alt"], 0.07)); bk.draw_circle(c, d * 0.52, Color(P["alt"], 0.09)); bk.draw_texture_rect_region(q0["tex"], Rect2(c - dk / 2.0, dk), Rect2((i % int(q0["cols"])) * w, (i / int(q0["cols"])) * h, w, h), P["tint"])
 var _was := true
 func _adv() -> void:
-	si += 1; _hold = 0.0; ttl.visible = false; sub.visible = false
+	si += 1; _hold = 0.0; ttl.visible = false; sub.visible = false; _skip.visible = true
 	if si >= sc.size(): _end(); return
+	if sc[si][0] == "#":   # rótulo del final
+		card.visible = false; cur = []; ttl.text = sc[si][1]; sub.text = sc[si][2]; ttl.visible = true; sub.visible = true; ttl.modulate.a = 1.0; sub.modulate.a = 1.0; tx.text = ttl.text; tx.visible_characters = tx.text.length(); Sfx.play(self, "gana", -6.0); return
+	if sc[si][0] == "?": _ask(sc[si][1]); return
 	_h.text = "%s · Continuar" % ("Toca la pantalla" if DisplayServer.is_touchscreen_available() else Pad.k("E")); _h.visible = true; _show(sc[si])
+## Decisión: la pregunta en la ficha y un botón por opción. No se puede saltar.
+var opts: VBoxContainer; var asking := false
+func _ask(id: String) -> void:
+	var a: Dictionary = Story.ASK[id]; asking = true; _show([a["who"], a["q"], 3]); _skip.visible = false; _h.visible = false
+	opts = VBoxContainer.new(); opts.add_theme_constant_override("separation", 10); root.add_child(opts); var s := root.get_viewport_rect().size; var w := minf(680.0, s.x - 40.0)
+	for i in a["a"].size():
+		var o: Dictionary = a["a"][i]; var b := UiKit.button(opts, "", Vector2(w, 74), pick_opt.bind(id, i)); b.set_meta("i", i); var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(v)
+		for q in [[o["t"], 18, Color.WHITE, true], [o["s"] if o.has("s") else "%s te ayudará en %s · %s" % [Radio.WHO[Aid.DEF[o["h"]]["who"]][0], Items.nice(Story.place(a["z"])), Aid.DEF[o["h"]]["n"]], 13, WHO[Aid.DEF[o["h"]]["who"]][1] if o.has("h") else Color(1, 0.86, 0.5), false]]: var l := Term.lab(v, q[0], q[1], q[2], q[3]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	opts.position = Vector2((s.x - w) / 2.0, s.y - 176.0 - 84.0 * a["a"].size()).floor(); opts.modulate.a = 0.0; create_tween().tween_property(opts, "modulate:a", 1.0, 0.35)
+	if Pad.on or not DisplayServer.is_touchscreen_available(): (opts.get_child(0) as Button).grab_focus()
+func pick_opt(id: String, i: int) -> void:
+	if not asking or _hold < 0.4: return
+	asking = false; opts.queue_free(); opts = null; Story.choose(id, i); sc = sc.slice(0, si + 1) + Story.reply(id); Sfx.play(self, "ui_ok", -6.0); _was = true; _adv()
 func _end() -> void:
-	if not on: return
+	if not on or asking: return
+	for i in range(si + 1, sc.size()): if sc[i][0] == "?": si = i - 1; _was = true; _adv(); return   # saltar lleva a la decisión
 	on = false; cur = []; card.visible = false; if _tw: _tw.kill()
 	for n: Control in [top, bot, ttl, sub, _skip, _h]: n.visible = false
 	g.ui.visible = true

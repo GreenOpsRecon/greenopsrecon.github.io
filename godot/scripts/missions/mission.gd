@@ -10,7 +10,7 @@ var si := -1; var stage: Dictionary = {}; var S: Dictionary = {}
 var lost := 0.0; var _php := 0.0   # vida perdida en total (fracción), para la marca de la simulación diaria
 var t_run := 0.0; var active := false; var k0 := 0
 var loot: Dictionary = {}; var bp_drops: Array = []; var extra := {"mods": [], "items": {}, "dust": 0}; var alarm_ever := false; var elites := 0; var supplies := 0; var core_min := 1.0
-var objs: Array = []; var hold := false; var boss: Enemy = null
+var objs: Array = []; var hold := false; var boss: Enemy = null; var aid: Aid
 var hud: PanelContainer; var l_title: Label; var l_obj: Label; var l_bar: ProgressBar; var l_x: Label; var l_opt: Label; var l_guide: Label; var l_one: Label; var hopen := 0.0   # segundos que la ficha sigue abierta
 var boss_bar: ProgressBar; var boss_lbl: Label; var act_btn: Button; var alarm_lbl: Label
 
@@ -24,7 +24,7 @@ func start(game: Node, op_def: Dictionary, tier_i: int) -> void:
 	_php = player.hp
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()   # las patrullas del despliegue libre se sustituyen por las de la operacion
 	Enemy.on_death = _on_death; Pickup.sink = _collect; Enemy.targets.clear(); Enemy.alarm_k = 1.0
-	_build_hud(); active = true; _enter(0)
+	aid = Aid.make(self); _build_hud(); active = true; _enter(0)
 	var dm: Dictionary = op.get("dmod", {}); _announce(("%s: %s\n%s" if not op.has("daily") else "%s%s\n%s") % ["LUNA " + Moon.nm(op["id"]) if op.get("dun", false) else ("LA AGUJA" if op.has("tower") else ("" if op.has("daily") else "OPERACIÓN")), op["name"], op["mode"] if op.has("tower") else " + ".join(op["rules"].map(func(q): return Rules.info(q)["n"])) if op.has("daily") else "%s · %s: %s" % [T["name"], dm["name"], dm["text"]] if not dm.is_empty() else "%s · %s" % [op["mode"], T["name"]]])
 
 func cleanup() -> void:
@@ -148,7 +148,7 @@ func _enter(i: int) -> void:
 		"boss":
 			var p := _pos(stage["at"]); var bk: String = stage.get("kind", "golem"); boss = _spawn(bk, p, {"aggro": 2.6})
 			boss.max_hp *= float(stage.get("hp", 5.0)); boss.hp = boss.max_hp; boss.make_boss(Enemy.size_of(boss.kind)); if stage.has("mhp"): boss.max_hp = stage["mhp"]; boss.hp = boss.max_hp; boss.dmg = stage["mdmg"]   # la Aguja iguala a todos sus jefes
-			boss.final_boss = (boss.role == "" and not op.get("secret", false)) or op.get("dun", false) or stage.has("sid"); S["ph"] = 1; S["boss_dead"] = false; S["f"] = BossFight.attach(boss, g) if boss.final_boss or BossFight.DEF.has(boss.kind) else null
+			boss.final_boss = (boss.role == "" and not op.get("secret", false) and not op.has("bond")) or op.get("dun", false) or stage.has("sid"); S["ph"] = 1; S["boss_dead"] = false; S["f"] = BossFight.attach(boss, g) if boss.final_boss or BossFight.DEF.has(boss.kind) else null
 			for j in int(stage.get("escort", 3)): _spawn(_kind(0.3), _ring(p, 4.0, 9.0), {"aggro": 1.4})
 			S["bn"] = str(stage.get("name", String(boss.D["name"]).to_upper() + " ALFA"))
 			var tn: Array = stage.get("tint", [1.25, 0.75, 1.35] if boss.kind == "golem" else [1, 1, 1]); boss.modulate = Color(tn[0], tn[1], tn[2])   # guardianes teñidos según su lugar
@@ -170,7 +170,7 @@ func _process(dt: float) -> void:
 	if not active: return
 	if player.dead or player.hp <= 0.0: return
 	t_run += dt; lost += maxf(0.0, _php - player.hp) / player.maxhp; if Rules.has("bleed"): player.hp = maxf(1.0, player.hp - player.maxhp * Rules.total("bleed") * dt)
-	_php = player.hp
+	_php = player.hp; aid.tick(dt)
 	if S.has("wait") and not _arrived(): _hud(dt); return
 	S["t"] = float(S["t"]) + dt
 	match stage["k"]:
@@ -515,9 +515,10 @@ func finish(ok: bool, why: String) -> void:
 			po["done"] = true; po["best"] = maxi(int(po["best"]), tier); po["n"] = int(po["n"]) + 1
 			if "CBAS".find(res["rank"]) > "CBAS".find(str(po["rank"])): po["rank"] = res["rank"]
 			if float(po["time"]) <= 0.0 or t_run < float(po["time"]): po["time"] = t_run
+			Bond.op_done(op)
 			for r in op.get("reveals", []): if not Profile.revealed(r): Profile.d["revealed"].append(r)
 			for mn in MissionDefs.new_moons(): res["unlocked"].append("luna avistada · " + Moon.nm(mn))
-		elif not op.has("rules"): Profile.contract_done(op["id"])
+		elif not op.has("rules"): Profile.contract_done(op["id"]); Bond.op_done(op)
 		for i in MissionDefs.OPS.size():
 			var st := MissionDefs.status(MissionDefs.OPS[i])
 			if before[i] in ["locked", "hidden"] and st == "open": res["unlocked"].append(MissionDefs.OPS[i]["name"] + (" (señal revelada)" if before[i] == "hidden" else ""))

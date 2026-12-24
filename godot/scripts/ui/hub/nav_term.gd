@@ -55,6 +55,8 @@ func refresh() -> void:
 		var q := Daily.info(); var b := int(Daily.st()["best"]); row(_lst, "k_reloj", "Simulación del día", "%s · mejor marca %s" % [Story.place(q["zone"]), num(b)] if b > 0 else "%s · sin jugar" % Story.place(q["zone"]), spec.bind("daily"), {"c": DAY, "h": 52.0, "sel": op.has("daily"), "note": "" if b > 0 else "▶", "note_c": DAY})
 	if Tower.open() or Story.chapter() >= 4:
 		var tl := not Tower.open(); row(_lst, "k_punta", "La Aguja", "✖ Vence al último jefe de la historia" if tl else ("Torre sin fin · mejor piso %d" % Tower.best() if Tower.run().is_empty() else "Subida en curso · piso %d" % int(Tower.run()["n"])), spec.bind("tower"), {"c": NEED, "h": 52.0, "dim": tl, "sel": op.has("tower")})
+	for id in Bond.IDS:   # misiones personales de la tripulación, hasta que se cumplen
+		if Bond.known(id) and Bond.own_open(id) and (not Bond.own_done(id) or op.get("bond", "") == id): var bo := Bond.op_of(id); row(_lst, "face_" + id, bo["name"], "MISIÓN PERSONAL DE %s" % String(ShipLife.NAMES[id]).to_upper(), pick.bind(bo), {"c": Radio.WHO[id][1], "h": 56.0, "sel": op.get("id", "") == bo["id"], "note": "✔" if Bond.own_done(id) else "▶", "note_c": Radio.WHO[id][1]})
 	for z in MissionDefs.NZ:
 		var lk := not MissionDefs.zone_open(z)
 		row(_lst, Mats.ore("z%d" % (z + 1)), String(MissionDefs.ZONE_OF[z]).split(" · ")[1].split(",")[0], "Zona %d · completada al %d %%" % [z + 1, int(progress(z) * 100)] if not lk else "✖ Bloqueada: capítulo %d" % (z + 1), pick_zone.bind(z), {"h": 56.0, "dim": lk, "sel": zone == z and op.is_empty(), "note": "⚠" if int(ev["zone"]) == z else "", "note_c": ev["col"]})
@@ -136,6 +138,8 @@ func _zone_info(ev: Dictionary) -> void:
 	var bm: Dictionary = PlanetOps.BIOME[zone]
 	if bm["trait"] != "": head(v, "PELIGRO DEL PLANETA", BAD); lab(v, "%s.
 Vida enemiga ×%.2f · daño ×%.2f" % [bm["text"], bm["hp"], bm["dmg"]], 13)
+	var ch := Story.option(zone)
+	if not ch.is_empty(): var ad: Dictionary = Aid.DEF[ch["h"]]; head(v, "TU DECISIÓN AQUÍ", Radio.WHO[ad["who"]][1]); row(v, "face_" + ad["who"], "%s · %s" % [ad["n"], String(Radio.WHO[ad["who"]][0])], ad["d"] + (" Dos veces por misión." if Aid.uses(ch["h"]) > 1 else " Una vez por misión, con poca vida."), func(): go.emit("tri", ad["who"]), {"c": Radio.WHO[ad["who"]][1], "h": 62.0, "tip": "«%s»" % ch["t"]})
 	head(v, "RECURSOS DE LA ZONA"); var f := HFlowContainer.new(); v.add_child(f)
 	for m in [s["alien"], s["ore"]] + Mobs.BY_ZONE.get(zone, {}).values().map(func(k): return Mobs.T[k]["drop"][0]).filter(func(q): return q != s["alien"]) + ["Componente Tecnológico", "Núcleo Biomecánico", "Datos del Nido", s["boss"]]: tile(f, m, func(): toast(Items.cap(Mats.where(m)), C, 4.0), Vector2(56, 56), {"n": int(Profile.d["mats"].get(m, 0))}).tooltip_text = m
 	var ws: Array = WeaponDefs.of_zone(zone + 1); head(v, "ARMAS DE LA ZONA · %d/%d" % [ws.filter(func(w): return Arsenal.has(w)).size(), ws.size()], GOLD); var fw := HFlowContainer.new(); v.add_child(fw)
@@ -146,7 +150,7 @@ Vida enemiga ×%.2f · daño ×%.2f" % [bm["text"], bm["hp"], bm["dmg"]], 13)
 
 func _op_info(ev: Dictionary) -> void:
 	var o := op; var st := MissionDefs.status(o); var T: Dictionary = MissionDefs.TIERS[tier]; var dun: bool = o.get("dun", false); var rnd: bool = o.get("rnd", false)
-	var vis := not dun or MissionDefs.sighted(o["id"]); var kind: Array = ["LUNA " + Moon.nm(o["id"]) if vis else "LUNA", GOLD] if dun else (["CONTRATO", GOLD] if rnd else (["PRINCIPAL", C] if is_main(o["id"]) else ["SECUNDARIA", Color(0.65, 1, 0.6)]))
+	var vis := not dun or MissionDefs.sighted(o["id"]); var kind: Array = ["LUNA " + Moon.nm(o["id"]) if vis else "LUNA", GOLD] if dun else (["CONTRATO", GOLD] if rnd else (["PERSONAL", Radio.WHO[o["bond"]][1]] if o.has("bond") else (["PRINCIPAL", C] if is_main(o["id"]) else ["SECUNDARIA", Color(0.65, 1, 0.6)])))
 	lab(_det, "SEÑAL SIN DESCIFRAR" if st == "hidden" else (o["name"] if vis else "LUNA SIN AVISTAR"), 20, C, true); var need := int(o["rec"]) + int(T["lvl"]) / 2
 	rich(_det, "%s · %s · nivel %s" % [col(kind[0], kind[1]), String(MissionDefs.ZONE_OF[int(o.get("zone", 1))]).split(" · ")[0].to_lower() if dun else o["mode"], col(str(need), GOOD if Profile.level() >= need else BAD)])
 	if not vis: _moon_lock(o["id"]); return
@@ -162,7 +166,7 @@ func _op_info(ev: Dictionary) -> void:
 	if st in ["locked", "hidden"]: go_b.disabled = true; go_b.text = "✖ BLOQUEADA"
 func _brief(v: Node, o: Dictionary, T: Dictionary, st: String, ev: Dictionary) -> void:
 	if st == "hidden": lab(v, "Una transmisión cifrada ocupa esta posición. Alguna operación cercana guarda la clave.", 14); return
-	if st == "locked": lab(v, "✖ " + (Story.lock_txt(int(o.get("zone", 1))) if o["req"].is_empty() else "Completa antes: " + ", ".join(o["req"].filter(func(r): return not Profile.done(r)).map(func(r): return Items.nice(String(MissionDefs.get_op(r)["name"])))) + "."), 14, BAD)
+	if st == "locked": lab(v, "✖ " + ("Llega a Amistad con %s: habla con esa persona en la nave." % ShipLife.NAMES[o["bond"]] if o.has("bond") else Story.lock_txt(int(o.get("zone", 1))) if o["req"].is_empty() else "Completa antes: " + ", ".join(o["req"].filter(func(r): return not Profile.done(r)).map(func(r): return Items.nice(String(MissionDefs.get_op(r)["name"])))) + "."), 14, BAD)
 	if o["id"] == Story.next().get("id", ""): lab(v, "▶ Siguiente paso de la historia", 14, GOLD, true)
 	if o.get("dun", false): _moon_card(v, o["id"])
 	lab(v, o["desc"], 14); head(v, "FASES"); var f := HFlowContainer.new(); v.add_child(f)
