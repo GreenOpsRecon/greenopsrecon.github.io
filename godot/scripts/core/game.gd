@@ -25,6 +25,7 @@ func _ready() -> void:
 	act_bar = ActionBar.make(self); ui.add_child(act_bar)
 	hub_btn = Button.new(); hub_btn.text = "◈ TERMINALES [Tab]"; hub_btn.position = Vector2(12, 12); hub_btn.custom_minimum_size = Vector2(230, 46); hub_btn.focus_mode = Control.FOCUS_NONE; UiKit.style(hub_btn); hub_btn.pressed.connect(func(): open_term(last_term)); ui.add_child(hub_btn)
 	build_btn = Button.new(); build_btn.text = "⚒ CONSTRUIR [B]"; build_btn.position = Vector2(250, 12); build_btn.custom_minimum_size = Vector2(190, 46); build_btn.focus_mode = Control.FOCUS_NONE; build_btn.tooltip_text = "Cambia tu nave: salas, muebles, estaciones, luces y trofeos"; UiKit.style(build_btn, Color(0.55, 1, 0.65)); build_btn.pressed.connect(open_build); ui.add_child(build_btn)
+	if DisplayServer.is_touchscreen_available(): hub_btn.text = "◈ TERMINALES"; build_btn.text = "⚒ CONSTRUIR"
 	obj_btn = Button.new(); obj_btn.visible = false; obj_btn.position = Vector2(12, 66); obj_btn.custom_minimum_size = Vector2(330, 58); obj_btn.focus_mode = Control.FOCUS_NONE; obj_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT; UiKit.style(obj_btn, Color(1, 0.85, 0.4), 12); UiKit.fsz(obj_btn, 14); obj_btn.clip_text = true; obj_btn.tooltip_text = "Siguiente paso de la historia"
 	obj_btn.pressed.connect(func(): open_term("nav", null if Profile.SB else Story.next().get("id", "tower"))); ui.add_child(obj_btn)
 	back = Button.new(); back.text = "↩ Nave"; back.tooltip_text = "Volver a la nave"; back.visible = false; back.position = Vector2(1108, 14); back.custom_minimum_size = Vector2(100, 44); UiKit.style(back)
