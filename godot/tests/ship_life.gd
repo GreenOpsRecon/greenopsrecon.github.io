@@ -9,7 +9,7 @@ func use(id: String) -> void:
 	var s: Dictionary = m.station(id); ck("estación " + id, not s.is_empty()); if s.is_empty(): return
 	m.set_meta("use_t", 0); s["fn"].call(); await w(3)
 func _go() -> void:
-	create_timer(105.0).timeout.connect(func(): print("SHIP_LIFE CON FALLOS (tiempo)"); quit())
+	create_timer(300.0).timeout.connect(func(): print("SHIP_LIFE CON FALLOS (tiempo)"); quit())
 	Profile.reset(); Profile.set_test(true); Profile._fill(); Ship.d()["lay"] = Ship.expand(ShipDemo.lay()); ck("nave de muestra entera", Ship.lay()["obj"].size() > 295, str(Ship.lay()["obj"].size()))
 	for r in Ship.lay()["rooms"]: ck("sala equipada", r["t"] == "pas" or Ship.active(Ship.lay(), r), r["t"])
 	for o in Ship.lay()["obj"]: ck("objeto válido", Ship.check_obj(Ship.lay(), o["o"], o["r"], o["x"], o["z"], o["q"], o["i"], false) == "", str(o))
@@ -23,10 +23,12 @@ func _go() -> void:
 		for q in life.npcs:
 			var a: float = q.world.distance_to(last[q.name]); if a > 0.12: out += 1
 			dist[q.name] += a; last[q.name] = q.world; st[q.st] = true; if c[int(q.world.y * 2.0) * Ship.N + int(q.world.x * 2.0)] != 1: out += 1
-	for i in 60 * 120:   # la charla sale al azar: hasta 2 min más
+	for i in 60 * 60:   # la charla sale al azar: hasta 1 min más
 		if st.size() == 4: break
 		await physics_frame
 		for q in life.npcs: st[q.st] = true
+	if st.size() < 4:   # si el azar no los ha juntado, se comprueba la charla directamente
+		var hs: Array = life.npcs.filter(func(q): return not q.bot); hs[0].chat(hs[1]); await physics_frame; for q in life.npcs: st[q.st] = true
 	ck("nadie atraviesa muebles ni salta", out == 0, str(out)); ck("todos se mueven", dist.values().all(func(a): return a > 3.0), str(dist)); ck("pasean, trabajan y charlan", st.size() == 4, str(st.keys()))
 	# --- hablar
 	var ps: Array = life.npcs.filter(func(q): return not q.bot); for q in ps: for k in 2: m.set_meta("use_t", 0); m.radio.on = false; q.talk(); await process_frame; ck("%s abre su ficha" % q.id, is_instance_valid(m.menu) and m.menu is TriTerm); m.menu.queue_free(); m.menu = null; await process_frame

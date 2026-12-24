@@ -218,7 +218,7 @@ func load_ship(first := false) -> void:
 	make_stations(); for x in nw: Profile.d["news"].append("⚒ " + x)
 	for k in Cosm.fresh(): Profile.d["news"].append("✦ %s · pruébalo en el Arsenal" % Cosm.nm(k))
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
-	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ La Aguja · %s" % ("mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin")
+	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "%s\n▶ La Aguja · %s" % ["FINAL: " + Story.ending() if Story.ending() != "" else "HISTORIA COMPLETADA", "mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin"]
 	if Profile.SB: obj_btn.text = "MODO PRUEBA · todo desbloqueado\n▶ Se quita en Ajustes"
 	_story.call_deferred()
 ## Junto a qué mueble apareces (si no está colocado, en la sala de operaciones).

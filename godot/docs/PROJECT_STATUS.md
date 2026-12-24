@@ -1,9 +1,11 @@
-# PROJECT ECLIPSE (Godot 4.3) — estado (0.68)
+# PROJECT ECLIPSE (Godot 4.3) — estado (0.69)
 Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; historial en `CHANGELOG.md`, nave en `NAVE_SANDBOX.md`.
 ## Contenido
 - **Nave** que construye el jugador (salas, muebles, trofeos, tripulación; `scripts/ship`), con sus terminales (`scripts/hub`, `scripts/ui/hub`) y seis mundos: Plaza del Eclipse, Bosque de las Ruinas, Sahir, Nivara, Pyraxis y Aetheris.
 - 111 mapas hechos con `tools/zonefactory/opgen.py`: 6 zonas abiertas, 87 operaciones (una por mapa) y 18 lunas (superficie + interior, `Zone_07_Moons`). Los contratos generan el suyo (`scripts/world/map_gen.gd`).
 - 55 armas de 6 clases, cada variante con combate y animaciones propias (`styles.gd`), clasificadas por zona y fuente; 18 enemigos (3 por zona), guardián por mazmorra (6 con cuerpo propio) y 6 jefes finales. Radio e historia por planeta, primera misión guiada, ajustes y mando. Talentos por arma, sucesos inesperados y jefes con puntos débiles. Simulación diaria (`daily.gd`) y La Aguja, torre sin fin tras la historia (`tower.gd`).
+- Tripulación con confianza, misión personal y bono (`bond.gd`), decisiones de historia (`Story.ASK`) con ayudas aliadas (`aid.gd`) y tres finales; trajes, estelas y auras ganables (`cosm.gd`).
+- 57 materiales (`mats.gd`); `find.gd` sabe dónde se consigue cada cosa.
 - Robots de apoyo (`bots.gd` = fichas, costes y niveles; `support_bot.gd` = combate; `bot_term.gd` = Biofábrica).
 ## Añadir contenido
 - Robot: modelo y clips en `tools/objfactory`, ficha en `Bots.B`, golpes en `SupportBot.EV` y retrato `mob_bot_<id>`; se prueba con `tests/bots.gd`.
@@ -16,6 +18,7 @@ Action RPG isométrico en pixel art. Escena principal `scenes/main.tscn`; histor
 - Talento: nodo en `talents.gd` y su efecto en `talent_fx.gd`. Suceso: `surprises.gd`. Combate de jefe: `BossFight.DEF` y su `_a_<jefe>`.
 - Regla de la simulación diaria o mejora de la Aguja: una línea en `scripts/hub/rules.gd` (`L`; `PRO`, `CON` o prefijo `b_`). Resonancia de un arma: `Talents.RES` y su caso `alt()` en `talent_fx.gd`.
 - Números: `PlanetOps.BIOME` y luego `tests/balance.gd -- ZONA clases escenarios` y `tests/economy.gd`.
+- Apariencia: ficha en `Arsenal.LOOKS` o `Cosm.TRAIL/AURA` con su requisito. Decisión: entrada en `Story.ASK`, ayuda en `Aid.DEF`. Material retirado o renombrado: apuntarlo en `Mats.OLD`.
 ## Pendiente
 - Probar en teléfonos reales (tamaño de texto, rendimiento) y ajustar dificultad y economía con partidas reales (los números salen de un simulador).
 - Escuchar la música y los sonidos: solo se han medido.

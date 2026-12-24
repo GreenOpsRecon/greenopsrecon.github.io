@@ -336,6 +336,15 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.69
+- **Retratos vivos** (`scripts/ui/face.gd`): los personajes parpadean, mueven la boca al hablar y cambian de gesto (sereno, enfado, alegría, preocupación). Hojas de 4 × 4 en `assets/icons/faces`; el gesto va en el tercer campo de cada frase.
+- **Tripulación** (`scripts/ship/bond.gd`, terminal Tripulación junto a Navegación, `tri_term.gd`): confianza de cinco niveles que sube hablando tras cada misión, con regalos y con misiones en su planeta; cuatro conversaciones y una misión personal por persona (`Bond.OPS`, b1–b6) y un bono propio que crece.
+- **Decisiones** (`Story.ASK`, `radio.gd`): siete elecciones, dos o tres opciones cada una, que dan recompensa, reputación o confianza y deciden quién te ayuda en ese planeta (`scripts/missions/aid.gd`, doce ayudas) y uno de tres finales.
+- **Aspecto** (`cosm.gd`, `cosm_fx.gd`, `hero_look.gd`): los trajes de color recolorean tela, armadura, ribetes y luces por separado (antes solo el contorno); 9 trajes, 10 estelas y 8 auras que se ganan jugando, con progreso y botón para ir a conseguirlos.
+- **Materiales**: de 88 a 57. Un mineral para las tres lunas de cada planeta, un material de fauna por zona, 4 componentes y 3 piezas de robot; los 24 trofeos de jefe siguen. `Mats.OLD` convierte las partidas guardadas y los códigos sin perder nada.
+- **¿Dónde lo consigo?** (`scripts/hub/find.gd`, `Term.find`): botón en cada receta, robot, plano, regalo y ficha de inventario; lista los sitios, primero los accesibles, y lleva a la misión o al terminal.
+- Pruebas: `tests/crew.gd -- datos | juego | misiones | aspecto`, `tests/find.gd -- datos | fotos PREFIJO`.
+
 ## 0.68
 - **Personajes mejor hechos**, con el mismo diseño, colores y pixel art: retratos de radio y escenas (`tools/objfactory/faces.py`: cabeza de una sola piel, párpados, pestañas, labios, mechones con volumen, ropa con costuras y placas; paleta de 40 colores repartida por tono) y cuerpos a bordo (`tools/shipfactory/crew.py`: torso, brazos, manos y botas con forma, hombreras, faldas y capa con pliegues, sin blancos quemados). También los robots de limpieza y carga.
 - El retrato de la radio se ve a su tamaño exacto (96 px); antes se encogía a 52 y perdía detalle.
