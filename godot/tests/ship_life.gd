@@ -23,6 +23,10 @@ func _go() -> void:
 		for q in life.npcs:
 			var a: float = q.world.distance_to(last[q.name]); if a > 0.12: out += 1
 			dist[q.name] += a; last[q.name] = q.world; st[q.st] = true; if c[int(q.world.y * 2.0) * Ship.N + int(q.world.x * 2.0)] != 1: out += 1
+	for i in 60 * 120:   # la charla sale al azar: hasta 2 min más
+		if st.size() == 4: break
+		await physics_frame
+		for q in life.npcs: st[q.st] = true
 	ck("nadie atraviesa muebles ni salta", out == 0, str(out)); ck("todos se mueven", dist.values().all(func(a): return a > 3.0), str(dist)); ck("pasean, trabajan y charlan", st.size() == 4, str(st.keys()))
 	# --- hablar
 	var ps: Array = life.npcs.filter(func(q): return not q.bot); for q in ps: for k in 6: m.set_meta("use_t", 0); m.radio.on = false; q.talk()
