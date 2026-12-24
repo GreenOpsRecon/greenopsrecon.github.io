@@ -92,10 +92,11 @@ func punch(k: float) -> void:
 
 ## Imagen residual: silueta de energia del fotograma actual (cuerpo y arma) que se desvanece.
 static var _gm: ShaderMaterial
+var cos_fx: CosmFx   # estela y aura elegidas en el Arsenal
 func ghost(off := Vector2.ZERO) -> void:
 	if _gm == null:
 		var sh := Shader.new(); sh.code = "shader_type canvas_item; render_mode blend_add; varying vec4 m; void vertex(){ m = COLOR; } void fragment(){ float l = dot(texture(TEXTURE, UV).rgb, vec3(.33)); COLOR = vec4(m.rgb * (.45 + l), texture(TEXTURE, UV).a * m.a); }"; _gm = ShaderMaterial.new(); _gm.shader = sh
-	var col := Color(cmb.col(), 0.55) if cmb.cls != "" else Color(0.35, 0.8, 1.0, 0.5)
+	var col := Color(Cosm.color(cos_fx.estela, cos_fx.t), 0.6) if cos_fx != null and cos_fx.estela != "" else Color(cmb.col(), 0.55) if cmb.cls != "" else Color(0.35, 0.8, 1.0, 0.5)
 	for s: Node2D in ([mvb, mvw] if mvn.visible else [spr]):
 		var g := Sprite2D.new(); g.centered = s.centered; g.offset = s.offset
 		if s == spr: g.texture = spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)

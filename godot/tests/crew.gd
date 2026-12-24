@@ -1,5 +1,5 @@
 extends SceneTree
-## Tripulación y decisiones: -- (datos | juego | misiones | PREFIJO de capturas). datos: reglas de confianza, textos, decisiones. juego: elección en pantalla, las 12 ayudas. misiones: b1-b6 cargan y sus puntos existen.
+## Tripulación y decisiones: -- (datos | juego | misiones | aspecto | PREFIJO de capturas). datos: reglas de confianza, textos, decisiones. juego: elección en pantalla, las 12 ayudas. misiones: b1-b6 cargan y sus puntos existen.
 var bad := 0; var m: Node; var pre := ""
 func ck(n: String, ok: bool, x := "") -> void: print("OK    " if ok else "FALLO ", n, "" if ok else "  " + x); if not ok: bad += 1
 func fr(n: int) -> void: for i in n: await process_frame
@@ -12,6 +12,9 @@ func _init() -> void:
 		"datos": datos()
 		"juego": await boot(); await juego()
 		"misiones": await boot(); await misiones()
+		"aspecto": aspecto()
+		"fotos2": pre = a[1]; await boot(); await fotos2()
+		"fotos3": pre = a[1]; await boot(); await fotos3()
 		_: pre = w; await boot(); await fotos()
 	print("---- ", "TODO OK" if bad == 0 else "FALLOS %d" % bad); quit()
 func to_ask() -> void:
@@ -98,3 +101,26 @@ func fotos() -> void:
 		await create_timer(2.5).timeout; await snap("tri_%s%s" % q); t.queue_free(); m.menu = null; await fr(2)
 	for i in ["iria"]: m.open_term("tri", i); await fr(3); Profile.d["bond"]["iria"]["p"] = 20; m.menu.refresh(); m.menu._chat(); for k in 4: m.menu._tx.visible_characters = -1; if m.menu._q.size() > 1: m.menu._more()
 	await create_timer(1.0).timeout; await snap("tri_pregunta"); m.menu.queue_free(); m.menu = null
+func aspecto() -> void:
+	for k in Cosm.all(): ck("%s: %s" % [Cosm.nm(k), Cosm.src(k)], Cosm.src(k).length() > 8 and not Cosm.has(k) and Cosm.goto(k).size() == 2)
+	for k in Arsenal.LOOKS: ck("colores %s con origen" % k, k == "base" or Arsenal.LOOK_SRC.has(k) or Cosm.LOOK_NEED.has(k) or Arsenal.SUITS.has("traje_" + k))
+	ck("sin ganarla no se equipa", not Arsenal.equip("estela", "cometa") and not Arsenal.equip("look", "capitan")); Profile.d["ops"]["c12"] = {"done": true, "n": 1, "best": 0, "rank": "S", "time": 200}
+	ck("anuncio una sola vez", Cosm.fresh() == ["cometa"] and Cosm.fresh().is_empty()); ck("equipa la ganada", Arsenal.equip("estela", "cometa") and Arsenal.eq()["estela"] == "cometa")
+	Profile.d["bond"]["iria"] = {"p": 140, "t": -1, "g": -1, "s": 4}; ck("traje de Iria", Arsenal.equip("look", "capitan") and Arsenal.look() == "capitan"); Profile.d["ops"].erase("c12"); Arsenal.sanitize(); ck("se retira si no es tuya", Arsenal.eq()["estela"] == "" and Arsenal.eq()["look"] == "capitan")
+	var e := {"prim": "sword", "sec": "", "mel": "", "coraza": "", "arma": "", "acc": ["", "", ""], "traje": "traje_eclipse", "dron": "", "look": ""}; Profile.d["eq"] = e; Profile.save(); Profile.d = {}; Profile.load_p(); ck("partida antigua recibe las ranuras", Arsenal.eq().get("aura", "x") == "")
+func fotos2() -> void:
+	Profile.d["test"] = true
+	for q in [["estela", "petalos"], ["aura", "eclipse"], ["look", "jardinera"]]: m.open_term("ars"); await fr(3); m.menu.open(q[0]); m.menu.pick(q[1]); await create_timer(1.6).timeout; await snap("ars_" + q[0]); m.menu.queue_free(); m.menu = null; await fr(2)
+	await auras()
+func fotos3() -> void:
+	Profile.d["test"] = true
+	for w in ["sword", "scythe", "pistol", "spear", "dagger", "whip"]:
+		Profile.d["eq"]["look"] = "carmesi"; m.set_class(w); m.apply_gear(); m.player.cmb.armed = true; await create_timer(1.0).timeout; var a0: Image = root.get_viewport().get_texture().get_image(); m.player.cmb.start("l1"); await create_timer(0.18).timeout; var a1: Image = root.get_viewport().get_texture().get_image()
+		var c := Vector2i(m.player.get_global_transform_with_canvas().origin * Vector2(a0.get_size()) / root.get_visible_rect().size); var o := Image.create(480, 240, false, Image.FORMAT_RGBA8); a0.convert(Image.FORMAT_RGBA8); a1.convert(Image.FORMAT_RGBA8); o.blit_rect(a0, Rect2i(c - Vector2i(120, 170), Vector2i(240, 240)), Vector2i.ZERO); o.blit_rect(a1, Rect2i(c - Vector2i(120, 170), Vector2i(240, 240)), Vector2i(240, 0)); o.save_png("%s_w_%s.png" % [pre, w])
+func auras() -> void:
+	await m.start_mission("c2", 0); await fr(5); for e in get_nodes_in_group("enemies"): e.queue_free()
+	var i := 0
+	for a in Cosm.AURA:
+		var es: String = Cosm.TRAIL.keys()[i]; var q := Arsenal.eq(); q["aura"] = a; q["estela"] = es; q["look"] = Cosm.LOOK_NEED.keys()[i]; m.apply_gear(); i += 1
+		for t in 40: m.player.vel = Vector2(3, -3) * (1.0 if i % 2 else -1.0); m.player.world += m.player.vel * 0.01; await process_frame
+		await fr(1); root.get_viewport().get_texture().get_image().get_region(Rect2i(440, 160, 400, 400)).save_png("%s_au_%s.png" % [pre, a])

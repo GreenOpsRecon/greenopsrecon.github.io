@@ -111,5 +111,6 @@ static func lv_txt(id: String, l: int) -> String:
 	match l:
 		1: return "Un regalo suyo: " + (", ".join(q["gift"].get("items", {}).keys().map(func(i): return "%s ×%d" % [Items.info("item:" + i)["name"], q["gift"]["items"][i]]) + q["gift"].get("mats", {}).keys().map(func(m): return "%s ×%d" % [m, q["gift"]["mats"][m]]) + (["%s créditos" % Term.num(q["gift"]["cr"])] if q["gift"].has("cr") else []) + (["%d de polvo" % int(q["gift"]["dust"])] if q["gift"].has("dust") else [])))
 		2: return "Su misión personal: «%s»" % Items.nice(String(op_of(id)["name"]))
-		3: return "%s: %s. Además, su estela" % [q["fxn"], ", ".join(q["fx"].keys().map(func(k): return Mods.fx_text(k, float(q["fx"][k]))))]
-	return "Su traje, y acude dos veces en tu ayuda si es quien te cubre"
+		3: return "%s: %s. Además, la estela «%s»" % [q["fxn"], ", ".join(q["fx"].keys().map(func(k): return Mods.fx_text(k, float(q["fx"][k])))), Cosm.TRAIL[_cosm(id, 3)]["name"]]
+	return "Los colores «%s», y acude dos veces en tu ayuda si es quien te cubre" % Arsenal.LOOKS[_cosm(id, 4)]["name"]
+static func _cosm(id: String, l: int) -> String: return Cosm.all().filter(func(k): return Cosm.need(k) == ["bond", id, l])[0]

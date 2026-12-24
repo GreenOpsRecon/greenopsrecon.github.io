@@ -1,7 +1,8 @@
 class_name ArsTerm
 extends Term
 ## Arsenal: ranuras de equipo a la izquierda, héroe con su aspecto real en el centro, candidatos debajo y a la derecha estadísticas finales con comparación.
-const SL := [["prim", 0], ["sec", 0], ["mel", 0], ["traje", 0], ["coraza", 0], ["arma", 0], ["acc", 0], ["acc", 1], ["acc", 2], ["dron", 0], ["look", 0]]
+const SL := [["prim", 0], ["sec", 0], ["mel", 0], ["traje", 0], ["look", 0], ["estela", 0], ["aura", 0], ["coraza", 0], ["arma", 0], ["acc", 0], ["acc", 1], ["acc", 2], ["dron", 0]]
+const CS := ["look", "estela", "aura"]   # solo aspecto
 const ROWS := [["Vida", "hp", "%d", 1.0], ["Reducción de daño", "dr", "%d %%", 100.0], ["Regeneración", "regen", "%.1f PV/s", 1.0], ["Velocidad", "spd", "%d %%", 100.0], ["Prob. de crítico", "crit", "%d %%", 100.0]]
 var slot := "prim"; var ai := 0; var sel := ""; var conf := false; var pset := 0
 var _sl: VBoxContainer; var _pv: TextureRect; var _gl: Control; var _cand: Container; var _chead: Label; var _inf: VBoxContainer; var _pre: HBoxContainer; var _hs: HeroSprites; var _d := 1; var _spin := true; var _ld: Label; var _key := ""; var _t0 := 0.0
@@ -27,18 +28,25 @@ func cands() -> Array:
 		"prim", "sec", "mel": return WeaponDefs.ordered().filter(func(w): return Arsenal.fits(w, slot))
 		"traje": return Arsenal.SUITS.keys()
 		"look": return [""] + Arsenal.LOOKS.keys()
+		"estela": return [""] + Cosm.TRAIL.keys()
+		"aura": return [""] + Cosm.AURA.keys()
 	return Crafting.of_slot(slot)
 func avail(k: String) -> bool:
 	if slot in Arsenal.WSLOTS: return Arsenal.usable(k) or (first() and not WeaponDefs.is_variant(k))
-	return Arsenal.has_look(k) if slot == "look" else Arsenal.has_gear(k)
+	return Arsenal.has_look(k) if slot == "look" else (Cosm.has(k) if slot in CS else Arsenal.has_gear(k))
 func _nm(k: String) -> String:
 	if slot == "look": return "La del traje" if k == "" else String(Arsenal.LOOKS[k]["name"])
+	if slot in CS: return "Sin " + slot if k == "" else String(Cosm.def(k)["name"])
 	return Arsenal.name_of(k)
-func _col(k: String) -> Color: return Arsenal.LOOKS[k if k != "" else Arsenal.SUITS[Arsenal.eq()["traje"]]["look"]]["trim"] if slot == "look" else (C if k == "traje_eclipse" else Mods.RCOL[int(Crafting.get_r(k).get("rar", 0))])
-func _ic(k: String) -> String: return "pintura" if slot == "look" else k
+func _col(k: String) -> Color:
+	if slot in ["estela", "aura"]: return DIM if k == "" else (Cosm.color(k, 0.6) if slot == "estela" else Cosm.AURA[k]["c"])
+	return Arsenal.LOOKS[k if k != "" else Arsenal.SUITS[Arsenal.eq()["traje"]]["look"]]["trim"] if slot == "look" else (C if k == "traje_eclipse" else Mods.RCOL[int(Crafting.get_r(k).get("rar", 0))])
+func _ic(k: String) -> String: return "" if k == "" and slot != "look" else (" " if slot in CS else k)
 ## Equipo resultante de poner `sel` en la ranura abierta (sin tocar el real).
 func trial() -> Dictionary:
-	var q: Dictionary = Arsenal.eq().duplicate(true); if (sel != "" or slot == "look") and avail(sel): Arsenal.equip(slot, sel, ai, q)
+	var q: Dictionary = Arsenal.eq().duplicate(true)
+	if slot in CS: q[slot] = sel   # el aspecto se puede ver puesto aunque aún no sea tuyo
+	elif sel != "" and avail(sel): Arsenal.equip(slot, sel, ai, q)
 	return q
 func _wid(q: Dictionary) -> String: return q[slot] if slot in Arsenal.WSLOTS and q[slot] != "" else String(q["prim"])
 
@@ -48,13 +56,18 @@ func refresh() -> void:
 	for x in SL:
 		var s: String = x[0]; var k := cur(s, x[1]); var nm: String = "— vacío —"
 		if s == "look": nm = "La del traje" if k == "" else String(Arsenal.LOOKS[k]["name"])
+		elif s in CS: nm = "Sin " + s if k == "" else String(Cosm.def(k)["name"])
 		elif k != "": nm = Arsenal.name_of(k)
-		row(sc, ("pintura" if s == "look" else k) if k != "" or s == "look" else "", nm, String(Arsenal.SLOT_NAME[s]) + (" %d" % (int(x[1]) + 1) if s == "acc" else ""), open.bind(s, x[1]), {"h": 46.0, "sel": s == slot and x[1] == ai, "dim": k == "" and s != "look", "c": {"prim": C, "sec": C, "mel": C}.get(s, Color(0.65, 0.8, 0.9)), "note": "R%d" % Arsenal.rank(k) if k != "" and (s in Arsenal.WSLOTS or s == "traje") else ""})
+		row(sc, {"look": "pintura", "estela": "m_speed", "aura": "m_arc"}.get(s, k), nm, String(Arsenal.SLOT_NAME[s]) + (" %d" % (int(x[1]) + 1) if s == "acc" else ""), open.bind(s, x[1]), {"h": 46.0, "sel": s == slot and x[1] == ai, "dim": k == "" and not s in CS, "c": {"prim": C, "sec": C, "mel": C}.get(s, Color(0.65, 0.8, 0.9)), "note": "R%d" % Arsenal.rank(k) if k != "" and (s in Arsenal.WSLOTS or s == "traje") else ""})
 	_chead.text = "ELIGE TU ARMA INICIAL · LAS DEMÁS SE FABRICAN EN LA FUNDICIÓN" if first() else String(Arsenal.SLOT_NAME[slot]).to_upper() + {"prim": " · CUALQUIER ARMA", "sec": " · PISTOLAS, LÁTIGOS Y DAGAS", "mel": " · ESPADAS, GUADAÑAS, LANZAS, LÁTIGOS Y DAGAS"}.get(slot, "")
 	for k in cands():
-		var o := {"nm": _nm(k).trim_prefix("Traje "), "sel": k == sel, "lockd": not avail(k), "ok": k == cur() and (k != "" or slot == "look"), "c": _col(k)}
+		var o := {"nm": _nm(k).trim_prefix("Traje "), "sel": k == sel, "lockd": not avail(k), "ok": k == cur() and (k != "" or slot in CS), "c": _col(k)}
 		if slot in Arsenal.WSLOTS and k in [q["prim"], q["sec"], q["mel"]] and k != cur(): o["tag"] = {q["mel"]: "C.C.", q["sec"]: "SEC", q["prim"]: "PRI"}[k]
-		tile(_cand, _ic(k), pick.bind(k), Vector2(98, 98), o).tooltip_text = _nm(k)
+		var tl := tile(_cand, _ic(k), pick.bind(k), Vector2(98, 98), o); tl.tooltip_text = _nm(k)
+		if slot in ["estela", "aura"] and k != "": var cf := CosmFx.new(); cf.demo = true; tl.add_child(cf); cf.position = Vector2(49, 70); cf.scale = Vector2(0.42, 0.42); cf.put(k if slot == "estela" else "", k if slot == "aura" else ""); cf.modulate.a = 1.0 if avail(k) else 0.5
+		if slot == "look":   # el propio héroe con esos colores
+			if _hs == null: _hs = HeroSprites.new()
+			if _hs.ensure("relaxed_idle"): var fi := _hs.frame_at("relaxed_idle", 1, 0); var at := AtlasTexture.new(); var bt := _hs.frames.get_frame_texture(fi[0], fi[1]) as AtlasTexture; at.atlas = bt.atlas; at.region = Rect2(bt.region.position + Vector2(76, 90), Vector2(72, 72)); var th := TextureRect.new(); th.texture = at; th.material = HeroLook.material(k if k != "" else String(Arsenal.SUITS[Arsenal.eq()["traje"]]["look"])); th.position = Vector2(13, 5); th.size = Vector2(72, 72); th.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; th.mouse_filter = Control.MOUSE_FILTER_IGNORE; th.show_behind_parent = false; th.modulate.a = 1.0 if avail(k) else 0.45; tl.add_child(th); tl.move_child(th, 0)
 	lab(_pre, "CONFIG.", 12, DIM).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in 3: var has: bool = i < Arsenal.presets().size() and not Arsenal.presets()[i].is_empty(); var b := btn(_pre, String(Arsenal.presets()[i]["name"]) if has else "Vacía %d" % (i + 1), Vector2(76, 38), func(): pset = i; refresh(), 0 if i == pset else 2); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; UiKit.fsz(b, 12)
 	btn(_pre, "GUARDAR", Vector2(86, 38), func(): Arsenal.save_preset(pset); done("Configuración %d guardada (equipo y mods)" % (pset + 1)), 0, GOOD)
@@ -63,7 +76,7 @@ func refresh() -> void:
 
 func _info(q: Dictionary) -> void:
 	var v := scroll(_inf); var k := sel; var tq := trial(); var a := Arsenal.compute(_wid(q), q); var b := Arsenal.compute(_wid(tq), tq); var cmp := JSON.stringify(q) != JSON.stringify(tq)
-	if k == "" and slot != "look": lab(v, "RANURA VACÍA", 20, C, true); lab(v, "Elige una pieza de la lista. Las bloqueadas se fabrican en la Fundición.", 14, DIM)
+	if k == "" and not slot in CS: lab(v, "RANURA VACÍA", 20, C, true); lab(v, "Elige una pieza de la lista. Las bloqueadas se fabrican en la Fundición.", 14, DIM)
 	else:
 		lab(v, _nm(k), 20, _col(k).lightened(0.2), true); var r := Crafting.get_r(k)
 		if slot in Arsenal.WSLOTS:
@@ -76,22 +89,30 @@ func _info(q: Dictionary) -> void:
 			for z in [["Daño por segundo", Arsenal.dps(k, cb), 320.0], ["Remate cargado", CombatData.total(cls, "pmega" if gun and not sty else "h_charged", k if sty else "") * dm * Styles.shown(k), 260.0], ["Habilidad [R]", CombatData.total(cls, "p360" if gun and not sty else "skill", k if sty else "") * dm * Styles.shown(k) * (1.0 + float(cb["ms"].get("skd", 0.0))), 420.0], ["Alcance (m)", 14.0 if gun else (float(CombatData.atk(cls, "l1", k)["r"]) if sty else float(CombatData.atk(cls, "l5")["r"])) * (1.0 + float(cb["ms"].get("reach", 0.0))), 14.0]]: _meter(v, z[0], z[1], z[2])
 			rich(v, "Contra " + " · ".join(El.FAM.keys().map(func(f): var d := Arsenal.dps(k, cb, f); return "%s %s" % [El.FAM[f].to_lower(), col("%d" % d, GOOD if d > Arsenal.dps(k, cb) * 1.03 else (BAD if d < Arsenal.dps(k, cb) * 0.97 else TXT))])))
 		elif slot == "traje": var s: Dictionary = Arsenal.SUITS[k]; rich(v, col("CLASE · " + String(s["role"]), GOLD)); lab(v, s["d"], 13); _fx(v, s["fx"], Arsenal.suit_k(k)); _aff(v, k, "+1 % de vida por rango; pasivas ×1,25 (R5) y ×1,5 (R10)")
-		elif slot == "look": lab(v, "Solo cambia el aspecto.\n" + ("Disponible" if avail(k) else "Se consigue en: " + String(Arsenal.LOOK_SRC.get(k, "fabricando su traje"))), 13)
+		elif slot in CS:
+			if k != "" and slot != "look": lab(v, "«%s»" % Cosm.def(k)["d"], 14)
+			lab(v, "Solo cambia el aspecto; no da ventaja.", 13, DIM)
+			if k != "" and k != "base":
+				head(v, "CÓMO SE CONSIGUE", GOOD if avail(k) else GOLD); lab(v, ("✔ " if avail(k) else "") + (Cosm.src(k) if not Cosm.need(k).is_empty() else String(Arsenal.LOOK_SRC.get(k, "Fabrica el traje " + String(Arsenal.SUITS.get("traje_" + k, {}).get("name", "")) + " en la Fundición"))) + ".", 14, GOOD if avail(k) else TXT)
+				if not Cosm.need(k).is_empty(): var pr := Cosm.prog(Cosm.need(k)); if int(pr[1]) > 1: bar(v, minf(pr[0], pr[1]), pr[1], GOLD)
+			var got := cands().filter(func(x): return x != "" and Arsenal.has_look(x) if slot == "look" else x != "" and Cosm.has(x)).size(); lab(v, "Tienes %d de %d." % [got, cands().size() - 1], 13, DIM)
 		else: rich(v, col(Mods.RAR[int(r["rar"])], _col(k)) + (" · nivel de pieza %d" % int(r["tier"]) if r.has("tier") else "")); lab(v, String(r["desc"]), 13); _fx(v, r.get("fx", {}))
-	if slot != "look":
+	if not slot in CS:
 		head(v, "ESTADÍSTICAS FINALES" + (" · COMPARACIÓN" if cmp else ""))
 		_stat(v, "Daño", float(a["dmg"]) * 100.0, float(b["dmg"]) * 100.0, "%d %%"); _stat(v, "Daño por segundo", Arsenal.dps(_wid(q), a) if _wid(q) != "" else 0.0, Arsenal.dps(_wid(tq), b) if _wid(tq) != "" else 0.0, "%d")
 		for z in ROWS: _stat(v, z[0], float(a[z[1]]) * z[3], float(b[z[1]]) * z[3], z[2])
 		var ks := {}; for s in [a["ms"], b["ms"]]: for x in s: ks[x] = true
 		for x in Mods.STAT: if ks.has(x) and not x in ["hp", "dr", "regen", "spd", "crit", "dmg", "slot", "ftime"]: var pc: bool = x in Mods.PCT; _stat(v, Mods.STAT[x][0], float(a["ms"].get(x, 0.0)) * (100.0 if pc else 1.0), float(b["ms"].get(x, 0.0)) * (100.0 if pc else 1.0), "%d %%" if pc else "%.1f")
-	var bb := HBoxContainer.new(); _inf.add_child(bb); var on: bool = k == cur() and (k != "" or slot == "look"); var bt: Button
-	if not avail(k): bt = btn(bb, "⚒ VER EN LA FUNDICIÓN" if slot != "look" else "✖ BLOQUEADA", Vector2(0, 52), func(): go.emit("fun", k), 1, COL["fun"]); bt.disabled = slot == "look"
+	var bb := HBoxContainer.new(); _inf.add_child(bb); var on: bool = k == cur() and (k != "" or slot in CS); var bt: Button
+	if not avail(k) and slot in CS: var gt: Array = Cosm.goto(k) if not Cosm.need(k).is_empty() else _look_goto(k); bt = btn(bb, "▶ IR A CONSEGUIRLA", Vector2(0, 52), func(): go.emit(gt[0], gt[1]), 1, GOLD)
+	elif not avail(k): bt = btn(bb, "⚒ VER EN LA FUNDICIÓN", Vector2(0, 52), func(): go.emit("fun", k), 1, COL["fun"])
 	elif first(): bt = btn(bb, "¿SEGURO? TOCA OTRA VEZ" if conf else "ELEGIR COMO ARMA INICIAL", Vector2(0, 52), equip, 1, GOLD if conf else C)
-	elif on and slot in ["prim", "traje", "look"]: bt = btn(bb, "✔ EN USO", Vector2(0, 52), func(): pass, 1); bt.disabled = true
+	elif on and slot in ["prim", "traje"] + CS: bt = btn(bb, "✔ EN USO", Vector2(0, 52), func(): pass, 1); bt.disabled = true
 	elif on: bt = btn(bb, "QUITAR", Vector2(0, 52), func(): Arsenal.equip(slot, "", ai); g.apply_gear(); sel = ""; done("Ranura libre"), 0)
-	else: bt = btn(bb, "EQUIPAR", Vector2(0, 52), equip, 1); bt.disabled = k == "" and slot != "look"
+	else: bt = btn(bb, "EQUIPAR", Vector2(0, 52), equip, 1); bt.disabled = k == "" and not slot in CS
 	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if slot in Arsenal.WSLOTS + ["traje"] and k != "" and avail(k) and not first(): btn(bb, "MODS", Vector2(92, 52), func(): go.emit("mod", "traje" if slot == "traje" else k), 0, COL["mod"])
+func _look_goto(k: String) -> Array: return {"carmesi": ["fac", "alba"], "medianoche": ["fac", "archivo"], "marfil": ["fac", "ferrum"], "esmeralda": ["mer", "cat"], "nebular": ["mer", "cat"], "dorado": ["ret", "ach"], "vigia": ["nav", "tower"], "fractura": ["nav", "tower"], "infinito": ["nav", "tower"]}.get(k, ["fun", "traje_" + k])
 func equip() -> void:
 	if first():
 		if WeaponDefs.is_variant(sel): return
@@ -115,10 +136,15 @@ func _draw_pad() -> void:
 	_gl.draw_circle(Vector2.ZERO, 70.0, Color(C, 0.08)); _gl.draw_set_transform(Vector2.ZERO)
 	_gl.draw_colored_polygon(PackedVector2Array([c + Vector2(-70, 0), c + Vector2(70, 0), c + Vector2(118, -230), c + Vector2(-118, -230)]), Color(C, 0.035 + 0.01 * sin(_tt * 3.0)))
 ## El héroe con el arma y el aspecto que se están probando.
-func _show() -> void: _pv.material = HeroLook.material(Arsenal.look(trial()))
+func _show() -> void:
+	var q := trial(); _pv.material = HeroLook.material(Arsenal.look(q))
+	if _cx == null: _cx = CosmFx.new(); _cx.demo = true; _cb = Control.new(); _cb.mouse_filter = Control.MOUSE_FILTER_IGNORE; _gl.add_child(_cb); _cx.remove_child(_cx._back); _cb.add_child(_cx._back); _pv.get_parent().add_child(_cx); _pv.get_parent().move_child(_cx, _pv.get_index() + 1)
+	_cx.put(q["estela"], q["aura"])
+var _cx: CosmFx; var _cb: Control
 const TOP := {"sword": 24, "scythe": 32, "dagger": 51, "spear": 64}   # fila más alta que ocupa el arma en su hoja (224 px, pies en la 213): el tamaño se ajusta para que quepa entera
 func _process(dt: float) -> void:
-	super(dt); _gl.queue_redraw(); if _hs == null: _hs = HeroSprites.new()
+	super(dt); _gl.queue_redraw(); if _cx: var kz := (_gl.size.y + 5.0) / 145.0; for n in [_cx, _cx._back]: n.position = Vector2(_gl.size.x / 2.0, _gl.size.y - 26.0); n.scale = Vector2(kz, kz)
+	if _hs == null: _hs = HeroSprites.new()
 	var w := sel if slot in Arsenal.WSLOTS and sel != "" else _wid(Arsenal.eq()); var sk := HeroSprites.skin_of(w) if w != "" else ""; var rdy := w == "" or Packs.now("i_" + sk)
 	var key := sk + "_combat_idle" if w != "" and rdy else "relaxed_idle"; _ld.visible = not rdy   # mientras llega su figura, desarmado (nunca con otra arma)
 	if not _hs.ensure(key) or _gl.size.y < 50.0: return

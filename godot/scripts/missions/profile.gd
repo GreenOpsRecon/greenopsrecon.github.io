@@ -14,7 +14,7 @@ static var _dirty := false; static var _last := 0
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
-		"test": QA or SB, "tut": false, "guide": {}, "story": {}, "choice": {}, "bond": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "moons": [], "bots": {}, "news": [], "day": {}, "tow": {}, "ship": {}}
+		"test": QA or SB, "tut": false, "guide": {}, "story": {}, "choice": {}, "bond": {}, "cosm": {}, "radio": {}, "eq": Arsenal.fresh(), "wxp": {}, "tal": {}, "presets": [], "mpre": {}, "cos": [], "fab": [], "research": {"done": [], "cur": {}}, "rep": {}, "mk": {}, "chal": {}, "cp": 0, "mile": 0, "ach": {}, "st": {}, "seen": {}, "pity": {}, "lock": [], "moons": [], "bots": {}, "news": [], "day": {}, "tow": {}, "ship": {}}
 
 static func now() -> float: return Time.get_unix_time_from_system() + clock
 ## Modo pruebas (partida de prueba y tests): armas, trajes, zonas y dificultades accesibles y tiempos ÷20, SIN escribir desbloqueos en el inventario.

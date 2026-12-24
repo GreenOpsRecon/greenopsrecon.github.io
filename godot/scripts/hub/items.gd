@@ -20,7 +20,7 @@ static func all() -> Array:
 	for m in Mats.COL: _all.append({"k": m, "cat": "Componentes" if m in Mats.COMPS + Mats.BOTC else ("Recursos raros" if Mats.rar(m) >= 2 else "Materiales"), "name": m, "ic": m, "rar": Mats.rar(m), "d": Mats.DESC[m]})
 	for r in Crafting.RECIPES: if r["bp"] != "": _all.append({"k": "bp:" + r["bp"], "cat": "Planos", "name": String(r["bp"]).trim_prefix("Plano: "), "ic": "bp:" + r["id"], "rar": int(r["rar"]), "d": "Permite fabricar: %s." % r["name"]})
 	for m in Mods.DEF: _all.append({"k": "mod:" + m, "cat": "Modificaciones", "name": Mods.DEF[m]["name"], "ic": "m_" + String(Mods.DEF[m]["ic"]), "rar": int(Mods.DEF[m]["rar"]), "d": ""})
-	for c in Arsenal.LOOKS: if not c in ["base", "bastion", "espectro", "arcanista"]: _all.append({"k": "cos:" + c, "cat": "Especiales", "name": "Apariencia: " + String(Arsenal.LOOKS[c]["name"]), "ic": "pintura", "rar": 2, "d": "Cambia los colores del traje en el Arsenal."})
+	for c in Arsenal.LOOK_SRC: _all.append({"k": "cos:" + c, "cat": "Especiales", "name": "Apariencia: " + String(Arsenal.LOOKS[c]["name"]), "ic": "pintura", "rar": 2, "d": "Cambia los colores del traje en el Arsenal."})
 	return _all
 static var _ix := {}
 static func info(k: String) -> Dictionary:

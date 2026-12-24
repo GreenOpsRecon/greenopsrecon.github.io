@@ -48,6 +48,7 @@ func trail(r: Ribbon, tip: Vector2, base: Vector2, _i: int) -> Vector2:
 	return tip + (tip - base) * v("reach") * 1.6
 ## Color de la estela: tira hacia el elemento más fuerte.
 func tint(co: Color) -> Color:
+	if p.cos_fx != null and p.cos_fx.estela != "": return Cosm.color(p.cos_fx.estela, p.cos_fx.t)   # la estela elegida manda sobre el color del arma
 	var b := ""; for e: String in lv: if b == "" or lv[e] > lv[b]: b = e
 	return co if b == "" or p.el == b else co.lerp(COL[b], clampf(0.35 + float(lv[b]), 0.0, 0.85))
 func shot(b: Bolt) -> void:

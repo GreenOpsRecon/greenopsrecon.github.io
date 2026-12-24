@@ -139,6 +139,8 @@ func apply_gear() -> void:
 	player.el = c["el"]; player.wcrit = c["crit"]; player.wcol = c["wv"].get("col", Color(0.7, 1, 1))
 	var f := player.hp / player.maxhp; player.maxhp = c["hp"]; player.hp = minf(player.maxhp, player.maxhp * f) if mode == "zone" and player.can_fight else minf(player.hp, player.maxhp)
 	base_pow = c["dmg"]; base_spd = c["spd"]; player.power = base_pow; player.spd_k = base_spd; player.dr = 1.0 - float(c["dr"]); player.regen = c["regen"]
+	if not is_instance_valid(player.cos_fx): player.cos_fx = CosmFx.make(player)
+	player.cos_fx.put(Arsenal.eq()["estela"], Arsenal.eq()["aura"])
 	HeroLook.cur = Arsenal.look(); player.spr.material = HeroLook.material(); player.cmb.load_moves()
 	var dr: String = Arsenal.eq()["dron"]
 	if is_instance_valid(drone) and drone.id != dr: drone.queue_free(); drone = null
@@ -214,6 +216,7 @@ func load_ship(first := false) -> void:
 	cur_wid = Arsenal.eq()["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); _build_touch(); hub_btn.visible = true; Profile.flush(true); _scd.clear()
 	hp_keep = 100.0; ship_spawn = sp; _spawn(map.dgrid, map, sp); player.can_fight = true; hp_bar.visible = false; hp_lbl.text = ""
 	make_stations(); for x in nw: Profile.d["news"].append("⚒ " + x)
+	for k in Cosm.fresh(): Profile.d["news"].append("✦ %s · pruébalo en el Arsenal" % Cosm.nm(k))
 	if not Profile.d["news"].is_empty(): say("\n".join(Profile.d["news"].slice(0, 3)), Color(1, 0.85, 0.45)); Profile.d["news"] = []; Profile.touch()
 	var ch := Story.chapter(); var nx := Story.next(); obj_btn.text = "CAPÍTULO %d · %d/%d\n▶ %s" % [ch + 1, Story.prog(ch)[0], Story.prog(ch)[1], Items.nice(String(nx["name"]))] if not nx.is_empty() else "HISTORIA COMPLETADA\n▶ La Aguja · %s" % ("mejor piso %d" % Tower.best() if Tower.best() > 0 else "torre sin fin")
 	if Profile.SB: obj_btn.text = "MODO PRUEBA · todo desbloqueado\n▶ Se quita en Ajustes"
