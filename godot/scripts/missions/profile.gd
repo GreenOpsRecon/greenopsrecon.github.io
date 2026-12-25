@@ -11,6 +11,7 @@ static func file() -> String: return PATH.replace(".json", "_prueba.json") if SB
 static var d: Dictionary = {}
 static var clock := 0.0        # desfase del reloj (solo pruebas automáticas)
 static var _dirty := false; static var _last := 0
+static var born := false       # no había partida guardada: se acaba de crear (lo mira Cloud)
 
 static func _fresh() -> Dictionary:
 	return {"v": V, "xp": 0, "cr": 0, "mats": {}, "bps": [], "ops": {}, "revealed": [], "gear": {}, "weapons": {}, "items": {}, "contracts": [], "mods": {}, "loadout": {}, "cat": {}, "dust": 0,
@@ -48,6 +49,7 @@ static func load_p() -> void:
 	for p in [file(), file() + ".bak"]:   # si el guardado está dañado se recupera la copia anterior
 		if j is Dictionary or not FileAccess.file_exists(p): continue
 		j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	born = not j is Dictionary
 	if j is Dictionary and int(j.get("v", 1)) < V:   # de una versión con modo prueba: copia aparte y partida nueva
 		var of := FileAccess.open(file() + ".v3", FileAccess.WRITE); of.store_string(JSON.stringify(j)); of.close(); j = null; _dirty = true
 	if j is Dictionary:

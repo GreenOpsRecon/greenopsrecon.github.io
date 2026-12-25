@@ -336,6 +336,13 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.71
+- **Guardado en la nube** (versión web): la partida se sube sola a la cuenta de Claude del jugador (espacio privado `data/users/<id>`, un documento por partida: `partida` y `prueba`) y se recupera al abrir el juego en otro móvil u ordenador. Decide `scripts/core/cloud.gd`; la red va en `eclCloud` (`tools/web/index.html`).
+- Si solo ha avanzado un lado, gana ese; si han avanzado los dos, pregunta con cuál seguir. La sustituida queda en PARTIDA ANTERIOR o en `<partida>_prev`. Nunca sube encima de un cambio que no haya visto (lee antes de escribir).
+- Sube como mucho cada 20 s y al ocultar la página; sin red queda pendiente y reintenta. Sin cuenta o sin permiso de escritura (visitantes del enlace) el juego sigue guardando en el navegador y lo dice.
+- Ajustes → ☁ NUBE (estado, guardar ahora, copia anterior) y punto de color en el botón de ajustes.
+- La página declara `db`, `user` y `ui`; al volver a subirla no hay que quitarlas.
+
 ## 0.70
 - **Pantalla de carga propia** (sustituye al logo del motor): eclipse, protagonista con la guadaña sobre una isla en ruinas y título PROJECT ECLIPSE. Los seis planetas de la historia se encienden según la descarga; textos de ORÁCULO y un consejo al azar. PC, móvil apaisado y vertical.
 - La barra de carga avanza de verdad (el motor no encontraba el tamaño de `index.pck.txt`) y la pantalla se funde cuando la nave ya está dibujada (`Game._tell_ready` → `eclReady`). Errores de carga en español.

@@ -48,14 +48,16 @@ func _ready() -> void:
 	UiKit.fsz(note, 20); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 6); note.modulate.a = 0.0; ui.add_child(note); UiKit.pin(note, 0.5)
 	Profile.load_p(); var q := Arsenal.eq(); Arsenal.sanitize()
 	cur_wid = q["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); MissionDefs.test_all = Profile.test(); _build_touch()
+	var cl := Cloud.begin(); if cl != "": Arsenal.sanitize()
 	load_ship(true)
-	if OS.has_feature("web"): _tell_ready()
+	if cl != "": say("PARTIDA DE LA NUBE\n" + cl)
+	if OS.has_feature("web"): var cn := Cloud.new(); cn.g = self; add_child(cn); _tell_ready(cl)
 	for z in range(1, MissionDefs.NZ): if "--zona%d" % (z + 1) in OS.get_cmdline_args(): load_zone(z)   # QA: arranca directamente en esa zona (web: engine.startGame({args:['--zona2']}))
 
 ## Quita la pantalla de carga de la web cuando la nave ya se ha dibujado (tools/web/index.html).
-func _tell_ready() -> void:
+func _tell_ready(cl: String) -> void:
 	for k in 3: await get_tree().process_frame
-	JavaScriptBridge.eval("window.eclReady && window.eclReady()", true)
+	JavaScriptBridge.eval("window.eclReady && window.eclReady(%s)" % JSON.stringify(cl), true)
 
 var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)
@@ -272,11 +274,11 @@ func _sight() -> void:
 	if mode == "ship" and menu == null and not radio.on: open_term("nav", "lunas")
 	elif is_instance_valid(player) and menu == null: player.set_physics_process(true)
 ## Entrar o salir de la partida de prueba (Ajustes).
-func set_demo(on: bool) -> void: Profile.demo(on); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); if not on: say("TU PARTIDA")
+func set_demo(on: bool) -> void: Cloud.send(true); Profile.demo(on); Cloud.begin(); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); if not on: say("TU PARTIDA")
 ## Partida nueva desde Ajustes.
-func new_game() -> void: Profile.reset(); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true)
+func new_game() -> void: Cloud.keep(); Profile.reset(); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true)
 ## Partida recuperada con un código (o la anterior).
-func use_save(j: Dictionary) -> void: Profile.restore(j); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); say("PARTIDA RECUPERADA")
+func use_save(j: Dictionary) -> void: Cloud.keep(); Profile.restore(j); Arsenal.sanitize(); hp_keep = 100.0; load_ship(true); say("PARTIDA RECUPERADA")
 
 var busy := false
 var _fight := 0.0; var _mt := 0.0   # segundos de tensión que quedan (capa de combate de la música)
@@ -363,7 +365,7 @@ func _on_died() -> void:
 	banner.modulate.a = 0.0; banner.add_theme_color_override("font_color", Color(0.5, 1, 0.8)); hp_keep = 100.0
 	busy = false; load_map(cur_map, true)
 
-func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and not Profile.d.is_empty(): Profile.flush(true)
+func _notification(w: int) -> void: if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and not Profile.d.is_empty(): Profile.flush(true); Cloud.send(true)
 func _process(_dt: float) -> void:
 	_music(_dt)
 	if Packs.poll(_dt).begins_with("w_") and player and player.cmb.cls != cur_class: _arm(); apply_gear()

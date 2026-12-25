@@ -112,12 +112,70 @@ async function cached(url, key) {
 	try { const h = await c.match(u); if (h) { return h; } } catch (e) { return netFetch(url); }
 	const r = await netFetch(url); if (r.ok) { c.put(u, r.clone()).catch(() => {}); } return r;
 }
+// --- guardado en la nube (scripts/core/cloud.gd decide; aquí solo la red). Cada cuenta tiene su espacio privado data/users/<id>/ con un documento por partida:
+// {rev, sig, code, sum, at, dev, fresh}. rev cambia en cada subida. En este navegador se recuerda la última rev vista y la huella (sig) que tenía la partida entonces: así se sabe qué lado ha cambiado.
+window.eclCloud = (function () {
+	const LS = 'ecl_cloud', dev = matchMedia('(pointer: coarse)').matches ? 'móvil' : 'ordenador', docs = {}, want = {}, conf = {};
+	let st = 'wait', col = null, uid = '', mem = {}, busy = false, last = 0, timer = 0, off = null, fails = 0;
+	try { mem = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { mem = {}; }
+	const keep = () => { try { localStorage.setItem(LS, JSON.stringify(mem)); } catch (e) { /* sin almacenamiento local se preguntará al jugador */ } };
+	const lim = (p, ms) => Promise.race([p, new Promise((y, n) => setTimeout(() => n({ code: 'timeout' }), ms))]);
+	const seen = (s) => { const m = mem[s], c = docs[s]; if (m && m.next && c && c.rev === m.next.rev) { mem[s] = m.next; keep(); } return mem[s] || {}; };   // una subida que llegó aunque no diera tiempo a anotarla
+	const fail = (e) => { const c = e && e.code; console.warn('nube', c || e); st = c === 'invalid_argument' ? 'ro' : c === 'quota_exceeded' ? 'full' : ['revoked', 'not_granted', 'capability_disabled', 'capability_removed'].includes(c) ? 'off' : 'err'; if (st === 'err') { fails++; plan(Math.min(120, 8 * fails) * 1000); } };
+	async function connect() {
+		if (!window.claude || !claude.use) { st = 'off'; return; }
+		const [u, d] = await lim(Promise.all([claude.use('user'), claude.use('db')]), 20000); uid = u && d ? await lim(u.id(), 8000) : null;
+		if (!uid) { st = 'off'; return; }
+		if (mem.uid !== uid) { mem = { uid: uid }; keep(); }   // otra cuenta en el mismo navegador: nada en común
+		col = d.collection('data/users/' + uid); const s = await lim(col.get(), 10000); if (s.metadata.fromCache) { throw { code: 'unavailable' }; }
+		for (const q of s.docs) { docs[q.id] = q.data(); } st = 'ok'; fails = 0;
+		if (!off) { off = col.onSnapshot((n) => {   // otro dispositivo ha guardado mientras este estaba abierto
+			if (n.metadata.fromCache || busy) { return; }
+			for (const q of n.docs) { if (q.metadata.hasPendingWrites) { continue; } const c = q.data(); if (docs[q.id] && docs[q.id].rev !== c.rev && docs[q.id].at > c.at) { continue; } docs[q.id] = c; const m = seen(q.id); if (!q.id.endsWith('_prev') && m.rev && m.rev !== c.rev && m.sig !== c.sig) { conf[q.id] = 1; } }
+		}, fail); }
+	}
+	const plan = (ms) => { clearTimeout(timer); timer = setTimeout(run, ms); };
+	async function run() {
+		if (busy || st === 'off' || st === 'ro') { return; } busy = true; clearTimeout(timer);
+		try {
+			if (!col) { await connect(); }
+			for (const s of Object.keys(want)) {
+				if (!col) { break; } const w = want[s], ref = col.doc(s), g = await lim(ref.get(), 10000); if (g.metadata.fromCache) { throw { code: 'unavailable' }; }
+				const c = g.exists ? g.data() : null; if (c) { docs[s] = c; } else { delete docs[s]; } const m = seen(s);
+				if (c && c.rev !== m.rev && c.sig !== w.sig && !w.force) { conf[s] = 1; delete want[s]; continue; }   // alguien ha guardado antes: no se pisa, se pregunta
+				if (c && w.keep) { await lim(col.doc(s + '_prev').set(c), 15000); docs[s + '_prev'] = c; }
+				const n = { rev: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), sig: w.sig, code: w.code, sum: w.sum, at: Date.now(), dev: dev, fresh: w.fresh };
+				mem[s] = { rev: m.rev, sig: m.sig, next: { rev: n.rev, sig: n.sig } }; keep();
+				await lim(ref.set(n), 15000); docs[s] = n; mem[s] = { rev: n.rev, sig: n.sig }; keep(); delete conf[s]; last = Date.now(); if (want[s] === w) { delete want[s]; }
+			}
+			if (col) { st = 'ok'; fails = 0; }
+		} catch (e) { fail(e); } finally { busy = false; }
+		if (st === 'ok' && Object.keys(want).length) { plan(15000); }
+	}
+	const start = connect().catch(fail);
+	document.addEventListener('visibilitychange', () => { if (document.hidden && Object.keys(want).length) { run(); } }); window.addEventListener('online', () => { if (st === 'err') { run(); } });
+	return {
+		first: Promise.race([start, new Promise((y) => setTimeout(y, 8000))]),
+		decide(s, sig, fresh) {   // push = manda la de aquí · take = manda la nube · ask = han cambiado las dos
+			if (!col || (st !== 'ok' && !docs[s])) { return JSON.stringify({ v: st === 'ok' ? 'idle' : st }); }
+			delete conf[s]; const c = docs[s], m = seen(s); let v = 'ask';
+			if (!c) { v = 'push'; } else if (c.sig === sig) { mem[s] = { rev: c.rev, sig: sig }; keep(); v = 'same'; } else if (fresh && !c.fresh) { v = 'take'; } else if (m.rev === c.rev || c.fresh) { v = 'push'; mem[s] = { rev: c.rev, sig: m.sig || '' }; keep(); } else if (m.sig === sig || fresh) { v = 'take'; }
+			return JSON.stringify(v === 'take' || v === 'ask' ? { v: v, code: c.code, rev: c.rev, at: c.at, dev: c.dev } : { v: v });
+		},
+		took(s, rev, sig) { mem[s] = { rev: rev, sig: sig }; delete want[s]; delete conf[s]; keep(); },
+		put(s, sig, code, sum, fresh, kp, force) { if (code.length > 240000) { st = 'full'; return; } const w = want[s] || {}; want[s] = { sig: sig, code: code, sum: sum, fresh: fresh, keep: kp || !!w.keep, force: force || !!w.force }; if (!busy && st !== 'err') { plan(Math.max(4000, 20000 - (Date.now() - last))); } },
+		now() { if (Object.keys(want).length || st === 'err') { run(); } },
+		info: (s) => JSON.stringify({ st: st, conf: !!conf[s], pend: !!want[s] || busy, at: docs[s] && mem[s] && docs[s].rev === mem[s].rev ? docs[s].at : 0 }),
+		prev: (s) => JSON.stringify(docs[s + '_prev'] || {}),
+	};
+}());
 window.fetch = async (u, o) => {
 	const n = String(u && u.url || u).split('?')[0].split('/').pop();
 	if (!GZ[n]) { return netFetch(u, o); }
 	if (typeof DecompressionStream === 'undefined') { throw new Error('Actualiza el navegador para jugar (falta DecompressionStream).'); }
 	const r = await cached(n.replace('.txt', '') + '.gz.txt', n.replace('.txt', ''));
-	return r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': GZ[n] } }) : r;
+	const wait = new TransformStream(n === 'index.wasm' ? {} : { flush: () => eclCloud.first });   // el juego no arranca hasta saber si hay partida en la nube (con límite de tiempo)
+	return r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')).pipeThrough(wait), { headers: { 'Content-Type': GZ[n] } }) : r;
 };
 // --- música: la pide scripts/core/music.gd. El navegador descarga y descodifica cada tema fuera del hilo del juego; la segunda capa (combate) va sincronizada con la primera
 const MUS = /*MUS*/{};
@@ -201,6 +259,7 @@ const PL = ['load/pl0.png', 'load/pl1.png', 'load/pl2.png', 'load/pl3.png', 'loa
 	}
 	return {
 		freeze() { hold = true; },
+		note(t) { $('#tip').textContent = t; $('#tip').style.color = '#8fe3f7'; },
 		at(f) {   // f = parte descargada; el último tramo es el arranque del motor, que no informa: la barra avanza sola despacio
 			if (f < 0.999) { put(f * 0.86, f < 0.3 ? 'DESPERTANDO A ORÁCULO' : f < 0.65 ? 'BUSCANDO LOS SEIS SELLOS' : 'ALINEANDO LOS PLANETAS'); } else if (top < 0.88) { put(0.88, 'ABRIENDO LA CÁPSULA SIETE'); bar.style.transition = 'transform 6s cubic-bezier(.1, .7, .3, 1)'; bar.style.transform = 'scaleX(.97)'; }
 		},
@@ -305,7 +364,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}).then(() => {
 			setTimeout(() => setStatusMode('hidden'), window.eclUp ? 0 : 20000);   // lo normal es que avise el juego (scripts/core/game.gd) con la nave ya dibujada
 		}, displayFailureNotice);
-		window.eclReady = () => { window.eclUp = true; setStatusMode('hidden'); };
+		window.eclReady = (cl) => { if (cl) { LOAD.note('Partida recuperada de la nube · ' + cl); } window.eclUp = true; setStatusMode('hidden'); };
 	}
 }());
 		</script>
