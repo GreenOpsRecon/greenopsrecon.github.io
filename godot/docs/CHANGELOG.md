@@ -336,6 +336,11 @@
 - **Sucesos inesperados** (`scripts/world/surprises.gd`): emboscada, mercader perdido, ladrón que huye con el botín y cofre maldito, en misiones, mazmorras y mundo abierto. Nunca en la primera misión ni contra jefes. `Surprises.auto = false` los apaga en las pruebas. Prueba: `tests/surprises.gd`.
 - **Jefes** (`scripts/characters/boss_fight.gd`): entrada propia, puntos débiles que hay que romper (mientras quedan, daño ×0,75; al romperlos queda expuesto 6 s, ×1,8), escenario que cambia en las fases 2 y 3 y cerco de energía para que el combate no se aleje de la arena. Los guardianes de mazmorra usan una versión más corta. Prueba: `tests/bosses.gd`.
 - Equilibrio comprobado con `tests/balance.gd`: los jefes duran 44-66 s de media con equipo recomendado (espada y pistolas).
+## 0.70
+- **Pantalla de carga propia** (sustituye al logo del motor): eclipse, protagonista con la guadaña sobre una isla en ruinas y título PROJECT ECLIPSE. Los seis planetas de la historia se encienden según la descarga; textos de ORÁCULO y un consejo al azar. PC, móvil apaisado y vertical.
+- La barra de carga avanza de verdad (el motor no encontraba el tamaño de `index.pck.txt`) y la pantalla se funde cuando la nave ya está dibujada (`Game._tell_ready` → `eclReady`). Errores de carga en español.
+- Dibujos: `tools/web/load/gen.py` (incrustados en `index.html` por `build_web.py`); `assets/boot.png` es el arranque de escritorio.
+
 ## 0.69
 - **Retratos vivos** (`scripts/ui/face.gd`): los personajes parpadean, mueven la boca al hablar y cambian de gesto (sereno, enfado, alegría, preocupación). Hojas de 4 × 4 en `assets/icons/faces`; el gesto va en el tercer campo de cada frase.
 - **Tripulación** (`scripts/ship/bond.gd`, terminal Tripulación junto a Navegación, `tri_term.gd`): confianza de cinco niveles que sube hablando tras cada misión, con regalos y con misiones en su planeta; cuatro conversaciones y una misión personal por persona (`Bond.OPS`, b1–b6) y un bono propio que crece.

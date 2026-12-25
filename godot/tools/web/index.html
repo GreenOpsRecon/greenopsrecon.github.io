@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -13,7 +13,8 @@ html, body, #canvas {
 
 body {
 	color: white;
-	background-color: black;
+	background-color: #05050f;
+	--s: calc(min(100vh, 70.6vw) / 360);
 	overflow: hidden;
 	touch-action: none;
 }
@@ -26,55 +27,44 @@ body {
 	outline: none;
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
+/* --- pantalla de carga: escena de 640x360 «píxeles de arte»; --s = tamaño de uno en pantalla. Solo se animan transform y opacity: siguen moviéndose aunque el motor tenga ocupado el hilo */
+@font-face { font-family: Chakra; src: url(load/chakra.woff2) format('woff2'); }
+#status { position: fixed; inset: 0; overflow: hidden; background: #05050f url(load/stars.png) center / calc(var(--s) * 256) repeat; image-rendering: pixelated; font-family: Chakra, sans-serif; color: #bfe9f7; user-select: none; -webkit-user-select: none; transition: opacity .7s ease-in; z-index: 10; }
+#status.out { opacity: 0; pointer-events: none; }
+#scene { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 640); height: calc(var(--s) * 360); transform: translate(-50%, -50%); }
+#scene i { position: absolute; display: block; left: calc(var(--s) * var(--x)); top: calc(var(--s) * var(--y)); width: calc(var(--s) * var(--w)); height: calc(var(--s) * var(--h)); background-size: 100% 100%; background-repeat: no-repeat; }
+@keyframes breathe { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(var(--s) * 10)); } }
+@keyframes show { from { opacity: 0; } }
+@keyframes flare { 0%, 100% { transform: scale(.72); opacity: .75; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes hover { from { transform: translateY(0); } to { transform: translateY(calc(var(--s) * 3)); } }
+@keyframes walk10 { to { transform: translateX(-100%); } }
+#neb { background-image: url(load/nebula.png); animation: show 1.2s; }
+#cor1 { background-image: url(load/cor1.png); animation: show 1s; }
+#cor2 { background-image: url(load/cor2.png); animation: breathe 2.6s ease-in-out infinite alternate; }
+#disc { background-image: url(load/disc.png); }
+#flare { background-image: url(load/flare.png); animation: flare 3.2s ease-in-out infinite; }
+#raft { position: absolute; inset: 0; animation: hover 3.4s ease-in-out infinite alternate; }
+#isle { background-image: url(load/isle.png); }
+#hero { overflow: hidden; }
+#hero b { position: absolute; left: 0; top: 0; width: 1000%; height: 100%; background: url(load/hero.png) 0 0 / 100% 100%; animation: walk10 1.25s steps(10) infinite; }
+#title { background-image: url(load/title.png); animation: rise .8s .25s cubic-bezier(.2, .9, .3, 1) backwards; }
+#glow { background-image: url(load/glow.png); animation: breathe 2.6s ease-in-out infinite alternate; }
+#proj { background-image: url(load/proj.png); animation: rise .8s .1s cubic-bezier(.2, .9, .3, 1) backwards; }
+#scene .pl { filter: brightness(.2) saturate(.5); }
+#scene .on { opacity: 0; isolation: isolate; transform: scale(1.5); transition: opacity .5s, transform .5s cubic-bezier(.2, 1.6, .4, 1); }
+#scene .on.lit { opacity: 1; transform: none; }
+#scene .on::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 58); height: calc(var(--s) * 58); margin: calc(var(--s) * -29); border-radius: 50%; background: radial-gradient(circle, var(--c), transparent 68%); opacity: .42; z-index: -1; }
+#bar { position: absolute; left: 25%; width: 50%; top: 87%; height: max(6px, calc(var(--s) * 4)); background: #0a1a28; box-shadow: 0 0 0 max(1px, calc(var(--s) * 1)) #1f5f7a; transform: skewX(-30deg); overflow: hidden; }
+#bar b { position: absolute; inset: 0; background: linear-gradient(#d8f7ff 0 25%, #4fc3e6 25% 75%, #2a7fb0 75%); transform: scaleX(0); transform-origin: 0 0; transition: transform .35s ease-out; }
+#say { position: absolute; left: 0; right: 0; top: 90.5%; text-align: center; font-size: max(12px, calc(var(--s) * 8)); letter-spacing: .12em; line-height: 1.4; white-space: nowrap; }
+#say span { color: #ffd27a; margin-left: .8em; }
+#tip { position: absolute; left: 1rem; right: 1rem; bottom: max(calc(var(--s) * 4), env(safe-area-inset-bottom)); text-align: center; font-size: max(12px, min(calc(var(--s) * 7), 17px)); color: #7f9db3; }
+#status-notice { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(80vw, 34rem); background: #1a0d18f2; border: 1px solid #e0605a; color: #ffe3dc; padding: 1.2rem; line-height: 1.45; text-align: center; font-size: 16px; user-select: text; -webkit-user-select: text; }
+#status.bad #bar, #status.bad #say, #status.bad #tip { display: none; }
+@media (max-aspect-ratio: 1/1) { #tip { bottom: 12%; } }
+@media (max-height: 300px) { #tip { display: none; } }
+@media (prefers-reduced-motion: reduce) { #scene i, #scene b, #raft { animation: none !important; } #cor2, #glow { opacity: .5; } }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -90,8 +80,14 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" src="index.png" alt="">
-			<progress id="status-progress"></progress>
+			<div id="scene" aria-hidden="true">
+				<i id="neb" style="--x:-160;--y:-40;--w:960;--h:440"></i><i id="cor1" style="--x:140;--y:-62;--w:360;--h:360"></i><i id="cor2" style="--x:140;--y:-62;--w:360;--h:360"></i>
+				<i id="disc" style="--x:242;--y:40;--w:156;--h:156"></i><i id="flare" style="--x:326;--y:20;--w:81;--h:81"></i>
+				<div id="raft"><i id="isle" style="--x:155;--y:184;--w:330;--h:92"></i><i id="hero" style="--x:257;--y:73;--w:101;--h:141"><b></b></i></div>
+				<i id="proj" style="--x:242;--y:233;--w:156;--h:24"></i><i id="glow" style="--x:178;--y:242;--w:285;--h:76"></i><i id="title" style="--x:186;--y:250;--w:269;--h:60"></i>
+				<div id="bar" role="progressbar"><b></b></div><div id="say"></div>
+			</div>
+			<div id="tip"></div>
 			<div id="status-notice"></div>
 		</div>
 
@@ -99,6 +95,7 @@ body {
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"index.pck.txt","experimentalVK":false,"fileSizes":/*SIZES*/{},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
+GODOT_CONFIG.fileSizes['index.pck.txt'] = GODOT_CONFIG.fileSizes['index.pck'];   // el motor lo busca con el nombre publicado: sin esto no sabe el total y la barra no avanza
 // el ejecutable y el paquete principal van en gzip (límite total de la publicación): se descomprimen al vuelo
 const GZ = { 'index.wasm': 'application/wasm', 'index.pck.txt': 'application/octet-stream' }, netFetch = window.fetch.bind(window);
 const VER = /*VER*/{};   // huella de cada archivo: lo ya descargado se guarda en el navegador y solo se vuelve a bajar si cambia
@@ -168,11 +165,33 @@ const MUS = /*MUS*/{};
 		take: () => { const r = res; res = ''; return r; },
 	};
 }());
+// --- pantalla de carga: los seis planetas de la historia se encienden según lo descargado de verdad
+const PL = ['load/pl0.png', 'load/pl1.png', 'load/pl2.png', 'load/pl3.png', 'load/pl4.png', 'load/pl5.png'], LOAD = (function () {
+	const $ = (q) => document.querySelector(q), t0 = performance.now(), root = $('#status'), bar = $('#bar b'), say = $('#say');
+	const fit = () => { const d = window.devicePixelRatio || 1, k = Math.floor(Math.min(innerHeight / 360, innerWidth / 510) * d); if (k >= 2) { document.body.style.setProperty('--s', k / d + 'px'); } else { document.body.style.removeProperty('--s'); } };   // píxeles enteros: sin dientes desiguales
+	fit(); addEventListener('resize', fit);
+	const COL = ['#4dff7c', '#d06bff', '#ffc46a', '#7fd4ff', '#ff7a3c', '#a58bff'], on = [172, 146, 118, 62, 34, 8].map((a, k) => {
+		const w = k === 5 ? 50 : 28, r = a * Math.PI / 180, x = Math.round(320 + 240 * Math.cos(r) - w / 2), y = Math.round(190 - 165 * Math.sin(r) - 14);
+		return ['pl', 'pl on'].map((c) => { const e = document.createElement('i'); e.className = c; e.style.cssText = `--x:${x};--y:${y};--w:${w};--h:28;--c:${COL[k]};background-image:url(${PL[k]})` + (c === 'pl' ? '' : ';filter:none'); $('#scene').insertBefore(e, $('#raft')); return e; })[1];
+	});
+	const TIPS = ['En una receta, «¿Dónde lo consigo?» te lleva a la misión que da ese material.', 'Regala materiales a la tripulación: su confianza abre misiones y recompensas propias.', 'Cada arma tiene su combo, su habilidad y su definitiva. Prueba varias en el Arsenal.',
+		'Las lunas guardan mazmorras. Cumple su requisito para avistarlas en Navegación.', 'Los robots de apoyo se fabrican a bordo y te acompañan en las misiones.', 'En Ajustes puedes guardar una copia de tu partida con un código.'];
+	$('#tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+	let top = 0;
+	const put = (p, txt) => { top = Math.max(top, p); bar.style.transform = `scaleX(${top})`; bar.parentNode.setAttribute('aria-valuenow', Math.round(top * 100)); on.forEach((e, k) => { if (top >= [0.12, 0.28, 0.44, 0.6, 0.76, 1][k]) { e.classList.add('lit'); } }); say.textContent = txt; const n = document.createElement('span'); n.textContent = Math.round(top * 100) + ' %'; say.appendChild(n); };
+	put(0, 'DESPERTANDO A ORÁCULO');
+	return {
+		at(f) {   // f = parte descargada; el último tramo es el arranque del motor, que no informa: la barra avanza sola despacio
+			if (f < 0.999) { put(f * 0.86, f < 0.3 ? 'DESPERTANDO A ORÁCULO' : f < 0.65 ? 'BUSCANDO LOS SEIS SELLOS' : 'ALINEANDO LOS PLANETAS'); } else if (top < 0.88) { put(0.88, 'ABRIENDO LA CÁPSULA SIETE'); bar.style.transition = 'transform 6s cubic-bezier(.1, .7, .3, 1)'; bar.style.transform = 'scaleX(.97)'; }
+		},
+		done() { setTimeout(() => { bar.style.transition = 'transform .3s'; put(1, 'ECLIPSE TOTAL'); setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 750); }, 750); }, Math.max(0, 2000 - (performance.now() - t0))); },
+	};
+}());
+
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
 
 	let initializing = true;
@@ -183,12 +202,10 @@ const engine = new Engine(GODOT_CONFIG);
 			return;
 		}
 		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
+			initializing = false; LOAD.done();
 			return;
 		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusOverlay.classList.toggle('bad', mode === 'notice');
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
@@ -207,11 +224,11 @@ const engine = new Engine(GODOT_CONFIG);
 	function displayFailureNotice(err) {
 		console.error(err);
 		if (err instanceof Error) {
-			setStatusNotice(err.message);
+			setStatusNotice('No se ha podido cargar el juego.\nComprueba la conexión y vuelve a abrir la página.\n\n' + err.message);
 		} else if (typeof err === 'string') {
 			setStatusNotice(err);
 		} else {
-			setStatusNotice('An unknown error occured');
+			setStatusNotice('No se ha podido cargar el juego.');
 		}
 		setStatusMode('notice');
 		initializing = false;
@@ -242,7 +259,7 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			const missingMsg = 'Este navegador no puede abrir el juego. Le falta:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
@@ -263,17 +280,12 @@ const engine = new Engine(GODOT_CONFIG);
 		};
 		engine.startGame({
 			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
+				if (current > 0 && total > 0) { LOAD.at(current / total); }
 			},
 		}).then(() => {
-			setStatusMode('hidden');
+			setTimeout(() => setStatusMode('hidden'), window.eclUp ? 0 : 20000);   // lo normal es que avise el juego (scripts/core/game.gd) con la nave ya dibujada
 		}, displayFailureNotice);
+		window.eclReady = () => { window.eclUp = true; setStatusMode('hidden'); };
 	}
 }());
 		</script>

@@ -49,7 +49,13 @@ func _ready() -> void:
 	Profile.load_p(); var q := Arsenal.eq(); Arsenal.sanitize()
 	cur_wid = q["prim"]; cur_class = WeaponDefs.cls_of(cur_wid); MissionDefs.test_all = Profile.test(); _build_touch()
 	load_ship(true)
+	if OS.has_feature("web"): _tell_ready()
 	for z in range(1, MissionDefs.NZ): if "--zona%d" % (z + 1) in OS.get_cmdline_args(): load_zone(z)   # QA: arranca directamente en esa zona (web: engine.startGame({args:['--zona2']}))
+
+## Quita la pantalla de carga de la web cuando la nave ya se ha dibujado (tools/web/index.html).
+func _tell_ready() -> void:
+	for k in 3: await get_tree().process_frame
+	JavaScriptBridge.eval("window.eclReady && window.eclReady()", true)
 
 var cur_wid := ""      # arma equipada (clase base o variante)
 var cur_class := ""      # clase elegida en la armeria ("" = sin equipar)

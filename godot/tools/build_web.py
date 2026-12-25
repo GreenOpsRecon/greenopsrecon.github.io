@@ -3,7 +3,7 @@
   w_<arma>  atlas de combate (Moves/<clase>/<arma>_<n>.bin; el de la clase base lleva además body_<n>.bin) · m_<arma> coreografía propia (Moves/own) · i_<arma>  figura del Arsenal
   p_z<n>    arte de la zona n · e_<especie>  enemigos y jefes · mus_<tema>.txt  música (MP3 que reproduce el navegador)
 uso: GODOT=/ruta/godot python3 tools/build_web.py [--pub DIR]   (--pub deja la publicación completa: *.pck.txt, índice y binario comprimidos e index.html de tools/web con tamaños y huellas; límites: 32 MiB por archivo, 256 MiB en total)"""
-import os, sys, glob, gzip, re, shutil, struct, subprocess, hashlib, json
+import base64, os, sys, glob, gzip, re, shutil, struct, subprocess, hashlib, json
 G=os.environ.get('GODOT','godot'); ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 SHEETS='assets/characters/Eclipse/Spritesheets'; MOVES='assets/characters/Eclipse/Moves'
 SOBRA='Abilities/*,Combat/air_attack*,Combat/block*,Combat/charged*,Combat/heavy*,Combat/knock*,Combat/melee*,Combat/ranged*,Combat/reload*,Combat/run_attack*,Combat/victory*,Dodge/air*,Dodge/get_up*,Idle/combat_idle*,Jump/double*,Jump/landing*,Run/run.*,Run/slide*,Walk/st*,Walk/turn*,Walk/walk_back*'.split(',')   # clips sin arma que el juego no usa
@@ -74,6 +74,6 @@ if '--pub' in sys.argv:
     for f in sorted(glob.glob('assets/music/*.mp3')):
         k=os.path.basename(f)[:-4]; b=open(f,'rb').read(); ver['mus_'+k]=hashlib.sha256(b).hexdigest()[:10]; open(f'{pub}/mus_{k}.txt','wb').write(b)
         if not k.endswith('_c'): mus[k]=json.load(open(f'assets/music/{k}.json')) | {'c':os.path.exists(f'assets/music/{k}_c.mp3')}
-    h=open('tools/web/index.html').read().replace('/*MUS*/{}',json.dumps(mus)).replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h)
+    h=re.sub(r'load/(\w+\.(png|woff2))',lambda m:f'data:{"image/png" if m[2]=="png" else "font/woff2"};base64,'+base64.b64encode(open('tools/web/load/'+m[1],'rb').read()).decode(),open('tools/web/index.html').read()).replace('/*MUS*/{}',json.dumps(mus)).replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h)
     tot=sum(e.stat().st_size for e in os.scandir(pub))/1048576; ini=sum(os.path.getsize(f'{pub}/{f}') for f in ('index.html','index.js','index.wasm.gz.txt','index.pck.gz.txt'))/1048576; print(f'total {tot:.1f} MiB · arranque {ini:.1f} MiB')
     if tot>=256: sys.exit('la publicación supera 256 MiB en total')
