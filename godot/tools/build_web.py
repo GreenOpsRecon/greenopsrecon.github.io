@@ -74,6 +74,6 @@ if '--pub' in sys.argv:
     for f in sorted(glob.glob('assets/music/*.mp3')):
         k=os.path.basename(f)[:-4]; b=open(f,'rb').read(); ver['mus_'+k]=hashlib.sha256(b).hexdigest()[:10]; open(f'{pub}/mus_{k}.txt','wb').write(b)
         if not k.endswith('_c'): mus[k]=json.load(open(f'assets/music/{k}.json')) | {'c':os.path.exists(f'assets/music/{k}_c.mp3')}
-    h=re.sub(r'load/(\w+\.(png|woff2))',lambda m:f'data:{"image/png" if m[2]=="png" else "font/woff2"};base64,'+base64.b64encode(open('tools/web/load/'+m[1],'rb').read()).decode(),open('tools/web/index.html').read()).replace('/*MUS*/{}',json.dumps(mus)).replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h)
+    h=re.sub(r'load/(\w+\.(png|woff2))',lambda m:f'data:{"image/png" if m[2]=="png" else "font/woff2"};base64,'+base64.b64encode(open('tools/web/load/'+m[1],'rb').read()).decode(),open('tools/web/index.html').read()).replace('/*MUS*/{}',json.dumps(mus)).replace('/*SIZES*/{}',json.dumps(sizes)).replace('/*VER*/{}',json.dumps(ver)); open(f'{pub}/index.html','w').write(h); shutil.copy('tools/web/load/thumb.png',pub)
     tot=sum(e.stat().st_size for e in os.scandir(pub))/1048576; ini=sum(os.path.getsize(f'{pub}/{f}') for f in ('index.html','index.js','index.wasm.gz.txt','index.pck.gz.txt'))/1048576; print(f'total {tot:.1f} MiB · arranque {ini:.1f} MiB')
     if tot>=256: sys.exit('la publicación supera 256 MiB en total')

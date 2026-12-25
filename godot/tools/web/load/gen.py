@@ -1,5 +1,5 @@
 """Dibujos de la pantalla de carga (pixel art propio; héroe y planetas salen de los sprites del juego).
-uso: python3 tools/web/load/gen.py   → tools/web/load/*.png + chakra.woff2 (build_web.py los incrusta en index.html) y assets/boot.png (arranque de la versión de escritorio)"""
+uso: python3 tools/web/load/gen.py   → tools/web/load/*.png + chakra.woff2 (build_web.py los incrusta en index.html; thumb.png = portada, va suelta) y assets/boot.png (arranque de la versión de escritorio)"""
 import numpy as np, subprocess, sys, os
 from PIL import Image, ImageDraw
 O='tools/web/load/'; W,H=640,360; CX,CY,R=320,118,74; rng=np.random.default_rng(7)
@@ -144,4 +144,5 @@ for k,a_ in enumerate((172,146,118,62,34,8)):
     i=Image.open(O+f'pl{k}.png').convert('RGBA'); im.alpha_composite(i,(round(CX+240*math.cos(math.radians(a_))-i.width/2),round(190-165*math.sin(math.radians(a_))-i.height/2)))
 at('isle.png',CX-iw//2,184); im.alpha_composite(hero.crop((0,0,hw,hh)),(CX-round(hw*.62),210-hh+4)); at('proj.png',CX-t2.shape[1]//2,233); at('title.png',CX-TW//2,250)
 im.convert('RGB').resize((1280,720),Image.Resampling.NEAREST).quantize(128,dither=Image.Dither.NONE).save('assets/boot.png',optimize=True)
+im.convert('RGB').crop((0,0,640,336)).resize((1280,672),Image.Resampling.NEAREST).save(O+'thumb.png',optimize=True)   # portada del enlace
 for f in sorted(os.listdir(O)): print(f,Image.open(O+f).size if f.endswith('png') else '',os.path.getsize(O+f))

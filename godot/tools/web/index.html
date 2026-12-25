@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>PROJECT ECLIPSE</title><meta name="claude:search" content="Playable prototype of an isometric 2.5D pixel-art sci-fi action RPG hub. Walk a hero through a floating spaceship with WASD, collide with furniture and walls, and pass behind doors and props. Dark space background, grey metal rooms; similar to Warframe-style ship hubs.">
+		<title>PROJECT ECLIPSE</title><link rel="artifact-thumbnail" href="thumb.png"><meta name="claude:search" content="Playable prototype of an isometric 2.5D pixel-art sci-fi action RPG hub. Walk a hero through a floating spaceship with WASD, collide with furniture and walls, and pass behind doors and props. Dark space background, grey metal rooms; similar to Warframe-style ship hubs.">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -30,7 +30,7 @@ body {
 /* --- pantalla de carga: escena de 640x360 «píxeles de arte»; --s = tamaño de uno en pantalla. Solo se animan transform y opacity: siguen moviéndose aunque el motor tenga ocupado el hilo */
 @font-face { font-family: Chakra; src: url(load/chakra.woff2) format('woff2'); }
 #status { position: fixed; inset: 0; overflow: hidden; background: #05050f url(load/stars.png) center / calc(var(--s) * 256) repeat; image-rendering: pixelated; font-family: Chakra, sans-serif; color: #bfe9f7; user-select: none; -webkit-user-select: none; transition: opacity .7s ease-in; z-index: 10; }
-#status.out { opacity: 0; pointer-events: none; }
+#status.out { opacity: 0; }
 #scene { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 640); height: calc(var(--s) * 360); transform: translate(-50%, -50%); }
 #scene i { position: absolute; display: block; left: calc(var(--s) * var(--x)); top: calc(var(--s) * var(--y)); width: calc(var(--s) * var(--w)); height: calc(var(--s) * var(--h)); background-size: 100% 100%; background-repeat: no-repeat; }
 @keyframes breathe { from { opacity: 0; } to { opacity: 1; } }
@@ -58,6 +58,11 @@ body {
 #bar { position: absolute; left: 25%; width: 50%; top: 87%; height: max(6px, calc(var(--s) * 4)); background: #0a1a28; box-shadow: 0 0 0 max(1px, calc(var(--s) * 1)) #1f5f7a; transform: skewX(-30deg); overflow: hidden; }
 #bar b { position: absolute; inset: 0; background: linear-gradient(#d8f7ff 0 25%, #4fc3e6 25% 75%, #2a7fb0 75%); transform: scaleX(0); transform-origin: 0 0; transition: transform .35s ease-out; }
 #say { position: absolute; left: 0; right: 0; top: 90.5%; text-align: center; font-size: max(12px, calc(var(--s) * 8)); letter-spacing: .12em; line-height: 1.4; white-space: nowrap; }
+@keyframes blink { 0%, 55% { opacity: 1; } 80%, 100% { opacity: .25; } }
+#status.go { cursor: pointer; }
+#status.go #bar { opacity: 0; transition: opacity .3s; }
+#status.go #say { top: 86%; font-size: max(17px, calc(var(--s) * 13)); color: #fff1c4; text-shadow: 0 0 calc(var(--s) * 6) #f0a04a; animation: blink 1.5s ease-in-out infinite alternate; }
+#status.out #say { animation: none; }
 #say span { color: #ffd27a; margin-left: .8em; }
 #tip { position: absolute; left: 1rem; right: 1rem; bottom: max(calc(var(--s) * 4), env(safe-area-inset-bottom)); text-align: center; font-size: max(12px, min(calc(var(--s) * 7), 17px)); color: #7f9db3; }
 #status-notice { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(80vw, 34rem); background: #1a0d18f2; border: 1px solid #e0605a; color: #ffe3dc; padding: 1.2rem; line-height: 1.45; text-align: center; font-size: 16px; user-select: text; -webkit-user-select: text; }
@@ -180,11 +185,26 @@ const PL = ['load/pl0.png', 'load/pl1.png', 'load/pl2.png', 'load/pl3.png', 'loa
 	let top = 0;
 	const put = (p, txt) => { top = Math.max(top, p); bar.style.transform = `scaleX(${top})`; bar.parentNode.setAttribute('aria-valuenow', Math.round(top * 100)); on.forEach((e, k) => { if (top >= [0.12, 0.28, 0.44, 0.6, 0.76, 1][k]) { e.classList.add('lit'); } }); say.textContent = txt; const n = document.createElement('span'); n.textContent = Math.round(top * 100) + ' %'; say.appendChild(n); };
 	put(0, 'DESPERTANDO A ORÁCULO');
+	// «toca para empezar»: mientras espera, el juego está congelado (se retiene su siguiente fotograma), así no corre la historia detrás; el toque además da permiso al navegador para la música
+	const raf = window.requestAnimationFrame.bind(window); let hold = false, held = null;
+	window.requestAnimationFrame = (f) => { if (!hold) { return raf(f); } held = f; return 0; };
+	const eat = (e) => { if (!root.isConnected || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) { return; } e.stopImmediatePropagation(); e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { go(); } };   // la tecla no llega al juego
+	function wait() {
+		root.classList.add('go'); say.textContent = matchMedia('(pointer: coarse)').matches ? 'TOCA PARA EMPEZAR' : 'HAZ CLIC O PULSA UNA TECLA PARA EMPEZAR';
+		root.addEventListener('pointerup', go); root.addEventListener('touchend', (e) => e.preventDefault()); for (const k of ['keydown', 'keyup']) { window.addEventListener(k, eat, true); }
+		const pad = () => { if (!hold) { return; } for (const g of navigator.getGamepads ? navigator.getGamepads() : []) { if (g && g.buttons.some((b) => b.pressed)) { go(); return; } } raf(pad); }; pad();
+	}
+	function go() {
+		if (!hold) { return; }
+		hold = false; if (held) { raf(held); held = null; } root.classList.add('out'); $('#canvas').focus();
+		setTimeout(() => { root.remove(); for (const k of ['keydown', 'keyup']) { window.removeEventListener(k, eat, true); } }, 750);
+	}
 	return {
+		freeze() { hold = true; },
 		at(f) {   // f = parte descargada; el último tramo es el arranque del motor, que no informa: la barra avanza sola despacio
 			if (f < 0.999) { put(f * 0.86, f < 0.3 ? 'DESPERTANDO A ORÁCULO' : f < 0.65 ? 'BUSCANDO LOS SEIS SELLOS' : 'ALINEANDO LOS PLANETAS'); } else if (top < 0.88) { put(0.88, 'ABRIENDO LA CÁPSULA SIETE'); bar.style.transition = 'transform 6s cubic-bezier(.1, .7, .3, 1)'; bar.style.transform = 'scaleX(.97)'; }
 		},
-		done() { setTimeout(() => { bar.style.transition = 'transform .3s'; put(1, 'ECLIPSE TOTAL'); setTimeout(() => { root.classList.add('out'); setTimeout(() => root.remove(), 750); }, 750); }, Math.max(0, 2000 - (performance.now() - t0))); },
+		done() { setTimeout(() => { bar.style.transition = 'transform .3s'; put(1, 'ECLIPSE TOTAL'); setTimeout(wait, 700); }, Math.max(0, 2000 - (performance.now() - t0))); },
 	};
 }());
 
@@ -202,7 +222,7 @@ const engine = new Engine(GODOT_CONFIG);
 			return;
 		}
 		if (mode === 'hidden') {
-			initializing = false; LOAD.done();
+			initializing = false; LOAD.freeze(); LOAD.done();
 			return;
 		}
 		statusOverlay.classList.toggle('bad', mode === 'notice');

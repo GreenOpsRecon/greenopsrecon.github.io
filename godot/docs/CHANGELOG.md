@@ -339,6 +339,8 @@
 ## 0.70
 - **Pantalla de carga propia** (sustituye al logo del motor): eclipse, protagonista con la guadaña sobre una isla en ruinas y título PROJECT ECLIPSE. Los seis planetas de la historia se encienden según la descarga; textos de ORÁCULO y un consejo al azar. PC, móvil apaisado y vertical.
 - La barra de carga avanza de verdad (el motor no encontraba el tamaño de `index.pck.txt`) y la pantalla se funde cuando la nave ya está dibujada (`Game._tell_ready` → `eclReady`). Errores de carga en español.
+- Al terminar espera un toque, clic, tecla o botón del mando («TOCA PARA EMPEZAR»): el juego queda congelado hasta entonces y la música suena desde el primer momento.
+- Portada del enlace (`thumb.png`).
 - Dibujos: `tools/web/load/gen.py` (incrustados en `index.html` por `build_web.py`); `assets/boot.png` es el arranque de escritorio.
 
 ## 0.69
